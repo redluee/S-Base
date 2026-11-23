@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import { t } from "@/lib/lang";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,59 @@ function Check({ className }: { className?: string }) {
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
       <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
     </svg>
+  );
+}
+
+const SLOT_GAP = 8;
+const BUTTON_SIZE = 44;
+const PAUSED_END_PADDING = 16;
+
+function PauseToggle({ elapsed, isPaused, togglePause }: { elapsed: number; isPaused: boolean; togglePause: () => void }) {
+  const timeRef = useRef<HTMLSpanElement>(null);
+  const [timeWidth, setTimeWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    if (timeRef.current) setTimeWidth(timeRef.current.offsetWidth);
+  }, [elapsed]);
+
+  const slide = "transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
+
+  return (
+    <button
+      type="button"
+      onClick={togglePause}
+      aria-label={isPaused ? t("Resume") : t("Pause")}
+      className="group relative flex items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+      style={{ width: timeWidth + SLOT_GAP + BUTTON_SIZE + (isPaused ? PAUSED_END_PADDING : 0), height: BUTTON_SIZE }}
+    >
+      <span
+        ref={timeRef}
+        className={cn("absolute left-0 text-lg tabular-nums font-medium text-foreground", slide)}
+        style={{ transform: isPaused ? `translateX(${BUTTON_SIZE + SLOT_GAP}px)` : undefined }}
+      >
+        {formatClock(elapsed)}
+      </span>
+      <span
+        className={cn(
+          "absolute left-0 inline-flex size-11 items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground group-hover:bg-white/10 group-hover:text-foreground transition-colors",
+          slide
+        )}
+        style={{ transform: `translateX(${isPaused ? 0 : timeWidth + SLOT_GAP}px)` }}
+      >
+        <Pause
+          className={cn(
+            "absolute size-4 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+            isPaused ? "scale-50 opacity-0 -rotate-90" : "scale-100 opacity-100 rotate-0"
+          )}
+        />
+        <Play
+          className={cn(
+            "absolute size-4 text-brand transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+            isPaused ? "scale-100 opacity-100 rotate-0" : "scale-50 opacity-0 rotate-90"
+          )}
+        />
+      </span>
+    </button>
   );
 }
 
@@ -128,7 +181,7 @@ export function WorkoutSessionHeader({
 
       <div
         className={cn(
-          "items-center gap-2 bg-card ring-1 ring-white/[0.06] pl-4 pr-1 rounded-full shrink-0",
+          "items-center gap-2 bg-card ring-1 ring-white/[0.06] pl-4 pr-0 rounded-full shrink-0 overflow-hidden",
           isEditingName && !isCompleted ? "hidden sm:flex" : "flex"
         )}
       >
@@ -160,19 +213,7 @@ export function WorkoutSessionHeader({
             ))}
           </div>
         ) : (
-          <>
-            <span className="text-lg tabular-nums font-medium text-foreground">
-              {formatClock(elapsed)}
-            </span>
-            <button
-              type="button"
-              onClick={togglePause}
-              aria-label={isPaused ? t("Resume") : t("Pause")}
-              className="size-11 inline-flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {isPaused ? <Play className="size-4 text-brand" /> : <Pause className="size-4" />}
-            </button>
-          </>
+          <PauseToggle elapsed={elapsed} isPaused={isPaused} togglePause={togglePause} />
         )}
       </div>
 
