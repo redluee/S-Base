@@ -76,6 +76,22 @@ describe("minecraft routes error contract", () => {
     expect(await status.json()).toEqual({ hasMap: true, webExists: true });
   });
 
+  it("lets only the map be framed by the app itself", async () => {
+    await mkdir(join(serverDir, "web", "tiles"), { recursive: true });
+    await Bun.write(join(serverDir, "web", "index.html"), "<html><head></head><body>map</body></html>");
+    await Bun.write(join(serverDir, "web", "tiles", "a.json"), "{}");
+
+    for (const path of [`/servers/${SLUG}/map`, `/servers/${SLUG}/map/`, `/servers/${SLUG}/map/tiles/a.json`]) {
+      const res = await call(cookie, "GET", path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    }
+    const detail = await call(cookie, "GET", `/servers/${SLUG}`);
+    expect(detail.headers.get("x-frame-options")).toBe("DENY");
+    const mapStatus = await call(cookie, "GET", `/servers/${SLUG}/map/status`);
+    expect(mapStatus.headers.get("x-frame-options")).toBe("DENY");
+  });
+
   it("keeps the success shape of server detail", async () => {
     const res = await call(cookie, "GET", `/servers/${SLUG}`);
     expect(res.status).toBe(200);

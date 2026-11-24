@@ -3,7 +3,7 @@ import { cors } from "@elysiajs/cors";
 import { createDiscordBot } from "./modules/minecraft";
 import { closeDatabase, sqlite } from "./db/client";
 import { IN_MEMORY_DB } from "./db/paths";
-import { isProduction, resolveCorsOrigin, securityHeaders } from "./security";
+import { isProduction, resolveCorsOrigin, securityHeadersFor } from "./security";
 import { startBackupSchedule } from "./db/backup";
 import { authRoutes } from "./routes/auth";
 import { recipeRoutes } from "./routes/recipes";
@@ -22,8 +22,8 @@ import { AppError, errorResponse, NotFoundError, ValidationError } from "./utils
 
 export const app = new Elysia()
   .use(cors({ origin: resolveCorsOrigin(), credentials: true }))
-  .onAfterHandle({ as: "global" }, ({ set }) => {
-    for (const [k, v] of Object.entries(securityHeaders)) set.headers[k] = v;
+  .onAfterHandle({ as: "global" }, ({ set, path }) => {
+    for (const [k, v] of Object.entries(securityHeadersFor(path))) set.headers[k] = v;
   })
   .get("/api/health", () => {
     try {

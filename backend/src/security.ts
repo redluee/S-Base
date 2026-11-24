@@ -19,6 +19,11 @@ export const securityHeaders: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
 
+const FRAMEABLE_PATH = /^\/api\/minecraft\/servers\/[^/]+\/map(?:\/(?!status$).*)?$/;
+
+export const securityHeadersFor = (pathname: string): Record<string, string> =>
+  FRAMEABLE_PATH.test(pathname) ? { ...securityHeaders, "X-Frame-Options": "SAMEORIGIN" } : securityHeaders;
+
 export const getClientIp = (request: Request): string => {
   const cf = request.headers.get("cf-connecting-ip");
   if (cf) return cf.trim();
