@@ -155,28 +155,30 @@ function BlockCard({ task, origin, onClose }: { task: TodoTask; origin: DOMRect 
               </button>
             </div>
 
-            {locked ? (
-              <div className="space-y-1 text-sm text-muted-foreground">
-                <p className="flex items-center gap-2">
-                  <Lock className="size-3.5 shrink-0" aria-hidden />
-                  {t("todo.block.locked")}
-                </p>
-                <p className="text-foreground">
-                  {[category?.name, project?.name].filter(Boolean).join(" / ")}
-                </p>
-              </div>
-            ) : (
-              <CategoryChips
-                value={{ categoryId: task.categoryId, projectId: task.projectId }}
-                onChange={(value) => patch({ categoryId: value.categoryId, projectId: value.projectId })}
+            <div className="flex items-center gap-3">
+              {locked ? (
+                <div className="min-w-0 flex-1 space-y-1 text-sm text-muted-foreground">
+                  <p className="flex items-center gap-2">
+                    <Lock className="size-3.5 shrink-0" aria-hidden />
+                    {t("todo.block.locked")}
+                  </p>
+                  <p className="text-foreground">{[category?.name, project?.name].filter(Boolean).join(" / ")}</p>
+                </div>
+              ) : (
+                <div className="min-w-0 flex-1">
+                  <CategoryChips
+                    value={{ categoryId: task.categoryId, projectId: task.projectId }}
+                    onChange={(value) => patch({ categoryId: value.categoryId, projectId: value.projectId })}
+                  />
+                </div>
+              )}
+              <DuePicker
+                value={task.dueDate}
+                disabled={locked}
+                emptyLabel={t("todo.date.pick")}
+                onChange={(dueDate) => patch({ dueDate })}
               />
-            )}
-            <DuePicker
-              value={task.dueDate}
-              disabled={locked}
-              emptyLabel={t("todo.date.pick")}
-              onChange={(dueDate) => patch({ dueDate })}
-            />
+            </div>
 
             <SubtaskList task={task} color={color} />
 

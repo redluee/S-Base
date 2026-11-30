@@ -51,6 +51,7 @@ export const todoNl: Record<string, string> = {
   "todo.block.subtasks": "Subtaken",
   "todo.block.addSubtask": "+ Subtaak",
   "todo.block.subtaskPlaceholder": "Nieuwe subtaak",
+  "todo.block.subtaskSave": "Subtaak opslaan",
   "todo.block.deleteSubtask": "Subtaak verwijderen",
   "todo.block.notes": "Notities",
   "todo.block.notesPlaceholder": "Tik om notities toe te voegen",

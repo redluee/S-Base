@@ -15,19 +15,9 @@ import {
   swipeDeleteThreshold,
 } from "../workouts/session/swipe-gesture";
 
-export interface HandleProps {
-  onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
-  onPointerMove: (e: ReactPointerEvent<HTMLElement>) => void;
-  onPointerUp: (e: ReactPointerEvent<HTMLElement>) => void;
-  onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => void;
-}
-
 interface Props {
   subtask: TodoSubtask;
   color: string;
-  dragOffset: number | null;
-  handle: HandleProps;
-  rowRef: (el: HTMLDivElement | null) => void;
   onToggle: (done: boolean) => void;
   onTitle: (title: string) => void;
   onRemove: () => void;
@@ -46,7 +36,7 @@ function playWave(el: HTMLElement, color: string) {
   el.style.backgroundColor = color;
 }
 
-export function SubtaskRow({ subtask, color, dragOffset, handle, rowRef, onToggle, onTitle, onRemove }: Props) {
+export function SubtaskRow({ subtask, color, onToggle, onTitle, onRemove }: Props) {
   const [title, setTitle] = useState(subtask.title);
   const [offset, setOffset] = useState(0);
   const [armed, setArmed] = useState(false);
@@ -116,11 +106,7 @@ export function SubtaskRow({ subtask, color, dragOffset, handle, rowRef, onToggl
   };
 
   return (
-    <div
-      ref={rowRef}
-      className={cn("relative overflow-hidden rounded-lg", dragOffset !== null && "z-10 bg-card shadow-none ring-1 ring-border")}
-      style={dragOffset !== null ? { transform: `translateY(${dragOffset}px)` } : undefined}
-    >
+    <div className="group/sub relative overflow-hidden rounded-lg">
       <div
         aria-hidden
         className={cn(
@@ -135,7 +121,7 @@ export function SubtaskRow({ subtask, color, dragOffset, handle, rowRef, onToggl
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        className="relative flex min-h-11 touch-pan-y items-center gap-1 bg-card"
+        className="relative flex min-h-11 touch-pan-y items-start gap-1 bg-card"
         style={{
           transform: offset ? `translateX(${offset}px)` : undefined,
           transition: swiping ? "none" : "transform 180ms ease-out",
@@ -156,28 +142,43 @@ export function SubtaskRow({ subtask, color, dragOffset, handle, rowRef, onToggl
         >
           <TaskCheck color={color} checked={subtask.done} size="sm" />
         </button>
-        <input
+        <textarea
           value={title}
+          rows={1}
           maxLength={200}
           aria-label={t("todo.block.subtaskPlaceholder")}
           onChange={(e) => {
-            setTitle(e.target.value);
-            saver.current?.schedule(e.target.value);
+            const value = e.target.value.replace(/\n/g, " ");
+            setTitle(value);
+            saver.current?.schedule(value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
           }}
           onBlur={() => {
             saver.current?.flush();
             if (!title.trim()) setTitle(lastSaved.current);
           }}
           className={cn(
-            "relative min-h-11 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none",
+            "relative min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-sm leading-6 text-pretty text-foreground outline-none field-sizing-content",
             subtask.done && "text-muted-foreground line-through",
           )}
         />
+        <button
+          type="button"
+          aria-label={t("todo.row.delete", { title: subtask.title })}
+          onClick={onRemove}
+          className="relative hidden size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-[opacity,color] duration-150 group-hover/sub:opacity-100 hover:text-red-400 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand [@media(hover:hover)_and_(pointer:fine)]:flex"
+        >
+          <Trash2 className="size-4" aria-hidden="true" />
+        </button>
         <span
-          {...handle}
           role="presentation"
           aria-label={t("todo.row.reorder")}
-          className="relative flex size-11 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground"
+          className="relative flex size-11 shrink-0 cursor-grab touch-none [@media(hover:hover)_and_(pointer:fine)]:-ml-3 items-center justify-center text-muted-foreground"
         >
           <GripVertical className="size-4" />
         </span>

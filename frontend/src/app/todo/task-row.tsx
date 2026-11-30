@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { ChevronRight, Flag, ListChecks, Link2, StickyNote, Trash2 } from "lucide-react";
+import { ChevronRight, Flag, GripVertical, ListChecks, Link2, StickyNote, Trash2 } from "lucide-react";
 import { agingOpacity } from "@backend/shared/todo";
 import type { TodoTask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
@@ -109,6 +109,13 @@ export function TaskRow({ task }: { task: TodoTask }) {
       >
         <Trash2 className="size-4" aria-hidden="true" />
       </button>
+      <span
+        role="presentation"
+        aria-label={t("todo.row.reorder")}
+        className="flex size-11 shrink-0 cursor-grab touch-none [@media(hover:hover)_and_(pointer:fine)]:-ml-3 items-center justify-center text-muted-foreground/60"
+      >
+        <GripVertical className="size-4" aria-hidden="true" />
+      </span>
     </div>
   );
 }
