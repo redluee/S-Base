@@ -7,11 +7,10 @@ import { parseDecimal, parseInteger } from "@/app/workouts/number-input";
 import { highestCompletedWeight } from "@backend/shared/workout";
 import { isUntouchedDefault, type SetValueField } from "@/app/workouts/session/set-values";
 import { cn } from "@/lib/utils";
-import { SwipeTr, useCoarsePointer, useSmViewport } from "@/app/workouts/session/swipe-tr";
+import { SwipeTr, useCoarsePointer } from "@/app/workouts/session/swipe-tr";
 import { AutoSaveInput } from "@/app/workouts/session/workout-auto-save-input";
 import { RestTimerRow } from "@/app/workouts/session/workout-rest-timer-row";
 import {
-  describeTarget,
   formatColumnValue,
   getColumns,
   isSetZero,
@@ -67,7 +66,6 @@ export function SetsTable({
 }: SetsTableProps) {
   const cat = trackingKind(ex.category);
   const coarse = useCoarsePointer();
-  const smViewport = useSmViewport();
   const [openSetIdx, setOpenSetIdx] = useState<number | null>(null);
 
   function saveColumn(col: SetColumn, setIdx: number, val: string) {
@@ -92,8 +90,7 @@ export function SetsTable({
   const isTimed = isTimedExercise(ex, previousSetsMap);
   const perSide = ex.perSide != null ? Boolean(ex.perSide) : Boolean(ex.templateExercise?.perSide);
   const equipmentList = ex.equipment ? ex.equipment.split(",").map((e) => e.trim()).filter((e) => e && e !== "none") : [];
-  const bodyweightOnly = equipmentList.length > 0 && equipmentList.every((e) => e === "Bodyweight");
-  const hasWeightEquipment = equipmentList.some((e) => e !== "Bodyweight") || (cat === "resistance" && !bodyweightOnly);
+  const hasWeightEquipment = equipmentList.some((e) => e !== "Bodyweight");
   const hasWeightData =
     (ex.sets ?? []).some((s: SessionSet) => s.weight != null && (s.weight !== 0 || cat === "resistance")) ||
     (previousSetsMap[ex.exerciseName] ?? []).some((s: SessionSet) => s.weight != null && s.weight !== 0);
@@ -101,7 +98,7 @@ export function SetsTable({
   const columns = getColumns(cat, isTimed, Boolean(ex.isAssisted), perSide, showWeight);
   const hasFlexibleColumn = columns.some((col) => !(col.kind === "time" && onStartRepTimer));
   const canDeleteSets = ex.sets.length > 1;
-  const totalCols = 1 + (smViewport ? 1 : 0) + columns.length + 1 + (canDeleteSets ? 1 : 0);
+  const totalCols = 1 + columns.length + 1 + (canDeleteSets ? 1 : 0);
   const swipeMode = coarse && canDeleteSets;
 
 
@@ -115,17 +112,15 @@ export function SetsTable({
         >
           <colgroup>
             <col className="w-7 sm:w-10" />
-            <col className="hidden sm:table-column sm:w-[26%]" />
             {columns.map((col) => (
-              <col key={col.key} className={col.kind === "time" && onStartRepTimer && hasFlexibleColumn ? "w-[6.25rem] sm:w-40" : undefined} />
+              <col key={col.key} className={col.kind === "time" && onStartRepTimer && hasFlexibleColumn ? "w-[8.5rem] sm:w-52" : undefined} />
             ))}
             <col className="w-11" />
             {canDeleteSets && <col className="w-11" />}
           </colgroup>
-          <thead>
+          <thead className="sr-only">
             <tr className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
               <th scope="col" className="text-left py-1 pl-3 sm:pl-2 pr-0 font-normal">{t("Set")}</th>
-              <th scope="col" className="hidden sm:table-cell text-left py-1 px-3 font-normal">{t("Target")}</th>
               {columns.map((col) => (
                 <th key={col.key} scope="col" className="text-center py-1 px-0.5 sm:px-2 font-normal text-[11px] sm:text-xs leading-tight align-bottom">
                   <span>{col.label}</span>
@@ -173,7 +168,6 @@ export function SetsTable({
                 targetSource = set;
               }
 
-              const ghostText = describeTarget(cat, isTimed, targetSource);
               const isZero = highlightZeroReps && isSetZero(ex, set, previousSetsMap);
               const isCurrentRest = activeRestExerciseIdx === exIdx && activeRestSetIdx === setIdx;
               const justCompleted = lastCompletedSet?.exIdx === exIdx && lastCompletedSet?.setIdx === setIdx;
@@ -194,10 +188,6 @@ export function SetsTable({
                     )}
                   >
                     <td className="py-0 pl-3 sm:pl-2 pr-0 font-medium text-zinc-400 align-middle">{set.setNumber}</td>
-
-                    <td className="hidden sm:table-cell py-0 px-3 text-muted-foreground align-middle text-xs">
-                      {ghostText}
-                    </td>
 
                     {columns.map((col) => {
                       const targetRaw = targetSource?.[col.key] as number | null | undefined;
@@ -234,15 +224,15 @@ export function SetsTable({
                         <td key={col.key} className="p-0 sm:px-1.5 align-middle">
                           {col.kind === "time" && onStartRepTimer ? (
                             <div className="flex items-center">
-                              <label className="block flex-1 min-w-0 py-0.5 px-0.5">{input}</label>
+                              <label className="block flex-1 basis-0 min-w-0 py-0.5 px-0.5">{input}</label>
                               <button
                                 type="button"
                                 onClick={() => onStartRepTimer(exIdx, setIdx, targetSource?.duration)}
-                                className="min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-md text-zinc-400 hover:text-brand hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                className="min-h-11 flex-1 basis-0 min-w-0 mx-0.5 inline-flex items-center justify-center gap-1 rounded-2xl bg-white/10 text-zinc-300 hover:bg-white/15 hover:text-foreground active:scale-95 transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                                 title={t("Start Timer")}
                                 aria-label={`${t("Start Timer")}, ${t("Set")} ${set.setNumber}`}
                               >
-                                <Timer className="size-4" />
+                                <Timer className="size-5 shrink-0" />
                               </button>
                             </div>
                           ) : (

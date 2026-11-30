@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExerciseTags } from "@/app/workouts/session/workout-exercise-tags";
@@ -11,7 +11,8 @@ import { ExerciseCardHeader } from "@/app/workouts/session/workout-exercise-card
 import { SetsTable } from "@/app/workouts/session/workout-sets-table";
 import type { SessionExercise, SessionSet } from "@backend/types/shared";
 import { DEFAULT_CATEGORY } from "@backend/shared/workout";
-import { isExerciseFinished } from "@/app/workouts/session/workout-exercise-card-utils";
+import { isExerciseFinished, resolveExpanded } from "@/app/workouts/session/workout-exercise-card-utils";
+import { scrollToSessionExercise } from "@/app/workouts/session/workout-session-helpers";
 
 export { isTimedExercise, isSetZero, describeTarget } from "@/app/workouts/session/workout-exercise-card-utils";
 
@@ -19,6 +20,7 @@ export interface WorkoutExerciseCardProps {
   ex: SessionExercise;
   exIdx: number;
   totalExercises: number;
+  active: boolean;
   saving: boolean;
   replacingExerciseId: number | null;
   setReplacingExerciseId: (id: number | null) => void;
@@ -81,6 +83,7 @@ export function WorkoutExerciseCard({
   ex,
   exIdx,
   totalExercises,
+  active,
   replacingExerciseId,
   setReplacingExerciseId,
   replaceName,
@@ -116,12 +119,37 @@ export function WorkoutExerciseCard({
 }: WorkoutExerciseCardProps) {
   const allSetsDone = isExerciseFinished(ex);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [override, setOverride] = useState<{ forActive: boolean; open: boolean } | null>(null);
+  const expanded = resolveExpanded(active, override) || replacingExerciseId === ex.sessionExerciseId;
+  const wasActive = useRef(active);
+  const doneSets = (ex.sets ?? []).filter((set) => set.completed === 1).length;
+
+  const [settled, setSettled] = useState(expanded);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(expanded), 320);
+    return () => clearTimeout(timer);
+  }, [expanded]);
+
+  const toggleExpanded = () => setOverride({ forActive: active, open: !expanded });
+
+  useEffect(() => {
+    if (active && !wasActive.current && ex.sessionExerciseId != null) scrollToSessionExercise(ex.sessionExerciseId);
+    wasActive.current = active;
+  }, [active, ex.sessionExerciseId]);
 
   return (
     <div
       id={`session-exercise-${ex.sessionExerciseId ?? exIdx}`}
       data-ex-id={ex.sessionExerciseId ?? exIdx}
+      onClick={(event) => {
+        if (expanded) return;
+        const target = event.target as Element;
+        if (!event.currentTarget.contains(target) || target.closest("button, a, input, [role=menu]")) return;
+        toggleExpanded();
+      }}
       className={cn(
+        !expanded && "cursor-pointer",
         "scroll-mt-32 rounded-[1.75rem] bg-card px-3 pt-3 pb-3 sm:px-5 sm:pt-4 sm:pb-5 relative transition-shadow duration-300 max-[375px]:rounded-none max-[375px]:bg-transparent max-[375px]:ring-0",
         allSetsDone ? "ring-1 ring-brand/40" : "ring-1 ring-white/[0.06]",
         exIdx > 0 && "max-[375px]:border-t max-[375px]:border-white/[0.06]"
@@ -143,9 +171,21 @@ export function WorkoutExerciseCard({
         setHistoryExerciseName={setHistoryExerciseName}
         onStartEditing={onStartEditing}
         allSetsDone={allSetsDone}
+        expanded={expanded}
+        summary={!expanded && (ex.sets?.length ?? 0) > 0 ? `${doneSets}/${ex.sets.length} ${t("sets done")}` : null}
+        onToggleExpanded={toggleExpanded}
         onRequestRemove={() => setConfirmRemove(true)}
       />
 
+      <div
+        inert={!expanded}
+        aria-hidden={!expanded}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
+          expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        )}
+      >
+      <div className={cn("min-h-0", !expanded || !settled ? "overflow-hidden" : "overflow-visible")}>
       {replacingExerciseId !== ex.sessionExerciseId && (
         <ExerciseTags
           category={ex.category ?? DEFAULT_CATEGORY}
@@ -194,6 +234,8 @@ export function WorkoutExerciseCard({
           <Plus className="size-4 mr-1" />
           {t("Add Set")}
         </Button>
+      </div>
+      </div>
       </div>
 
       <ConfirmDialog

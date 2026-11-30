@@ -292,7 +292,7 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
           setNumber: setNum,
           editedFields: "reps,weight,distance,duration",
           reps: draft.trackingFields.reps ? (existing.reps ?? numReps) : null,
-          weight: draft.trackingFields.weight ? (hasWeightInput ? weightVal : (draft.weight?.trim() === "" ? null : existing.weight)) : null,
+          weight: draft.trackingFields.weight ? (hasWeightInput ? weightVal : (draft.weight?.trim() === "" ? 0 : existing.weight)) : null,
           duration: draft.trackingFields.time ? (existing.duration ?? durationSecs) : null,
           distance: draft.trackingFields.distance ? (existing.distance ?? distVal) : null,
         });

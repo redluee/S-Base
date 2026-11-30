@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronUp, ChevronDown, MoreVertical, Edit2, History, Trash2, RefreshCw } from "lucide-react";
+import { Check, ChevronUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, MoreVertical, Edit2, History, Trash2, RefreshCw } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { Button } from "@/components/ui/button";
 import { ExerciseAutocomplete } from "@/app/workouts/(main)/exercises/exercise-autocomplete";
@@ -31,6 +31,9 @@ type HeaderProps = Pick<
   | "onStartEditing"
 > & {
   allSetsDone: boolean;
+  expanded: boolean;
+  summary: string | null;
+  onToggleExpanded: () => void;
   onRequestRemove: () => void;
 };
 
@@ -50,13 +53,16 @@ export function ExerciseCardHeader({
   setHistoryExerciseName,
   onStartEditing,
   allSetsDone,
+  expanded,
+  summary,
+  onToggleExpanded,
   onRequestRemove,
 }: HeaderProps) {
   const menuOpen = activeMenuExerciseId === ex.sessionExerciseId;
 
   return (
     <>
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex-1 min-w-0">
             {replacingExerciseId === ex.sessionExerciseId ? (
               <div className="flex flex-col gap-2 w-full">
@@ -96,7 +102,13 @@ export function ExerciseCardHeader({
                 </button>
               </div>
             ) : (
-              <h3 className="font-medium text-foreground text-base sm:text-lg flex items-center gap-3 min-h-11 break-words">
+              <h3 className="font-medium text-foreground text-base sm:text-lg break-words">
+                <button
+                  type="button"
+                  onClick={onToggleExpanded}
+                  aria-expanded={expanded}
+                  className="flex w-full items-center gap-3 min-h-11 text-left cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 rounded-full"
+                >
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -106,7 +118,10 @@ export function ExerciseCardHeader({
                 >
                   {exIdx + 1}
                 </span>
-                <span className="min-w-0">{ex.exerciseName}</span>
+                <span className="min-w-0 flex flex-col">
+                  <span>{ex.exerciseName}</span>
+                  {summary && <span className="text-xs font-normal text-muted-foreground tabular-nums">{summary}</span>}
+                </span>
                 {allSetsDone && (
                   <span
                     role="img"
@@ -116,11 +131,22 @@ export function ExerciseCardHeader({
                     <Check className="size-3 stroke-[3px]" />
                   </span>
                 )}
+                </button>
               </h3>
             )}
           </div>
 
           <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={onToggleExpanded}
+              aria-expanded={expanded}
+              className={actionButton}
+              title={expanded ? t("Collapse exercise") : t("Expand exercise")}
+              aria-label={expanded ? t("Collapse exercise") : t("Expand exercise")}
+            >
+              {expanded ? <ChevronsDownUp className="size-5" /> : <ChevronsUpDown className="size-5" />}
+            </button>
             {totalExercises > 1 && (
               <>
                 <button

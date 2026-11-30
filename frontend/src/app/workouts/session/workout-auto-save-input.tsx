@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { parseDecimal, parseInteger, sanitizeDecimalInput, sanitizeIntegerInput } from "@/app/workouts/number-input";
+import { formatClockInput, parseClock, shiftClockDigits } from "@/app/workouts/duration";
 import type { InputKind } from "@/app/workouts/session/workout-exercise-card-utils";
 
 interface AutoSaveInputProps
@@ -16,6 +17,7 @@ interface AutoSaveInputProps
 function sameInputValue(kind: InputKind, a: string, b: string): boolean {
   if (kind === "decimal") return parseDecimal(a) === parseDecimal(b);
   if (kind === "integer") return parseInteger(a) === parseInteger(b);
+  if (kind === "time") return parseClock(a) === parseClock(b);
   return a.trim() === b.trim();
 }
 
@@ -28,10 +30,22 @@ export function AutoSaveInput({ kind, value, onSave, className, ...props }: Auto
   }, [value]);
 
   const handleBlur = () => {
+    if (kind === "time" && !edited) {
+      setDraft({ localValue: value, edited: false });
+      return;
+    }
     if (edited || !sameInputValue(kind, localValue, value)) {
       onSave(localValue);
       setDraft({ localValue, edited: false });
     }
+  };
+
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    props.onFocus?.(e);
+    if (kind !== "time") return;
+    const input = e.currentTarget;
+    if (!edited) setDraft({ localValue: formatClockInput(parseClock(localValue)) || "00:00", edited: false });
+    requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -44,7 +58,7 @@ export function AutoSaveInput({ kind, value, onSave, className, ...props }: Auto
     const raw = e.target.value;
     const sanitized = kind === "decimal" ? sanitizeDecimalInput(raw)
       : kind === "integer" ? sanitizeIntegerInput(raw)
-        : raw.replace(/[^0-9:]/g, "").slice(0, 8);
+        : shiftClockDigits(raw);
     setDraft({ localValue: sanitized, edited: true });
   };
 
@@ -58,6 +72,7 @@ export function AutoSaveInput({ kind, value, onSave, className, ...props }: Auto
       autoComplete="off"
       value={localValue}
       onChange={handleChange}
+      onFocus={handleFocus}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
     />

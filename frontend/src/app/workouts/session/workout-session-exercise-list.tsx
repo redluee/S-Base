@@ -4,7 +4,7 @@ import { t } from "@/lib/lang";
 import { ExerciseEditBlock, type ExerciseRowData } from "@/app/workouts/(main)/exercises/exercise-edit-block";
 import { WorkoutExerciseCard, type WorkoutExerciseCardProps } from "@/app/workouts/session/workout-exercise-card";
 import { AddExerciseControls, type AddExerciseControlsProps } from "@/app/workouts/session/workout-session-add-exercise";
-import { areAllExercisesFinished } from "@/app/workouts/session/workout-exercise-card-utils";
+import { activeExerciseIndex, areAllExercisesFinished } from "@/app/workouts/session/workout-exercise-card-utils";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Dumbbell, Trophy } from "lucide-react";
@@ -12,7 +12,7 @@ import type { SessionExercise } from "@backend/types/shared";
 
 interface WorkoutSessionExerciseListProps {
   exercises: SessionExercise[];
-  cardProps: Omit<WorkoutExerciseCardProps, "ex" | "exIdx" | "totalExercises">;
+  cardProps: Omit<WorkoutExerciseCardProps, "ex" | "exIdx" | "totalExercises" | "active">;
   addControls: AddExerciseControlsProps;
   unknownExerciseDraft: ExerciseRowData | null;
   setUnknownExerciseDraft: (updater: ((prev: ExerciseRowData | null) => ExerciseRowData | null) | ExerciseRowData | null) => void;
@@ -56,6 +56,7 @@ export function WorkoutSessionExerciseList({
   onFinish,
 }: WorkoutSessionExerciseListProps) {
   const allFinished = areAllExercisesFinished(exercises);
+  const activeIdx = activeExerciseIndex(exercises);
 
   if (exercises.length === 0) {
     return (
@@ -130,6 +131,7 @@ export function WorkoutSessionExerciseList({
         ex={ex}
         exIdx={exIdx}
         totalExercises={exercises.length}
+        active={exIdx === activeIdx}
         {...cardProps}
       />
         );

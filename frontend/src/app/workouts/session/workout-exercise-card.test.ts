@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { SessionExercise } from "@backend/types/shared";
 import { describeTarget } from "./workout-exercise-card";
-import { areAllExercisesFinished, exerciseTagLabels, isExerciseFinished } from "./workout-exercise-card-utils";
+import { activeExerciseIndex, areAllExercisesFinished, resolveExpanded, exerciseTagLabels, isExerciseFinished } from "./workout-exercise-card-utils";
 
 describe("describeTarget", () => {
   it("uses Dutch number formatting and units", () => {
@@ -102,5 +102,19 @@ describe("exerciseTagLabels", () => {
   it("falls back to the default category when it is missing", () => {
     expect(exerciseTagLabels(null, "Barbell", false)).toEqual(["Vrije gewichten", "Barbell"]);
     expect(exerciseTagLabels(undefined, "", false)).toEqual(["Vrije gewichten"]);
+  });
+});
+
+describe("active exercise", () => {
+  it("picks the first exercise that is not finished", () => {
+    expect(activeExerciseIndex([exercise([1, 1]), exercise([1, 0]), exercise([0])])).toBe(1);
+    expect(activeExerciseIndex([exercise([1]), exercise([1])])).toBe(-1);
+  });
+
+  it("follows the active state unless the user toggled it for that state", () => {
+    expect(resolveExpanded(true, null)).toBe(true);
+    expect(resolveExpanded(false, null)).toBe(false);
+    expect(resolveExpanded(false, { forActive: false, open: true })).toBe(true);
+    expect(resolveExpanded(false, { forActive: true, open: true })).toBe(false);
   });
 });

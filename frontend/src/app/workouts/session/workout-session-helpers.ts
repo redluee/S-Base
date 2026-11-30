@@ -156,7 +156,7 @@ export function parseDraftValues(draft: ExerciseRowData) {
   const parsedWeight = draft.trackingFields.weight ? parseDecimal(draft.weight) : null;
   const weightVal = parsedWeight !== null
     ? (draft.isAssisted ? -Math.abs(parsedWeight) : Math.abs(parsedWeight))
-    : null;
+    : draft.trackingFields.weight ? 0 : null;
   let distVal = draft.trackingFields.distance ? parseDecimal(draft.distance) : null;
   if (distVal !== null && draft.distanceUnit === "m") {
     distVal = distVal / 1000;

@@ -11,6 +11,14 @@ export function isExerciseFinished(ex: SessionExercise): boolean {
   return sets.length > 0 && sets.every((set) => set.completed === 1);
 }
 
+export function activeExerciseIndex(exercises: SessionExercise[]): number {
+  return exercises.findIndex((ex) => !isExerciseFinished(ex));
+}
+
+export function resolveExpanded(active: boolean, override: { forActive: boolean; open: boolean } | null): boolean {
+  return override && override.forActive === active ? override.open : active;
+}
+
 export function areAllExercisesFinished(exercises: SessionExercise[]): boolean {
   return exercises.length > 0 && exercises.every(isExerciseFinished);
 }
@@ -100,13 +108,13 @@ export function getColumns(
   showWeight: boolean
 ): SetColumn[] {
   const repsOrTime: SetColumn = isTimed
-    ? { key: "duration", label: t("Time (MM:SS)"), kind: "time", perSide }
+    ? { key: "duration", label: t("Time"), kind: "time", perSide }
     : { key: "reps", label: t("Reps"), kind: "integer", perSide };
 
   if (cat === "cardio") {
     return [
       { key: "distance", label: t("Distance (km)"), kind: "decimal" },
-      { key: "duration", label: t("Time (MM:SS)"), kind: "time", perSide },
+      { key: "duration", label: t("Time"), kind: "time", perSide },
       { key: "heartRate", label: t("Avg HR (bpm)"), kind: "integer" },
     ];
   }

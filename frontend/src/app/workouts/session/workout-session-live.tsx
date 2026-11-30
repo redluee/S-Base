@@ -11,6 +11,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { FileText } from "lucide-react";
 import { ExerciseHistoryModal } from "@/app/workouts/(main)/exercises/exercise-history-modal";
 import { WorkoutCompletionSummary } from "@/app/workouts/session/workout-completion-summary";
+import { SessionRecordsCard } from "@/app/workouts/session/session-records-card";
 import { RepTimerModal } from "@/app/workouts/session/rep-timer-modal";
 import { SessionConflictDialog } from "@/app/workouts/session/session-conflict-dialog";
 import { parseSessionConflict, type ActiveSessionInfo } from "@/app/workouts/session/session-conflict";
@@ -29,6 +30,11 @@ import { useSessionSetActions } from "@/app/workouts/session/use-session-set-act
 import { useSessionExerciseActions } from "@/app/workouts/session/use-session-exercise-actions";
 import { useSessionFinish } from "@/app/workouts/session/use-session-finish";
 import { useSessionSync } from "@/app/workouts/session/use-session-sync";
+
+function isExercisePerSide(ex: FullWorkoutSession["exercises"][number] | undefined): boolean {
+  if (!ex) return false;
+  return ex.perSide != null ? Boolean(ex.perSide) : Boolean(ex.templateExercise?.perSide);
+}
 
 export function WorkoutSessionLive({
   session: initialSession,
@@ -320,6 +326,8 @@ export function WorkoutSessionLive({
         </div>
       ) : null}
 
+      {session?.completedAt && session.sessionId ? <SessionRecordsCard sessionId={session.sessionId} /> : null}
+
       <WorkoutSessionExerciseList
         exercises={exercises}
         cardProps={{
@@ -409,6 +417,7 @@ export function WorkoutSessionLive({
           exerciseName={activeRepTimer.exerciseName}
           setNumber={activeRepTimer.setNumber}
           targetDurationSeconds={activeRepTimer.targetDurationSeconds}
+          perSide={isExercisePerSide(session.exercises?.[activeRepTimer.exIdx])}
           onFinish={handleFinishRepTimer}
           onClose={closeRepTimer}
         />

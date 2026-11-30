@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Play, Pause, RotateCcw, Check, X, Plus, Minus, Timer as TimerIcon, Target, Volume2, VolumeX } from "lucide-react";
+import { Play, Pause, RotateCcw, Check, X, Plus, Minus, Target, Volume2, VolumeX, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { t } from "@/lib/lang";
@@ -30,6 +30,7 @@ interface RepTimerModalProps {
   exerciseName: string;
   setNumber: number;
   targetDurationSeconds?: number | null;
+  perSide?: boolean;
   onFinish: (elapsedSeconds: number) => void;
   onClose: () => void;
 }
@@ -43,6 +44,7 @@ export function RepTimerModal({
   exerciseName,
   setNumber,
   targetDurationSeconds,
+  perSide = false,
   onFinish,
   onClose,
 }: RepTimerModalProps) {
@@ -52,6 +54,8 @@ export function RepTimerModal({
   const [targetTime, setTargetTime] = useState<number>(restored?.targetTime ?? initialTarget);
   const [isRunning, setIsRunning] = useState(initialRestore ? initialRestore.isRunning : true);
   const [elapsedMs, setElapsedMs] = useState(initialRestore?.elapsedMs ?? 0);
+  const [side, setSide] = useState<1 | 2>(1);
+  const [doneSides, setDoneSides] = useState<number[]>([]);
   const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled());
 
   const startTimeRef = useRef<number | null>(initialRestore?.runStartMs ?? null);
@@ -118,7 +122,7 @@ export function RepTimerModal({
     } else if (!isRunning) {
       cancelScheduledSound();
     }
-  }, [isRunning, targetTime, targetDurationSeconds, exerciseName, setNumber, soundEnabled]);
+  }, [isRunning, targetTime, targetDurationSeconds, exerciseName, setNumber, soundEnabled, side]);
 
 
   useEffect(() => {
@@ -197,7 +201,7 @@ export function RepTimerModal({
         cancelAnimationFrame(animFrameRef.current);
       }
     };
-  }, [isRunning, targetTime, targetDurationSeconds, exerciseName, setNumber]);
+  }, [isRunning, targetTime, targetDurationSeconds, exerciseName, setNumber, side]);
 
   useEffect(() => {
     persist();
@@ -213,6 +217,8 @@ export function RepTimerModal({
 
   const elapsedSeconds = Math.floor(elapsedMs / 1000);
   const isCountdown = targetDurationSeconds != null && targetDurationSeconds > 0;
+  const targetExpired = isCountdown && elapsedSeconds >= targetTime;
+  const toNextSide = perSide && side === 1;
   const displaySeconds = isCountdown ? targetTime - elapsedSeconds : elapsedSeconds;
 
   const totalTargetMs = targetTime * 1000;
@@ -250,161 +256,160 @@ export function RepTimerModal({
     }
   };
 
+  const restartForSide = (nextSide: 1 | 2) => {
+    clearActiveNotifications();
+    cancelScheduledSound();
+    resetTimerTriggerState();
+    accumulatedMsRef.current = 0;
+    startTimeRef.current = null;
+    last3BeepSecRef.current = null;
+    targetChimeTriggeredRef.current = false;
+    setElapsedMs(0);
+    setIsRunning(true);
+    setSide(nextSide);
+  };
+
   const handleCompleteWithSeconds = (secs: number) => {
     clearActiveNotifications();
+    if (toNextSide) {
+      setDoneSides((prev) => (prev.includes(side) ? prev : [...prev, side]));
+      restartForSide(2);
+      return;
+    }
     onFinish(Math.max(1, secs));
   };
+
+  const primarySeconds = targetExpired ? targetTime : elapsedSeconds;
+  const secondarySeconds = targetExpired ? elapsedSeconds : targetTime;
+  const showSecondary = isCountdown && primarySeconds !== secondarySeconds;
+  const saveIcon = (isTarget: boolean) =>
+    isTarget ? <Target className="size-5 shrink-0" /> : <Check className="size-5 shrink-0 stroke-[2.5px]" />;
+  const saveLabel = (secs: number) => `${toNextSide ? t("Next side") : t("Save")} (${formatClock(secs)})`;
+  const iconBtn =
+    "min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
   return (
     <ModalOverlay
       open
       onClose={onClose}
       label={`${exerciseName} — ${t("Set")} ${setNumber}`}
+    >
+      <div className="relative w-full max-w-md bg-popover ring-1 ring-foreground/10 rounded-3xl p-4 sm:p-6 flex flex-col items-center gap-5 text-zinc-100">
+        <div className="w-full flex items-center gap-1">
+          <div className="min-w-0 flex-1 pl-1">
+            <h3 className="font-semibold text-base text-foreground leading-tight truncate">{exerciseName}</h3>
+            <p className="text-xs text-muted-foreground">{t("Set")} {setNumber}</p>
+          </div>
+          <button type="button" onClick={handleReset} className={iconBtn} title={t("Reset")} aria-label={t("Reset")}>
+            <RotateCcw className="size-5" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleSound}
+            className={iconBtn}
+            title={soundEnabled ? t("Sound on") : t("Sound off")}
+            aria-label={soundEnabled ? t("Sound on") : t("Sound off")}
           >
-      <div className="relative w-full max-w-md bg-popover ring-1 ring-foreground/10 rounded-2xl p-5 sm:p-6 flex flex-col items-center gap-4 text-zinc-100">
-        
-        <div className="w-full flex items-center justify-between border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-brand/15 text-brand border border-brand/30">
-              <TimerIcon className="size-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-base text-foreground leading-tight">{exerciseName}</h3>
-              <p className="text-xs text-muted-foreground">{t("Set")} {setNumber} • {isCountdown ? t("Target Time") : t("Timed Rep")}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={toggleSound}
-              title={soundEnabled ? t("Sound on") : t("Sound off")}
-              aria-label={soundEnabled ? t("Sound on") : t("Sound off")}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
-            >
-              {soundEnabled ? (
-                <Volume2 className="size-5 text-brand" />
-              ) : (
-                <VolumeX className="size-5 text-zinc-500" />
-              )}
-            </button>
-            <button
-              onClick={onClose}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
-              aria-label={t("Sluiten")}
-            >
-              <X className="size-5" />
-            </button>
-          </div>
+            {soundEnabled ? <Volume2 className="size-5 text-brand" /> : <VolumeX className="size-5" />}
+          </button>
+          <button type="button" onClick={onClose} className={iconBtn} aria-label={t("Sluiten")}>
+            <X className="size-5" />
+          </button>
         </div>
 
-        <div className="relative size-52 flex items-center justify-center my-1">
-          <svg className="size-full -rotate-90" viewBox="0 0 100 100">
-            <circle
-              cx="50"
-              cy="50"
-              r="44"
-              className="stroke-zinc-800"
-              strokeWidth="6"
-              fill="transparent"
-            />
+        {perSide && (
+          <div role="group" aria-label={t("Side")} className="flex w-40 rounded-full bg-white/[0.06] p-1">
+            {([1, 2] as const).map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={side === n}
+                onClick={() => side !== n && restartForSide(n)}
+                className={`min-h-11 flex-1 inline-flex items-center justify-center gap-1 rounded-full text-sm font-semibold tabular-nums transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+                  doneSides.includes(n) ? "text-brand" : side === n ? "text-white" : "text-zinc-500 hover:text-zinc-300"
+                } ${side === n ? "bg-white/15" : ""}`}
+              >
+                {doneSides.includes(n) ? <Check className="size-4 stroke-[3px]" /> : null}
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="relative size-56 sm:size-60 flex items-center justify-center">
+          <svg className="size-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="44" className="stroke-zinc-800" strokeWidth="5" fill="transparent" />
             <circle
               cx="50"
               cy="50"
               r="44"
               className="stroke-brand"
-              strokeWidth="6"
+              strokeWidth="5"
               strokeDasharray={276.46}
               strokeDashoffset={276.46 - (276.46 * progressPercent) / 100}
               strokeLinecap="round"
               fill="transparent"
             />
           </svg>
-
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={`text-5xl font-extrabold tracking-tight tabular-nums ${
-              isCountdown && displaySeconds <= 0 ? "text-brand" : "text-white"
-            }`}>
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            aria-label={isRunning ? t("Pause") : t("Resume")}
+            className="absolute inset-6 rounded-full flex flex-col items-center justify-center gap-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <span
+              className={`text-6xl font-bold tracking-tight tabular-nums ${
+                targetExpired ? "text-brand" : "text-white"
+              } ${isRunning ? "" : "opacity-60"}`}
+            >
               {formatClock(displaySeconds)}
             </span>
-            <span className="text-xs text-muted-foreground mt-1">
-              {isCountdown
-                ? `${t("Elapsed") || "Verstreken"}: ${formatClock(elapsedSeconds)}`
-                : `${t("Stopwatch") || "Stopwatch"}`}
-            </span>
-          </div>
+            {isRunning ? <Pause className="size-5 text-zinc-500 fill-current" /> : <Play className="size-5 text-zinc-300 fill-current" />}
+          </button>
         </div>
 
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
             onClick={() => handleAdjustTime(-10)}
-            className="min-h-11 min-w-20 border-white/10 bg-white/5 hover:bg-white/10 text-sm gap-1"
+            aria-label="-10s"
+            className="min-h-11 min-w-20 rounded-full border-white/10 bg-white/5 hover:bg-white/10 text-sm gap-1"
           >
             <Minus className="size-3.5" /> 10s
           </Button>
           <Button
             variant="outline"
             onClick={() => handleAdjustTime(10)}
-            className="min-h-11 min-w-20 border-white/10 bg-white/5 hover:bg-white/10 text-sm gap-1"
+            aria-label="+10s"
+            className="min-h-11 min-w-20 rounded-full border-white/10 bg-white/5 hover:bg-white/10 text-sm gap-1"
           >
             <Plus className="size-3.5" /> 10s
           </Button>
         </div>
 
-        <div className="w-full flex items-center justify-center gap-4 pt-1">
+        <div className="w-full flex items-stretch gap-2">
           <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleReset}
-            className="size-12 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300"
-            title={t("Reset")}
-            aria-label={t("Reset")}
+            onClick={() => handleCompleteWithSeconds(primarySeconds)}
+            aria-label={saveLabel(primarySeconds)}
+            className="flex-1 basis-0 min-w-0 bg-brand text-black font-semibold hover:bg-brand/90 min-h-14 rounded-2xl text-lg gap-2 px-3 tabular-nums"
           >
-            <RotateCcw className="size-5" />
+            {saveIcon(targetExpired)}
+            <span>{formatClock(primarySeconds)}</span>
+            {toNextSide && <ChevronsRight className="size-5 shrink-0" />}
           </Button>
-
-          <Button
-            onClick={handleTogglePlay}
-            aria-label={isRunning ? t("Pause") : t("Resume")}
-            className={`size-16 rounded-full ${
-              isRunning
-                ? "bg-white/15 hover:bg-white/25 text-white"
-                : "bg-brand hover:bg-brand/90 text-black"
-            }`}
-          >
-            {isRunning ? <Pause className="size-7 fill-current" /> : <Play className="size-7 fill-current ml-1" />}
-          </Button>
-
-          <Button
-            onClick={() => handleCompleteWithSeconds(elapsedSeconds)}
-            className="size-12 rounded-full border border-brand/40 bg-brand/20 text-brand hover:bg-brand/30"
-            title={t("Finish & Save Set")}
-            aria-label={t("Finish & Save Set")}
-          >
-            <Check className="size-6 stroke-[3px]" />
-          </Button>
-        </div>
-
-        <div className="w-full flex flex-col sm:flex-row items-stretch gap-2 pt-1">
-          <Button
-            onClick={() => handleCompleteWithSeconds(elapsedSeconds)}
-            className="flex-1 bg-brand text-black font-semibold hover:bg-brand/90 min-h-11 rounded-xl text-xs sm:text-sm gap-1.5 px-2"
-          >
-            <Check className="size-4 stroke-[2.5px] shrink-0" />
-            <span>{t("Save")} ({formatClock(elapsedSeconds)})</span>
-          </Button>
-
-          {isCountdown && (
+          {showSecondary && (
             <Button
               variant="outline"
-              onClick={() => handleCompleteWithSeconds(targetTime)}
-              className="flex-1 border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 min-h-11 rounded-xl text-xs gap-1.5 px-2 font-medium"
+              onClick={() => handleCompleteWithSeconds(secondarySeconds)}
+              aria-label={saveLabel(secondarySeconds)}
+              className="flex-1 basis-0 min-w-0 border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 min-h-14 rounded-2xl text-lg gap-2 px-3 tabular-nums"
             >
-              <Target className="size-4 text-brand shrink-0" />
-              <span>{t("Save target time")} ({formatClock(targetTime)})</span>
+              {saveIcon(!targetExpired)}
+              <span>{formatClock(secondarySeconds)}</span>
+              {toNextSide && <ChevronsRight className="size-5 shrink-0" />}
             </Button>
           )}
         </div>
-
       </div>
     </ModalOverlay>
   );
