@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { formatClock, formatClockInput, formatMinutesSeconds, parseClock } from "./duration";
+import { formatClock, formatClockInput, formatMinutesSeconds, parseClock, shiftClockDigits } from "./duration";
 
 describe("workout durations", () => {
   it("round-trips clock input and parses bare seconds", () => {
@@ -15,5 +15,18 @@ describe("workout durations", () => {
     expect(formatClock(-30)).toBe("-0:30");
     expect(formatClock(null)).toBe("");
     expect(formatMinutesSeconds(125)).toBe("2m 5s");
+  });
+});
+
+describe("shiftClockDigits", () => {
+  it("shifts digits in from the right", () => {
+    expect(shiftClockDigits("00:001")).toBe("00:01");
+    expect(shiftClockDigits("00:013")).toBe("00:13");
+    expect(shiftClockDigits("00:130")).toBe("01:30");
+  });
+
+  it("backspace shifts back", () => {
+    expect(shiftClockDigits("01:3")).toBe("00:13");
+    expect(shiftClockDigits("")).toBe("00:00");
   });
 });

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
+import { shiftClockDigits } from "@/app/workouts/duration";
 import { cn } from "@/lib/utils";
 
 interface TimeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
@@ -10,7 +11,7 @@ interface TimeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement
 }
 
 export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
-  ({ value, onChange, className, ...props }, ref) => {
+  ({ value, onChange, onFocus, className, ...props }, ref) => {
     const [displayValue, setDisplayValue] = useState(value);
 
     useEffect(() => {
@@ -26,42 +27,29 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
         return;
       }
 
-      let digitsOnly = raw.replace(/\D/g, "");
-      
-      if (displayValue.endsWith(":") && raw === displayValue.slice(0, -1)) {
-        digitsOnly = digitsOnly.slice(0, -1);
-      }
-      
-      const truncated = digitsOnly.slice(0, 4);
-      
-      let formatted = truncated;
-      
-      if (truncated.length >= 2) {
-        const mm = truncated.slice(0, 2);
-        let ss = truncated.slice(2);
-        
-        if (ss.length > 0 && parseInt(ss, 10) > 59) {
-          ss = "59";
-        }
-        
-        formatted = `${mm}:${ss}`;
-      }
-      
+      let formatted = shiftClockDigits(raw);
+      if (formatted === "00:00" && raw.length < displayValue.length) formatted = "";
+
       setDisplayValue(formatted);
       onChange(formatted);
     };
 
     return (
       <Input
+        {...props}
         ref={ref}
         type="text"
         inputMode="numeric"
         pattern="[0-9]*"
         value={displayValue}
         onChange={handleChange}
-        placeholder="MM:SS"
+        onFocus={(e) => {
+          const input = e.currentTarget;
+          requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+          onFocus?.(e);
+        }}
+        placeholder="00:00"
         className={cn("tabular-nums tracking-wider", className)}
-        {...props}
       />
     );
   }

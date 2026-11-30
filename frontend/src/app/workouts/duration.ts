@@ -30,3 +30,8 @@ export function formatMinutesSeconds(totalSeconds: number): string {
   if (min === 0) return `${sec}s`;
   return sec > 0 ? `${min}m ${sec}s` : `${min}m`;
 }
+
+export function shiftClockDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(-4).padStart(4, "0");
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
