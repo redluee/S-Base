@@ -95,6 +95,10 @@ export class WorkoutStats {
       .get();
     if (!currentSession) return [];
 
+    const earlier = currentSession.completedAt
+      ? sql`(${workoutSessions.completedAt} < ${currentSession.completedAt} OR (${workoutSessions.completedAt} = ${currentSession.completedAt} AND ${workoutSessions.sessionId} < ${sessionId}))`
+      : sql`1 = 1`;
+
     const currentSets = db
       .select({
         exerciseName: sessionExercises.exerciseName,
@@ -124,6 +128,7 @@ export class WorkoutStats {
           eq(workoutSessions.userId, userId),
           sql`${workoutSessions.completedAt} IS NOT NULL`,
           ne(workoutSessions.sessionId, sessionId),
+          earlier,
         ),
       )
       .all();
@@ -146,6 +151,7 @@ export class WorkoutStats {
           eq(workoutSessions.userId, userId),
           sql`${workoutSessions.completedAt} IS NOT NULL`,
           ne(workoutSessions.sessionId, sessionId),
+          earlier,
           eq(sessionSets.completed, 1),
         ),
       )

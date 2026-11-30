@@ -53,6 +53,19 @@ describe("workout volume and PR math", () => {
       expect(workout.stats.summary(adminId).totalVolume).toBe(500);
     });
 
+    it("keeps a record visible after a later session beats it", () => {
+      const ex = (weight: number) => [
+        { exerciseName: "Bench", sortOrder: 0, sets: [{ setNumber: 1, reps: 5, weight, completed: 1 }] },
+      ];
+      finishedSession(workout, adminId, ex(60));
+      const record = finishedSession(workout, adminId, ex(80));
+      finishedSession(workout, adminId, ex(100));
+      expect(workout.stats.sessionPRs(record, adminId).find((p) => p.type === "weight")).toMatchObject({
+        prevValue: 60,
+        newValue: 80,
+      });
+    });
+
     it("treats exercise names case-insensitively for PR baselines", () => {
       finishedSession(workout, adminId, [
         { exerciseName: "pull-up", sortOrder: 0, sets: [{ setNumber: 1, reps: 10, weight: 10, completed: 1 }] },
@@ -318,7 +331,7 @@ describe("workout volume and PR math", () => {
         workout,
         adminId,
         [{ exerciseName: "Squat", sortOrder: 0, sets: [{ setNumber: 1, reps: 5, completed: 1 }] }],
-        300,
+        700,
       );
       const res = await call(cookie, "GET", `/api/workouts/sessions/${id}/prs?duration=900`);
       const prs = (await res.json()) as { type: string; newValue: number }[];
