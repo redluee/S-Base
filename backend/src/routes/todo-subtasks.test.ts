@@ -37,6 +37,21 @@ describe("todo subtask routes", () => {
     expect(await removed.json()).toEqual({ success: true });
   });
 
+  it("accepts titles up to 500 characters", async () => {
+    const long = "a".repeat(500);
+    const created = await call(cookie, "POST", `/api/todo/tasks/${taskId}/subtasks`, { title: long });
+    expect(created.status).toBe(200);
+    const sub = (await created.json()) as Sub;
+    expect(sub.title).toBe(long);
+
+    const tooLong = await call(cookie, "POST", `/api/todo/tasks/${taskId}/subtasks`, { title: "a".repeat(501) });
+    expect(tooLong.status).toBe(400);
+    expect(await tooLong.json()).toEqual({ error: "common.invalidRequest" });
+
+    const editTooLong = await call(cookie, "PATCH", `/api/todo/subtasks/${sub.id}`, { title: "b".repeat(501) });
+    expect(editTooLong.status).toBe(400);
+  });
+
   it("answers with the error contract", async () => {
     const missingTask = await call(cookie, "POST", "/api/todo/tasks/999999/subtasks", { title: "A" });
     expect(missingTask.status).toBe(404);

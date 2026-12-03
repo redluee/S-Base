@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { GripVertical, Trash2 } from "lucide-react";
 import { TaskCheck } from "./task-check";
+import { TODO_SUBTASK_MAX } from "@backend/shared/todo";
 import type { TodoSubtask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { prefersReducedMotion, createDebouncedSaver } from "./block-motion";
 import { haptic } from "./haptics";
+import { SubtaskCounter } from "./subtask-counter";
 import {
   clampSwipeOffset,
   isSwipeDeleteArmed,
@@ -145,7 +147,7 @@ export function SubtaskRow({ subtask, color, onToggle, onTitle, onRemove }: Prop
         <textarea
           value={title}
           rows={1}
-          maxLength={200}
+          maxLength={TODO_SUBTASK_MAX}
           aria-label={t("todo.block.subtaskPlaceholder")}
           onChange={(e) => {
             const value = e.target.value.replace(/\n/g, " ");
@@ -167,6 +169,7 @@ export function SubtaskRow({ subtask, color, onToggle, onTitle, onRemove }: Prop
             subtask.done && "text-muted-foreground line-through",
           )}
         />
+        <SubtaskCounter length={title.length} />
         <button
           type="button"
           aria-label={t("todo.row.delete", { title: subtask.title })}

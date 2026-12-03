@@ -8,6 +8,7 @@ import {
   normalizeTodoTitle,
   positionBetween,
   rebalancedPositions,
+  subtaskCounter,
   TODO_COLORS,
   todoColorHex,
   UNCATEGORISED_COLOR,
@@ -31,6 +32,15 @@ describe("todo titles", () => {
     expect(isValidTodoTitle("   ")).toBe(false);
     expect(isValidTodoTitle("a".repeat(200))).toBe(true);
     expect(isValidTodoTitle("a".repeat(201))).toBe(false);
+  });
+});
+
+describe("subtaskCounter", () => {
+  it("shows the length from 450 characters on", () => {
+    expect(subtaskCounter(0)).toBeNull();
+    expect(subtaskCounter(449)).toBeNull();
+    expect(subtaskCounter(450)).toBe("450/500");
+    expect(subtaskCounter(500)).toBe("500/500");
   });
 });
 

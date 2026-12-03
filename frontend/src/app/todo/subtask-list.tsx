@@ -5,10 +5,12 @@ import { ArrowUp } from "lucide-react";
 import type { TodoMove, TodoTask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
+import { TODO_SUBTASK_MAX } from "@backend/shared/todo";
 import { arrayMove } from "./block-motion";
 import { RowEnter } from "./row-enter";
 import { SubtaskRow } from "./subtask-row";
 import { useTodoUi } from "./todo-ui";
+import { SubtaskCounter } from "./subtask-counter";
 import { useListFlip } from "./use-list-flip";
 import { useReorder } from "./use-reorder";
 
@@ -123,7 +125,7 @@ export function SubtaskList({ task, color }: Props) {
             autoFocus
             rows={1}
             value={draft}
-            maxLength={200}
+            maxLength={TODO_SUBTASK_MAX}
             placeholder={t("todo.block.subtaskPlaceholder")}
             aria-label={t("todo.block.subtaskPlaceholder")}
             onChange={(e) => setDraft(e.target.value.replace(/\n/g, " "))}
@@ -142,6 +144,7 @@ export function SubtaskList({ task, color }: Props) {
             }}
             className="min-h-11 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-sm leading-6 text-pretty text-foreground outline-none field-sizing-content placeholder:text-muted-foreground"
           />
+          <SubtaskCounter length={draft.length} />
           <button
             type="button"
             disabled={!canSave}

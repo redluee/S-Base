@@ -59,7 +59,8 @@ describe("todo subtasks", () => {
     const task = insertTask();
     const foreign = insertTask(otherUserId);
     expect(() => service.create(userId, task.id, { title: "   " })).toThrow("todo.titleRequired");
-    expect(() => service.create(userId, task.id, { title: "x".repeat(201) })).toThrow("todo.titleTooLong");
+    expect(service.create(userId, task.id, { title: "x".repeat(500) }).title).toHaveLength(500);
+    expect(() => service.create(userId, task.id, { title: "x".repeat(501) })).toThrow("todo.subtaskTooLong");
     expect(() => service.create(userId, foreign.id, { title: "x" })).toThrow("todo.taskNotFound");
     expect(() => service.create(userId, task.id, { title: "x", afterId: 99999 })).toThrow("todo.subtaskNotFound");
     const sub = service.create(userId, task.id, { title: "mine" });

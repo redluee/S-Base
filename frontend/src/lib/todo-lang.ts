@@ -161,6 +161,7 @@ export const todoNl: Record<string, string> = {
 
   "todo.titleRequired": "Geef de taak een titel.",
   "todo.titleTooLong": "De titel mag maximaal 200 tekens zijn.",
+  "todo.subtaskTooLong": "Een subtaak mag maximaal 500 tekens zijn.",
   "todo.notesTooLong": "De notities zijn te lang.",
   "todo.invalidDate": "Ongeldige datum.",
   "todo.taskNotFound": "Taak niet gevonden.",
