@@ -53,7 +53,7 @@ export function OfflineSyncProvider() {
   return (
     <div
       role="alert"
-      className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md flex flex-col gap-3 rounded-lg border border-red-500/40 bg-card p-4 shadow-none"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 z-50 mx-auto max-w-md flex flex-col gap-3 rounded-lg border border-red-500/40 bg-card p-4 shadow-none"
     >
       {warnings.map((warning) => (
         <div key={warning.id} className="flex flex-col gap-2 min-w-0">
@@ -62,7 +62,7 @@ export function OfflineSyncProvider() {
             <button
               type="button"
               onClick={() => dismissSyncWarning(warning.id)}
-              className="min-h-11 min-w-11 px-4 rounded-md border border-border text-sm text-foreground"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap px-4 rounded-md border border-border text-sm text-foreground"
             >
               {t("Dismiss")}
             </button>
