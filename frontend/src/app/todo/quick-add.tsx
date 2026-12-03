@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { ArrowUp } from "lucide-react";
 import { normalizeTodoTitle, TODO_TITLE_MAX } from "@backend/shared/todo";
 import { t } from "@/lib/lang";
@@ -13,7 +13,7 @@ import { armLaunch } from "./task-launch";
 import type { SheetOrigin } from "./sheet-morph";
 import { useTodoUi } from "./todo-ui";
 
-let quickAddInput: HTMLInputElement | null = null;
+let quickAddInput: HTMLTextAreaElement | null = null;
 let quickAddPanel: HTMLDivElement | null = null;
 let quickAddReturn: HTMLElement | null = null;
 
@@ -26,7 +26,7 @@ export function focusQuickAdd(): void {
 }
 
 function keepInputFocus(e: MouseEvent<HTMLDivElement>) {
-  if (e.target instanceof HTMLInputElement) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   e.preventDefault();
 }
 
@@ -42,7 +42,7 @@ export function QuickAdd({ open, origin, onClose }: QuickAddProps) {
   const [selection, setSelection] = useState<ChipSelection>(NO_SELECTION);
   const [dueDate, setDueDate] = useState<string | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef(open);
 
   if (open !== wasOpen) {
@@ -62,6 +62,19 @@ export function QuickAdd({ open, origin, onClose }: QuickAddProps) {
     if (quickAddReturn?.isConnected) quickAddReturn.focus({ preventScroll: true });
     quickAddReturn = null;
   }, [open]);
+
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${field.scrollHeight}px`;
+  }, [title]);
+
+  const submitOnEnter = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    e.currentTarget.form?.requestSubmit();
+  };
 
   const keepTyping = () => {
     const field = input.current;
@@ -105,31 +118,35 @@ export function QuickAdd({ open, origin, onClose }: QuickAddProps) {
       }}
     >
       <div className="flex flex-col gap-2 px-4 pt-1" onMouseDown={keepInputFocus}>
-        <form onSubmit={submit} className="flex items-center gap-1">
-          <input
+        <form onSubmit={submit} className="flex items-end gap-1">
+          <textarea
             ref={(el) => {
               input.current = el;
               quickAddInput = el;
             }}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => setTitle(e.target.value.replace(/\r?\n/g, " "))}
+            onKeyDown={submitOnEnter}
             onBlur={onBlur}
             maxLength={TODO_TITLE_MAX}
             placeholder={t("todo.add.placeholder")}
             aria-label={t("todo.add.placeholder")}
             enterKeyHint="enter"
             autoComplete="off"
-            className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
+            rows={1}
+            className="max-h-40 min-h-12 min-w-0 flex-1 resize-none bg-transparent py-3 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <DuePicker value={dueDate} onChange={setDueDate} />
-          <button
-            type="submit"
-            aria-label={t("todo.add")}
-            disabled={!normalizeTodoTitle(title)}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-zinc-950 transition-[opacity,scale] duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-30"
-          >
-            <ArrowUp className="size-5" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1 pb-0.5">
+            <DuePicker value={dueDate} onChange={setDueDate} />
+            <button
+              type="submit"
+              aria-label={t("todo.add")}
+              disabled={!normalizeTodoTitle(title)}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-zinc-950 transition-[opacity,scale] duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-30"
+            >
+              <ArrowUp className="size-5" />
+            </button>
+          </div>
         </form>
         <CategoryChips value={selection} onChange={setSelection} />
       </div>
