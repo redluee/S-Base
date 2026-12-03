@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ModuleTransitionProvider } from "@/components/module-transition-provider";
 import { OfflineSyncProvider } from "@/app/workouts/offline-sync-provider";
+import { NavigationProgress } from "@/components/navigation-progress";
 
 export const metadata: Metadata = {
   title: "S-Base",
@@ -24,6 +25,7 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
       </head>
       <body className="min-h-full flex flex-col">
+        <NavigationProgress />
         <OfflineSyncProvider />
         <ModuleTransitionProvider>{children}</ModuleTransitionProvider>
       </body>
