@@ -77,7 +77,11 @@ export function RunningWorkoutCard({
 
   if (compact) {
     return (
-      <div className="rounded-[1.75rem] bg-card ring-1 ring-brand/40 p-3.5 sm:p-4">
+      <Link
+        href={sessionHref}
+        aria-label={`${continueLabel}: ${session.name || t("Workout Session")}`}
+        className="group block rounded-[1.75rem] bg-card ring-1 ring-brand/40 p-3.5 sm:p-4 outline-none select-none [-webkit-tap-highlight-color:transparent] transition-[transform,background-color,box-shadow] duration-150 ease-out hover:bg-secondary hover:ring-brand/70 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:active:scale-100"
+      >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <WorkoutIcon icon={sessionIcon(session)} className="size-11 bg-brand/15" />
@@ -97,16 +101,16 @@ export function RunningWorkoutCard({
               <Timer className="size-3.5" aria-hidden="true" />
               <span>{formatClock(elapsed)}</span>
             </div>
-            <Button
-              render={<Link href={sessionHref} />}
-              className="rounded-full bg-brand text-zinc-950 hover:bg-brand-hover font-semibold text-sm min-h-11 px-4"
+            <span
+              aria-hidden="true"
+              className="inline-flex items-center justify-center rounded-full bg-brand text-zinc-950 group-hover:bg-brand-hover font-semibold text-sm leading-none min-h-11 px-4 transition-colors"
             >
               <span>{continueLabel}</span>
               <Play className="size-3 ml-1 fill-zinc-950" />
-            </Button>
+            </span>
           </div>
         </div>
-      </div>
+      </Link>
     );
   }
 
