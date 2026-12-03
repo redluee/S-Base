@@ -10,7 +10,7 @@ import {
   saveOfflineSession,
   clearOfflineSession,
   syncOfflineSession,
-  buildSessionExercisesPayload,
+  sendSessionExercises,
 } from "@/app/workouts/session/offline-workout";
 import type { FullWorkoutSession, PersonalRecord, SessionSet } from "@backend/types/shared";
 
@@ -259,10 +259,9 @@ export function useSessionFinish({
 
       let confirmed = false;
       try {
-        await api.workouts.sessions.update(session.sessionId, {
+        await sendSessionExercises(session.sessionId, completedSession.exercises ?? [], {
           name: sessionName.trim(),
           notes: summaryNotes.trim(),
-          exercises: buildSessionExercisesPayload(completedSession.exercises),
         });
 
         await api.workouts.sessions.complete(session.sessionId, finalCompletedAt);
