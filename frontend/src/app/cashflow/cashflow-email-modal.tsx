@@ -48,10 +48,10 @@ function openPreviewLinkInNewTab(event: React.MouseEvent) {
 interface CashflowEmailInvoiceModalProps {
   invoice: CashflowInvoiceFull;
   onClose: () => void;
-  onSent?: () => void;
+  onSent?: (invoice: CashflowInvoiceFull) => void;
 }
 
-function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: CashflowEmailInvoiceModalProps) {
+export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: CashflowEmailInvoiceModalProps) {
   const [to, setTo] = useState(invoice.clientEmail || "");
   const [subject, setSubject] = useState(t("cashflow.emailSubject", { number: invoice.invoiceNumber }));
   const [message, setMessage] = useState(() => buildDefaultMessage(invoice));
@@ -92,13 +92,13 @@ function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: CashflowEmailIn
     try {
       const blob = pdfBlobRef.current ?? (await buildInvoicePDFBlob(invoice));
       const pdfBase64 = await blobToBase64(blob);
-      await api.cashflow.invoices.sendEmail(invoice.id, {
+      const result = await api.cashflow.invoices.sendEmail(invoice.id, {
         to: to.trim(),
         subject: subject.trim(),
         message,
         pdfBase64,
       });
-      onSent?.();
+      onSent?.(result.invoice);
       onClose();
     } catch (e: unknown) {
       setError(apiErrorMessage(e, "Fout bij verzenden e-mail"));
@@ -211,7 +211,7 @@ interface CashflowEmailInvoiceButtonProps {
   invoice?: CashflowInvoiceFull;
   invoiceId?: number;
   iconOnly?: boolean;
-  onSent?: () => void;
+  onSent?: (invoice: CashflowInvoiceFull) => void;
 }
 
 export function CashflowEmailInvoiceButton({ invoice: initialInvoice, invoiceId, iconOnly, onSent }: CashflowEmailInvoiceButtonProps) {

@@ -1,7 +1,7 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowInvoiceLines, cashflowInvoices } from "../../db/schema";
-import { lineTotals } from "../../shared/cashflow";
+import { computePaymentDueDate, lineTotals } from "../../shared/cashflow";
 import { ConflictError, ValidationError } from "../../utils/errors";
 import type { CashflowClients } from "./cashflow-clients";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
@@ -63,18 +63,20 @@ export class CashflowInvoiceWrites {
     const clientId = data.clientId ?? project?.clientId;
     if (!clientId) throw new ValidationError("cashflow.clientRequired");
     const status = data.status ?? "draft";
+    const client = this.clients.getById(userId, clientId);
+    const dateCreated = data.dateCreated ?? null;
 
     const invoice = db
       .insert(cashflowInvoices)
       .values({
-        clientId: this.clients.getById(userId, clientId).id,
+        clientId: client.id,
         projectId: project?.id ?? null,
         tradeNameId: this.tradeNames.ownedIdOrNull(userId, data.tradeNameId ?? project?.tradeNameId),
         invoiceNumber,
         name: trimOrNull(data.name),
-        dateCreated: data.dateCreated ?? null,
+        dateCreated,
         dateService: data.dateService ?? null,
-        paymentDueDate: data.paymentDueDate ?? null,
+        paymentDueDate: computePaymentDueDate(dateCreated, client.paymentTermDays),
         datePaid: data.datePaid !== undefined ? data.datePaid : status === "paid" ? Date.now() : null,
         status,
         isKor: data.isKor,
@@ -99,10 +101,13 @@ export class CashflowInvoiceWrites {
     const leftPaid = status !== "paid" && existing.status === "paid";
     const datePaid =
       data.datePaid !== undefined ? data.datePaid : becamePaid ? Date.now() : leftPaid ? null : existing.datePaid;
+    const client = this.clients.getById(userId, data.clientId ?? existing.clientId);
+    const dateCreated = patch(data.dateCreated, existing.dateCreated);
+    const recomputeDueDate = data.clientId !== undefined || data.dateCreated !== undefined;
 
     db.update(cashflowInvoices)
       .set({
-        clientId: data.clientId === undefined ? existing.clientId : this.clients.getById(userId, data.clientId).id,
+        clientId: client.id,
         projectId: patch(
           data.projectId === undefined ? undefined : data.projectId && this.projects.getById(userId, data.projectId).id,
           existing.projectId,
@@ -113,9 +118,11 @@ export class CashflowInvoiceWrites {
         ),
         invoiceNumber: invoiceNumber || existing.invoiceNumber,
         name: patchText(data.name, existing.name),
-        dateCreated: patch(data.dateCreated, existing.dateCreated),
+        dateCreated,
         dateService: patch(data.dateService, existing.dateService),
-        paymentDueDate: patch(data.paymentDueDate, existing.paymentDueDate),
+        paymentDueDate: recomputeDueDate
+          ? computePaymentDueDate(dateCreated, client.paymentTermDays)
+          : existing.paymentDueDate,
         datePaid,
         status,
         isKor: patch(data.isKor, existing.isKor),

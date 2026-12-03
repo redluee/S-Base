@@ -1,9 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients } from "../../db/schema";
+import { DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm } from "../../shared/cashflow";
 import { orNotFound, ValidationError } from "../../utils/errors";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
 import type { ClientInput } from "./cashflow-types";
+
+function validPaymentTerm(days: number | undefined) {
+  if (days !== undefined && !isValidPaymentTerm(days)) throw new ValidationError("cashflow.paymentTermInvalid");
+  return days;
+}
 
 export class CashflowClients {
   list(userId: number) {
@@ -24,6 +30,7 @@ export class CashflowClients {
   create(userId: number, data: ClientInput) {
     const name = data.name?.trim();
     if (!name) throw new ValidationError("cashflow.clientNameRequired");
+    const paymentTermDays = validPaymentTerm(data.paymentTermDays) ?? DEFAULT_PAYMENT_TERM_DAYS;
     return db
       .insert(cashflowClients)
       .values({
@@ -33,6 +40,7 @@ export class CashflowClients {
         email: trimOrNull(data.email),
         kvkNumber: trimOrNull(data.kvkNumber),
         standardRate: data.standardRate ?? null,
+        paymentTermDays,
         contractPdfPath: trimOrNull(data.contractPdfPath),
         contractPdfName: trimOrNull(data.contractPdfName),
       })
@@ -42,6 +50,7 @@ export class CashflowClients {
 
   update(userId: number, id: number, data: ClientInput) {
     const existing = this.getById(userId, id);
+    const paymentTermDays = validPaymentTerm(data.paymentTermDays) ?? existing.paymentTermDays;
     return db
       .update(cashflowClients)
       .set({
@@ -50,6 +59,7 @@ export class CashflowClients {
         email: patchText(data.email, existing.email),
         kvkNumber: patchText(data.kvkNumber, existing.kvkNumber),
         standardRate: patch(data.standardRate, existing.standardRate),
+        paymentTermDays,
         contractPdfPath: patchText(data.contractPdfPath, existing.contractPdfPath),
         contractPdfName: patchText(data.contractPdfName, existing.contractPdfName),
       })

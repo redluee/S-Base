@@ -117,7 +117,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
             <span className="hidden sm:inline">{t("Edit")}</span>
           </Link>
           <CashflowPDFButton invoice={invoice} />
-          <CashflowEmailInvoiceButton invoice={invoice} />
+          <CashflowEmailInvoiceButton invoice={invoice} onSent={setInvoice} />
           <button
             onClick={handleDelete}
             disabled={deleting}

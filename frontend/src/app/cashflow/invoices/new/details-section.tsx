@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { Dispatch, SetStateAction } from "react";
 import { INVOICE_STATUSES, type InvoiceStatus } from "@backend/shared/cashflow";
+import { formatDate } from "../../cashflow-format";
+import { toTs } from "./invoice-form-utils";
 
 export function DetailsSection({
   automaticServicePeriod,
@@ -16,7 +18,8 @@ export function DetailsSection({
   datePaid,
   dateService,
   fieldErrors,
-  handleDateCreatedChange,
+  setDateCreated,
+  paymentTermDays,
   invoiceNumber,
   isKor,
   paymentDueDate,
@@ -25,7 +28,6 @@ export function DetailsSection({
   setFieldErrors,
   setInvoiceNumber,
   setIsKor,
-  setPaymentDueDate,
   setStatus,
   status,
 }: {
@@ -36,7 +38,8 @@ export function DetailsSection({
   datePaid: string;
   dateService: string;
   fieldErrors: Record<string, string | undefined>;
-  handleDateCreatedChange: (val: string) => void;
+  setDateCreated: Dispatch<SetStateAction<string>>;
+  paymentTermDays: number;
   invoiceNumber: string;
   isKor: boolean;
   paymentDueDate: string;
@@ -45,7 +48,6 @@ export function DetailsSection({
   setFieldErrors: Dispatch<SetStateAction<Record<string, string | undefined>>>;
   setInvoiceNumber: Dispatch<SetStateAction<string>>;
   setIsKor: Dispatch<SetStateAction<boolean>>;
-  setPaymentDueDate: Dispatch<SetStateAction<string>>;
   setStatus: Dispatch<SetStateAction<InvoiceStatus>>;
   status: InvoiceStatus;
 }) {
@@ -68,8 +70,8 @@ export function DetailsSection({
               )}
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-zinc-400">{t("Datum van facturering")}</Label>
-              <Input type="date" value={dateCreated} onChange={e => handleDateCreatedChange(e.target.value)} className="bg-zinc-800 border-zinc-700" />
+              <Label htmlFor="invoice-date" className="text-xs text-zinc-400">{t("Factuurdatum")}</Label>
+              <Input id="invoice-date" type="date" value={dateCreated} onChange={e => setDateCreated(e.target.value)} className="min-h-11 bg-zinc-800 border-zinc-700" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="service-period-mode" className="text-xs text-zinc-400">{t("Dienstverlening")}</Label>
@@ -97,8 +99,13 @@ export function DetailsSection({
               )}
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-zinc-400">{t("Vervaldatum")}</Label>
-              <Input type="date" value={paymentDueDate} onChange={e => setPaymentDueDate(e.target.value)} className="bg-zinc-800 border-zinc-700" />
+              <p className="text-xs text-zinc-400">{t("Te betalen voor")}</p>
+              <p aria-live="polite" className="min-h-11 flex items-center text-sm text-white">
+                {formatDate(toTs(paymentDueDate), "long")}
+              </p>
+              <p className="text-xs text-zinc-400">
+                {t("cashflow.paymentDueHint", { days: String(paymentTermDays) })}
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs text-zinc-400">{t("Status")}</Label>

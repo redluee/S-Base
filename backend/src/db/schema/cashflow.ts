@@ -1,7 +1,7 @@
 import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { users } from "./auth";
-import { DISCOUNT_TYPES, INVOICE_LINE_TYPES, INVOICE_STATUSES } from "../../shared/cashflow";
+import { DEFAULT_PAYMENT_TERM_DAYS, DISCOUNT_TYPES, INVOICE_LINE_TYPES, INVOICE_STATUSES } from "../../shared/cashflow";
 
 export const cashflowTradeNames = sqliteTable("cashflow_trade_names", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -26,6 +26,7 @@ export const cashflowClients = sqliteTable("cashflow_clients", {
   email: text("email"),
   kvkNumber: text("kvk_number"),
   standardRate: real("standard_rate"),
+  paymentTermDays: integer("payment_term_days").notNull().default(DEFAULT_PAYMENT_TERM_DAYS),
   contractPdfPath: text("contract_pdf_path"),
   contractPdfName: text("contract_pdf_name"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),

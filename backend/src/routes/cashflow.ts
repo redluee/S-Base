@@ -20,6 +20,7 @@ const clientFields = {
   email: optionalText,
   kvkNumber: optionalText,
   standardRate: optionalNumber,
+  paymentTermDays: t.Optional(t.Integer()),
   contractPdfPath: optionalText,
   contractPdfName: optionalText,
 };
@@ -48,7 +49,6 @@ const invoiceFields = {
   name: optionalText,
   dateCreated: optionalNumber,
   dateService: optionalNumber,
-  paymentDueDate: optionalNumber,
   datePaid: optionalNumber,
   status: t.Optional(invoiceStatus),
   isKor: t.Optional(t.Boolean()),

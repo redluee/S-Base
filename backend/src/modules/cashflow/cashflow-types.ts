@@ -14,6 +14,7 @@ export interface ClientInput {
   email?: string | null;
   kvkNumber?: string | null;
   standardRate?: number | null;
+  paymentTermDays?: number;
   contractPdfPath?: string | null;
   contractPdfName?: string | null;
 }
@@ -39,7 +40,6 @@ export interface InvoiceInput {
   name?: string | null;
   dateCreated?: number | null;
   dateService?: number | null;
-  paymentDueDate?: number | null;
   datePaid?: number | null;
   status?: InvoiceStatus;
   isKor?: boolean;
