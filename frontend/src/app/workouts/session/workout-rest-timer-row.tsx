@@ -34,9 +34,11 @@ export function RestTimerRow({
   return (
           <tr className="border-b border-white/[0.04] bg-black/30">
             <td colSpan={totalCols} className="p-0 relative overflow-hidden">
+              <div className="relative motion-safe:animate-[todo-fade-up_220ms_cubic-bezier(0.23,1,0.32,1)]">
               <div
-                className="absolute inset-0 bg-brand/10 transition-all duration-1000 ease-linear pointer-events-none"
-                style={{ width: `${restTotalSeconds > 0 ? (restSecondsLeft / restTotalSeconds) * 100 : 0}%` }}
+                aria-hidden="true"
+                className="absolute inset-0 origin-left bg-brand/10 transition-transform duration-1000 ease-linear pointer-events-none"
+                style={{ transform: `scaleX(${restTotalSeconds > 0 ? Math.min(1, restSecondsLeft / restTotalSeconds) : 0})` }}
               />
               <div className={cn("relative z-10 flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 text-xs text-zinc-400 w-full", swipeMode && "pr-14")}>
                 <Timer className={cn("size-4 shrink-0", restActive ? "text-brand animate-pulse" : "text-zinc-500")} aria-hidden="true" />
@@ -82,6 +84,7 @@ export function RestTimerRow({
                     </button>
                   )}
                 </div>
+              </div>
               </div>
             </td>
           </tr>

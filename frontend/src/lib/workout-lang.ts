@@ -494,4 +494,7 @@ export const workoutNl: Record<string, string> = {
   "Icon": "Icoon",
   "Automatic icon": "Automatisch icoon",
   "workout.iconInvalid": "Ongeldig icoon.",
+  "workout.replacing": "In plaats van {name}",
+  "workout.replaceHint": "Typ een naam om je oefeningen te doorzoeken.",
+  "workout.setUpNamed": "„{name}” als nieuwe oefening instellen",
 };

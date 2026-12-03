@@ -13,6 +13,7 @@ interface ModalOverlayProps {
   children: React.ReactNode
   className?: string
   backdropClassName?: string
+  popupClassName?: string
 }
 
 /**
@@ -29,6 +30,7 @@ function ModalOverlay({
   children,
   className,
   backdropClassName,
+  popupClassName,
 }: ModalOverlayProps) {
   return (
     <DialogPrimitive.Root
@@ -56,7 +58,7 @@ function ModalOverlay({
           <DialogPrimitive.Popup
             aria-label={labelledBy ? undefined : label}
             aria-labelledby={labelledBy}
-            className="pointer-events-auto outline-none"
+            className={cn("pointer-events-auto outline-none", popupClassName)}
           >
             {children}
           </DialogPrimitive.Popup>

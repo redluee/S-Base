@@ -1,9 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Check, ChevronUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, MoreVertical, Edit2, History, Trash2, RefreshCw } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
-import { Button } from "@/components/ui/button";
-import { ExerciseAutocomplete } from "@/app/workouts/(main)/exercises/exercise-autocomplete";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import type { WorkoutExerciseCardProps } from "@/app/workouts/session/workout-exercise-card";
@@ -18,11 +17,8 @@ type HeaderProps = Pick<
   | "ex"
   | "exIdx"
   | "totalExercises"
-  | "replacingExerciseId"
   | "setReplacingExerciseId"
-  | "replaceName"
   | "setReplaceName"
-  | "replaceExercise"
   | "moveExerciseUpDirect"
   | "moveExerciseDownDirect"
   | "activeMenuExerciseId"
@@ -35,17 +31,15 @@ type HeaderProps = Pick<
   summary: string | null;
   onToggleExpanded: () => void;
   onRequestRemove: () => void;
+  tagChip?: ReactNode;
 };
 
 export function ExerciseCardHeader({
   ex,
   exIdx,
   totalExercises,
-  replacingExerciseId,
   setReplacingExerciseId,
-  replaceName,
   setReplaceName,
-  replaceExercise,
   moveExerciseUpDirect,
   moveExerciseDownDirect,
   activeMenuExerciseId,
@@ -57,86 +51,49 @@ export function ExerciseCardHeader({
   summary,
   onToggleExpanded,
   onRequestRemove,
+  tagChip,
 }: HeaderProps) {
   const menuOpen = activeMenuExerciseId === ex.sessionExerciseId;
 
   return (
-    <>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex-1 min-w-0">
-            {replacingExerciseId === ex.sessionExerciseId ? (
-              <div className="flex flex-col gap-2 w-full">
-                <div className="flex gap-2 items-center w-full">
-                  <div className="flex-1 min-w-0">
-                    <ExerciseAutocomplete
-                      value={replaceName}
-                      onChange={setReplaceName}
-                      onSelect={(v, sets, reps, category, equipment, defaultRestTime, defaultWeight, defaultDistance, defaultDuration, perSide, isAssisted, lastSets) => {
-                        replaceExercise(ex.sessionExerciseId!, v, category, equipment, defaultRestTime, defaultWeight, defaultDistance, defaultDuration, perSide, isAssisted, lastSets);
-                      }}
-                      placeholder={t("Search exercise") + "..."}
-                      className="w-full h-11 text-sm"
-                    />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setReplacingExerciseId(null);
-                      setReplaceName("");
-                    }}
-                    className="min-h-11 text-xs text-muted-foreground hover:bg-white/5"
-                  >
-                    {t("Cancel")}
-                  </Button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (replaceName.trim()) {
-                      replaceExercise(ex.sessionExerciseId!, replaceName.trim(), undefined);
-                    }
-                  }}
-                  className="min-h-11 text-xs text-brand hover:underline font-medium text-left self-start cursor-pointer"
-                >
-                  + {t("Set up new exercise")}
-                </button>
-              </div>
-            ) : (
-              <h3 className="font-medium text-foreground text-base sm:text-lg break-words">
-                <button
-                  type="button"
-                  onClick={onToggleExpanded}
-                  aria-expanded={expanded}
-                  className="flex w-full items-center gap-3 min-h-11 text-left cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 rounded-full"
-                >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-9 shrink-0 inline-flex items-center justify-center rounded-full text-sm tabular-nums transition-colors",
-                    allSetsDone ? "bg-brand text-zinc-950" : "bg-white/[0.06] text-brand"
-                  )}
-                >
-                  {exIdx + 1}
-                </span>
-                <span className="min-w-0 flex flex-col">
-                  <span>{ex.exerciseName}</span>
-                  {summary && <span className="text-xs font-normal text-muted-foreground tabular-nums">{summary}</span>}
-                </span>
-                {allSetsDone && (
-                  <span
-                    role="img"
-                    aria-label={t("All sets completed")}
-                    className="inline-flex items-center justify-center size-5 rounded-full bg-brand/20 text-brand animate-scale-in shrink-0"
-                  >
-                    <Check className="size-3 stroke-[3px]" />
-                  </span>
-                )}
-                </button>
-              </h3>
+    <div className="@container">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+        <h3 className="col-span-2 min-w-0 font-medium text-foreground text-base sm:text-lg break-words @md:col-span-1">
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            aria-expanded={expanded}
+            className="flex w-full items-center gap-3 min-h-11 text-left cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 rounded-full"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-9 shrink-0 inline-flex items-center justify-center rounded-full text-sm tabular-nums transition-colors",
+                allSetsDone ? "bg-brand text-zinc-950" : "bg-white/[0.06] text-brand"
+              )}
+            >
+              {exIdx + 1}
+            </span>
+            <span className="min-w-0 flex flex-col">
+              <span>{ex.exerciseName}</span>
+              {summary && <span className="text-xs font-normal text-muted-foreground tabular-nums">{summary}</span>}
+            </span>
+            {allSetsDone && (
+              <span
+                role="img"
+                aria-label={t("All sets completed")}
+                className="inline-flex items-center justify-center size-5 rounded-full bg-brand/20 text-brand animate-scale-in shrink-0"
+              >
+                <Check className="size-3 stroke-[3px]" />
+              </span>
             )}
-          </div>
+          </button>
+        </h3>
 
-          <div className="flex items-center shrink-0">
+        <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-2 @md:contents">
+          {tagChip && <div className="min-w-0 max-w-full @md:col-span-2 @md:row-start-2">{tagChip}</div>}
+
+          <div className="ml-auto -mr-1.5 flex items-center @md:col-start-2 @md:row-start-1 @md:mr-0">
             <button
               type="button"
               onClick={onToggleExpanded}
@@ -219,7 +176,7 @@ export function ExerciseCardHeader({
             </Menu.Root>
           </div>
         </div>
-
-    </>
+      </div>
+    </div>
   );
 }
