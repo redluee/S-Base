@@ -1,6 +1,12 @@
 import type { FullWorkoutSession, SessionExercise, SessionSet } from "@backend/types/shared";
 import { DEFAULT_CATEGORY } from "@backend/shared/workout";
 import { api, ApiError } from "@/lib/api";
+import {
+  recordCreatedExerciseIds,
+  resolveExerciseIds,
+  resolveTempExerciseId,
+  withSessionSyncLock,
+} from "@/app/workouts/session/offline-sync-coordination";
 
 const STORAGE_KEY_PREFIX = "sbase_offline_session_";
 
@@ -11,6 +17,7 @@ export interface OfflineSessionData {
   pendingComplete: boolean;
   completedAt?: string;
   updatedAt: number;
+  revision?: number;
   syncStatus?: "pending" | "rejected";
   syncError?: string;
   failedAttempts?: number;
@@ -83,11 +90,12 @@ export function isExerciseAssisted(ex: SessionExercise): boolean {
   return ex.isAssisted != null ? Boolean(ex.isAssisted) : Boolean(ex.templateExercise?.isAssisted);
 }
 
-export function buildSessionExercisesPayload(exercises: SessionExercise[] | undefined) {
+export function buildSessionExercisesPayload(exercises: SessionExercise[] | undefined, sessionId?: number) {
   return exercises?.map((ex) => {
     const assisted = isExerciseAssisted(ex);
+    const id = sessionId == null ? ex.sessionExerciseId : resolveTempExerciseId(sessionId, ex.sessionExerciseId);
     return {
-      sessionExerciseId: isTempExerciseId(ex.sessionExerciseId) ? undefined : ex.sessionExerciseId,
+      sessionExerciseId: isTempExerciseId(id) ? undefined : (id ?? undefined),
       exerciseName: ex.exerciseName,
       sortOrder: ex.sortOrder,
       category: ex.category ?? DEFAULT_CATEGORY,
@@ -150,6 +158,7 @@ export function saveOfflineSession(
       pendingComplete: pendingComplete || existing?.pendingComplete || false,
       completedAt: completedAt || session.completedAt || existing?.completedAt,
       updatedAt: Date.now(),
+      revision: (existing?.revision ?? 0) + 1,
       syncStatus: "pending",
     };
     localStorage.setItem(getStorageKey(session.sessionId), JSON.stringify(data));
@@ -305,47 +314,95 @@ export function listPendingOfflineSessions(): OfflineSessionData[] {
   return readAllOffline().filter((d) => d.syncStatus !== "rejected");
 }
 
+type SessionUpdatePayload = Parameters<typeof api.workouts.sessions.update>[1];
+
+function applyResolvedIdsToOfflineSession(sessionId: number): void {
+  const data = getOfflineSession(sessionId);
+  if (!data?.session?.exercises) return;
+  const exercises = resolveExerciseIds(sessionId, data.session.exercises);
+  if (exercises === data.session.exercises) return;
+  try {
+    localStorage.setItem(
+      getStorageKey(sessionId),
+      JSON.stringify({ ...data, session: { ...data.session, exercises } } satisfies OfflineSessionData)
+    );
+  } catch (err) {
+    console.error("Failed to store server exercise ids in offline session", err);
+  }
+}
+
+async function sendUpdate(
+  sessionId: number,
+  exercises: SessionExercise[] | undefined,
+  fields: Omit<SessionUpdatePayload, "exercises"> = {}
+): Promise<FullWorkoutSession> {
+  const sent = exercises ? resolveExerciseIds(sessionId, exercises) : undefined;
+  const result = await api.workouts.sessions.update(sessionId, {
+    ...fields,
+    ...(sent ? { exercises: buildSessionExercisesPayload(sent, sessionId) } : {}),
+  });
+  if (sent) {
+    recordCreatedExerciseIds(sessionId, sent, result);
+    applyResolvedIdsToOfflineSession(sessionId);
+  }
+  return result;
+}
+
+export function sendSessionExercises(
+  sessionId: number,
+  exercises: SessionExercise[],
+  fields: Omit<SessionUpdatePayload, "exercises"> = {}
+): Promise<FullWorkoutSession> {
+  return withSessionSyncLock(sessionId, () => sendUpdate(sessionId, exercises, fields));
+}
+
 let isSyncing = false;
+
+async function syncOfflineSnapshot(sessionId: number, manual: boolean): Promise<FullWorkoutSession | null> {
+  for (;;) {
+    if (!navigator.onLine) return null;
+    const data = getOfflineSession(sessionId);
+    if (!data || !data.pendingSync) return null;
+    if (data.syncStatus === "rejected" && !manual) return null;
+
+    try {
+      const s = data.session;
+      let updatedSession = await sendUpdate(sessionId, s.exercises, {
+        name: s.name,
+        notes: s.notes,
+        completedAt: data.completedAt || s.completedAt,
+        pausedAt: s.pausedAt ?? null,
+        pausedSeconds: s.pausedSeconds ?? 0,
+      });
+
+      if (data.pendingComplete) {
+        const finalCompletedAt = data.completedAt || s.completedAt || new Date().toISOString();
+        updatedSession = await api.workouts.sessions.complete(sessionId, finalCompletedAt);
+      }
+
+      if (getOfflineSession(sessionId)?.revision === data.revision) clearOfflineSession(sessionId);
+      return updatedSession;
+    } catch (err) {
+      const outcome = recordSyncFailure(sessionId, err);
+      if (outcome === "dropped") continue;
+      console.warn(
+        outcome === "rejected"
+          ? `Sync rejected for offline session ${sessionId}, manual action required.`
+          : `Sync failed for offline session ${sessionId}, will retry.`,
+        err
+      );
+      return null;
+    }
+  }
+}
 
 export async function syncOfflineSession(sessionId: number, manual = false): Promise<FullWorkoutSession | null> {
   if (typeof window === "undefined") return null;
   if (!navigator.onLine) return null;
-
   const data = getOfflineSession(sessionId);
   if (!data || !data.pendingSync) return null;
   if (data.syncStatus === "rejected" && !manual) return null;
-
-  try {
-    const s = data.session;
-    const updatePayload = {
-      name: s.name,
-      notes: s.notes,
-      completedAt: data.completedAt || s.completedAt,
-      pausedAt: s.pausedAt ?? null,
-      pausedSeconds: s.pausedSeconds ?? 0,
-      exercises: buildSessionExercisesPayload(s.exercises),
-    };
-
-    let updatedSession = await api.workouts.sessions.update(sessionId, updatePayload);
-
-    if (data.pendingComplete) {
-      const finalCompletedAt = data.completedAt || s.completedAt || new Date().toISOString();
-      updatedSession = await api.workouts.sessions.complete(sessionId, finalCompletedAt);
-    }
-
-    clearOfflineSession(sessionId);
-    return updatedSession;
-  } catch (err) {
-    const outcome = recordSyncFailure(sessionId, err);
-    if (outcome === "dropped") return syncOfflineSession(sessionId, manual);
-    console.warn(
-      outcome === "rejected"
-        ? `Sync rejected for offline session ${sessionId}, manual action required.`
-        : `Sync failed for offline session ${sessionId}, will retry.`,
-      err
-    );
-    return null;
-  }
+  return withSessionSyncLock(sessionId, () => syncOfflineSnapshot(sessionId, manual));
 }
 
 export async function syncAllPendingOfflineSessions(): Promise<void> {

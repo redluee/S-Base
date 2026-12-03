@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
-import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { cancelScheduledSound, clearActiveNotifications } from "@/app/workouts/session/sound";
 import { pauseSession, resumeSession, sessionElapsedSeconds } from "@/app/workouts/workout-time";
@@ -9,7 +8,7 @@ import {
   clearOfflineSession,
   syncOfflineSession,
   recordSyncFailure,
-  buildSessionExercisesPayload,
+  sendSessionExercises,
 } from "@/app/workouts/session/offline-workout";
 import type { FullWorkoutSession, SessionExercise } from "@backend/types/shared";
 
@@ -67,17 +66,14 @@ export function useSessionSync({
       exercises,
     };
     saveOfflineSession(updatedSession, false);
+    const savedRevision = getOfflineSession(session.sessionId)?.revision;
 
     syncPromiseChain.current = syncPromiseChain.current.then(async () => {
       try {
-        const s = await api.workouts.sessions.update(session.sessionId, {
-          exercises: buildSessionExercisesPayload(exercises),
-        });
+        const s = await sendSessionExercises(session.sessionId, exercises);
 
-        if (currentVersion === syncVersionRef.current) {
-          setSession(s);
-          clearOfflineSession(session.sessionId);
-        }
+        if (currentVersion === syncVersionRef.current) setSession(s);
+        if (getOfflineSession(session.sessionId)?.revision === savedRevision) clearOfflineSession(session.sessionId);
         refreshUnsynced();
       } catch (err) {
         console.warn("Failed to sync exercises to server (saved offline)", err);
@@ -150,16 +146,13 @@ export function useSessionSync({
     };
     setSession(updatedSession);
     saveOfflineSession(updatedSession, false);
-    try {
-      const s = await api.workouts.sessions.update(session.sessionId, {
-        name: sessionName.trim(),
-      });
-      setSession(s);
-      clearOfflineSession(session.sessionId);
-    } catch (err) {
-      console.warn("Failed to save title to server (saved offline)", err);
-      recordSyncFailure(session.sessionId, err);
-    }
+    const currentVersion = ++syncVersionRef.current;
+    syncPromiseChain.current = syncPromiseChain.current.then(async () => {
+      const synced = await syncOfflineSession(updatedSession.sessionId);
+      if (synced && currentVersion === syncVersionRef.current) setSession(synced);
+      refreshUnsynced();
+    });
+    await syncPromiseChain.current;
   }
 
   return { unsynced, refreshUnsynced, saveExercises, togglePause, saveWorkoutTitle, syncVersionRef, syncPromiseChain, bypassWarningRef };
