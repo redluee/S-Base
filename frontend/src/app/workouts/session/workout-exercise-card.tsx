@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ExerciseTags } from "@/app/workouts/session/workout-exercise-tags";
+import { WeightTypeChip, WeightTypePanel } from "@/app/workouts/session/workout-exercise-tags";
+import { ExerciseReplaceSheet } from "@/app/workouts/session/exercise-replace-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
@@ -120,7 +121,29 @@ export function WorkoutExerciseCard({
   const allSetsDone = isExerciseFinished(ex);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [override, setOverride] = useState<{ forActive: boolean; open: boolean } | null>(null);
-  const expanded = resolveExpanded(active, override) || replacingExerciseId === ex.sessionExerciseId;
+  const expanded = resolveExpanded(active, override);
+  const replacing = replacingExerciseId != null && replacingExerciseId === ex.sessionExerciseId;
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const tagsPanelId = useId();
+  const tagChipRef = useRef<HTMLButtonElement>(null);
+  const tagPanelRef = useRef<HTMLDivElement>(null);
+  const showTags = expanded && tagsOpen;
+
+  useEffect(() => {
+    if (!showTags) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (tagChipRef.current?.contains(target) || tagPanelRef.current?.contains(target)) return;
+      setTagsOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [showTags]);
+
+  const closeReplace = () => {
+    setReplacingExerciseId(null);
+    setReplaceName("");
+  };
   const wasActive = useRef(active);
   const doneSets = (ex.sets ?? []).filter((set) => set.completed === 1).length;
 
@@ -159,11 +182,8 @@ export function WorkoutExerciseCard({
         ex={ex}
         exIdx={exIdx}
         totalExercises={totalExercises}
-        replacingExerciseId={replacingExerciseId}
         setReplacingExerciseId={setReplacingExerciseId}
-        replaceName={replaceName}
         setReplaceName={setReplaceName}
-        replaceExercise={replaceExercise}
         moveExerciseUpDirect={moveExerciseUpDirect}
         moveExerciseDownDirect={moveExerciseDownDirect}
         activeMenuExerciseId={activeMenuExerciseId}
@@ -175,6 +195,19 @@ export function WorkoutExerciseCard({
         summary={!expanded && (ex.sets?.length ?? 0) > 0 ? `${doneSets}/${ex.sets.length} ${t("sets done")}` : null}
         onToggleExpanded={toggleExpanded}
         onRequestRemove={() => setConfirmRemove(true)}
+        tagChip={
+          expanded ? (
+            <WeightTypeChip
+              ref={tagChipRef}
+              category={ex.category ?? DEFAULT_CATEGORY}
+              equipment={ex.equipment ?? ""}
+              isAssisted={Boolean(ex.isAssisted)}
+              open={showTags}
+              panelId={tagsPanelId}
+              onToggle={() => setTagsOpen((open) => !open)}
+            />
+          ) : null
+        }
       />
 
       <div
@@ -186,21 +219,25 @@ export function WorkoutExerciseCard({
         )}
       >
       <div className={cn("min-h-0", !expanded || !settled ? "overflow-hidden" : "overflow-visible")}>
-      {replacingExerciseId !== ex.sessionExerciseId && (
-        <ExerciseTags
-          category={ex.category ?? DEFAULT_CATEGORY}
-          equipment={ex.equipment ?? ""}
-          isAssisted={Boolean(ex.isAssisted)}
-          hasSets={ex.sets?.length > 0}
-          onChange={(cat, eq) => {
-            if (cat !== ex.category) {
-              updateCategory(exIdx, cat);
-            }
-            updateEquipment(exIdx, eq);
-          }}
-          onToggleAssisted={(val) => updateIsAssisted(exIdx, val)}
-        />
-      )}
+      <WeightTypePanel
+        ref={tagPanelRef}
+        id={tagsPanelId}
+        open={showTags}
+        category={ex.category ?? DEFAULT_CATEGORY}
+        equipment={ex.equipment ?? ""}
+        isAssisted={Boolean(ex.isAssisted)}
+        onChange={(cat, eq) => {
+          if (cat !== ex.category) {
+            updateCategory(exIdx, cat);
+          }
+          updateEquipment(exIdx, eq);
+        }}
+        onToggleAssisted={(val) => updateIsAssisted(exIdx, val)}
+        onClose={() => {
+          setTagsOpen(false);
+          tagChipRef.current?.focus();
+        }}
+      />
 
       {ex.sets?.length > 0 && (
         <SetsTable
@@ -237,6 +274,17 @@ export function WorkoutExerciseCard({
       </div>
       </div>
       </div>
+
+      <ExerciseReplaceSheet
+        open={replacing}
+        currentName={ex.exerciseName}
+        query={replacing ? replaceName : ""}
+        onQueryChange={setReplaceName}
+        onClose={closeReplace}
+        onReplace={(name, category, equipment, defaultRestTime, defaultWeight, defaultDistance, defaultDuration, perSide, isAssisted, lastSets) =>
+          replaceExercise(ex.sessionExerciseId!, name, category, equipment, defaultRestTime, defaultWeight, defaultDistance, defaultDuration, perSide, isAssisted, lastSets)
+        }
+      />
 
       <ConfirmDialog
         open={confirmRemove}

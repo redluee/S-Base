@@ -34,7 +34,13 @@ export function exerciseTagLabels(
     .filter((item) => item !== "" && item.toLowerCase() !== "none");
   const labels = [t(normalizeCategory(category)), ...items.map((item) => t(item))];
   if (isAssisted) labels.push(t("Assisted"));
-  return labels;
+  return [...new Set(labels)];
+}
+
+export function compactTagLabel(labels: string[]): string {
+  if (labels.length <= 1) return labels[0] ?? "";
+  const extra = labels.length - 2;
+  return extra > 0 ? `${labels[1]} +${extra}` : labels[1];
 }
 
 export function isTimedExercise(ex: SessionExercise, previousSetsMap?: Record<string, SessionSet[]>): boolean {

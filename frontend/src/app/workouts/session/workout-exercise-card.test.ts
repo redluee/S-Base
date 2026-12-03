@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { SessionExercise } from "@backend/types/shared";
 import { describeTarget } from "./workout-exercise-card";
-import { activeExerciseIndex, areAllExercisesFinished, resolveExpanded, exerciseTagLabels, isExerciseFinished } from "./workout-exercise-card-utils";
+import { activeExerciseIndex, areAllExercisesFinished, resolveExpanded, exerciseTagLabels, compactTagLabel, isExerciseFinished } from "./workout-exercise-card-utils";
 
 describe("describeTarget", () => {
   it("uses Dutch number formatting and units", () => {
@@ -99,9 +99,30 @@ describe("exerciseTagLabels", () => {
     ]);
   });
 
+  it("does not repeat equipment that matches the category", () => {
+    expect(exerciseTagLabels("Bodyweight", "Bodyweight", false)).toEqual(["Lichaamsgewicht"]);
+    expect(exerciseTagLabels("Bodyweight", "Bodyweight, Weighted Vest", true)).toEqual([
+      "Lichaamsgewicht",
+      "Gewichtsvest",
+      "Ondersteund",
+    ]);
+  });
+
   it("falls back to the default category when it is missing", () => {
     expect(exerciseTagLabels(null, "Barbell", false)).toEqual(["Vrije gewichten", "Barbell"]);
     expect(exerciseTagLabels(undefined, "", false)).toEqual(["Vrije gewichten"]);
+  });
+});
+
+describe("compactTagLabel", () => {
+  it("shows the category only when there is no equipment", () => {
+    expect(compactTagLabel(["Vrije gewichten"])).toBe("Vrije gewichten");
+    expect(compactTagLabel([])).toBe("");
+  });
+
+  it("prefers the first equipment item and counts the rest", () => {
+    expect(compactTagLabel(["Vrije gewichten", "Barbell"])).toBe("Barbell");
+    expect(compactTagLabel(["Lichaamsgewicht", "Gewichtsvest", "Ondersteund"])).toBe("Gewichtsvest +1");
   });
 });
 

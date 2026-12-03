@@ -10,6 +10,7 @@ import { computeDropdownPlacement, type DropdownSide } from "@/lib/dropdown-plac
 import { isTap, type PointerPoint } from "@/lib/tap-gesture";
 import type { ExerciseSuggestion } from "@backend/types/workout";
 import type { HistorySetInput } from "@/app/workouts/session/workout-session-helpers";
+import { suggestionContext } from "@/app/workouts/(main)/exercises/exercise-suggestion-meta";
 
 type Suggestion = ExerciseSuggestion;
 
@@ -39,6 +40,8 @@ export function ExerciseAutocomplete({
   onChange,
   placeholder,
   className,
+  variant = "dropdown",
+  autoFocus,
 }: {
   value: string;
   onSelect?: (
@@ -58,7 +61,10 @@ export function ExerciseAutocomplete({
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  variant?: "dropdown" | "inline";
+  autoFocus?: boolean;
 }) {
+  const inline = variant === "inline";
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -67,11 +73,12 @@ export function ExerciseAutocomplete({
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const scrolledIntoViewRef = useRef(false);
-  const listOpen = open && suggestions.length > 0;
+  const listOpen = (inline || open) && suggestions.length > 0;
+  const floatingOpen = !inline && listOpen;
 
   const subscribePlacement = useCallback(
     (notify: () => void) => {
-      if (!listOpen) return () => {};
+      if (!floatingOpen) return () => {};
       const viewport = window.visualViewport;
       viewport?.addEventListener("resize", notify);
       viewport?.addEventListener("scroll", notify);
@@ -84,18 +91,18 @@ export function ExerciseAutocomplete({
         window.removeEventListener("scroll", notify, { capture: true });
       };
     },
-    [listOpen],
+    [floatingOpen],
   );
   const readPlacement = useCallback(
-    () => (listOpen && inputRef.current ? measurePlacement(inputRef.current) : DEFAULT_PLACEMENT),
-    [listOpen],
+    () => (floatingOpen && inputRef.current ? measurePlacement(inputRef.current) : DEFAULT_PLACEMENT),
+    [floatingOpen],
   );
   const placement = useSyncExternalStore(subscribePlacement, readPlacement, () => DEFAULT_PLACEMENT);
   const [listSide, listMaxHeight, listCramped] = placement.split(":") as [DropdownSide, string, string];
   const cramped = listCramped === "1";
 
   useEffect(() => {
-    if (!listOpen) {
+    if (!floatingOpen) {
       scrolledIntoViewRef.current = false;
       return;
     }
@@ -103,7 +110,7 @@ export function ExerciseAutocomplete({
       scrolledIntoViewRef.current = true;
       inputRef.current?.scrollIntoView({ block: "center" });
     }
-  }, [listOpen, cramped]);
+  }, [floatingOpen, cramped]);
 
   const fetchSuggestions = useCallback(async (q: string) => {
     if (q.length < 1) {
@@ -129,7 +136,7 @@ export function ExerciseAutocomplete({
   }, [value, fetchSuggestions]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     let outsideDown: PointerPoint | null = null;
     function handlePointerDown(e: PointerEvent) {
       const container = containerRef.current;
@@ -154,7 +161,7 @@ export function ExerciseAutocomplete({
       document.removeEventListener("pointerup", handlePointerUp, true);
       document.removeEventListener("pointercancel", handlePointerCancel, true);
     };
-  }, [open]);
+  }, [open, inline]);
 
   function select(suggestion: Partial<Suggestion> & { value: string }) {
     onChange(suggestion.value);
@@ -173,13 +180,13 @@ export function ExerciseAutocomplete({
       suggestion.lastSets,
     );
     setOpen(false);
-    inputRef.current?.blur();
+    if (!inline) inputRef.current?.blur();
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
     const totalLength = suggestions.length;
 
-    if (!open) {
+    if (!open && !inline) {
       if (e.key === "ArrowDown" && totalLength > 0) {
         setOpen(true);
         setActiveIndex(0);
@@ -231,8 +238,10 @@ export function ExerciseAutocomplete({
         aria-autocomplete="list"
         aria-expanded={listOpen}
         aria-controls={listId}
-        aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+        aria-activedescendant={listOpen && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
         autoComplete="off"
+        autoFocus={autoFocus}
+        enterKeyHint="search"
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
@@ -256,7 +265,31 @@ export function ExerciseAutocomplete({
           className
         )}
       />
-      {listOpen && (
+      {inline && listOpen && (
+        <div id={listId} role="listbox" aria-label={t("Search exercise")} className="mt-2 flex flex-col gap-0.5">
+          {suggestions.map((suggestion, i) => (
+            <button
+              key={`${suggestion.value}-${i}`}
+              id={`${listId}-${i}`}
+              type="button"
+              role="option"
+              aria-selected={i === activeIndex}
+              tabIndex={-1}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => select(suggestion)}
+              onMouseEnter={() => setActiveIndex(i)}
+              className={cn(
+                "flex w-full min-h-14 flex-col justify-center gap-0.5 rounded-2xl px-4 py-2 text-left transition-colors duration-75 cursor-pointer active:scale-[0.99]",
+                i === activeIndex ? "bg-white/[0.08]" : "hover:bg-white/[0.05]",
+              )}
+            >
+              <span className="text-sm font-medium text-foreground break-words">{suggestion.value}</span>
+              <span className="text-xs text-muted-foreground break-words tabular-nums">{suggestionContext(suggestion)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {floatingOpen && (
         <div
           id={listId}
           role="listbox"

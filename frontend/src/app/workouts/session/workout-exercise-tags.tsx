@@ -1,64 +1,81 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { forwardRef, type KeyboardEvent } from "react";
+import { ChevronDown, Dumbbell } from "lucide-react";
 import { ExerciseCategorySelector } from "@/app/workouts/(main)/exercises/exercise-category-selector";
-import { exerciseTagLabels } from "@/app/workouts/session/workout-exercise-card-utils";
+import { compactTagLabel, exerciseTagLabels } from "@/app/workouts/session/workout-exercise-card-utils";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 
-interface ExerciseTagsProps {
+interface WeightTypeChipProps {
   category: string;
   equipment: string;
   isAssisted: boolean;
-  hasSets: boolean;
-  onChange: (category: string, equipment: string) => void;
-  onToggleAssisted: (val: boolean) => void;
+  open: boolean;
+  panelId: string;
+  onToggle: () => void;
 }
 
-export function ExerciseTags({ category, equipment, isAssisted, hasSets, onChange, onToggleAssisted }: ExerciseTagsProps) {
-  const [expanded, setExpanded] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
+export const WeightTypeChip = forwardRef<HTMLButtonElement, WeightTypeChipProps>(function WeightTypeChip(
+  { category, equipment, isAssisted, open, panelId, onToggle },
+  ref,
+) {
   const labels = exerciseTagLabels(category, equipment, isAssisted);
-  const Chevron = expanded ? ChevronUp : ChevronDown;
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-expanded={open}
+      aria-controls={panelId}
+      aria-label={`${t("Manage category and equipment")}: ${labels.join(", ")}`}
+      title={labels.join(" · ")}
+      onClick={onToggle}
+      className="group/chip inline-flex min-h-11 max-w-full min-w-0 items-center outline-none cursor-pointer"
+    >
+      <span
+        className={cn(
+          "inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-xs transition-colors group-focus-visible/chip:ring-3 group-focus-visible/chip:ring-ring/50",
+          open
+            ? "bg-white/[0.1] text-foreground"
+            : "bg-white/[0.04] text-muted-foreground group-hover/chip:bg-white/[0.08] group-hover/chip:text-foreground"
+        )}
+      >
+        <Dumbbell className="size-3.5 shrink-0" aria-hidden="true" />
+        <span className="truncate">{compactTagLabel(labels)}</span>
+        <ChevronDown
+          className={cn("size-3 shrink-0 opacity-70 motion-safe:transition-transform motion-safe:duration-200", open && "rotate-180")}
+          aria-hidden="true"
+        />
+      </span>
+    </button>
+  );
+});
 
-  useEffect(() => {
-    if (!expanded) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setExpanded(false);
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [expanded]);
+interface WeightTypePanelProps {
+  id: string;
+  open: boolean;
+  category: string;
+  equipment: string;
+  isAssisted: boolean;
+  onChange: (category: string, equipment: string) => void;
+  onToggleAssisted: (val: boolean) => void;
+  onClose: () => void;
+}
 
+export const WeightTypePanel = forwardRef<HTMLDivElement, WeightTypePanelProps>(function WeightTypePanel(
+  { id, open, category, equipment, isAssisted, onChange, onToggleAssisted, onClose },
+  ref,
+) {
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || !expanded) return;
+    if (event.key !== "Escape") return;
     event.stopPropagation();
-    setExpanded(false);
-    toggleRef.current?.focus();
+    onClose();
   };
 
   return (
-    <div ref={containerRef} onKeyDown={handleKeyDown} className={expanded ? "mb-3" : hasSets ? "mb-1" : "mb-5"}>
-      <button
-        ref={toggleRef}
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={panelId}
-        aria-label={`${t("Manage category and equipment")}: ${labels.join(", ")}`}
-        onClick={() => setExpanded((open) => !open)}
-        className={cn(
-          "relative flex w-full items-center gap-1.5 rounded-md text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          expanded ? "min-h-11" : "z-10 min-h-6 after:absolute after:inset-x-0 after:top-0 after:-bottom-5 after:content-['']"
-        )}
-      >
-        <span className="min-w-0">{labels.join(" · ")}</span>
-        <Chevron className="size-3.5 shrink-0" aria-hidden="true" />
-      </button>
-      <div id={panelId} hidden={!expanded}>
-        {expanded && (
+    <div ref={ref} id={id} hidden={!open} onKeyDown={handleKeyDown} className="mb-3">
+      {open && (
+        <div className="motion-safe:animate-[todo-fade-up_180ms_cubic-bezier(0.23,1,0.32,1)]">
           <ExerciseCategorySelector
             category={category}
             equipment={equipment}
@@ -67,8 +84,8 @@ export function ExerciseTags({ category, equipment, isAssisted, hasSets, onChang
             isAssisted={isAssisted}
             onToggleAssisted={onToggleAssisted}
           />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
-}
+});
