@@ -17,6 +17,10 @@ export type SortOrder = "asc" | "desc";
 
 
 
+export function invoiceHref(inv: { id: number; status: InvoiceStatus }): string {
+  return inv.status === "draft" ? `/cashflow/invoices/new?edit=${inv.id}` : `/cashflow/invoices/${inv.id}`;
+}
+
 export function getInvoiceCreationTimestamp(inv: CashflowInvoiceSummary): number {
   if (inv.createdAt) {
     const t = parseDateString(inv.createdAt).getTime();
