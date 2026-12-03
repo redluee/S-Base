@@ -178,7 +178,7 @@ export function SubtaskRow({ subtask, color, onToggle, onTitle, onRemove }: Prop
         <span
           role="presentation"
           aria-label={t("todo.row.reorder")}
-          className="relative flex size-11 shrink-0 cursor-grab touch-none [@media(hover:hover)_and_(pointer:fine)]:-ml-3 items-center justify-center text-muted-foreground"
+          className="relative hidden size-11 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:-ml-3 [@media(hover:hover)_and_(pointer:fine)]:flex"
         >
           <GripVertical className="size-4" />
         </span>
