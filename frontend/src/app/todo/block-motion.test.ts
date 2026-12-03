@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, jest } from "bun:test";
 import {
   arrayMove,
   createDebouncedSaver,
+  flipDeltas,
   moveForReorder,
+  sameOrder,
   reorderIndex,
   shouldDismissDrag,
 } from "./block-motion";
@@ -55,5 +57,45 @@ describe("reorder", () => {
     expect(moveForReorder([1, 2, 3], 0, 1)).toEqual({ afterId: 2, beforeId: 3 });
     expect(moveForReorder([1, 2, 3], 1, 1)).toBeNull();
     expect(arrayMove([1, 2, 3], 0, 2)).toEqual([2, 3, 1]);
+  });
+});
+
+describe("list flip", () => {
+  it("only reports rows that actually moved", () => {
+    const before = new Map([
+      [1, 0],
+      [2, 44],
+      [3, 88],
+    ]);
+    const after = new Map([
+      [1, 88],
+      [2, 0],
+      [3, 88.4],
+      [4, 132],
+    ]);
+    expect(flipDeltas(before, after)).toEqual([
+      [1, -88],
+      [2, 44],
+    ]);
+  });
+
+  it("settles a dropped row from where it was let go", () => {
+    const visualAtDrop = new Map([
+      [1, 0],
+      [2, 44],
+      [3, 101],
+    ]);
+    const after = new Map([
+      [1, 0],
+      [2, 44],
+      [3, 88],
+    ]);
+    expect(flipDeltas(visualAtDrop, after)).toEqual([[3, 13]]);
+  });
+
+  it("compares row order by id sequence", () => {
+    expect(sameOrder([1, 2, 3], [1, 2, 3])).toBe(true);
+    expect(sameOrder([1, 2, 3], [1, 3, 2])).toBe(false);
+    expect(sameOrder([1, 2], [1, 2, 3])).toBe(false);
   });
 });

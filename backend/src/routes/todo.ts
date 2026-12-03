@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia";
 import { todo, todoAuth } from "../context";
-import { TODO_COLORS, TODO_ICONS } from "../shared/todo";
+import { TODO_COLORS, TODO_ICONS, TODO_SUBTASK_MAX } from "../shared/todo";
 
 const idParams = t.Object({ id: t.Numeric() });
 const nullableId = t.Nullable(t.Integer({ minimum: 1 }));
@@ -8,6 +8,7 @@ const dueDate = t.Nullable(t.String({ pattern: "^\\d{4}-\\d{2}-\\d{2}$" }));
 const color = t.Union(TODO_COLORS.map((c) => t.Literal(c)));
 const icon = t.Union(TODO_ICONS.map((i) => t.Literal(i)));
 const move = t.Object({ afterId: nullableId, beforeId: nullableId });
+const subtaskTitle = t.String({ maxLength: TODO_SUBTASK_MAX });
 const optionalId = t.Optional(t.Numeric({ minimum: 1 }));
 
 export const todoRoutes = new Elysia().group("/api/todo", (app) =>
@@ -54,11 +55,11 @@ export const todoRoutes = new Elysia().group("/api/todo", (app) =>
     })
     .post("/tasks/:id/subtasks", ({ userId, params: { id }, body }) => todo.subtasks.create(userId, id, body), {
       params: idParams,
-      body: t.Object({ title: t.String(), afterId: t.Optional(nullableId) }),
+      body: t.Object({ title: subtaskTitle, afterId: t.Optional(nullableId) }),
     })
     .patch("/subtasks/:id", ({ userId, params: { id }, body }) => todo.subtasks.update(userId, id, body), {
       params: idParams,
-      body: t.Object({ title: t.Optional(t.String()), done: t.Optional(t.Boolean()) }),
+      body: t.Object({ title: t.Optional(subtaskTitle), done: t.Optional(t.Boolean()) }),
     })
     .post("/subtasks/:id/move", ({ userId, params: { id }, body }) => todo.subtasks.move(userId, id, body), {
       params: idParams,

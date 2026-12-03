@@ -112,7 +112,7 @@ export function TaskRow({ task }: { task: TodoTask }) {
       <span
         role="presentation"
         aria-label={t("todo.row.reorder")}
-        className="flex size-11 shrink-0 cursor-grab touch-none [@media(hover:hover)_and_(pointer:fine)]:-ml-3 items-center justify-center text-muted-foreground/60"
+        className="hidden size-11 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground/60 [@media(hover:hover)_and_(pointer:fine)]:-ml-3 [@media(hover:hover)_and_(pointer:fine)]:flex"
       >
         <GripVertical className="size-4" aria-hidden="true" />
       </span>

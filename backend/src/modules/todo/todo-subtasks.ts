@@ -6,7 +6,7 @@ import {
   positionBefore,
   positionBetween,
   rebalancedPositions,
-  TODO_TITLE_MAX,
+  TODO_SUBTASK_MAX,
 } from "../../shared/todo";
 import type { TodoMove, TodoSubtask } from "../../types/todo";
 import { NotFoundError, ValidationError } from "../../utils/errors";
@@ -17,7 +17,7 @@ type SubtaskRow = typeof todoSubtasks.$inferSelect;
 function cleanTitle(value: string): string {
   const title = normalizeTodoTitle(value);
   if (!title) throw new ValidationError("todo.titleRequired");
-  if (title.length > TODO_TITLE_MAX) throw new ValidationError("todo.titleTooLong");
+  if (title.length > TODO_SUBTASK_MAX) throw new ValidationError("todo.subtaskTooLong", { max: TODO_SUBTASK_MAX });
   return title;
 }
 

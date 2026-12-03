@@ -24,13 +24,22 @@ export function RowEnter({ readyRef, launchKey, skip, color, children }: RowEnte
   const glow = useRef<HTMLSpanElement>(null);
   const skipRef = useRef(skip);
   const launchKeyRef = useRef(launchKey);
+  const entered = useRef(false);
 
   useLayoutEffect(() => {
     const box = outer.current;
-    if (!readyRef.current || skipRef.current || !box) return;
+    if (entered.current) return;
+    if (!readyRef.current || skipRef.current || !box) {
+      entered.current = true;
+      return;
+    }
+    const markEntered = () => {
+      entered.current = true;
+    };
     const launch = takeLaunch(launchKeyRef.current);
     if (prefersReducedMotion()) {
       const fade = box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT });
+      fade.onfinish = markEntered;
       return () => fade.cancel();
     }
     const height = box.offsetHeight;
@@ -39,8 +48,10 @@ export function RowEnter({ readyRef, launchKey, skip, color, children }: RowEnte
       const surface = box.closest(".bg-card");
       const background = surface ? getComputedStyle(surface).backgroundColor : "transparent";
       const flight = flyIntoRow(launch, content, height, background);
+      const open = box.animate([{ height: "0px" }, { height: `${height}px` }], { duration: OPEN_MS, easing: EASE_OUT });
+      open.onfinish = markEntered;
       const landing = [
-        box.animate([{ height: "0px" }, { height: `${height}px` }], { duration: OPEN_MS, easing: EASE_OUT }),
+        open,
         content.animate([{ opacity: 0 }, { opacity: 0 }], { duration: LAUNCH_MS }),
         glow.current?.animate([{ opacity: 0.16 }, { opacity: 0 }], {
           duration: GLOW_MS,
@@ -53,8 +64,10 @@ export function RowEnter({ readyRef, launchKey, skip, color, children }: RowEnte
         for (const animation of [...flight, ...landing]) animation?.cancel();
       };
     }
+    const open = box.animate([{ height: "0px" }, { height: `${height}px` }], { duration: OPEN_MS, easing: EASE_OUT });
+    open.onfinish = markEntered;
     const animations = [
-      box.animate([{ height: "0px" }, { height: `${height}px` }], { duration: OPEN_MS, easing: EASE_OUT }),
+      open,
       inner.current?.animate(
         [
           { opacity: 0, transform: "translateY(-10px) scale(0.97)" },

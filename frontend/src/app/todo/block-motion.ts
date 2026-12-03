@@ -63,6 +63,23 @@ export function moveForReorder(ids: number[], from: number, to: number): TodoMov
   return { afterId: rest[to - 1] ?? null, beforeId: rest[to] ?? null };
 }
 
+const FLIP_MIN_PX = 1;
+
+export function flipDeltas(before: Map<number, number>, after: Map<number, number>): [number, number][] {
+  const deltas: [number, number][] = [];
+  for (const [id, top] of after) {
+    const from = before.get(id);
+    if (from === undefined) continue;
+    const delta = Math.round(from - top);
+    if (Math.abs(from - top) >= FLIP_MIN_PX) deltas.push([id, delta]);
+  }
+  return deltas;
+}
+
+export function sameOrder(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
 export function arrayMove<T>(items: T[], from: number, to: number): T[] {
   const copy = items.slice();
   const [item] = copy.splice(from, 1);

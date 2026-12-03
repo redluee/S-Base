@@ -68,6 +68,12 @@ export function invoiceTaskTitle(invoiceNumber: string, clientName: string | nul
 export const TODO_TITLE_MAX = 200;
 export const TODO_NAME_MAX = 60;
 export const TODO_NOTES_MAX = 20_000;
+export const TODO_SUBTASK_MAX = 500;
+export const TODO_SUBTASK_COUNTER_FROM = 450;
+
+export function subtaskCounter(length: number): string | null {
+  return length >= TODO_SUBTASK_COUNTER_FROM ? `${length}/${TODO_SUBTASK_MAX}` : null;
+}
 
 export function normalizeTodoTitle(value: string): string {
   return value.replace(/\s+/g, " ").trim();
