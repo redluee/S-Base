@@ -73,11 +73,18 @@ export function QuickAdd({ open, origin, onClose }: QuickAddProps) {
     const value = normalizeTodoTitle(title);
     if (!value) return;
     armLaunch(e.currentTarget.querySelector("button[type=submit]"), value);
+    const submitted = { selection, dueDate };
     setTitle("");
+    setSelection(quickAddPreselection(store.filter, store.categories, store.projects));
+    setDueDate(null);
     keepTyping();
-    const created = await store.actions.create({ title: value, ...selection, dueDate });
+    const created = await store.actions.create({ title: value, ...submitted.selection, dueDate: submitted.dueDate });
     if (created) haptic("tick");
-    else setTitle((current) => current || value);
+    else if (!input.current?.value) {
+      setTitle(value);
+      setSelection(submitted.selection);
+      setDueDate(submitted.dueDate);
+    }
     keepTyping();
   };
 
