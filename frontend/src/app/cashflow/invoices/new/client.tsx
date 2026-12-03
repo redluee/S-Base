@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { t } from "@/lib/lang";
 import { api, ApiError, apiErrorMessage } from "@/lib/api";
 import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
-import type { InvoiceStatus } from "@backend/shared/cashflow";
+import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, type InvoiceStatus } from "@backend/shared/cashflow";
+import { today } from "@backend/shared/dates";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   toTs,
   toDate,
-  addDays,
   recalculateLines,
   toLineInput,
   type InvoiceLine,
@@ -23,6 +24,7 @@ import { DetailsSection } from "./details-section";
 import { LinesSection } from "./lines-section";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { CashflowEmailInvoiceModal } from "../../cashflow-email-modal";
 
 function linesFromInvoice(inv: CashflowInvoiceFull): InvoiceLine[] {
   return recalculateLines(inv.lines.map(l => ({
@@ -76,6 +78,8 @@ export function NewInvoiceClient({
   const [clients, setClients] = useState<CashflowClient[]>(initialClients);
   const projects = initialProjects;
   const [saving, setSaving] = useState(false);
+  const [savedId, setSavedId] = useState<number | null>(editId ? Number(editId) : null);
+  const [emailInvoice, setEmailInvoice] = useState<CashflowInvoiceFull | null>(null);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
 
@@ -84,10 +88,11 @@ export function NewInvoiceClient({
   const [tradeNameId, setTradeNameId] = useState<number | "">(inv?.tradeNameId ?? "");
   const [invoiceNumber, setInvoiceNumber] = useState(inv?.invoiceNumber ?? nextInvoiceNumber);
   const [invoiceName, setInvoiceName] = useState(inv?.name ?? "");
-  const [dateCreated, setDateCreated] = useState(inv ? toDate(inv.dateCreated) : "");
+  const [dateCreated, setDateCreated] = useState(() =>
+    inv?.dateCreated ? toDate(inv.dateCreated) : !inv || inv.status === "draft" ? today() : "",
+  );
   const [dateService, setDateService] = useState(inv ? toDate(inv.dateService) : "");
   const [automaticServicePeriod, setAutomaticServicePeriod] = useState(inv ? inv.dateService == null : true);
-  const [paymentDueDate, setPaymentDueDate] = useState(inv ? toDate(inv.paymentDueDate) : "");
   const [status, setStatus] = useState<InvoiceStatus>(inv?.status ?? "draft");
   const [datePaid, setDatePaid] = useState<string>(inv ? toDate(inv.datePaid) : "");
   const [isKor, setIsKor] = useState(inv?.isKor ?? true);
@@ -154,12 +159,8 @@ export function NewInvoiceClient({
   const filteredProjects = projects.filter(p => clientId ? p.clientId === Number(clientId) : true);
   const selectedClient = clients.find(c => c.id === Number(clientId));
 
-  const handleDateCreatedChange = (val: string) => {
-    setDateCreated(val);
-    if (val) {
-      setPaymentDueDate(addDays(val, 14));
-    }
-  };
+  const paymentTermDays = selectedClient?.paymentTermDays ?? DEFAULT_PAYMENT_TERM_DAYS;
+  const paymentDueDate = toDate(computePaymentDueDate(toTs(dateCreated), paymentTermDays));
 
   function addLine() {
     const rate = selectedClient?.standardRate ?? 0;
@@ -218,7 +219,7 @@ export function NewInvoiceClient({
 
   const total = lines.reduce((s, l) => s + l.totalCost, 0);
 
-  async function handleSubmit() {
+  async function saveInvoice(): Promise<CashflowInvoiceFull | null> {
     setError("");
     setFieldErrors({});
 
@@ -229,7 +230,7 @@ export function NewInvoiceClient({
 
     if (Object.keys(newFieldErrors).length > 0) {
       setFieldErrors(newFieldErrors);
-      return;
+      return null;
     }
 
     setSaving(true);
@@ -242,18 +243,16 @@ export function NewInvoiceClient({
         name: invoiceName.trim() || null,
         dateCreated: toTs(dateCreated),
         dateService: automaticServicePeriod ? null : toTs(dateService),
-        paymentDueDate: toTs(paymentDueDate),
         datePaid: status === "paid" ? (toTs(datePaid) ?? undefined) : null,
         status,
         isKor,
         lines: lines.map(toLineInput),
       };
-      if (editId) {
-        await api.cashflow.invoices.update(Number(editId), body);
-      } else {
-        await api.cashflow.invoices.create(body);
-      }
-      router.push("/cashflow/invoices");
+      const saved = savedId
+        ? await api.cashflow.invoices.update(savedId, body)
+        : await api.cashflow.invoices.create(body);
+      setSavedId(saved.id);
+      return saved;
     } catch (e: unknown) {
       const translated = apiErrorMessage(e, "Fout bij opslaan.");
       const key = e instanceof ApiError ? e.key : "";
@@ -264,9 +263,19 @@ export function NewInvoiceClient({
       } else {
         setError(translated);
       }
+      return null;
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleSubmit() {
+    if (await saveInvoice()) router.push("/cashflow/invoices");
+  }
+
+  async function handleSend() {
+    const saved = await saveInvoice();
+    if (saved) setEmailInvoice(saved);
   }
 
   return (
@@ -313,7 +322,8 @@ export function NewInvoiceClient({
           lines: lines.map(line => ({ date: toTs(line.date), type: line.type })),
         }))}
         fieldErrors={fieldErrors}
-        handleDateCreatedChange={handleDateCreatedChange}
+        setDateCreated={setDateCreated}
+        paymentTermDays={paymentTermDays}
         invoiceNumber={invoiceNumber}
         isKor={isKor}
         paymentDueDate={paymentDueDate}
@@ -322,7 +332,6 @@ export function NewInvoiceClient({
         setFieldErrors={setFieldErrors}
         setInvoiceNumber={setInvoiceNumber}
         setIsKor={setIsKor}
-        setPaymentDueDate={setPaymentDueDate}
         setStatus={setStatus}
         status={status}
       />
@@ -337,11 +346,11 @@ export function NewInvoiceClient({
       />
       {error && <p className="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-4 py-2">{error}</p>}
 
-      <div className="flex gap-3 justify-end">
+      <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
         <Button
           type="button"
           onClick={() => router.push("/cashflow/invoices")}
-          className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm cursor-pointer"
+          className="min-h-11 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm cursor-pointer"
         >
           {t("Annuleer")}
         </Button>
@@ -349,7 +358,7 @@ export function NewInvoiceClient({
           type="button"
           onClick={() => handleSubmit()}
           disabled={saving}
-          className="bg-blue-500 hover:bg-blue-400 text-white text-sm shadow-lg shadow-blue-500/20 cursor-pointer"
+          className="min-h-11 bg-zinc-800 hover:bg-zinc-700 text-white text-sm cursor-pointer"
         >
           {saving
             ? t("Bezig met opslaan...")
@@ -357,7 +366,26 @@ export function NewInvoiceClient({
             ? t("Opslaan als concept")
             : t("Opslaan")}
         </Button>
+        <Button
+          type="button"
+          onClick={() => handleSend()}
+          disabled={saving}
+          className="min-h-11 bg-brand hover:bg-brand/90 text-black font-semibold text-sm cursor-pointer"
+        >
+          <Send className="size-4" />
+          {t("Versturen")}
+        </Button>
       </div>
+      {emailInvoice && (
+        <CashflowEmailInvoiceModal
+          invoice={emailInvoice}
+          onClose={() => setEmailInvoice(null)}
+          onSent={sent => {
+            setStatus(sent.status);
+            router.push(`/cashflow/invoices/${sent.id}`);
+          }}
+        />
+      )}
     </div>
   );
 }

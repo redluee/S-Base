@@ -4,11 +4,13 @@ import { useState, useRef } from "react";
 import { t } from "@/lib/lang";
 import { api, apiErrorMessage } from "@/lib/api";
 import type { CashflowClient } from "@/lib/api";
+import { DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm, MAX_PAYMENT_TERM_DAYS, MIN_PAYMENT_TERM_DAYS } from "@backend/shared/cashflow";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import {
+  CalendarClock,
   Users,
   Plus,
   Pencil,
@@ -118,6 +120,9 @@ function ClientForm({
   const [email, setEmail] = useState(initial?.email ?? "");
   const [kvkNumber, setKvkNumber] = useState(initial?.kvkNumber ?? "");
   const [standardRate, setStandardRate] = useState(initial?.standardRate?.toString() ?? "");
+  const [paymentTermDays, setPaymentTermDays] = useState(
+    String(initial?.paymentTermDays ?? DEFAULT_PAYMENT_TERM_DAYS),
+  );
   const [contractPdfPath, setContractPdfPath] = useState(initial?.contractPdfPath ?? "");
   const [contractPdfName, setContractPdfName] = useState(initial?.contractPdfName ?? "");
   const [uploadingContract, setUploadingContract] = useState(false);
@@ -155,6 +160,8 @@ function ClientForm({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) { setError(t("Klantnaam is verplicht.")); return; }
+    const termDays = Number(paymentTermDays);
+    if (!isValidPaymentTerm(termDays)) { setError(t("cashflow.paymentTermInvalid")); return; }
     setError("");
     onSave({
       name: name.trim(),
@@ -162,6 +169,7 @@ function ClientForm({
       email: email.trim() || null,
       kvkNumber: kvkNumber.trim() || null,
       standardRate: standardRate ? Number(standardRate) : null,
+      paymentTermDays: termDays,
       contractPdfPath: contractPdfPath.trim() || null,
       contractPdfName: contractPdfName.trim() || null,
     });
@@ -188,9 +196,23 @@ function ClientForm({
           <Label className="text-xs text-zinc-400">{t("KVK-nummer")} <span className="text-zinc-500 font-normal">({t("optioneel")})</span></Label>
           <Input value={kvkNumber} onChange={e => setKvkNumber(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder="12345678" />
         </div>
-        <div className="space-y-1.5 sm:col-span-2">
+        <div className="space-y-1.5">
           <Label className="text-xs text-zinc-400">{t("Standaardtarief (€/uur)")}</Label>
           <Input type="number" min="0" step="0.01" value={standardRate} onChange={e => setStandardRate(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder="75.00" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="client-payment-term" className="text-xs text-zinc-400">{t("Betaaltermijn (dagen)")}</Label>
+          <Input
+            id="client-payment-term"
+            type="number"
+            inputMode="numeric"
+            min={MIN_PAYMENT_TERM_DAYS}
+            max={MAX_PAYMENT_TERM_DAYS}
+            step="1"
+            value={paymentTermDays}
+            onChange={e => setPaymentTermDays(e.target.value)}
+            className="bg-zinc-800 border-zinc-700"
+          />
         </div>
 
         <div className="space-y-2 sm:col-span-2 pt-2 border-t border-zinc-800/80">
@@ -394,6 +416,9 @@ export function ClientsClient({ initialItems }: { initialItems: CashflowClient[]
                           <Hash className="size-3" />KVK {item.kvkNumber}
                         </span>
                       )}
+                      <span className="flex items-center gap-1 text-xs text-zinc-500">
+                        <CalendarClock className="size-3" />{t("cashflow.paymentTermDays", { days: String(item.paymentTermDays) })}
+                      </span>
                       {item.standardRate && (
                         <span className="flex items-center gap-1 text-xs text-blue-400">
                           <Euro className="size-3" />{item.standardRate}/uur

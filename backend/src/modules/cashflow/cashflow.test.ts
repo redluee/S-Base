@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 import { setupTestDb } from "../../test-utils";
 import { type AppError, ConflictError, NotFoundError, ValidationError } from "../../utils/errors";
+import { CashflowInvoiceEmail, type MailSender } from "./cashflow-invoice-email";
 import { CashflowService } from "./index";
 
 function expectError(fn: () => unknown, type: new (...args: never[]) => AppError, key: string) {
@@ -185,7 +186,6 @@ describe("CashflowService", () => {
       invoiceNumber: "2034-001",
       status: "overdue",
       dateCreated: Date.now(),
-      paymentDueDate: Date.now() + 86_400_000,
       lines: [{ taskDescription: "Work", quantity: 1, unitPrice: 10, type: "hours" }],
     });
     const listed = cashflow.invoices.list(testerId).find((i) => i.id === invoice.id);
@@ -269,14 +269,12 @@ describe("CashflowService", () => {
   it("keeps draft status when dateCreated is filled and calculates expected income in dashboard stats", () => {
     const client = cashflow.clients.create(adminId, { name: "Draft Expected Client" });
     const draftDate = new Date("2026-10-15").getTime();
-    const pastDueDate = new Date("2026-09-01").getTime();
 
     const draftInv = cashflow.invoiceWrites.create(adminId, {
       clientId: client.id,
       invoiceNumber: "2026-099",
       status: "draft",
       dateCreated: draftDate,
-      paymentDueDate: pastDueDate,
       lines: [{ taskDescription: "Future Project", quantity: 1, unitPrice: 1500, type: "hours" }],
     });
 
@@ -460,5 +458,89 @@ describe("CashflowService", () => {
     await expect(cashflow.invoiceEmail.send(adminId, 999999, full)).rejects.toMatchObject({
       key: "cashflow.invoiceNotFound",
     });
+  });
+
+  it("stores a payment term per client, defaulting to 14 days", () => {
+    const standard = cashflow.clients.create(adminId, { name: "Standard Term" });
+    expect(standard.paymentTermDays).toBe(14);
+    const custom = cashflow.clients.create(adminId, { name: "Custom Term", paymentTermDays: 30 });
+    expect(custom.paymentTermDays).toBe(30);
+    expect(cashflow.clients.update(adminId, custom.id, { name: "Renamed" }).paymentTermDays).toBe(30);
+    expect(cashflow.clients.update(adminId, custom.id, { paymentTermDays: 7 }).paymentTermDays).toBe(7);
+    for (const paymentTermDays of [0, 366, 2.5]) {
+      expectError(
+        () => cashflow.clients.create(adminId, { name: "Bad Term", paymentTermDays }),
+        ValidationError,
+        "cashflow.paymentTermInvalid",
+      );
+      expectError(
+        () => cashflow.clients.update(adminId, custom.id, { paymentTermDays }),
+        ValidationError,
+        "cashflow.paymentTermInvalid",
+      );
+    }
+  });
+
+  it("computes the payment due date from the invoice date and the client's payment term", () => {
+    const DAY = 86_400_000;
+    const monthly = cashflow.clients.create(adminId, { name: "Monthly", paymentTermDays: 30 });
+    const weekly = cashflow.clients.create(adminId, { name: "Weekly", paymentTermDays: 7 });
+    const invoiceDate = Date.parse("2026-03-01T00:00:00Z");
+
+    const invoice = cashflow.invoiceWrites.create(adminId, {
+      clientId: monthly.id,
+      invoiceNumber: "2026-700",
+      dateCreated: invoiceDate,
+    });
+    expect(invoice.paymentDueDate).toBe(invoiceDate + 30 * DAY);
+
+    const undated = cashflow.invoiceWrites.create(adminId, { clientId: monthly.id, invoiceNumber: "2026-701" });
+    expect(undated.paymentDueDate).toBeNull();
+
+    const moved = cashflow.invoiceWrites.update(adminId, invoice.id, { dateCreated: invoiceDate + DAY });
+    expect(moved.paymentDueDate).toBe(invoiceDate + 31 * DAY);
+
+    const switched = cashflow.invoiceWrites.update(adminId, invoice.id, { clientId: weekly.id });
+    expect(switched.paymentDueDate).toBe(invoiceDate + 8 * DAY);
+
+    cashflow.clients.update(adminId, weekly.id, { paymentTermDays: 60 });
+    expect(cashflow.invoiceWrites.update(adminId, invoice.id, { name: "Renamed" }).paymentDueDate).toBe(
+      invoiceDate + 8 * DAY,
+    );
+  });
+
+  it("marks a draft invoice as sent once its email is sent, without downgrading paid invoices", async () => {
+    const sent: string[] = [];
+    const mailer: MailSender = async (options) => {
+      sent.push(options.to);
+    };
+    const email = new CashflowInvoiceEmail(cashflow.invoices, cashflow.clients, mailer);
+    const client = cashflow.clients.create(adminId, { name: "Mail Client", paymentTermDays: 21 });
+    const full = { to: "a@example.test", subject: "S", message: "M", pdfBase64: "AAAA" };
+
+    const draft = cashflow.invoiceWrites.create(adminId, { invoiceNumber: "2026-610", clientId: client.id });
+    expect(draft.status).toBe("draft");
+    const result = await email.send(adminId, draft.id, full);
+    expect(result.sent).toBe(true);
+    expect(result.invoice.status).toBe("sent");
+    expect(result.invoice.dateCreated).not.toBeNull();
+    expect(result.invoice.paymentDueDate).toBe((result.invoice.dateCreated ?? 0) + 21 * 86_400_000);
+    expect(cashflow.invoices.getById(adminId, draft.id).status).toBe("sent");
+
+    const paid = cashflow.invoiceWrites.create(adminId, {
+      invoiceNumber: "2026-611",
+      clientId: client.id,
+      status: "paid",
+      dateCreated: Date.now(),
+    });
+    expect((await email.send(adminId, paid.id, full)).invoice.status).toBe("paid");
+    expect(sent).toEqual(["a@example.test", "a@example.test"]);
+
+    const failing = new CashflowInvoiceEmail(cashflow.invoices, cashflow.clients, async () => {
+      throw new Error("smtp down");
+    });
+    const other = cashflow.invoiceWrites.create(adminId, { invoiceNumber: "2026-612", clientId: client.id });
+    await expect(failing.send(adminId, other.id, full)).rejects.toMatchObject({ key: "cashflow.emailSendFailed" });
+    expect(cashflow.invoices.getById(adminId, other.id).status).toBe("draft");
   });
 });

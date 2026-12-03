@@ -1,11 +1,22 @@
+import { eq } from "drizzle-orm";
+import db from "../../db/client";
+import { cashflowInvoices } from "../../db/schema";
 import { sendMail } from "../../lib/mailer";
-import { invoicePdfFilename } from "../../shared/cashflow";
+import { computePaymentDueDate, invoicePdfFilename } from "../../shared/cashflow";
+import { today } from "../../shared/dates";
 import { AppError, ValidationError } from "../../utils/errors";
+import type { CashflowClients } from "./cashflow-clients";
 import type { CashflowInvoices } from "./cashflow-invoices";
 import type { InvoiceEmailInput } from "./cashflow-types";
 
+export type MailSender = typeof sendMail;
+
 export class CashflowInvoiceEmail {
-  constructor(private readonly invoices: CashflowInvoices) {}
+  constructor(
+    private readonly invoices: CashflowInvoices,
+    private readonly clients: CashflowClients,
+    private readonly mailer: MailSender = sendMail,
+  ) {}
 
   async send(userId: number, id: number, data: InvoiceEmailInput) {
     const invoice = this.invoices.requireOwned(userId, id);
@@ -17,7 +28,7 @@ export class CashflowInvoiceEmail {
     if (!data.pdfBase64) throw new ValidationError("cashflow.emailAttachmentMissing");
 
     try {
-      await sendMail({
+      await this.mailer({
         to,
         subject,
         text: data.message,
@@ -34,6 +45,19 @@ export class CashflowInvoiceEmail {
       console.error(JSON.stringify({ level: "error", code: "CASHFLOW_EMAIL", message: String(error) }));
       throw new AppError(502, "cashflow.emailSendFailed");
     }
-    return { sent: true };
+
+    if (invoice.status === "draft") this.markSent(userId, invoice);
+    return { sent: true, invoice: this.invoices.getById(userId, id) };
+  }
+
+  private markSent(userId: number, invoice: typeof cashflowInvoices.$inferSelect) {
+    const dateCreated = invoice.dateCreated ?? Date.parse(`${today()}T00:00:00Z`);
+    const paymentDueDate =
+      invoice.paymentDueDate ??
+      computePaymentDueDate(dateCreated, this.clients.getById(userId, invoice.clientId).paymentTermDays);
+    db.update(cashflowInvoices)
+      .set({ status: "sent", dateCreated, paymentDueDate })
+      .where(eq(cashflowInvoices.id, invoice.id))
+      .run();
   }
 }

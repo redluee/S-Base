@@ -13,7 +13,7 @@ export class CashflowService {
   readonly projects = new CashflowProjects(this.clients, this.tradeNames);
   readonly invoices = new CashflowInvoices();
   readonly invoiceWrites = new CashflowInvoiceWrites(this.invoices, this.clients, this.projects, this.tradeNames);
-  readonly invoiceEmail = new CashflowInvoiceEmail(this.invoices);
+  readonly invoiceEmail = new CashflowInvoiceEmail(this.invoices, this.clients);
   readonly expenses = new CashflowExpenses(this.tradeNames);
   readonly dashboard = new CashflowDashboard();
 }

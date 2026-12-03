@@ -9,6 +9,20 @@ export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 
 export const DEFAULT_EXPENSE_CATEGORY = "Overig";
 
+export const DEFAULT_PAYMENT_TERM_DAYS = 14;
+export const MIN_PAYMENT_TERM_DAYS = 1;
+export const MAX_PAYMENT_TERM_DAYS = 365;
+const DAY_MS = 86_400_000;
+
+export function isValidPaymentTerm(days: number): boolean {
+  return Number.isInteger(days) && days >= MIN_PAYMENT_TERM_DAYS && days <= MAX_PAYMENT_TERM_DAYS;
+}
+
+export function computePaymentDueDate(dateCreated: number | null | undefined, paymentTermDays: number): number | null {
+  if (dateCreated === null || dateCreated === undefined) return null;
+  return dateCreated + paymentTermDays * DAY_MS;
+}
+
 export interface PricedLine {
   type: InvoiceLineType;
   quantity?: number | null;

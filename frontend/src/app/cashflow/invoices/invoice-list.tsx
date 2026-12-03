@@ -6,7 +6,7 @@ import { t } from "@/lib/lang";
 import type { CashflowInvoiceSummary } from "@/lib/api";
 import { Check, Pencil, Trash2, Eye } from "lucide-react";
 import { CashflowPDFButton } from "@/app/cashflow/cashflow-pdf";
-import { statusConfig, SortHeaderIcon, type SortField, type SortOrder } from "./invoice-utils";
+import { invoiceHref, statusConfig, SortHeaderIcon, type SortField, type SortOrder } from "./invoice-utils";
 import { formatDate, formatEuro } from "../cashflow-format";
 
 export function InvoiceList({
@@ -83,15 +83,15 @@ export function InvoiceList({
         return (
           <div key={inv.id}>
             <div
-              onClick={() => router.push(`/cashflow/invoices/${inv.id}`)}
+              onClick={() => router.push(invoiceHref(inv))}
               role="button"
               tabIndex={0}
-              aria-label={`${t("Details bekijken")}: ${inv.invoiceNumber} — ${inv.clientName}`}
+              aria-label={`${t(inv.status === "draft" ? "Factuur bewerken" : "Details bekijken")}: ${inv.invoiceNumber} — ${inv.clientName}`}
               onKeyDown={(e) => {
                 if (e.target !== e.currentTarget) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  router.push(`/cashflow/invoices/${inv.id}`);
+                  router.push(invoiceHref(inv));
                 }
               }}
               className={`hidden sm:grid sm:grid-cols-[160px_1.5fr_1fr_1fr_110px_165px] gap-4 items-center px-4 py-3 bg-zinc-900 border rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
@@ -104,7 +104,7 @@ export function InvoiceList({
                   {cfg.label}
                 </span>
                 <Link
-                  href={`/cashflow/invoices/${inv.id}`}
+                  href={invoiceHref(inv)}
                   onClick={e => e.stopPropagation()}
                   className="text-xs font-mono font-bold text-white hover:text-blue-400 transition-colors shrink-0"
                 >
@@ -173,15 +173,15 @@ export function InvoiceList({
             </div>
 
             <div
-              onClick={() => router.push(`/cashflow/invoices/${inv.id}`)}
+              onClick={() => router.push(invoiceHref(inv))}
               role="button"
               tabIndex={0}
-              aria-label={`${t("Details bekijken")}: ${inv.invoiceNumber} — ${inv.clientName}`}
+              aria-label={`${t(inv.status === "draft" ? "Factuur bewerken" : "Details bekijken")}: ${inv.invoiceNumber} — ${inv.clientName}`}
               onKeyDown={(e) => {
                 if (e.target !== e.currentTarget) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  router.push(`/cashflow/invoices/${inv.id}`);
+                  router.push(invoiceHref(inv));
                 }
               }}
               className={`sm:hidden p-4 bg-zinc-900 border rounded-xl space-y-3 cursor-pointer hover:border-zinc-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
@@ -195,7 +195,7 @@ export function InvoiceList({
                     {cfg.label}
                   </span>
                   <Link
-                    href={`/cashflow/invoices/${inv.id}`}
+                    href={invoiceHref(inv)}
                     onClick={e => e.stopPropagation()}
                     className="text-xs font-mono font-bold text-white hover:text-blue-400"
                   >

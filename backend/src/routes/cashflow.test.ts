@@ -78,6 +78,10 @@ describe("cashflow routes error contract", () => {
     expect(email.status).toBe(400);
     expect(await email.json()).toEqual({ error: "cashflow.emailRecipientRequired" });
 
+    const badTerm = await call(cookie, "POST", "/api/cashflow/clients", { name: "Term", paymentTermDays: 0 });
+    expect(badTerm.status).toBe(400);
+    expect(await badTerm.json()).toEqual({ error: "cashflow.paymentTermInvalid" });
+
     const expense = await call(cookie, "POST", "/api/cashflow/expenses", { description: " ", amount: 1 });
     expect(expense.status).toBe(400);
     expect(await expense.json()).toEqual({ error: "cashflow.expenseDescriptionRequired" });
@@ -86,6 +90,7 @@ describe("cashflow routes error contract", () => {
   it("maps schema violations to 400 common.invalidRequest", async () => {
     const cases: [string, string, unknown?][] = [
       ["POST", "/api/cashflow/clients", { name: 5 }],
+      ["POST", "/api/cashflow/clients", { name: "Term", paymentTermDays: 1.5 }],
       ["POST", "/api/cashflow/trade-names", {}],
       ["POST", "/api/cashflow/projects", { name: "P" }],
       ["POST", "/api/cashflow/expenses", { description: "X", amount: "lots" }],
@@ -129,7 +134,6 @@ describe("cashflow routes error contract", () => {
       name: null,
       dateCreated: null,
       dateService: null,
-      paymentDueDate: null,
       datePaid: null,
       status: "draft",
       isKor: false,
