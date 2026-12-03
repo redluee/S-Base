@@ -250,28 +250,32 @@ export function SetsTable({
                         aria-pressed={Boolean(set.completed)}
                         className="mx-auto size-11 flex items-center justify-center group/checkbtn relative outline-none"
                       >
+                        {Boolean(set.completed) && justCompleted && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute size-9 rounded-full border-2 border-brand opacity-0 pointer-events-none motion-safe:animate-[todo-check-ring_360ms_cubic-bezier(0.23,1,0.32,1)]"
+                          />
+                        )}
                         <span
                           className={cn(
-                            "size-9 rounded-full flex items-center justify-center border transition-all duration-75 group-active/checkbtn:scale-90 group-focus-visible/checkbtn:ring-3 group-focus-visible/checkbtn:ring-ring/50",
+                            "size-9 rounded-full flex items-center justify-center border transition-[background-color,border-color,color,box-shadow,scale] duration-150 ease-out group-active/checkbtn:scale-90 group-focus-visible/checkbtn:ring-3 group-focus-visible/checkbtn:ring-ring/50",
+                            Boolean(set.completed) && justCompleted && "motion-safe:animate-[todo-check-pop_220ms_cubic-bezier(0.23,1,0.32,1)]",
                             set.completed
                               ? "bg-brand border-brand text-zinc-900 shadow-[0_0_1rem_color-mix(in_oklab,var(--color-brand)_45%,transparent)]"
                               : "bg-white/[0.06] border-transparent text-zinc-500 group-hover/checkbtn:border-brand/40 group-hover/checkbtn:bg-brand/10 group-hover/checkbtn:text-brand"
                           )}
                         >
                           {set.completed ? (
-                            <Check className="size-4 stroke-[3px] animate-scale-in" />
+                            <Check
+                              className={cn(
+                                "size-4 stroke-[3px]",
+                                justCompleted && "motion-safe:animate-[todo-fade-up_160ms_cubic-bezier(0.23,1,0.32,1)]"
+                              )}
+                            />
                           ) : (
                             <Check className="size-4 opacity-25 group-hover/checkbtn:opacity-100 transition-opacity" />
                           )}
                         </span>
-                        {Boolean(set.completed) && justCompleted && (
-                          <>
-                            <span className="absolute size-1.5 rounded-full bg-brand animate-particle-1 pointer-events-none" />
-                            <span className="absolute size-1.5 rounded-full bg-brand animate-particle-2 pointer-events-none" />
-                            <span className="absolute size-1.5 rounded-full bg-brand animate-particle-3 pointer-events-none" />
-                            <span className="absolute size-1.5 rounded-full bg-brand animate-particle-4 pointer-events-none" />
-                          </>
-                        )}
                       </button>
                     </td>
                     {canDeleteSets && (
