@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import type { TodoMove, TodoTask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { arrayMove, prefersReducedMotion } from "./block-motion";
-import { EASE_OUT } from "./completion/choreography";
+import { arrayMove } from "./block-motion";
 import { RowEnter } from "./row-enter";
 import { SubtaskRow } from "./subtask-row";
 import { useTodoUi } from "./todo-ui";
+import { useListFlip } from "./use-list-flip";
 import { useReorder } from "./use-reorder";
 
 interface Props {
@@ -18,7 +18,6 @@ interface Props {
 }
 
 const SETTLE_DELAY_MS = 420;
-const SLIDE_MS = 360;
 
 function targetSlot(ids: number[], id: number, move: TodoMove): number {
   const rest = ids.filter((other) => other !== id);
@@ -45,8 +44,6 @@ export function SubtaskList({ task, color }: Props) {
   const ordered = order ? order.map((id) => byId.get(id)).filter((s) => s !== undefined) : task.subtasks;
   const isSettledDone = (s: { id: number; done: boolean }) => settled[s.id] ?? false;
   const shown = [...ordered.filter((s) => !isSettledDone(s)), ...ordered.filter(isSettledDone)];
-  const rowEls = useRef(new Map<number, HTMLElement>());
-  const tops = useRef(new Map<number, number>());
 
   useEffect(() => {
     const changed = task.subtasks.filter((s) => (settled[s.id] ?? false) !== s.done);
@@ -59,30 +56,12 @@ export function SubtaskList({ task, color }: Props) {
   }, [task.subtasks, settled]);
   const done = task.subtasks.filter((s) => s.done).length;
 
-  const reorder = useReorder(
-    shown.map((s) => s.id),
-    (id, move) => {
-      const ids = shown.map((s) => s.id);
-      setOrder(arrayMove(ids, ids.indexOf(id), targetSlot(ids, id, move)));
-      void actions.move(id, move).finally(() => setOrder(null));
-    },
-  );
-
-  const dragging = reorder.dragging;
-  useLayoutEffect(() => {
-    const next = new Map<number, number>();
-    for (const [id, el] of rowEls.current) next.set(id, el.offsetTop);
-    if (!dragging && !prefersReducedMotion()) {
-      for (const [id, top] of next) {
-        const before = tops.current.get(id);
-        if (before === undefined || before === top) continue;
-        rowEls.current.get(id)?.animate(
-          [{ transform: `translateY(${before - top}px)` }, { transform: "translateY(0)" }],
-          { duration: SLIDE_MS, easing: EASE_OUT },
-        );
-      }
-    }
-    tops.current = next;
+  const shownIds = shown.map((s) => s.id);
+  const { containerRef, trackRow, captureVisual } = useListFlip(shownIds);
+  const reorder = useReorder(shownIds, (id, move) => {
+    captureVisual();
+    setOrder(arrayMove(shownIds, shownIds.indexOf(id), targetSlot(shownIds, id, move)));
+    void actions.move(id, move).finally(() => setOrder(null));
   });
 
   const submit = async (keepOpen: boolean) => {
@@ -107,7 +86,7 @@ export function SubtaskList({ task, color }: Props) {
           {t("todo.block.subtasks")} · {done}/{task.subtasks.length}
         </p>
       )}
-      <div className="flex flex-col">
+      <div ref={containerRef} className="relative flex flex-col">
         {shown.map((subtask, index) => {
           const { dragging: lifted, ref, ...props } = reorder.rowProps(subtask.id, index);
           return (
@@ -116,8 +95,7 @@ export function SubtaskList({ task, color }: Props) {
               {...props}
               ref={(el) => {
                 ref(el);
-                if (el) rowEls.current.set(subtask.id, el);
-                else rowEls.current.delete(subtask.id);
+                trackRow(subtask.id, el);
               }}
               className={cn(
                 "relative select-none [-webkit-touch-callout:none]",
