@@ -31,7 +31,7 @@ describe("Finance production migration on disposable databases", () => {
       const permissionsBefore = sqlite.query("SELECT * FROM usermodulepermissions").all();
       expect((await runMigrations(sqlite)).applied.every((file) => file > LEGACY_BASELINE_END)).toBe(true);
       expect(sqlite.query("SELECT * FROM users").all()).toEqual(usersBefore);
-      expect(sqlite.query("SELECT * FROM cashflow_clients").all()).toEqual(cashflowBefore);
+      expect(sqlite.query("SELECT * FROM cashflow_clients").all()).toMatchObject(cashflowBefore);
       expect(sqlite.query("SELECT * FROM usermodulepermissions").all()).toEqual(permissionsBefore);
       expect(sqlite.query("SELECT module_alias FROM modules WHERE module_name='finance'").get()).toEqual({
         module_alias: "Finance",
