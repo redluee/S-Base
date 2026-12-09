@@ -4,12 +4,24 @@ import { inferredBalances } from "@backend/modules/finance/inferred-balances";
 import type {
   FinanceAccount,
   FinanceObservation,
+  FinanceTransaction,
 } from "@backend/types/finance";
-import {
-  closestHistoryIndex,
-  financeHistoryGeometry,
-  financeHistoryPoints,
-} from "./finance-history";
+import { financeHistoryPoints, historyTransactionsByDate } from "./finance-history";
+
+const entry = (id: number, accountId = 1, date = "2025-01-01"): FinanceTransaction => ({
+  id, accountId, date, amountCents: -100, name: "Sample transaction", description: "", internalTransfer: false, automaticTransfer: false,
+});
+
+describe("Scrub card transactions", () => {
+  it("matches dates and selected accounts while retaining same-day names and transfers", () => {
+    const entries = [entry(1), { ...entry(2, 2), internalTransfer: true }, entry(3, 3), entry(4, 2, "2025-01-02")];
+    const grouped = historyTransactionsByDate(entries, [1, 2]);
+    expect(grouped.get("2025-01-01")?.map((value) => value.id)).toEqual([1, 2]);
+    expect(grouped.get("2025-01-02")?.map((value) => value.id)).toEqual([4]);
+    expect(historyTransactionsByDate(entries, [2]).get("2025-01-01")?.map((value) => value.id)).toEqual([2]);
+    expect(historyTransactionsByDate(entries, []).size).toBe(0);
+  });
+});
 
 const accounts: FinanceAccount[] = [
   {
@@ -146,183 +158,5 @@ describe("Combined money and savings chart", () => {
     expect(points.find((point) => point.date === "2025-02-01")?.value).toBe(0);
     expect(points.find((point) => point.date === "2025-02-01")?.savingsValue).toBe(100);
     expect(financeHistoryPoints(history, "2")[0].value).toBeNull();
-  });
-});
-
-describe("Money chart geometry", () => {
-  it("uses evenly spaced ticks with a ceiling that contains the data", () => {
-    for (const value of [1_234_567, 1_300_000, 1_300_001, 1_200_000, 490_000, 0, -490_000]) {
-      const point = { date: "2025-01-01", value, savingsValue: null, known: 1, expected: 1 };
-      const chart = financeHistoryGeometry([point], false, point.date, point.date);
-      expect(chart.upper).toBeGreaterThanOrEqual(value);
-      expect(chart.lower).toBeLessThanOrEqual(value);
-      expect(chart.ticks[0]).toBe(chart.upper);
-      const intervals = chart.ticks.slice(1).map((tick, index) => chart.ticks[index] - tick);
-      expect(new Set(intervals).size).toBe(1);
-      expect(chart.ticks.every((tick) => tick >= chart.lower && tick <= chart.upper)).toBe(true);
-    }
-  });
-  it("labels every thousand euros up to the first round step above the highest balance", () => {
-    const point = { date: "2025-01-01", value: 490_000, savingsValue: null, known: 1, expected: 1 };
-    const chart = financeHistoryGeometry([{ ...point, value: 0 }, point], false, point.date, point.date);
-    expect(chart.ticks).toEqual([500_000, 400_000, 300_000, 200_000, 100_000, 0]);
-  });
-  it("centers steady balances within a padded axis instead of anchoring them to zero", () => {
-    for (const values of [[680_000, 780_000], [-780_000, -680_000], [700_000, 700_000], [12_000_000, 14_000_000]]) {
-      const points = values.map((value, index) => ({
-        date: `2025-01-0${index + 1}`, value, savingsValue: null, known: 1, expected: 1,
-      }));
-      const chart = financeHistoryGeometry(points, false, points[0].date, points[1].date);
-      expect(chart.lower).toBeLessThan(Math.min(...values));
-      expect(chart.upper).toBeGreaterThan(Math.max(...values));
-      expect(chart.ticks).not.toContain(0);
-      expect(Math.abs(chart.y((values[0] + values[1]) / 2) - 105)).toBeLessThan(20);
-      const intervals = chart.ticks.slice(1).map((tick, index) => chart.ticks[index] - tick);
-      expect(new Set(intervals).size).toBe(1);
-    }
-  });
-  it("fits both series to one scale and preserves calendar positioning over DST changes", () => {
-    const points = [
-      {
-        date: "2025-03-29",
-        value: 100,
-        savingsValue: 50,
-        known: 1,
-        expected: 1,
-      },
-      {
-        date: "2025-03-30",
-        value: 200,
-        savingsValue: 75,
-        known: 1,
-        expected: 1,
-      },
-      {
-        date: "2025-03-31",
-        value: 300,
-        savingsValue: 100,
-        known: 1,
-        expected: 1,
-      },
-    ];
-    const chart = financeHistoryGeometry(
-      points,
-      true,
-      points[0].date,
-      points[2].date,
-    );
-    expect(chart.min).toBe(50);
-    expect(chart.seriesMin).toBe(100);
-    expect(chart.seriesMax).toBe(300);
-    expect(chart.max).toBe(300);
-    expect(chart.y(100)).toBe(chart.y(points[2].savingsValue));
-    expect(chart.x(points[1].date)).toBe(
-      (chart.x(points[0].date) + chart.x(points[2].date)) / 2,
-    );
-    expect(chart.savingsPath).toContain(" H ");
-    expect(chart.savingsPath).not.toContain(" C ");
-  });
-  it("breaks lines at unknown observations instead of drawing through the gap", () => {
-    const points = [
-      {
-        date: "2025-01-01",
-        value: 100,
-        savingsValue: null,
-        known: 1,
-        expected: 1,
-      },
-      {
-        date: "2025-01-02",
-        value: null,
-        savingsValue: null,
-        known: 0,
-        expected: 1,
-      },
-      {
-        date: "2025-01-03",
-        value: 200,
-        savingsValue: null,
-        known: 1,
-        expected: 1,
-      },
-    ];
-    const chart = financeHistoryGeometry(
-      points,
-      false,
-      points[0].date,
-      points[2].date,
-    );
-    expect(chart.totalPath.match(/ M /g)).toHaveLength(2);
-    expect(chart.totalPath).not.toContain(" H ");
-    expect(chart.savingsPath).toBe("");
-  });
-  it("produces finite coordinates for zero or constant values, a single date, and empty history", () => {
-    for (const value of [0, -100, 50000]) {
-      const point = {
-        date: "2025-01-01",
-        value,
-        savingsValue: null,
-        known: 1,
-        expected: 1,
-      };
-      const chart = financeHistoryGeometry(
-        [point],
-        false,
-        point.date,
-        point.date,
-      );
-      expect(Number.isFinite(chart.y(value))).toBe(true);
-      expect(chart.y(value)).toBeGreaterThanOrEqual(20);
-      expect(chart.y(value)).toBeLessThanOrEqual(190);
-      expect(chart.totalPath).not.toContain("NaN");
-    }
-    expect(
-      financeHistoryGeometry([], true, "2025-01-01", "2025-01-01").hasValues,
-    ).toBe(false);
-  });
-});
-
-
-describe("Balance chart scale", () => {
-  for (const values of [[0, 0], [1, 29], [100, 10000], [-100, 100], [-10000, -200]]) {
-    it(`keeps whole-euro ticks and contains balances for ${values.join(", ")}`, () => {
-      const points = values.map((value, index) => ({
-        date: `2025-01-0${index + 1}`, value, savingsValue: null, known: 1, expected: 1,
-      }));
-      const chart = financeHistoryGeometry(points, false, points[0].date, points[1].date);
-      expect(chart.lower < 0).toBe(values.some((value) => value < 0));
-      expect(chart.ticks.every((tick) => Number.isInteger(tick / 100))).toBe(true);
-      for (const value of values) {
-        expect(chart.y(value)).toBeGreaterThanOrEqual(20);
-        expect(chart.y(value)).toBeLessThanOrEqual(190);
-      }
-      expect(chart.totalPath).toContain(" H ");
-      expect(chart.totalPath).toContain(" V ");
-      expect(chart.totalPath).not.toContain(" C ");
-    });
-  }
-});
-
-
-describe("Graph pointer lookup", () => {
-  it("selects the nearest point across irregular gaps and prefers the earlier tie", () => {
-    const positions = [12, 30, 90, 588];
-    for (const [position, expected] of [[-10, 0], [12, 0], [21, 0], [22, 1], [89, 2], [339, 2], [340, 3], [700, 3]]) {
-      expect(closestHistoryIndex(positions, position)).toBe(expected);
-    }
-    expect(closestHistoryIndex([], 20)).toBe(-1);
-    expect(closestHistoryIndex([12], 700)).toBe(0);
-  });
-
-  it("looks up a large history without scanning every point", () => {
-    let reads = 0;
-    const positions = new Proxy(Array.from({ length: 100000 }, (_, index) => index * 2), {
-      get(target, property, receiver) {
-        if (typeof property === "string" && /^\d+$/.test(property)) reads++;
-        return Reflect.get(target, property, receiver);
-      },
-    });
-    expect(closestHistoryIndex(positions, 123455)).toBe(61727);
-    expect(reads).toBeLessThan(25);
   });
 });

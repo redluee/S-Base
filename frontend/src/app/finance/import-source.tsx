@@ -1,15 +1,31 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import type { FinanceData, FinanceImportSource } from "@backend/types/finance";
 import { t } from "@/lib/lang";
-import { dateLabel, money } from "./lib/finance";
-import {
-  defaultImportChoice,
-  importRows,
-  type ImportChoice,
-} from "./lib/finance-import";
-import { Action, Field, Notice, panel, selectClass } from "./ui";
+import { formatCount, formatMoney, formatNumericDate } from "./lib/finance-format";
+import { defaultImportChoice, importRows, type ImportChoice } from "./lib/finance-import";
+import { Action, Select, cx, fieldLabelClass, inputClass } from "./ui";
 
+/** Quiet note inside the import card (inset tone; coral for errors). */
+export function ImportHint({ children, error = false }: { children: ReactNode; error?: boolean }) {
+  return (
+    <p
+      role={error ? "alert" : undefined}
+      className={cx(
+        "rounded-fin-field px-3.5 py-3 text-fin-meta leading-relaxed",
+        error ? "bg-fin-danger-bg text-fin-danger-fg" : "bg-fin-inset text-fin-soft",
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
+const checkbox = "fin-focus size-5 shrink-0 cursor-pointer accent-fin-accent";
+
+/** One bank account found in the file: destination, new-account fields, opening consent and day selection. */
 export function ImportSource({
   source,
   data,
@@ -23,196 +39,196 @@ export function ImportSource({
   busy: boolean;
   onChange: (choice: ImportChoice) => void;
 }) {
+  const [showDates, setShowDates] = useState(false);
   const rows = importRows(source, data, choice.target);
-  const account = data.accounts.find(
-    (account) => account.id === Number(choice.target),
-  );
-  const earlier =
-    account &&
-    rows.some(
-      (row) =>
-        choice.dates.includes(row.date) && row.date < account.openingDate,
-    );
-  const lastImported = rows.at(-1)!;
-  const laterBalance = data.observations
-    .filter((entry) => entry.accountId === account?.id && entry.date > lastImported.date)
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const account = data.accounts.find((entry) => entry.id === Number(choice.target));
+  const earlier = account && rows.some((row) => choice.dates.includes(row.date) && row.date < account.openingDate);
+  const lastImported = rows.at(-1);
+  const laterBalance = lastImported
+    ? data.observations
+      .filter((entry) => entry.accountId === account?.id && entry.date > lastImported.date)
+      .sort((a, b) => b.date.localeCompare(a.date))[0]
+    : undefined;
   const conflicts = rows.filter((row) => row.state === "conflict").length;
+  const title = source.suggestedName
+    ? `${source.suggestedName} · ${source.label}`
+    : t("finance.import.sourceAccount", { suffix: source.label });
   const changeTarget = (target: string) =>
     onChange({
       ...defaultImportChoice(source, data, target),
-      name:
-        choice.name || source.suggestedName ||
-        t("finance.import.defaultName", { suffix: source.label }),
+      name: choice.name || source.suggestedName || t("finance.import.defaultName", { suffix: source.label }),
     });
+
   return (
-    <section className={`${panel} space-y-5`}>
-      <header>
-        <h3 className="font-semibold">
-          {source.suggestedName ? `${source.suggestedName} · ${source.label}` : t("finance.import.sourceAccount", { suffix: source.label })}
-        </h3>
-        {source.bank && <p className="mt-1 text-xs text-muted-foreground">{source.bank}</p>}
-        <p className="mt-2 text-xs text-muted-foreground">
-          {t("finance.import.sourceSummary", {
-            rows: String(source.rowCount),
-            days: String(rows.length),
-            start: dateLabel(rows[0].date),
-            end: dateLabel(rows.at(-1)!.date),
-          })}
-        </p>
+    <section aria-label={title} className="flex flex-col gap-3 border-t border-fin-divider pt-4">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h4 className="truncate text-fin-body font-semibold text-fin-fg">{title}</h4>
+          <p className="text-fin-meta text-fin-muted">
+            {[
+              source.bank,
+              rows.length
+                ? t("finance.import.sourceSummary", {
+                  rows: formatCount(source.rowCount),
+                  days: formatCount(rows.length),
+                  start: formatNumericDate(rows[0].date),
+                  end: formatNumericDate(rows[rows.length - 1].date),
+                })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        {lastImported && (
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="fin-eyebrow-sm text-fin-muted">{formatNumericDate(lastImported.date)}</span>
+            <span className="fin-num text-fin-stat text-fin-strong">{formatMoney(lastImported.balanceCents)}</span>
+          </div>
+        )}
       </header>
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-4">
-        <p className="text-xs text-muted-foreground">{t("finance.import.latestBalance", { date: dateLabel(lastImported.date) })}</p>
-        <p className="text-xl font-medium tabular-nums">{money(lastImported.balanceCents)}</p>
-      </div>
-      {laterBalance && <Notice>{t("finance.import.laterBalance", { date: dateLabel(laterBalance.date), amount: money(laterBalance.balanceCents) })}</Notice>}
-      {!!source.reconstructedRowCount && (
-        <Notice>{t("finance.import.reconstructed", { count: String(source.reconstructedRowCount) })}</Notice>
+      {laterBalance && (
+        <ImportHint>
+          {t("finance.import.laterBalance", { date: formatNumericDate(laterBalance.date), amount: formatMoney(laterBalance.balanceCents) })}
+        </ImportHint>
       )}
-      <label className="flex flex-col gap-2 text-sm text-muted-foreground">
+      {!!source.reconstructedRowCount && (
+        <ImportHint>{t("finance.import.reconstructed", { count: formatCount(source.reconstructedRowCount) })}</ImportHint>
+      )}
+      <label className={fieldLabelClass}>
         {t("finance.import.destination")}
-        <select
-          className={selectClass}
-          value={choice.target}
-          disabled={busy}
-          onChange={(event) => changeTarget(event.target.value)}
-        >
+        <Select value={choice.target} disabled={busy} onChange={(event) => changeTarget(event.target.value)}>
           <option value="">{t("finance.import.skipAccount")}</option>
           <option value="new">{t("finance.import.createAccount")}</option>
-          {data.accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-              {account.archived ? ` · ${t("finance.archived")}` : ""}
+          {data.accounts.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.name}
+              {entry.archived ? ` · ${t("finance.archived")}` : ""}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {choice.target === "new" && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label={t("finance.accountName")}
-            required
-            maxLength={120}
-            value={choice.name}
-            disabled={busy}
-            onChange={(event) =>
-              onChange({ ...choice, name: event.target.value })
-            }
-          />
-          <label className="flex flex-col gap-2 text-sm text-muted-foreground">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className={fieldLabelClass}>
+            {t("finance.accountName")}
+            <input
+              className={inputClass}
+              required
+              maxLength={120}
+              value={choice.name}
+              disabled={busy}
+              onChange={(event) => onChange({ ...choice, name: event.target.value })}
+            />
+          </label>
+          <label className={fieldLabelClass}>
             {t("finance.accountType")}
-            <select
-              className={selectClass}
+            <Select
               value={choice.type}
               disabled={busy}
-              onChange={(event) =>
-                onChange({
-                  ...choice,
-                  type: event.target.value as ImportChoice["type"],
-                })
-              }
+              onChange={(event) => onChange({ ...choice, type: event.target.value === "savings" ? "savings" : "current" })}
             >
               <option value="current">{t("finance.current")}</option>
               <option value="savings">{t("finance.savings")}</option>
-            </select>
+            </Select>
           </label>
         </div>
       )}
-      {account?.archived && <Notice>{t("finance.import.archivedHelp")}</Notice>}
+      {account?.archived && <ImportHint>{t("finance.import.archivedHelp")}</ImportHint>}
       {choice.target && (
         <>
           {earlier && (
-            <label className="flex min-h-11 items-start gap-3 text-sm">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-fin-field bg-fin-inset px-3.5 py-3 text-fin-meta leading-relaxed text-fin-soft">
               <input
                 type="checkbox"
-                className="mt-1 size-5 shrink-0 accent-brand"
+                className={cx(checkbox, "mt-px")}
                 disabled={busy}
                 checked={choice.extendOpening}
-                onChange={(event) =>
-                  onChange({ ...choice, extendOpening: event.target.checked })
-                }
+                onChange={(event) => onChange({ ...choice, extendOpening: event.target.checked })}
               />
-              <span>
-                {t("finance.import.extendOpening", {
-                  date: dateLabel(account.openingDate),
-                })}
-              </span>
+              <span>{t("finance.import.extendOpening", { date: formatNumericDate(account.openingDate) })}</span>
             </label>
           )}
-          <p className="text-xs text-muted-foreground">
-            {t("finance.import.selectionSummary", {
-              selected: String(choice.dates.length),
-              same: String(rows.filter((row) => row.state === "same").length),
-              conflicts: String(conflicts),
-            })}
-          </p>
-          {conflicts > 0 && <Notice>{t("finance.import.conflictHelp")}</Notice>}
-          <div className="flex flex-wrap gap-2">
-            <Action
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                onChange({
-                  ...choice,
-                  dates: rows
-                    .filter((row) => row.state !== "conflict")
-                    .map((row) => row.date),
-                })
-              }
-            >
-              {t("finance.import.selectSafe")}
-            </Action>
-            <Action
-              type="button"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => onChange({ ...choice, dates: [] })}
-            >
-              {t("finance.import.selectNone")}
-            </Action>
-          </div>
-          <fieldset
-            disabled={busy}
-            className="max-h-80 divide-y divide-border overflow-y-auto"
-            aria-label={t("finance.import.dates")}
+          {conflicts > 0 && <ImportHint>{t("finance.import.conflictHelp")}</ImportHint>}
+          <button
+            type="button"
+            aria-expanded={showDates}
+            onClick={() => setShowDates(!showDates)}
+            className="fin-focus flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-fin-field text-left text-sm font-semibold text-fin-fg"
           >
-            {rows.map((row) => (
-              <label
-                key={row.date}
-                className={`flex min-h-11 items-center gap-3 py-3 ${row.state === "same" ? "text-muted-foreground" : ""}`}
+            <span className="flex flex-col gap-0.5">
+              <span>{t("finance.import.card.showDates", { selected: formatCount(choice.dates.length), total: formatCount(rows.length) })}</span>
+              <span className="text-fin-meta font-medium text-fin-muted">
+                {t("finance.import.selectionSummary", {
+                  selected: formatCount(choice.dates.length),
+                  same: formatCount(rows.filter((row) => row.state === "same").length),
+                  conflicts: formatCount(conflicts),
+                })}
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              strokeWidth={2.5}
+              className={cx("size-[18px] shrink-0 text-fin-muted transition-transform duration-460 ease-fin-pop", showDates && "rotate-180")}
+            />
+          </button>
+          {showDates && (
+            <div className="flex animate-fin-rise flex-col gap-3">
+              <div className="flex flex-wrap gap-2">
+                <Action
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => onChange({ ...choice, dates: rows.filter((row) => row.state !== "conflict").map((row) => row.date) })}
+                >
+                  {t("finance.import.selectSafe")}
+                </Action>
+                <Action size="sm" variant="ghost" disabled={busy} onClick={() => onChange({ ...choice, dates: [] })}>
+                  {t("finance.import.selectNone")}
+                </Action>
+              </div>
+              <fieldset
+                disabled={busy}
+                aria-label={t("finance.import.dates")}
+                className="flex max-h-80 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-fin-field"
               >
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-brand"
-                  checked={
-                    choice.dates.includes(row.date)
-                  }
-                  onChange={(event) =>
-                    onChange({
-                      ...choice,
-                      dates: event.target.checked
-                        ? [...choice.dates, row.date]
-                        : choice.dates.filter((date) => date !== row.date),
-                    })
-                  }
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap justify-between gap-2 text-sm tabular-nums">
-                    <span>{dateLabel(row.date)}</span>
-                    <span>{money(row.balanceCents)}</span>
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {row.state === "conflict"
-                      ? t("finance.import.replace", {
-                        amount: money(row.expectedCents),
-                      })
-                      : t(`finance.import.row.${row.state}`)}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
+                {rows.map((row) => (
+                  <label
+                    key={row.date}
+                    className={cx(
+                      "flex min-h-11 cursor-pointer items-center gap-3 bg-fin-inset px-3.5 py-2.5",
+                      row.state === "same" ? "text-fin-muted" : "text-fin-soft",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className={checkbox}
+                      checked={choice.dates.includes(row.date)}
+                      onChange={(event) =>
+                        onChange({
+                          ...choice,
+                          dates: event.target.checked
+                            ? [...choice.dates, row.date]
+                            : choice.dates.filter((date) => date !== row.date),
+                        })
+                      }
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex flex-wrap justify-between gap-2 text-fin-meta">
+                        <span>{formatNumericDate(row.date)}</span>
+                        <span className="fin-num text-fin-fg">{formatMoney(row.balanceCents)}</span>
+                      </span>
+                      <span className={cx("text-xs", row.state === "conflict" ? "text-fin-danger" : "text-fin-muted")}>
+                        {row.state === "conflict"
+                          ? t("finance.import.replace", { amount: formatMoney(row.expectedCents) })
+                          : t(`finance.import.row.${row.state}`)}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+          )}
         </>
       )}
     </section>

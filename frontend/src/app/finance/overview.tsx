@@ -1,112 +1,228 @@
-import { useState } from "react";
-import type { FinanceDashboard, FinanceData, FinancePeriod } from "@backend/types/finance";
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, Wallet } from "lucide-react";
+"use client";
+
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { FinanceBreakdownDirection } from "@backend/types/finance";
 import { t } from "@/lib/lang";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
-import { dateLabel, financeAccountLabel, money } from "./lib/finance";
-import { AccountIcon } from "./account-icon";
-import { AnimatedMoney } from "./animated-money";
-import { BreakdownDialog } from "./breakdown-dialog";
-import { Transactions } from "./transactions";
-import { History } from "./history";
-import { NetChart } from "./net-chart";
-import { Action, Notice, panel } from "./ui";
+import { formatCount, formatDayLabel, formatDayMonthYear, formatMoney, formatOutgoingMoney, formatSignedMoney } from "./lib/finance-format";
+import { financeHistoryPoints, historyTransactionsByDate } from "./lib/finance-history";
+import {
+  chartEdgeLabels,
+  dayChange,
+  easeCubic,
+  filledBalances,
+  fitFigureSize,
+  totalText,
+} from "./lib/finance-overview";
+import { activityScope, historyNotice, latestDataDate, missingBalanceAccounts } from "./lib/finance-overview-notices";
+import { BalanceChart, type ScrubState } from "./balance-chart";
+import { BreakdownSheet } from "./breakdown-sheet";
+import { BudgetCard } from "./budget-card";
+import { NoticeRow } from "./overview-notice";
+import type { OverviewProps } from "./screen-types";
+import { cx } from "./ui";
+import { mergePress, usePress } from "./use-press";
+import { mixNumber, useTween } from "./use-tween";
 
-export function Overview({ data, report, period }: { data: FinanceData; report: FinanceDashboard; period: FinancePeriod; }) {
-  const [chart, setChart] = useState<"balance" | "net">("balance");
-  const [budgetOpen, setBudgetOpen] = useState(false);
+export function Overview({ data, report, today, period, periodLabel, periodSelector, transactions }: OverviewProps) {
+  const periodKey = `${report.startDate}:${report.endDate}`;
+  const [scrub, setScrub] = useState<ScrubState & { key: string }>({ key: periodKey, active: false, index: 0 });
+  const currentScrub = scrub.key === periodKey ? scrub : { key: periodKey, active: false, index: 0 };
   const [breakdown, setBreakdown] = useState<FinanceBreakdownDirection | null>(null);
-  const activity = report.activity;
-  const hasTransactions = !!activity?.transactionCount;
-  const lastDataDate = report.end.accounts.reduce<string | null>((latest, account) =>
-    account.lastDate && (!latest || account.lastDate > latest) ? account.lastDate : latest, null);
-  const currentAccounts = report.end.accounts.filter((account) => account.type === "current");
-  const currentCents = currentAccounts.length && currentAccounts.every((account) => account.balanceCents === null)
-    ? null
-    : currentAccounts.reduce((sum, account) => sum + (account.balanceCents ?? 0), 0);
-  const changeCents = report.comparison.changeCents;
+
+  const points = useMemo(() => financeHistoryPoints(report.history, "total"), [report.history]);
+  const values = useMemo(() => points.map((point) => point.value), [points]);
+  const dates = useMemo(() => points.map((point) => point.date), [points]);
+  const balances = useMemo(() => filledBalances(values), [values]);
+  const accountIds = useMemo(() => data.accounts.map((account) => account.id), [data.accounts]);
+
+  const scrubbing = currentScrub.active && balances !== null;
+  const { load } = transactions;
+  useEffect(() => {
+    if (scrubbing) load();
+  }, [scrubbing, load]);
+  const sameRange = transactions.start === report.startDate && transactions.end === report.endDate;
+  const entries = sameRange ? transactions.entries : null;
+  const byDate = useMemo(() => (entries ? historyTransactionsByDate(entries, accountIds) : null), [entries, accountIds]);
+
+  const endTotal = report.end.totalCents ?? balances?.[balances.length - 1] ?? null;
+  const net = report.comparison.changeCents ?? report.activity?.netCents ?? null;
+  const scope = activityScope(report);
+  const shownTotal = useTween(endTotal ?? 0, 0, mixNumber, easeCubic);
+  const shownNet = useTween(net ?? 0, 0, mixNumber, easeCubic);
+  const shownIn = useTween(report.activity?.incomeCents ?? 0, 0, mixNumber, easeCubic);
+  const shownOut = useTween(report.activity?.spendingCents ?? 0, 0, mixNumber, easeCubic);
+  const budget = period.period === "month" ? report.budget ?? null : null;
+  const shownBudget = useTween(budget?.remainingCents ?? 0, 0, mixNumber, easeCubic);
+
+  const index = Math.min(currentScrub.index, Math.max(0, dates.length - 1));
+  const dayNet = scrubbing ? dayChange(values, index, report.start.totalCents) : null;
+  const eyebrow = scrubbing
+    ? t("finance.overview.balanceOn", { date: formatDayLabel(dates[index]) })
+    : report.endDate >= today
+      ? t("finance.shell.totalBalance")
+      : t("finance.overview.balanceOn", { date: formatDayMonthYear(report.endDate) });
+  const total = scrubbing && balances ? totalText(balances[index]) : endTotal === null ? totalText(null) : totalText(shownTotal);
+  const shownChange = scrubbing ? dayNet : net === null ? null : shownNet;
+  const up = scrubbing ? (dayNet ?? 0) >= 0 : (net ?? 0) >= 0;
+  const edges = chartEdgeLabels(period.period, report.startDate, report.endDate, today, t("finance.overview.today"));
+  const over = (budget?.remainingCents ?? 0) < 0;
+  const latest = latestDataDate(report.end, report.activity);
+  const missing = missingBalanceAccounts(report.end);
+  const history = historyNotice(balances !== null, data.observations, accountIds, report.endDate);
+
+  function onScrub(next: number | null) {
+    setScrub(next === null ? { key: periodKey, active: false, index } : { key: periodKey, active: true, index: next });
+  }
+
   return (
-    <div className="space-y-5">
-      {!report.end.complete && <Notice>{t("finance.incomplete")}</Notice>}
-      <section className={`${panel} flex flex-wrap items-end justify-between gap-6`}>
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"><Wallet className="size-4 shrink-0" aria-hidden="true" /><span>{t("finance.trackedMoney")}</span><span className="text-xs">· {t("finance.latestData", { date: dateLabel(lastDataDate) })}</span></p>
-          <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-            <p className="break-words text-4xl font-medium tracking-tight tabular-nums sm:text-5xl"><AnimatedMoney cents={report.end.totalCents} /></p>
-            {period !== "all" && changeCents !== null && <p aria-label={`${t("finance.balanceChange")}: ${money(changeCents)}`} className={`text-lg font-medium tabular-nums ${changeCents > 0 ? "text-brand" : changeCents < 0 ? "text-destructive" : "text-muted-foreground"}`}>{changeCents >= 0 ? "+" : ""}<AnimatedMoney cents={changeCents} /></p>}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-x-8 gap-y-4 sm:text-right">
-          <div>
-            <p className="text-xs text-muted-foreground">{t("finance.currentTotal")}</p>
-            <p className="mt-2 text-2xl font-medium tracking-tight tabular-nums"><AnimatedMoney cents={currentCents} /></p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">{t("finance.savingsTotal")}</p>
-            <p className="mt-2 text-2xl font-medium tracking-tight tabular-nums"><AnimatedMoney cents={report.end.savingsCents} /></p>
-          </div>
-        </div>
-      </section>
-      {period === "month" && report.budget && <>
-        <button type="button" className={`${panel} block w-full cursor-pointer text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-brand`} aria-haspopup="dialog" aria-expanded={budgetOpen} onClick={() => setBudgetOpen(true)}>
-          <span className="flex items-center justify-between gap-3 text-xs text-muted-foreground">{t("finance.budget.remaining", { month: report.budget.month })}<ArrowUpRight className="size-4 shrink-0" aria-hidden="true" /></span>
-          <span className={`mt-3 block break-words text-3xl font-medium tracking-tight tabular-nums ${report.budget.remainingCents < 0 ? "text-destructive" : report.budget.remainingCents > 0 ? "text-brand" : "text-foreground"}`}>{money(report.budget.remainingCents)}</span>
-        </button>
-        {budgetOpen && <ModalOverlay open onClose={() => setBudgetOpen(false)} label={t("finance.budget.transactions", { month: report.budget.month })}>
-          <div className="max-h-[85dvh] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto">
-            <Transactions key={report.endDate} data={data} start={`${report.budget.month}-01`} end={report.endDate} budget title={t("finance.budget.transactions", { month: report.budget.month })} onClose={() => setBudgetOpen(false)} />
-          </div>
-        </ModalOverlay>}
-      </>}
-      <div className="grid grid-cols-2 gap-3">
-        {([
-          { key: "income", value: activity?.incomeCents, icon: ArrowDownLeft },
-          { key: "spending", value: activity?.spendingCents, icon: ArrowUpRight },
-        ] as const).map(({ key, value, icon: Icon }) => {
-          const content = <>
-            <span className="flex items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foreground/10"><Icon className={`size-3.5 ${key === "income" ? "text-brand" : "text-foreground"}`} aria-hidden="true" /></span>
-                <span className="truncate">{t(`finance.${key}`)}</span>
+    <div className="flex flex-wrap gap-7">
+      <section aria-label={t("finance.overview.balanceSection")} className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+        <div className="@container flex flex-col gap-2.5">
+          <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <span className="fin-eyebrow text-fin-muted">{eyebrow}</span>
+            {latest && !scrubbing && (
+              <span className="text-fin-meta font-medium text-fin-muted">
+                {t("finance.overview.latestData", { date: formatDayMonthYear(latest) })}
               </span>
-              {hasTransactions && <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" />}
-            </span>
-            <span className="mt-4 block break-words text-xl font-medium tracking-tight tabular-nums sm:text-3xl">{hasTransactions ? <AnimatedMoney cents={value ?? 0} /> : t("finance.unknown")}</span>
-            {hasTransactions && <span className="mt-2 block text-xs text-muted-foreground">{t("finance.breakdown.open")}</span>}
-          </>;
-          return hasTransactions
-            ? <button key={key} type="button" className={`${panel} group block w-full cursor-pointer text-left transition-[background-color,transform] duration-150 hover:bg-accent focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.985]`} aria-haspopup="dialog" aria-label={t("finance.breakdown.openLabel", { type: t(`finance.${key}`) })} onClick={() => setBreakdown(key)}>{content}</button>
-            : <section key={key} className={panel}>{content}</section>;
-        })}
-      </div>
-      {breakdown && <BreakdownDialog key={`${breakdown}-${report.startDate}-${report.endDate}`} direction={breakdown} start={report.startDate} end={report.endDate} data={data} onClose={() => setBreakdown(null)} />}
-      <p className="text-xs leading-relaxed text-muted-foreground">{hasTransactions ? t("finance.activity.scope", { count: String(activity!.transactionCount), excluded: String(activity!.excludedCount) }) : t("finance.activity.empty")}</p>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap gap-1" aria-label={t("finance.chartType")}>
-            {(["balance", "net"] as const).map((value) => <Action key={value} variant="outline" aria-pressed={chart === value} onClick={() => setChart(value)}>{t(value === "balance" ? "finance.progression" : "finance.netChart")}</Action>)}
+            )}
+          </p>
+          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+            <p className="fin-num min-w-0 text-fin-hero whitespace-nowrap text-fin-strong" style={{ fontSize: fitFigureSize(total, "var(--text-fin-hero)") }}>
+              {total}
+            </p>
+            {budget && (
+              <div className="flex shrink-0 animate-[fin-fade_520ms_var(--ease-fin-out)_both] flex-col items-end gap-1 pb-1 text-right @max-[520px]:items-start @max-[520px]:text-left">
+                <span className="fin-eyebrow-sm whitespace-nowrap text-fin-muted">
+                  {t(over ? "finance.overview.budgetOver" : "finance.overview.budgetLeft")}
+                </span>
+                <span className={cx("fin-num text-fin-amount leading-none whitespace-nowrap", over ? "text-fin-danger" : "text-fin-accent")}>
+                  {formatMoney(shownBudget)}
+                </span>
+              </div>
+            )}
           </div>
-          {chart === "balance" ? <History report={report} data={data} /> : <NetChart end={report.endDate} />}
+          {shownChange !== null && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-fin-body font-semibold text-fin-fg">
+              <svg viewBox="0 0 12 12" aria-hidden="true" className={cx("size-3", up ? "fill-fin-accent" : "fill-fin-muted")}>
+                <polygon points={up ? "6,1 11,11 1,11" : "1,1 11,1 6,11"} />
+              </svg>
+              <span className="whitespace-nowrap tabular-nums">{formatSignedMoney(shownChange)}</span>
+              <span className="font-medium text-fin-muted">{scrubbing ? t("finance.overview.thatDay") : periodLabel}</span>
+            </div>
+          )}
+          {missing.length > 0 && (
+            <NoticeRow tone="warn">{t("finance.overview.incomplete", { accounts: missing.join(", ") })}</NoticeRow>
+          )}
         </div>
-        <section className={panel}>
-          <h2 className="text-base font-semibold">{t("finance.breakdown")}</h2>
-          <div className="mt-3 divide-y divide-border">
-            {report.end.accounts.map((account) => {
-              const coverage = activity?.coverage.find((entry) => entry.accountId === account.id);
-              return <div key={account.id} className="py-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="flex min-w-0 items-center gap-2 text-sm font-medium"><AccountIcon icon={account.icon} /><span className="min-w-0 break-words">{financeAccountLabel(account)}</span></p>
-                  <p className="shrink-0 text-sm tabular-nums">{account.balanceCents === null ? t("finance.unknown") : money(account.balanceCents)}</p>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">{t(`finance.${account.type}`)}{account.archived ? ` · ${t("finance.archived")}` : ""}</p>
-                <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t("finance.lastUpdated")}: {dateLabel(account.lastDate)}</p>
-                <p className="mt-1 text-xs tabular-nums text-muted-foreground">{coverage ? t("finance.activity.accountCoverage", { start: dateLabel(coverage.firstDate), end: dateLabel(coverage.lastDate) }) : t("finance.activity.noAccountTransactions")}</p>
-              </div>;
-            })}
-          </div>
-        </section>
-      </div>
+
+        {periodSelector}
+
+        <BalanceChart
+          points={points}
+          periodKey={periodKey}
+          startLabel={edges.start}
+          endLabel={edges.end}
+          scrub={{ active: scrubbing, index }}
+          onScrub={onScrub}
+          transactions={byDate}
+          transactionsFailed={sameRange && !!transactions.error}
+        />
+        {history && (
+          <NoticeRow>{t(history === "none" ? "finance.overview.noHistory" : "finance.overview.insufficientHistory")}</NoticeRow>
+        )}
+      </section>
+
+      <section
+        aria-label={t("finance.overview.breakdownSection")}
+        className="flex min-w-0 flex-[1_1_360px] flex-col gap-3 self-end"
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <FlowCard
+            label={t("finance.overview.incoming")}
+            amount={scope ? formatSignedMoney(shownIn, { zero: "plus" }) : null}
+            onOpen={() => setBreakdown("income")}
+            decoration={<span aria-hidden="true" className="absolute -bottom-16 -left-11 size-[150px] rounded-full bg-fin-accent opacity-16" />}
+          />
+          <FlowCard
+            label={t("finance.overview.outgoing")}
+            amount={scope ? formatOutgoingMoney(shownOut) : null}
+            onOpen={() => setBreakdown("spending")}
+            decoration={<span aria-hidden="true" className="absolute -right-10 -bottom-14 size-32 bg-fin-out opacity-13" />}
+          />
+        </div>
+        <NoticeRow>
+          {scope
+            ? t(scope.count === 1 ? "finance.overview.scopeOne" : "finance.overview.scope", {
+                count: formatCount(scope.count),
+                excluded: formatCount(scope.excluded),
+              })
+            : t("finance.overview.noActivity")}
+        </NoticeRow>
+        {budget && <BudgetCard budget={budget} date={report.endDate} today={today} />}
+      </section>
+
+      <BreakdownSheet
+        direction={breakdown}
+        onClose={() => setBreakdown(null)}
+        start={report.startDate}
+        end={report.endDate}
+        periodLabel={periodLabel}
+      />
     </div>
+  );
+}
+
+function FlowCard({
+  label,
+  amount,
+  onOpen,
+  decoration,
+}: {
+  label: string;
+  /** Formatted amount, or null when the period has no transactions (shown as unknown, not clickable). */
+  amount: string | null;
+  onOpen: () => void;
+  decoration: ReactNode;
+}) {
+  const press = usePress(amount === null);
+  const shell = "fin-focus relative flex w-full min-w-0 flex-col items-stretch gap-[22px] overflow-hidden rounded-fin-card bg-fin-surface px-4 pt-4 pb-[18px] text-left text-fin-fg @container";
+  const body = (
+    <>
+      {decoration}
+      <span className="relative flex min-h-8 items-center justify-between gap-2">
+        <span className="fin-eyebrow truncate text-fin-label">{label}</span>
+        {amount !== null && (
+          <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-fin-raised text-fin-muted @max-[160px]:hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="size-4">
+              <line x1="5" y1="12" x2="18" y2="12" />
+              <polyline points="13,7 18,12 13,17" />
+            </svg>
+          </span>
+        )}
+      </span>
+      {amount === null ? (
+        <span className="relative text-fin-amount font-semibold text-fin-muted">{t("finance.overview.unknown")}</span>
+      ) : (
+        <span
+          className="fin-num relative text-fin-amount whitespace-nowrap tracking-[-0.03em] text-fin-strong"
+          style={{ fontSize: fitFigureSize(amount, "var(--text-fin-amount)") }}
+        >
+          {amount}
+        </span>
+      )}
+    </>
+  );
+  if (amount === null) return <div className={shell}>{body}</div>;
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`${t("finance.overview.openBreakdown", { type: label })}: ${amount}`}
+      onClick={onOpen}
+      {...mergePress(press, {})}
+      className={cx("fin-press cursor-pointer", shell)}
+    >
+      {body}
+    </button>
   );
 }

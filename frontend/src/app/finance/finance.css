@@ -1,0 +1,198 @@
+/* Finance module tokens. Source of truth: frontend/src/app/finance/DESIGN.md.
+   Imported once from app/globals.css so Tailwind generates the fin-* utilities. */
+
+@font-face {
+  font-family: "inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@theme {
+  --color-fin-bg: #0e1211;
+  --color-fin-surface: #161c1b;
+  --color-fin-raised: #1f2725;
+  --color-fin-sheet: #141a19;
+  --color-fin-inset: #1b2221;
+  --color-fin-line: #2c3634;
+  --color-fin-fg: #e6ebea;
+  --color-fin-strong: #f1f5f4;
+  --color-fin-soft: #c9d1cf;
+  --color-fin-subtle: #a3adaa;
+  --color-fin-muted: #8a9491;
+  --color-fin-seg: #b4bebb;
+  --color-fin-label: #9fb0ab;
+  --color-fin-out: #9aa6a3;
+  --color-fin-transfer: #d9cbb0;
+  --color-fin-ring: #4a5552;
+  --color-fin-accent: #00e3a4;
+  --color-fin-accent-ink: #04231a;
+  --color-fin-accent-deep: #00b884;
+  --color-fin-budget: #10231e;
+  --color-fin-budget-track: #1c3630;
+  --color-fin-budget-label: #8fa9a1;
+  --color-fin-budget-note: #a3bab3;
+  --color-fin-danger: #ff8a7a;
+  --color-fin-danger-bg: #2a1c1a;
+  --color-fin-danger-raised: #3a2826;
+  --color-fin-danger-fg: #f2d4cf;
+  --color-fin-danger-ink: #2a0c07;
+  --color-fin-hairline: rgb(230 235 234 / 0.08);
+  --color-fin-grid: rgb(230 235 234 / 0.07);
+  --color-fin-divider: rgb(230 235 234 / 0.06);
+  --color-fin-dash: rgb(230 235 234 / 0.16);
+  --color-fin-cursor: rgb(230 235 234 / 0.35);
+  --color-fin-backdrop: rgb(4 7 6 / 0.72);
+  --color-fin-glass: rgb(22 28 27 / 0.92);
+  --color-fin-tooltip: rgb(20 26 25 / 0.94);
+  --color-fin-acct-green: #00e3a4;
+  --color-fin-acct-lime: #a8eb3c;
+  --color-fin-acct-yellow: #ffd84a;
+  --color-fin-acct-orange: #ff9a3d;
+  --color-fin-acct-pink: #ff5fb0;
+  --color-fin-acct-violet: #a07cff;
+  --color-fin-acct-blue: #4d9dff;
+  --color-fin-acct-cyan: #2ed3f0;
+
+  --font-fin-sans: "inter", system-ui, sans-serif;
+  --font-fin-display: "space-grotesk", sans-serif;
+
+  --text-fin-hero: clamp(60px, 8vw, 112px);
+  --text-fin-hero--line-height: 0.95;
+  --text-fin-hero--letter-spacing: -0.045em;
+  --text-fin-hero--font-weight: 700;
+  --text-fin-total: 52px;
+  --text-fin-total--line-height: 1;
+  --text-fin-total--letter-spacing: -0.04em;
+  --text-fin-total--font-weight: 700;
+  --text-fin-title: 34px;
+  --text-fin-title--line-height: 1.05;
+  --text-fin-title--letter-spacing: -0.03em;
+  --text-fin-title--font-weight: 700;
+  --text-fin-figure: 30px;
+  --text-fin-figure--line-height: 1.1;
+  --text-fin-figure--letter-spacing: -0.02em;
+  --text-fin-figure--font-weight: 700;
+  --text-fin-amount: 24px;
+  --text-fin-amount--line-height: 1.1;
+  --text-fin-amount--letter-spacing: -0.02em;
+  --text-fin-amount--font-weight: 700;
+  --text-fin-stat: 20px;
+  --text-fin-stat--line-height: 1.2;
+  --text-fin-stat--letter-spacing: -0.01em;
+  --text-fin-stat--font-weight: 700;
+  --text-fin-stat-fit: clamp(15px, 4.4vw, 20px);
+  --text-fin-stat-fit--line-height: 1.2;
+  --text-fin-stat-fit--letter-spacing: -0.01em;
+  --text-fin-stat-fit--font-weight: 700;
+  --text-fin-step: 18px;
+  --text-fin-step--line-height: 1.3;
+  --text-fin-step--font-weight: 700;
+  --text-fin-body: 15px;
+  --text-fin-body--line-height: 1.5;
+  --text-fin-meta: 13px;
+  --text-fin-meta--line-height: 1.4;
+  --text-fin-nav: clamp(9.5px, 2.9vw, 11px);
+  --text-fin-nav--line-height: 1.2;
+  --text-fin-nav--letter-spacing: -0.02em;
+
+  --radius-fin-check: 7px;
+  --radius-fin-field: 14px;
+  --radius-fin-tile: 16px;
+  --radius-fin-group: 20px;
+  --radius-fin-card: 24px;
+  --radius-fin-sheet: 28px;
+
+  --shadow-fin-float: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-fin-nav: 0 16px 40px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(230 235 234 / 0.06);
+  --shadow-fin-halo: 0 0 0 5px rgb(0 227 164 / 0.14);
+
+  --ease-fin-press: cubic-bezier(0.34, 1.8, 0.64, 1);
+  --ease-fin-slide: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-fin-pop: cubic-bezier(0.34, 1.6, 0.64, 1);
+  --ease-fin-bounce: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --ease-fin-exit: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-fin-out: cubic-bezier(0.33, 1, 0.68, 1);
+
+  --animate-fin-screen: fin-screen-slide 520ms var(--ease-fin-bounce) both, fin-fade 520ms var(--ease-fin-out) both;
+  --animate-fin-rise: fin-rise 820ms var(--ease-fin-bounce) both, fin-fade 820ms var(--ease-fin-out) both;
+  --animate-fin-swipe: fin-swipe 820ms var(--ease-fin-bounce) both, fin-fade 820ms var(--ease-fin-out) both;
+  --animate-fin-row: fin-row 460ms var(--ease-fin-bounce) both, fin-fade 460ms var(--ease-fin-out) both;
+
+  @keyframes fin-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fin-screen-slide {
+    from {
+      translate: calc(var(--fin-dir, 1) * 44px) 0;
+    }
+  }
+  @keyframes fin-rise {
+    from {
+      translate: 0 12px;
+    }
+  }
+  @keyframes fin-swipe {
+    from {
+      translate: calc(var(--fin-dir, 1) * 56px) 0;
+    }
+  }
+  @keyframes fin-row {
+    from {
+      translate: 0 14px;
+    }
+  }
+}
+
+@utility fin-eyebrow {
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility fin-eyebrow-sm {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility fin-num {
+  font-family: var(--font-fin-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility fin-press {
+  transition-property: scale, transform, color, background-color, opacity, box-shadow;
+  transition-duration: 450ms, 450ms, 300ms, 200ms, 200ms, 200ms;
+  transition-timing-function: var(--ease-fin-press), var(--ease-fin-press), ease, ease, ease, ease;
+  &[data-pressed] {
+    scale: 0.94;
+  }
+}
+
+@utility fin-focus {
+  &:focus-visible {
+    outline: 2px solid var(--color-fin-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fin] *:not([data-fin-motion-keep]),
+  [data-fin]:not([data-fin-motion-keep]) {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-fin] .fin-press[data-pressed] {
+    scale: 1;
+  }
+}

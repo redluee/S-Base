@@ -39,7 +39,7 @@ Backend routes and frontend views are structured around discrete domain modules:
 - **Recipes** (`recipes`): Recipe book, ingredient calculations, cooking steps, photo storage, ratings (0–10), statuses (`"to try"`, `"success"`, `"needs tweak"`, `"failure"`, `"archived"`). Also owns the wine collection (inventory, regions, grape types, tasting notes, ratings) under the same `recipes` permission.
 - **Workouts** (`workout`): Workout routines, exercise templates, active workout session tracker, logs, offline caching. Also owns body measurements and progress photos under the same `workout` permission.
 - **Cashflow** (`cashflow`): Invoicing, client records, trade names, project budgeting, PDF invoice generation.
-- **Finance** (`finance`): Personal bank accounts with balance history, ING CSV and CAMT.053 XML statement import (account matching, opening balances), transactions with internal-transfer detection, monthly budget, recurring subscriptions, net-worth chart.
+- **Finance** (`finance`): Personal bank accounts (display name, shape and colour per account) with balance history, ING CSV and CAMT.053 XML statement import (account matching, opening balances), transactions with internal-transfer detection and an activity list (filter, sort, group), monthly budget, recurring subscriptions (merging, payment history), balance chart with scrubbing over month/year/all-time/custom periods (custom at least 7 days), per-account balance history, data wipe. Amounts always show exact cents. The UI follows its own `frontend/src/app/finance/DESIGN.md`; see `frontend/src/app/finance/AGENTS.md`.
 - **Pulse** (`pulse`): System administration, active user management, module permission toggles, system metrics.
 - **Minecraft** (`minecraft`): Server instance monitoring, player tracking, backups.
 - **Minor** (`minor`): Minor study tracking (portfolio/sprints, user stories, dual acceptance/quality criteria checklists, evidence links, Show & Grow presentation mode, self-evaluations, teacher assessments, reflections, peer help / knowledge sharing, vacation sprint date auto-extensions, JSON/Excel/PDF export). See `backend/src/modules/minor/AGENTS.md` and `frontend/src/app/minor/AGENTS.md`. Minor data is also published to the public site `minor.stevenheijn.nl` through a snapshot API and n8n; see the "Publishing" section in `backend/src/modules/minor/AGENTS.md` and do not modify `~/Development/future-proof-met-ai` without explicit instruction.
@@ -61,6 +61,7 @@ Backend routes and frontend views are structured around discrete domain modules:
   - Signal Green (`#00e3a4`) used sparingly for active states / primary CTAs (≤10% of screen).
   - Typography: Space Grotesk for display headers (1 per page rule), Epilogue sans for body and labels.
   - No nested cards, no gradient text fills, no colored border stripes.
+  - Exception: the finance module follows its own design system in `frontend/src/app/finance/DESIGN.md` (tokens in `frontend/src/app/finance/finance.css`).
 - **Responsive**: Every page must be fully functional and designed for both mobile (min 44×44px tap targets) and desktop.
 - **Testing**: Run `bun run test` or `bun run test:all` before pushing. Backend tests use in-memory SQLite (`DB_PATH=:memory: bun test`).
 - Backend uses `bun:sqlite` with WAL pragma + foreign keys enabled.

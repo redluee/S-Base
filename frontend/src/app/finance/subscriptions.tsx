@@ -1,107 +1,276 @@
 "use client";
 
-import { useState } from "react";
-import type { FinanceData, FinanceSubscription, FinanceSubscriptions } from "@backend/types/finance";
-import { History, Merge, MoreHorizontal, Pencil, Plus, Trash2, Pause, Play } from "lucide-react";
-import { dateLabel, money } from "./lib/finance";
+import { Fragment, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import type { FinanceSubscription } from "@backend/types/finance";
+import { financeApi } from "@/lib/api/finance";
 import { t } from "@/lib/lang";
-import { Menu } from "@base-ui/react/menu";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
-import { Transactions } from "./transactions";
-import { Action, panel } from "./ui";
-import { AddSubscription } from "./add-subscription";
-import { SubscriptionForm, type SubscriptionAction } from "./subscription-form";
+import { AddSubscriptionSheet } from "./add-subscription";
+import { formatCount, formatMoney } from "./lib/finance-format";
+import { orderSubscriptions, subscriptionCounts } from "./lib/finance-subscriptions";
+import type { SubscriptionsProps } from "./screen-types";
+import { Sheet } from "./sheet";
+import { ShapeIcon, financeShapes } from "./shapes";
+import { SubscriptionRow, type SubscriptionRowActions } from "./subscription-row";
+import { mergePress, usePress } from "./use-press";
+import { Action, EmptyNote, Notice, ScreenTitle, cx, errorText, fieldLabelClass, inputClass } from "./ui";
 
-export function Subscriptions({ report, data, onSaved }: { report: FinanceSubscriptions; data: FinanceData; onSaved: () => Promise<void> }) {
+function nameList(names: string[]): string {
+  if (names.length < 2) return names.join("");
+  return `${names.slice(0, -1).join(", ")} ${t("finance.subs.and")} ${names[names.length - 1]}`;
+}
+
+export function Subscriptions({
+  data,
+  subscriptions,
+  today,
+  refreshSubscriptions,
+  invalidateTransactions,
+  toast,
+}: SubscriptionsProps) {
+  const ordered = useMemo(() => orderSubscriptions(subscriptions.entries), [subscriptions.entries]);
+  const counts = subscriptionCounts(ordered);
+  const firstInactive = ordered.find((entry) => !entry.active)?.id;
+
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<{ entry: FinanceSubscription; action: SubscriptionAction } | null>(null);
-  const [history, setHistory] = useState<FinanceSubscription | null>(null);
-  const menuItem = "flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-[highlighted]:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  const [merging, setMerging] = useState(false);
+  const [mergeName, setMergeName] = useState("");
+  const [mergeBusy, setMergeBusy] = useState(false);
+  const [mergeError, setMergeError] = useState("");
+
+  const selectedEntries = ordered.filter((entry) => selected.includes(entry.id));
+
+  /** A subscription change can reclassify transactions, so the transaction cache is dropped too. */
+  async function reload() {
+    invalidateTransactions();
+    await refreshSubscriptions();
+  }
+
+  async function mutate(entry: FinanceSubscription, action: () => Promise<unknown>, message: string) {
+    setBusyId(entry.id);
+    try {
+      await action();
+      await reload();
+      toast(message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const actions: SubscriptionRowActions = {
+    toggle: async (entry) => {
+      try {
+        await mutate(
+          entry,
+          () => financeApi.setSubscriptionInactive(entry.id, !entry.inactive),
+          t(entry.inactive ? "finance.subs.nowActive" : "finance.subs.nowInactive", { name: entry.name }),
+        );
+      } catch (err) {
+        toast(errorText(err));
+      }
+    },
+    rename: (entry, name) =>
+      mutate(entry, () => financeApi.renameSubscription(entry.id, name), t("finance.subs.renamed", { name })),
+    remove: async (entry) => {
+      await mutate(entry, () => financeApi.excludeSubscription(entry.id), t("finance.subs.deleted", { name: entry.name }));
+      setExpanded(null);
+    },
+  };
+
+  function toggleSelecting() {
+    setSelecting((value) => !value);
+    setSelected([]);
+    setExpanded(null);
+  }
+
+  function tap(entry: FinanceSubscription) {
+    if (selecting)
+      setSelected((value) => (value.includes(entry.id) ? value.filter((id) => id !== entry.id) : [...value, entry.id]));
+    else setExpanded((value) => (value === entry.id ? null : entry.id));
+  }
+
+  function openMerge() {
+    if (selectedEntries.length < 2) return;
+    setMergeName(selectedEntries[0].name);
+    setMergeError("");
+    setMerging(true);
+  }
+
+  async function merge() {
+    if (selectedEntries.length < 2 || mergeBusy) return;
+    const name = mergeName.trim() || selectedEntries[0].name;
+    setMergeBusy(true);
+    setMergeError("");
+    try {
+      await financeApi.mergeManySubscriptions(
+        selectedEntries.map((entry) => entry.id),
+        name,
+      );
+      await reload();
+      setMerging(false);
+      setSelecting(false);
+      setSelected([]);
+      toast(t("finance.subs.merged", { name }));
+    } catch (err) {
+      setMergeError(errorText(err));
+      await reload().catch(() => undefined);
+    } finally {
+      setMergeBusy(false);
+    }
+  }
+
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3">
-        <div className={panel}>
-          <p className="text-sm text-muted-foreground">{t("finance.subscriptions.monthlyTotal")}</p>
-          <p className="mt-3 break-words text-xl sm:text-3xl font-medium tabular-nums">{money(report.monthlyCents)}</p>
-        </div>
-        <div className={panel}>
-          <p className="text-sm text-muted-foreground">{t("finance.subscriptions.total")}</p>
-          <p className="mt-3 break-words text-xl sm:text-3xl font-medium tabular-nums">{money(report.totalCents)}</p>
-        </div>
+    <section aria-label={t("finance.subscriptions")} className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
+      <ScreenTitle>{t("finance.subscriptions")}</ScreenTitle>
+
+      <div className="relative flex flex-col gap-1.5 overflow-hidden rounded-fin-sheet bg-fin-budget px-[22px] pt-[22px] pb-6">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="absolute -top-[50px] -right-[60px] size-[220px] text-fin-accent/14">
+          <path d={financeShapes.ring} fill="currentColor" fillRule="evenodd" />
+        </svg>
+        <span className="fin-eyebrow relative text-fin-budget-label">{t("finance.subs.monthlyTotal")}</span>
+        <span className="fin-num relative text-fin-total text-fin-strong">{formatMoney(subscriptions.monthlyCents)}</span>
+        <span className="relative text-sm font-medium text-fin-budget-note">
+          {t("finance.subs.summary", {
+            active: formatCount(counts.active),
+            yearly: formatMoney(subscriptions.monthlyCents * 12),
+          })}
+        </span>
       </div>
-      <section className={panel} aria-labelledby="subscriptions-title">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="subscriptions-title" className="text-lg font-semibold">{t("finance.subscriptions")}</h2>
-          <Action variant="outline" onClick={() => setAdding(true)} aria-label={t("finance.subscriptions.add")}>
-            <Plus className="size-4" aria-hidden="true" /><span className="hidden sm:inline">{t("finance.subscriptions.add")}</span>
+
+      <div className="flex flex-wrap gap-2">
+        <Action aria-haspopup="dialog" className="pr-5 pl-4" onClick={() => setAdding(true)}>
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+            <line x1="12" y1="4" x2="12" y2="20" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+          </svg>
+          {t("finance.subscriptions.add")}
+        </Action>
+        {ordered.length > 1 && (
+          <Action variant="secondary" aria-pressed={selecting} onClick={toggleSelecting}>
+            {t(selecting ? "finance.subs.cancelSelect" : "finance.subs.select")}
           </Action>
-        </div>
-        {report.entries.length === 0 ? (
-          <p className="py-8 text-sm text-muted-foreground">{t("finance.subscriptions.empty")}</p>
-        ) : (
-          <div className="mt-5 divide-y divide-border">
-            {report.entries.map((entry) => (
-              <article key={entry.id} className="grid gap-4 py-5 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="min-w-0 break-words text-sm font-medium">{entry.name}</h3>
-                    <span className={`rounded-full border border-border px-2 py-1 text-xs ${entry.active ? "text-brand" : "text-muted-foreground"}`}>
-                      {t(entry.inactive ? "finance.subscriptions.deactivated" : entry.active ? "finance.subscriptions.active" : "finance.subscriptions.inactive")}
-                    </span>
-                  </div>
-                  <p className="mt-2 break-words text-xs text-muted-foreground">{entry.accountIds.map((id) => data.accounts.find((account) => account.id === id)?.name).filter(Boolean).join(" · ")}</p>
-                  <p className="mt-2 text-xs text-muted-foreground">{money(entry.cadence === "irregular" ? entry.monthlyCents : entry.paymentCents)} · {t(`finance.subscriptions.${entry.cadence === "irregular" ? "monthly" : entry.cadence}`)}</p>
-                  <p className="mt-2 text-xs text-muted-foreground">{t("finance.subscriptions.payments", { count: String(entry.paymentCount) })} · {dateLabel(entry.firstDate)} — {dateLabel(entry.lastDate)}</p>
-                </div>
-                <dl className="order-3 col-span-2 grid min-w-0 grid-cols-2 gap-4 self-center lg:order-none lg:col-span-1">
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{t("finance.subscriptions.perMonth")}</dt>
-                    <dd className="mt-2 break-words text-base font-medium tabular-nums">{money(entry.monthlyCents)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{t("finance.subscriptions.spent")}</dt>
-                    <dd className="mt-2 break-words text-base font-medium tabular-nums">{money(entry.totalCents)}</dd>
-                  </div>
-                </dl>
-                <Menu.Root>
-                  <Menu.Trigger aria-label={t("finance.subscriptions.actions", { name: entry.name })} className="flex size-11 items-center justify-center self-start rounded-lg hover:bg-accent focus-visible:outline-2 focus-visible:outline-brand">
-                    <MoreHorizontal className="size-5" aria-hidden="true" />
-                  </Menu.Trigger>
-                  <Menu.Portal>
-                    <Menu.Positioner align="end" sideOffset={4} className="z-50">
-                      <Menu.Popup className="min-w-52 rounded-xl bg-popover p-1 ring-1 ring-foreground/10 outline-none">
-                        <Menu.Item className={menuItem} onClick={() => setHistory(entry)}>
-                          <History className="size-4" aria-hidden="true" />{t("finance.subscriptions.history")}
-                        </Menu.Item>
-                        <Menu.Item className={menuItem} onClick={() => setEditing({ entry, action: "rename" })}>
-                          <Pencil className="size-4" aria-hidden="true" />{t("finance.subscriptions.rename")}
-                        </Menu.Item>
-                        <Menu.Item className={menuItem} disabled={report.entries.length < 2} onClick={() => setEditing({ entry, action: "merge" })}>
-                          <Merge className="size-4" aria-hidden="true" />{t("finance.subscriptions.merge")}
-                        </Menu.Item>
-                        <Menu.Item className={menuItem} onClick={() => setEditing({ entry, action: entry.inactive ? "reactivate" : "deactivate" })}>
-                          {entry.inactive ? <Play className="size-4" aria-hidden="true" /> : <Pause className="size-4" aria-hidden="true" />}
-                          {t(`finance.subscriptions.${entry.inactive ? "reactivate" : "deactivate"}`)}
-                        </Menu.Item>
-                        <Menu.Item className={`${menuItem} text-destructive`} onClick={() => setEditing({ entry, action: "exclude" })}>
-                          <Trash2 className="size-4" aria-hidden="true" />{t("finance.subscriptions.exclude")}
-                        </Menu.Item>
-                      </Menu.Popup>
-                    </Menu.Positioner>
-                  </Menu.Portal>
-                </Menu.Root>
-              </article>
-            ))}
-          </div>
         )}
-      </section>
-      {adding && <AddSubscription data={data} onClose={() => setAdding(false)} onSaved={onSaved} />}
-      {history && <ModalOverlay open onClose={() => setHistory(null)} label={`${t("finance.transactions")} · ${history.name}`}>
-        <div className="max-h-[85dvh] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto">
-          <Transactions data={data} start={history.firstDate} end={history.lastDate} subscriptionId={history.id} title={history.name} onClose={() => setHistory(null)} />
-        </div>
-      </ModalOverlay>}
-      {editing && <SubscriptionForm entry={editing.entry} action={editing.action} entries={report.entries} accounts={data.accounts} onClose={() => setEditing(null)} onSaved={onSaved} />}
-    </div>
+      </div>
+
+      {selecting && <p className="-mt-1.5 text-sm text-fin-muted">{t("finance.subs.selectHint")}</p>}
+
+      {ordered.length === 0 ? (
+        <EmptyNote>{t("finance.subscriptions.empty")}</EmptyNote>
+      ) : (
+        <ul className={cx("flex flex-col gap-2.5", selecting && "pb-20")}>
+          {ordered.map((entry, index) => (
+            <Fragment key={entry.id}>
+              {entry.id === firstInactive && (
+                <li aria-hidden="true" className="fin-eyebrow-sm px-1.5 pt-3 text-fin-muted">
+                  {t("finance.subs.inactiveDivider")}
+                </li>
+              )}
+              <SubscriptionRow
+                entry={entry}
+                accounts={data.accounts}
+                today={today}
+                index={index}
+                selecting={selecting}
+                selected={selected.includes(entry.id)}
+                expanded={expanded === entry.id}
+                busy={busyId === entry.id}
+                onTap={() => tap(entry)}
+                actions={actions}
+              />
+            </Fragment>
+          ))}
+        </ul>
+      )}
+
+      {selecting && <MergeButton count={selectedEntries.length} open={merging} onClick={openMerge} />}
+
+      <AddSubscriptionSheet
+        open={adding}
+        data={data}
+        onClose={() => setAdding(false)}
+        onAdded={async (name) => {
+          await reload();
+          toast(t("finance.subs.added", { name }));
+        }}
+      />
+
+      <Sheet
+        open={merging}
+        onClose={() => {
+          if (!mergeBusy) setMerging(false);
+        }}
+        title={t("finance.subs.mergeTitle")}
+        caption={t("finance.subs.selected", { count: formatCount(selectedEntries.length) })}
+        icon={<ShapeIcon shape="ring" className="size-7 text-fin-accent" />}
+      >
+        <form
+          className="flex flex-col gap-3.5"
+          aria-busy={mergeBusy}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void merge();
+          }}
+        >
+          <p className="text-fin-body text-fin-soft">
+            {t("finance.subs.mergeIntro", { names: nameList(selectedEntries.map((entry) => entry.name)) })}
+          </p>
+          <label className={fieldLabelClass}>
+            {t("finance.subs.newName")}
+            <input
+              type="text"
+              className={inputClass}
+              value={mergeName}
+              maxLength={120}
+              disabled={mergeBusy}
+              onChange={(event) => setMergeName(event.target.value)}
+            />
+          </label>
+          {mergeError && <Notice error>{mergeError}</Notice>}
+          <Action
+            type="submit"
+            size="lg"
+            className="mt-1.5"
+            disabled={mergeBusy || !mergeName.trim() || selectedEntries.length < 2}
+          >
+            {t("finance.subs.merge")}
+          </Action>
+        </form>
+      </Sheet>
+    </section>
+  );
+}
+
+/** Floating pill above the bottom nav while selecting; portalled because the screen wrapper animates. */
+function MergeButton({ count, open, onClick }: { count: number; open: boolean; onClick: () => void }) {
+  const ready = count >= 2;
+  const press = usePress(!ready);
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div
+      data-fin=""
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(100px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 font-fin-sans"
+    >
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        disabled={!ready}
+        onClick={onClick}
+        {...mergePress(press, {})}
+        className={cx(
+          "fin-press fin-focus animate-fin-rise pointer-events-auto h-[52px] cursor-pointer rounded-full px-[26px] text-fin-body font-bold shadow-fin-float disabled:cursor-not-allowed",
+          ready ? "bg-fin-accent text-fin-accent-ink" : "bg-fin-line text-fin-subtle",
+        )}
+      >
+        {ready
+          ? t("finance.subs.mergeCount", { count: String(count) })
+          : t("finance.subs.selectMore", { count: String(2 - count) })}
+      </button>
+    </div>,
+    document.body,
   );
 }

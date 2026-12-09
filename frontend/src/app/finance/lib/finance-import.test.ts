@@ -5,6 +5,9 @@ import {
   readImportFile,
   importRows,
   importSelections,
+  initialImportChoices,
+  reviewImport,
+  createRequestGate,
 } from "./finance-import";
 import type { FinanceData, FinanceImportSource } from "@backend/types/finance";
 
@@ -127,5 +130,49 @@ describe("Automatic bank file format selection", () => {
   it("rejects ZIP/PDF uploads and files exceeding the shared 2 MB limit", async () => {
     for (const name of ["sample.zip", "sample.pdf"]) await expect(readImportFile(new File(["sample"], name))).rejects.toThrow("finance.import.fileType");
     await expect(readImportFile(new File([new Uint8Array(2 * 1024 * 1024 + 1)], "sample.xml"))).rejects.toThrow("finance.import.size");
+  });
+});
+
+describe("Import review", () => {
+  it("maps matched sources, creates accounts when none exist and skips otherwise", () => {
+    const matched = { ...source, sourceKey: "m", matchedAccountId: 1 };
+    const choices = initialImportChoices([matched, source], data, (entry) => `Rekening ${entry.label}`);
+    expect(choices.m.target).toBe("1");
+    expect(choices["1"].target).toBe("");
+    expect(choices["1"].name).toBe("Rekening …0001");
+    const empty = { ...data, accounts: [], observations: [] };
+    expect(initialImportChoices([source], empty, () => "x")["1"].target).toBe("new");
+  });
+  it("counts selected balances, skipped sources, duplicates and missing opening consent", () => {
+    const other = { ...source, sourceKey: "2" };
+    const early = { ...defaultImportChoice(source, data, "1"), dates: ["2024-12-31", "2025-01-03"] };
+    const shifted = { ...source, balances: [{ date: "2024-12-31", balanceCents: 5 }, ...source.balances] };
+    const review = reviewImport([shifted, other], { "1": early, "2": defaultImportChoice(other, data, "1") }, data);
+    expect(review.selectedCount).toBe(4);
+    expect(review.duplicates).toBe(true);
+    expect(review.missingConsent).toBe(true);
+    expect(review.skipped).toBe(0);
+    const consented = reviewImport([shifted, other], { "1": { ...early, extendOpening: true } }, data);
+    expect(consented.missingConsent).toBe(false);
+    expect(consented.duplicates).toBe(false);
+    expect(consented.skipped).toBe(1);
+    expect(reviewImport([{ ...source, needsBalance: true }], {}, data).skipped).toBe(1);
+  });
+});
+
+describe("Import request gate", () => {
+  it("lets only the latest request apply its response", () => {
+    const gate = createRequestGate();
+    const first = gate.next();
+    const second = gate.next();
+    expect(gate.current(first)).toBe(false);
+    expect(gate.current(second)).toBe(true);
+  });
+  it("drops every running request after cancel", () => {
+    const gate = createRequestGate();
+    const token = gate.next();
+    gate.cancel();
+    expect(gate.current(token)).toBe(false);
+    expect(gate.current(gate.next())).toBe(true);
   });
 });

@@ -1,0 +1,19 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "inter",
+        "createdAt": "2026-12-09T21:50:02.547Z",
+        "reason": "Finance redesign brief (Claude Design file) specifies Inter for the finance module; documented in frontend/src/app/finance/DESIGN.md"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-09T21:50:21.000Z"
+      }
+    ]
+  }
+}

@@ -1,24 +1,11 @@
-import type { FinanceBalanceAccount, FinancePeriod } from "@backend/types/finance";
-import { t } from "@/lib/lang";
+import type { FinancePeriod } from "@backend/types/finance";
 
-export function financeAccountLabel(account: FinanceBalanceAccount): string {
-  return account.inferred
-    ? t(account.type === "savings" ? "finance.inferredSavings" : "finance.inferredOwnAccount", { number: account.name })
-    : account.name;
-}
-
-export function money(cents: number | null): string {
-  return cents === null
-    ? "—"
-    : new Intl.NumberFormat("nl-NL", {
-        style: "currency",
-        currency: "EUR",
-      }).format(cents / 100);
-}
+/** Editable amount for an input: "-12,05" (ASCII minus, comma decimals, no grouping). */
 export function moneyInput(cents: number): string {
   const absolute = Math.abs(cents);
   return `${cents < 0 ? "-" : ""}${Math.floor(absolute / 100)},${String(absolute % 100).padStart(2, "0")}`;
 }
+
 export function parseMoney(input: string): number {
   const value = input.trim();
   if (!/^-?\d+(?:[.,]\d{1,2})?$/.test(value))
@@ -31,9 +18,7 @@ export function parseMoney(input: string): number {
     throw new Error("finance.invalidMoney");
   return amount;
 }
-export function dateLabel(date: string | null): string {
-  return date ? date.split("-").reverse().join("-") : "—";
-}
+
 export function financePeriodEnd(period: FinancePeriod, date: string, today: string): string {
   if (period === "all") return today;
   if (period === "custom") return date > today ? today : date;

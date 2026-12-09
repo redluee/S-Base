@@ -2,7 +2,7 @@ import { FinanceClient } from "./client";
 
 export default function FinancePage() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-[1240px] px-[clamp(20px,4vw,56px)] pt-[clamp(20px,4vw,56px)] pb-[calc(128px+env(safe-area-inset-bottom))]">
       <FinanceClient />
     </div>
   );

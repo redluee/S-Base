@@ -92,3 +92,67 @@ export function importSelections(
     ];
   });
 }
+
+/** Initial per-source choices: matched account, else "new" when there are no accounts yet, else skipped. */
+export function initialImportChoices(
+  sources: FinanceImportSource[],
+  data: FinanceData,
+  defaultName: (source: FinanceImportSource) => string,
+): Record<string, ImportChoice> {
+  return Object.fromEntries(
+    sources.map((source) => {
+      const target = source.matchedAccountId ? String(source.matchedAccountId) : data.accounts.length ? "" : "new";
+      return [source.sourceKey, { ...defaultImportChoice(source, data, target), name: source.suggestedName ?? defaultName(source) }];
+    }),
+  );
+}
+
+export interface ImportReview {
+  selections: FinanceImportSelection[];
+  /** Number of day balances that will be written. */
+  selectedCount: number;
+  /** A selected balance predates an existing account's opening date without consent to move it. */
+  missingConsent: boolean;
+  /** Two sources point at the same existing account. */
+  duplicates: boolean;
+  /** Sources that need an anchor balance or are not mapped to an account. */
+  skipped: number;
+}
+
+export function reviewImport(
+  sources: FinanceImportSource[],
+  choices: Record<string, ImportChoice>,
+  data: FinanceData,
+): ImportReview {
+  const selections = importSelections(sources, choices, data);
+  const selectedCount = selections.reduce((sum, selection) => sum + selection.entries.length, 0);
+  const missingConsent = selections.some((selection) => {
+    const account = data.accounts.find((entry) => entry.id === selection.accountId);
+    return !!account && !selection.extendOpening && selection.entries.some((entry) => entry.date < account.openingDate);
+  });
+  const targets = selections.flatMap((selection) => (selection.accountId === undefined ? [] : [selection.accountId]));
+  const duplicates = new Set(targets).size !== targets.length;
+  const skipped = sources.filter((source) => source.needsBalance || !choices[source.sourceKey]?.target).length;
+  return { selections, selectedCount, missingConsent, duplicates, skipped };
+}
+
+export interface RequestGate {
+  /** Starts a request and returns its token; earlier tokens become stale. */
+  next(): number;
+  /** True while `token` belongs to the latest request (not superseded or cancelled). */
+  current(token: number): boolean;
+  /** Makes every running request stale. */
+  cancel(): void;
+}
+
+/** Stale-response guard: only the latest started request may apply its result. */
+export function createRequestGate(): RequestGate {
+  let latest = 0;
+  return {
+    next: () => ++latest,
+    current: (token) => token === latest,
+    cancel: () => {
+      latest += 1;
+    },
+  };
+}

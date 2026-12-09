@@ -1,0 +1,27 @@
+export const financeSettingsNl: Record<string, string> = {
+  "finance.settings.budget.title": "Maandbudget",
+  "finance.settings.budget.help": "Je uitgavenlimiet per maand. Abonnementen ({amount} per maand) en eigen overboekingen tellen niet mee. Laat het veld leeg voor geen budget.",
+  "finance.settings.budget.input": "Maandbudget in euro",
+  "finance.settings.budget.none": "Geen budget",
+  "finance.settings.budget.lower": "Budget € 50 lager",
+  "finance.settings.budget.raise": "Budget € 50 hoger",
+  "finance.settings.budget.saving": "Opslaan…",
+  "finance.settings.budget.savedTo": "Maandbudget is nu {amount}",
+  "finance.settings.budget.cleared": "Maandbudget uitgeschakeld",
+  "finance.settings.budget.total": "Maandtotaal = budget + vaste lasten (abonnementen)",
+
+  "finance.settings.danger.title": "Gevarenzone",
+  "finance.settings.danger.caption": "Je gegevens definitief verwijderen",
+  "finance.settings.danger.help": "Verwijdert alle rekeningen, saldi, transacties, abonnementen en instellingen van je Finance-module. Andere modules blijven behouden. Dit kan niet ongedaan worden gemaakt.",
+  "finance.settings.danger.open": "Alle gegevens verwijderen…",
+
+  "finance.settings.wipe.title": "Alle gegevens verwijderen",
+  "finance.settings.wipe.caption": "Dit kan niet ongedaan worden gemaakt",
+  "finance.settings.wipe.intro": "Dit verwijdert definitief {accounts} rekeningen, {balances} saldomomenten met alle transacties, {subscriptions} abonnementen en je maandbudget uit Finance.",
+  "finance.settings.wipe.confirmLabel": "Typ {word} om te bevestigen",
+  "finance.settings.wipe.typeFirst": "Typ eerst {word}",
+  "finance.settings.wipe.hold": "Ingedrukt houden om alles te verwijderen",
+  "finance.settings.wipe.holding": "Blijf vasthouden…",
+  "finance.settings.wipe.deleting": "Verwijderen…",
+  "finance.settings.wipe.holdHelp": "Houd 2 seconden ingedrukt (of houd spatie of Enter vast). Laat los om te stoppen.",
+};

@@ -1,6 +1,11 @@
 import { commonNl } from "./common-lang";
 import { financeImportNl } from "./finance-import-lang";
 import { financeNl } from "./finance-lang";
+import { financeAccountsNl } from "./finance-accounts-lang";
+import { financeActivityNl } from "./finance-activity-lang";
+import { financeOverviewNl } from "./finance-overview-lang";
+import { financeSettingsNl } from "./finance-settings-lang";
+import { financeSubscriptionsNl } from "./finance-subscriptions-lang";
 import { minecraftNl } from "./minecraft-lang";
 import { minorNl } from "./minor-lang";
 import { pulseNl } from "./pulse-lang";
@@ -21,6 +26,11 @@ const nl: Record<string, string> = {
   ...workoutNl,
   ...financeNl,
   ...financeImportNl,
+  ...financeOverviewNl,
+  ...financeActivityNl,
+  ...financeSubscriptionsNl,
+  ...financeAccountsNl,
+  ...financeSettingsNl,
   ...todoNl,
 };
 

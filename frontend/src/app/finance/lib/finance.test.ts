@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseMoney, moneyInput, dateLabel, financePeriodEnd } from "./finance";
+import { parseMoney, moneyInput, financePeriodEnd } from "./finance";
 
 describe("Finance display and decimal entry", () => {
   it("converts decimal strings to exact cents without floating-point rounding", () => {
@@ -26,11 +26,6 @@ describe("Finance display and decimal entry", () => {
       expect(() => parseMoney(input)).toThrow();
     for (const value of [-101, 0, 29, 10001])
       expect(parseMoney(moneyInput(value))).toBe(value);
-  });
-  it("formats calendar dates without a timezone conversion", () => {
-    expect(dateLabel("2025-03-30")).toBe("30-03-2025");
-    expect(dateLabel("2025-10-26")).toBe("26-10-2025");
-    expect(dateLabel(null)).toBe("—");
   });
 });
 describe("Dashboard calendar periods", () => {

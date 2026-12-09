@@ -1,93 +1,92 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import type { FinanceData } from "@backend/types/finance";
+import { useState } from "react";
 import { t } from "@/lib/lang";
-import { financeApi } from "@/lib/api/finance";
-import { money, moneyInput, parseMoney } from "./lib/finance";
-import { Action, Field, Notice, errorText, panel } from "./ui";
+import type { SettingsProps } from "./screen-types";
+import { BudgetSetting } from "./budget-setting";
+import { ImportCard } from "./import-card";
+import { WipeSheet } from "./wipe-sheet";
+import { Action, ScreenTitle, cx } from "./ui";
 
-export function FinanceSettings({ data, subscriptionMonthlyCents, busy, onReset, onSaved }: {
-  data: FinanceData;
-  subscriptionMonthlyCents: number | null;
-  busy: boolean;
-  onReset: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const [confirmation, setConfirmation] = useState("");
-  const [budget, setBudget] = useState(data.monthlyBudgetCents === null ? "" : moneyInput(data.monthlyBudgetCents));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
-  let totalMonthlyCents: number | null = null;
-  try {
-    const amount = budget.trim() === "" ? null : parseMoney(budget);
-    if (amount !== null && amount >= 0 && subscriptionMonthlyCents !== null)
-      totalMonthlyCents = amount + subscriptionMonthlyCents;
-  } catch {
-    totalMonthlyCents = null;
-  }
-  async function saveBudget(event: FormEvent) {
-    event.preventDefault();
-    if (busy || saving) return;
-    setSaving(true);
-    setError("");
-    setSaved(false);
-    try {
-      const amount = budget.trim() === "" ? null : parseMoney(budget);
-      if (amount !== null && amount < 0) throw new Error("finance.budget.nonnegative");
-      await financeApi.setMonthlyBudget(amount);
-      await onSaved();
-      setSaved(true);
-    } catch (error) {
-      setError(errorText(error));
-    } finally {
-      setSaving(false);
-    }
-  }
+export function Settings({
+  data,
+  subscriptions,
+  refresh,
+  refreshData,
+  refreshReport,
+  invalidateTransactions,
+  toast,
+  wipe,
+}: SettingsProps) {
+  const [dangerOpen, setDangerOpen] = useState(false);
+  const [wipeOpen, setWipeOpen] = useState(false);
   return (
-    <div className="space-y-5">
-      <form onSubmit={saveBudget} className={`${panel} space-y-5`}>
-        <div>
-          <h2 className="text-lg font-semibold">{t("finance.budget.title")}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t("finance.budget.help")}</p>
-        </div>
-        <div className="max-w-sm">
-          <Field label={t("finance.budget.amount")} inputMode="decimal" value={budget} disabled={busy || saving} placeholder="0,00" onChange={(event) => { setBudget(event.target.value); setSaved(false); }} />
-        </div>
-        <dl className="max-w-sm space-y-3 text-sm" aria-live="polite">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <dt className="text-muted-foreground">{t("finance.budget.fixedCosts")}</dt>
-            <dd className="tabular-nums">{money(subscriptionMonthlyCents)}</dd>
+    <section aria-label={t("finance.settings")} className="mx-auto flex w-full max-w-[720px] flex-col gap-3.5">
+      <ScreenTitle className="mb-1.5">{t("finance.settings")}</ScreenTitle>
+      <BudgetSetting
+        budgetCents={data.monthlyBudgetCents}
+        subscriptionMonthlyCents={subscriptions.monthlyCents}
+        refreshData={refreshData}
+        refreshReport={refreshReport}
+        toast={toast}
+      />
+      <ImportCard
+        data={data}
+        refresh={() => {
+          invalidateTransactions();
+          return refresh();
+        }}
+        toast={toast}
+      />
+      <div className="overflow-hidden rounded-fin-card bg-fin-surface">
+        <button
+          type="button"
+          aria-expanded={dangerOpen}
+          aria-controls="fin-danger-panel"
+          onClick={() => setDangerOpen(!dangerOpen)}
+          className="fin-focus flex w-full cursor-pointer items-center justify-between gap-3 rounded-fin-card px-5 py-[18px] text-left text-fin-fg"
+        >
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[17px] font-semibold">{t("finance.settings.danger.title")}</span>
+            <span className="text-sm text-fin-muted">{t("finance.settings.danger.caption")}</span>
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className={cx(
+              "size-[18px] shrink-0 fill-none stroke-fin-muted stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round] transition-transform duration-460 ease-fin-pop",
+              dangerOpen && "rotate-180",
+            )}
+          >
+            <polyline points="6,9 12,15 18,9" />
+          </svg>
+        </button>
+        {dangerOpen && (
+          <div id="fin-danger-panel" className="flex animate-fin-rise flex-col gap-3.5 px-5 pb-5">
+            <p className="text-sm leading-[1.45] text-fin-subtle">{t("finance.settings.danger.help")}</p>
+            <Action
+              variant="destructive"
+              size="sm"
+              aria-haspopup="dialog"
+              className="self-start"
+              onClick={() => setWipeOpen(true)}
+            >
+              {t("finance.settings.danger.open")}
+            </Action>
           </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-border pt-3">
-            <dt className="text-muted-foreground">{t("finance.budget.monthlyTotal")}</dt>
-            <dd className="font-medium tabular-nums">{money(totalMonthlyCents)}</dd>
-          </div>
-        </dl>
-        {error && <Notice error>{error}</Notice>}
-        {saved && <Notice>{t("finance.budget.saved")}</Notice>}
-        <Action type="submit" disabled={busy || saving} className="bg-brand text-black hover:bg-brand-hover">{t(saving ? "Saving..." : "Save")}</Action>
-      </form>
-      <section className={`${panel} space-y-5`}>
-        <div>
-          <h2 className="text-lg font-semibold">{t("finance.settings.resetTitle")}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t("finance.settings.resetHelp")}</p>
-        </div>
-        <p className="text-sm text-muted-foreground">{t("finance.settings.scope", { accounts: String(data.accounts.length), balances: String(data.observations.length) })}</p>
-        <div className="max-w-sm">
-          <Field
-            label={t("finance.settings.typeConfirmation")}
-            value={confirmation}
-            disabled={busy || saving}
-            autoComplete="off"
-            onChange={(event) => setConfirmation(event.target.value)}
-          />
-        </div>
-        <Action variant="outline" className="border-destructive/40 text-destructive hover:text-destructive" disabled={busy || saving || confirmation !== t("finance.settings.confirmWord")} onClick={onReset}>
-          {t("finance.settings.resetTitle")}
-        </Action>
-      </section>
-    </div>
+        )}
+      </div>
+      <WipeSheet
+        open={wipeOpen}
+        onClose={() => setWipeOpen(false)}
+        onWiped={() => setDangerOpen(false)}
+        counts={{
+          accounts: data.accounts.length,
+          balances: data.observations.length,
+          subscriptions: subscriptions.entries.length,
+        }}
+        wipe={wipe}
+      />
+    </section>
   );
 }

@@ -1,5 +1,18 @@
 export const financeImportNl: Record<string, string> = {
-  "finance.import": "Importeren",
+  "finance.import.card.title": "Transacties importeren",
+  "finance.import.card.help": "Upload een CAMT.053-bestand (.xml) of ING-export (.csv). Je ziet eerst wat er wordt toegevoegd.",
+  "finance.import.card.choose": "Kies een bankbestand",
+  "finance.import.card.limit": ".xml of .csv, maximaal 2 MB",
+  "finance.import.card.another": "Ander bestand kiezen",
+  "finance.import.card.cancel": "Annuleren",
+  "finance.import.card.checking": "{name} controleren…",
+  "finance.import.card.importing": "{name} importeren…",
+  "finance.import.card.summary": "{rows} transacties · {accounts} rekeningen",
+  "finance.import.card.done": "{count} saldi geïmporteerd uit {name}.",
+  "finance.import.card.doneDetails": "{created} nieuwe rekeningen · {transactions} nieuwe transacties · {updated} saldi bijgewerkt · {removed} transacties vervangen",
+  "finance.import.card.importAnother": "Nog een importeren",
+  "finance.import.card.toast": "{count} saldi geïmporteerd",
+  "finance.import.card.showDates": "Dagsaldi kiezen ({selected} van {total})",
   "finance.import.detected": "Herkend formaat: {format}",
   "finance.import.format.ing-csv": "ING CSV",
   "finance.import.format.camt053": "CAMT.053 XML",
@@ -13,25 +26,19 @@ export const financeImportNl: Record<string, string> = {
   "finance.import.anchorHelp": "Deze rekening bevat {rows} transacties zonder saldo. Vul alleen het werkelijke eindsaldo na alle transacties op {date} in om de saldi terug te rekenen. Gebruik een volledige export zonder transactiefilter, of sla deze rekening over.",
   "finance.import.anchorLabel": "Eindsaldo op {date} (EUR)",
   "finance.import.recheck": "Saldi berekenen en controleren",
-  "finance.import.latestBalance": "Laatste saldo in bestand · {date}",
   "finance.import.laterBalance": "Er bestaat al een later saldo van {amount} op {date}. Dat blijft je actuele saldo bepalen na deze import. Controleer of dit saldo klopt via Rekeningen.",
   "finance.import.selectSafe": "Nieuwe en identieke saldi selecteren",
   "finance.import.previewSummary": "{accounts} rekeningen · {rows} transacties gevonden · {skipped} rekeningen nog niet gekoppeld. Controleer ook je spaarrekeningen.",
   "finance.import.mappingConflict": "Deze bankrekening is al gekoppeld, hoort bij een andere rekening, of kan niet eenduidig aan een bestaande spaarrekening worden gekoppeld. Controleer de bestaande koppelingen om dubbeltellingen te voorkomen.",
   "finance.import.details": "Werkwijze en privacy",
-  "finance.import.missingBalance": "Deze rekening bevat geen enkel bekend saldo. Download een periode met minstens één saldo na mutatie. Er is niets geïmporteerd.",
   "finance.import.reconstructed": "Bij {count} mutaties ontbreekt het saldo. Deze saldi zijn berekend vanuit een bekend saldo en de mutatiebedragen. Controleer dat de export volledig is en geen transactiefilter bevat.",
-  "finance.import.title": "Bankgegevens importeren",
   "finance.import.instructions":
     "Upload een volledig CAMT.053-bestand (.xml) van je bank of een Nederlandse of Engelse ING-export (.csv). Het formaat wordt automatisch herkend. Pak een ZIP-bestand eerst uit. Controleer daarna welke rekeningen en saldi je wilt bewaren.",
   "finance.import.privacy":
     "Van de geselecteerde dagen bewaren we dagsaldi, transactiebedragen, namen en omschrijvingen voor je inkomsten- en uitgavenoverzicht. Rekeningnummers worden voor herkenning gehasht; het uploadbestand zelf wordt niet bewaard. Er is geen bankverbinding.",
-  "finance.import.file": "Bankbestand (.xml of .csv, maximaal 2 MB)",
   "finance.import.sortOrder": "Volgorde in het CSV-bestand",
   "finance.import.descending": "Nieuwste eerst (datum aflopend)",
   "finance.import.ascending": "Oudste eerst (datum oplopend)",
-  "finance.import.processing": "Bestand controleren…",
-  "finance.import.preview": "Importvoorbeeld bekijken",
   "finance.import.coverageHelp":
     "We bewaren dagsaldi en transacties van de geselecteerde dagen. CAMT.053 wordt gecontroleerd met de geboekte begin- en eindsaldi; ook een afsluitdatum zonder transacties kan een saldo bevatten. Bij ING CSV gebruiken we het saldo na de laatste mutatie en moet ook de volgorde binnen één dag kloppen. Download altijd de volledige periode zonder transactiefilter.",
   "finance.import.sourceAccount": "Bankrekening {suffix}",
@@ -49,7 +56,6 @@ export const financeImportNl: Record<string, string> = {
     "{selected} geselecteerd · {same} al aanwezig · {conflicts} afwijkende bestaande saldi",
   "finance.import.conflictHelp":
     "Afwijkende bestaande saldi staan standaard uit. Vink een datum alleen aan als je het bestaande bedrag wilt vervangen. Identieke saldi blijven behouden; ontbrekende transacties worden aangevuld.",
-  "finance.import.selectNew": "Alleen nieuwe saldi selecteren",
   "finance.import.selectNone": "Selectie wissen",
   "finance.import.dates": "Te importeren dagsaldi",
   "finance.import.replace": "Bestaand saldo van {amount} vervangen",
@@ -62,8 +68,6 @@ export const financeImportNl: Record<string, string> = {
   "finance.import.reviewHelp":
     "Controleer je koppelingen en eindsaldi. Aangevinkte dagen vervangen ook de eerder geïmporteerde transacties van die dag. Gebruik daarom een volledige export zonder transactiefilter. Afwijkende bestaande saldi vervang je alleen door ze expliciet aan te vinken.",
   "finance.import.save": "{count} saldi importeren",
-  "finance.import.success":
-    "Import voltooid: {created} rekeningen, {inserted} nieuwe saldi, {updated} bijgewerkte saldi en {transactions} nieuwe transacties en {removed} verouderde transacties vervangen.",
   "finance.import.fileType":
     "Kies een CAMT.053 XML-bestand of ING CSV-bestand. Pak een ZIP eerst uit. PDF en Excel worden niet ondersteund.",
   "finance.import.size":
