@@ -2,7 +2,7 @@ import { ValidationError } from "../../utils/errors";
 import type { FinanceBreakdown, FinanceBreakdownDirection, FinanceBreakdownGroup } from "../../types/finance";
 import { payeeClusters, payeeName } from "./breakdown-names";
 import { accountNumberKey, type FinanceTransactions } from "./transactions";
-import { calendarDate, today } from "./validation";
+import { calendarDate, periodRange, today } from "./validation";
 
 const RECENT_LIMIT = 25;
 
@@ -22,6 +22,7 @@ export class FinanceBreakdowns {
     const startDate = calendarDate(input.start ?? "1900-01-01");
     const endDate = calendarDate(input.end ?? today());
     if (startDate > endDate) throw new ValidationError("finance.transactions.invalidFilter");
+    periodRange(input.period, startDate, endDate);
     return this.group(direction, startDate, endDate, userId);
   }
   private group(

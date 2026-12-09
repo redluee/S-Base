@@ -1,4 +1,4 @@
-import type { FinanceAccountIcon } from "../shared/finance";
+import type { FinanceAccountColor, FinanceAccountIcon } from "../shared/finance";
 
 export type FinanceAccountType = "current" | "savings";
 export type FinancePeriod = "month" | "year" | "all" | "custom";
@@ -9,13 +9,20 @@ export interface FinanceObservation {
   balanceCents: number;
 }
 export interface FinanceAccount {
-  icon?: FinanceAccountIcon | null;
   id: number;
   name: string;
+  originalName?: string;
+  icon?: FinanceAccountIcon | null;
+  color?: FinanceAccountColor | null;
   bank: string | null;
   type: FinanceAccountType;
   openingDate: string;
   archived: boolean;
+}
+export interface FinanceAccountAppearanceInput {
+  name: string | null;
+  icon: FinanceAccountIcon | null;
+  color: FinanceAccountColor | null;
 }
 export type FinanceBalanceAccount = Omit<FinanceAccount, "type"> & {
   type: FinanceAccountType | "untracked";
@@ -103,6 +110,7 @@ export interface FinanceTransaction {
   description: string;
   internalTransfer: boolean;
   automaticTransfer: boolean;
+  counterpartyAccountId?: number;
 }
 export interface FinanceActivity {
   incomeCents: number;
@@ -111,6 +119,7 @@ export interface FinanceActivity {
   transactionCount: number;
   excludedCount: number;
   coverage: { accountId: number; firstDate: string; lastDate: string }[];
+  accounts: { accountId: number; incomeCents: number; spendingCents: number }[];
 }
 export type FinanceBreakdownDirection = "income" | "spending";
 export interface FinanceBreakdownTransaction {

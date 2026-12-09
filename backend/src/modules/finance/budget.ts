@@ -7,7 +7,7 @@ import { dashboard } from "./calculations";
 import { subscriptionSourceKey } from "./subscriptions";
 import type { FinanceSubscriptionService } from "./subscription-settings";
 import type { FinanceTransactions } from "./transactions";
-import { calendarDate, cents, today } from "./validation";
+import { calendarDate, cents, periodRange, today } from "./validation";
 
 export class FinanceBudget {
   constructor(
@@ -53,6 +53,7 @@ export class FinanceBudget {
     if (period === "custom" && start === undefined) throw new ValidationError("finance.invalidPeriod");
     const startDate = period === "custom" ? calendarDate(start) : endDate;
     if (startDate > endDate) throw new ValidationError("finance.invalidPeriod");
+    periodRange(period, startDate, endDate);
     const data = this.accounts.data(userId);
     const { monthlyBudgetCents } = data;
     const { accounts, observations } = this.transactions.dashboardBalances(userId, data);

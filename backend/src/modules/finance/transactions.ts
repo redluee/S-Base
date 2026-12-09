@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import db from "../../db/client";
 import {
   financeAccounts as accounts,
@@ -9,11 +9,12 @@ import {
   financeSettings as settings,
   financeSubscriptionPreferences as subscriptionPreferences,
 } from "../../db/schema/finance";
-import { calendarDate, today } from "./validation";
+import { calendarDate, periodRange, today } from "./validation";
 import { ValidationError } from "../../utils/errors";
 import { requireObject } from "../../utils/validation";
 import { savingsTransferAccount } from "./transfer-detection";
 import { inferredBalances } from "./inferred-balances";
+import { FINANCE_TRANSACTION_PAGE_SIZE_MAX } from "../../shared/finance";
 import type { FinanceActivity, FinanceData } from "../../types/finance";
 
 export function importKey(userId: number, value: unknown) {
@@ -31,50 +32,70 @@ export function accountNumberKey(userId: number, value: string) {
   );
 }
 
+const transactionColumns = {
+  id: transactions.id,
+  accountId: transactions.accountId,
+  date: transactions.date,
+  amountCents: transactions.amountCents,
+  name: transactions.name,
+  description: transactions.description,
+  counterpartyKey: transactions.counterpartyKey,
+  counterparty: transactions.counterparty,
+  transferOverride: transactions.transferOverride,
+};
+
+type TransactionRow = Pick<typeof transactions.$inferSelect, keyof typeof transactionColumns>;
+
 export class FinanceTransactions {
-  private transferEntries(userId: number, start: string, end: string) {
-    const bindings = db.select().from(sources).where(eq(sources.userId, userId)).all();
-    const ownNumbers = new Set(bindings.map((source) => source.numberKey));
-    return db
-      .select({
-        id: transactions.id,
-        accountId: transactions.accountId,
-        date: transactions.date,
-        amountCents: transactions.amountCents,
-        name: transactions.name,
-        description: transactions.description,
-        counterpartyKey: transactions.counterpartyKey,
-        counterparty: transactions.counterparty,
-        transferOverride: transactions.transferOverride,
-      })
+  private transferAnnotator(userId: number) {
+    const accountsByNumber = new Map<string, number[]>();
+    for (const source of db.select().from(sources).where(eq(sources.userId, userId)).all())
+      accountsByNumber.set(source.numberKey, [...(accountsByNumber.get(source.numberKey) ?? []), source.accountId]);
+    return ({ counterpartyKey, transferOverride, ...entry }: TransactionRow) => {
+      const savingsNumber =
+        savingsTransferAccount(entry.description, entry.amountCents)?.replace(/[- ]/g, "").toUpperCase() ?? null;
+      const automaticTransfer =
+        (counterpartyKey !== null && accountsByNumber.has(counterpartyKey)) || savingsNumber !== null;
+      const possibleKeys = savingsNumber
+        ? [savingsNumber, `${savingsNumber.slice(0, 4)}-${savingsNumber.slice(4)}`].map((number) =>
+            accountNumberKey(userId, number),
+          )
+        : [];
+      const counterparties = [...new Set([counterpartyKey, ...possibleKeys])].flatMap((key) =>
+        key === null ? [] : (accountsByNumber.get(key) ?? []),
+      );
+      const counterpartyAccountId = counterparties.length === 1 ? counterparties[0] : undefined;
+      return {
+        ...entry,
+        internalTransfer: transferOverride ?? automaticTransfer,
+        automaticTransfer,
+        counterpartyAccountId,
+        counterpartyIdentity: possibleKeys[0] ?? counterpartyKey ?? "unidentified",
+        savings: savingsNumber !== null,
+      };
+    };
+  }
+  private transactionRows(userId: number, start: string, end: string, limit?: { offset: number; count: number }) {
+    const query = db
+      .select(transactionColumns)
       .from(transactions)
       .innerJoin(accounts, eq(accounts.id, transactions.accountId))
       .where(and(eq(accounts.userId, userId), gte(transactions.date, start), lte(transactions.date, end)))
-      .orderBy(desc(transactions.date), desc(transactions.id))
-      .all()
-      .map(({ counterpartyKey, transferOverride, ...entry }) => {
-        const savingsNumber =
-          savingsTransferAccount(entry.description, entry.amountCents)?.replace(/[- ]/g, "").toUpperCase() ?? null;
-        const automaticTransfer =
-          (counterpartyKey !== null && ownNumbers.has(counterpartyKey)) || savingsNumber !== null;
-        const possibleKeys = savingsNumber
-          ? [savingsNumber, `${savingsNumber.slice(0, 4)}-${savingsNumber.slice(4)}`].map((number) =>
-              accountNumberKey(userId, number),
-            )
-          : [];
-        const counterparties = bindings.filter(
-          (source) => source.numberKey === counterpartyKey || possibleKeys.includes(source.numberKey),
-        );
-        const counterpartyAccountId = counterparties.length === 1 ? counterparties[0].accountId : undefined;
-        return {
-          ...entry,
-          internalTransfer: transferOverride ?? automaticTransfer,
-          automaticTransfer,
-          counterpartyAccountId,
-          counterpartyIdentity: possibleKeys[0] ?? counterpartyKey ?? "unidentified",
-          savings: savingsNumber !== null,
-        };
-      });
+      .orderBy(desc(transactions.date), desc(transactions.id));
+    return limit ? query.limit(limit.count).offset(limit.offset).all() : query.all();
+  }
+  private transactionCount(userId: number, start: string, end: string) {
+    return (
+      db
+        .select({ total: count() })
+        .from(transactions)
+        .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+        .where(and(eq(accounts.userId, userId), gte(transactions.date, start), lte(transactions.date, end)))
+        .get()?.total ?? 0
+    );
+  }
+  private transferEntries(userId: number, start: string, end: string) {
+    return this.transactionRows(userId, start, end).map(this.transferAnnotator(userId));
   }
   periodTransactions(userId: number, start: string, end: string) {
     return this.transferEntries(userId, start, end).map(
@@ -97,10 +118,25 @@ export class FinanceTransactions {
     let incomeCents = 0,
       spendingCents = 0,
       excludedCount = 0;
+    const perAccount = new Map<number, { accountId: number; incomeCents: number; spendingCents: number }>();
     for (const entry of entries) {
-      if (entry.internalTransfer) excludedCount++;
-      else if (entry.amountCents > 0) incomeCents += entry.amountCents;
-      else spendingCents -= entry.amountCents;
+      if (entry.internalTransfer) {
+        excludedCount++;
+        continue;
+      }
+      const account = perAccount.get(entry.accountId) ?? {
+        accountId: entry.accountId,
+        incomeCents: 0,
+        spendingCents: 0,
+      };
+      perAccount.set(entry.accountId, account);
+      if (entry.amountCents > 0) {
+        incomeCents += entry.amountCents;
+        account.incomeCents += entry.amountCents;
+      } else {
+        spendingCents -= entry.amountCents;
+        account.spendingCents -= entry.amountCents;
+      }
     }
     const coverage = db
       .select({ accountId: transactions.accountId, date: transactions.date })
@@ -125,22 +161,60 @@ export class FinanceTransactions {
       transactionCount: entries.length,
       excludedCount,
       coverage: [...coverageByAccount.values()],
+      accounts: [...perAccount.values()],
     };
   }
   transactionList(userId: number, input: Record<string, unknown>) {
     const start = calendarDate(input.start ?? "1900-01-01"),
       end = calendarDate(input.end ?? today());
     const page = Number(input.page ?? 1);
-    if (start > end || !Number.isInteger(page) || page < 1 || page > 100000)
+    const pageSize = Number(input.pageSize ?? 50);
+    if (
+      start > end ||
+      !Number.isInteger(page) ||
+      page < 1 ||
+      page > 100000 ||
+      !Number.isInteger(pageSize) ||
+      pageSize < 1 ||
+      pageSize > FINANCE_TRANSACTION_PAGE_SIZE_MAX
+    )
       throw new ValidationError("finance.transactions.invalidFilter");
+    periodRange(input.period, start, end);
     const query = typeof input.search === "string" ? input.search.trim().toLowerCase() : "";
-    const entries = this.periodTransactions(userId, start, end).filter(
-      (entry) =>
-        (input.subscriptionCandidate !== "true" ||
-          (entry.amountCents < 0 && !entry.internalTransfer && entry.name.trim())) &&
-        (!query || `${entry.name} ${entry.description}`.toLowerCase().includes(query)),
+    const candidates = input.subscriptionCandidate === "true";
+    const offset = (page - 1) * pageSize;
+    const annotate = this.transferAnnotator(userId);
+    const present = ({
+      counterpartyAccountId,
+      counterpartyIdentity,
+      savings,
+      counterparty,
+      ...entry
+    }: ReturnType<typeof annotate>) =>
+      entry.internalTransfer && counterpartyAccountId !== undefined ? { ...entry, counterpartyAccountId } : entry;
+    if (!query && !candidates)
+      return {
+        entries: this.transactionRows(userId, start, end, { offset, count: pageSize }).map((row) =>
+          present(annotate(row)),
+        ),
+        total: this.transactionCount(userId, start, end),
+        page,
+        pageSize,
+      };
+    const matches = this.transactionRows(userId, start, end).filter(
+      (row) =>
+        (!candidates || (row.amountCents < 0 && row.name.trim())) &&
+        (!query || `${row.name} ${row.description}`.toLowerCase().includes(query)),
     );
-    return { entries: entries.slice((page - 1) * 50, page * 50), total: entries.length, page, pageSize: 50 };
+    const entries = candidates
+      ? matches.map(annotate).filter((entry) => !entry.internalTransfer)
+      : matches.slice(offset, offset + pageSize).map(annotate);
+    return {
+      entries: (candidates ? entries.slice(offset, offset + pageSize) : entries).map(present),
+      total: candidates ? entries.length : matches.length,
+      page,
+      pageSize,
+    };
   }
   resetFinance(userId: number, input: unknown) {
     if (requireObject(input).confirmation !== "DELETE_FINANCE")

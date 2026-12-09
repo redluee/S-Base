@@ -1,4 +1,4 @@
-import { financeAccountIcons } from "../../shared/finance";
+import { financeAccountAppearance, financeAccountColors, financeAccountIcons } from "../../shared/finance";
 import { beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import db from "../../db/client";
@@ -6,7 +6,7 @@ import { users, modules, usermodulepermissions, sessions } from "../../db/schema
 import { financeAccounts, financeObservations } from "../../db/schema/finance";
 import { setupTestDb } from "../../test-utils";
 import { FinanceService } from "./index";
-import { NotFoundError } from "../../utils/errors";
+import { NotFoundError, ValidationError } from "../../utils/errors";
 import { calendarDate, cents } from "./validation";
 import { app } from "../../index";
 
@@ -222,41 +222,112 @@ describe("Finance API permissions and ownership", () => {
   });
 });
 
-describe("Finance account icons", () => {
-  it("persists all 50 icons, clears them, and leaves balances and account details unchanged", async () => {
+describe("Finance account appearance", () => {
+  const appearance = (name: string | null, icon: unknown = null, color: unknown = null) => ({ name, icon, color });
+  const put = (user: number | null, id: number, body: unknown) =>
+    request(user, `/accounts/${id}/appearance`, "PUT", body);
+
+  it("persists every shape and colour, clears them, and leaves balances and details unchanged", async () => {
     const account = create();
     const before = service.accounts.data(owner);
-    expect(financeAccountIcons).toHaveLength(50);
-    expect(new Set(financeAccountIcons).size).toBe(50);
+    expect(financeAccountIcons).toHaveLength(10);
+    expect(financeAccountColors).toHaveLength(8);
     for (const icon of financeAccountIcons) {
-      const response = await request(owner, `/accounts/${account.id}/icon`, "PUT", {
-        icon,
-        name: "Ignored",
-        openingBalanceCents: 0,
-      });
-      expect(response.status).toBe(200);
-      expect(((await response.json()) as { icon: string }).icon).toBe(icon);
+      for (const color of financeAccountColors) {
+        const response = await put(owner, account.id, { ...appearance(null, icon, color), openingBalanceCents: 0 });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ icon, color, name: "Sample account" });
+      }
       expect(service.accounts.data(owner).accounts[0]?.icon).toBe(icon);
       expect(service.budget.dashboard(owner, "all", "2025-02-01").end.accounts[0]?.icon).toBe(icon);
     }
-    expect((await request(owner, `/accounts/${account.id}/icon`, "PUT", { icon: null })).status).toBe(200);
+    expect((await put(owner, account.id, appearance(null))).status).toBe(200);
     expect(service.accounts.data(owner)).toEqual(before);
   });
-  it("rejects unsupported icons and protects account ownership and module access", async () => {
+
+  it("overrides the name everywhere while keeping the original, trimming and clearing it", () => {
     const account = create();
-    for (const icon of ["unknown", "", 1, {}, true, undefined]) {
-      expect((await request(owner, `/accounts/${account.id}/icon`, "PUT", { icon })).status).toBe(400);
+    const renamed = service.accounts.setAppearance(owner, account.id, appearance("  Daily spending  ", "card", "cyan"));
+    expect(renamed).toMatchObject({
+      name: "Daily spending",
+      originalName: "Sample account",
+      icon: "card",
+      color: "cyan",
+    });
+    expect(service.accounts.data(owner).accounts[0]?.name).toBe("Daily spending");
+    expect(service.budget.dashboard(owner, "all", "2025-02-01").end.accounts[0]?.name).toBe("Daily spending");
+    expect(service.accounts.account(owner, account.id).name).toBe("Sample account");
+    for (const name of ["   ", "", null, " Sample account "]) {
+      service.accounts.setAppearance(owner, account.id, appearance("Other"));
+      expect(service.accounts.setAppearance(owner, account.id, appearance(name)).name).toBe("Sample account");
+      expect(service.accounts.account(owner, account.id).displayName).toBeNull();
     }
-    expect((await request(other, `/accounts/${account.id}/icon`, "PUT", { icon: "wallet" })).status).toBe(404);
-    expect((await request(null, `/accounts/${account.id}/icon`, "PUT", { icon: "wallet" })).status).toBe(401);
+    expect(service.accounts.setAppearance(owner, account.id, appearance("x".repeat(30))).name).toBe("x".repeat(30));
+  });
+
+  it("returns created accounts in the same shape as listed accounts", () => {
+    const account = create();
+    expect(account).toEqual(service.accounts.data(owner).accounts[0]);
+    expect(account).toMatchObject({ name: "Sample account", originalName: "Sample account" });
+    expect(account).not.toHaveProperty("displayName");
+  });
+
+  it("rejects invalid names, shapes and colours without changing the account", () => {
+    const account = create();
+    service.accounts.setAppearance(owner, account.id, appearance("Kept", "coin", "lime"));
+    const before = service.accounts.data(owner);
+    const cases: [unknown, string][] = [
+      [appearance("x".repeat(31)), "finance.invalidAccountName"],
+      [{ ...appearance(null), name: 5 }, "finance.invalidAccountName"],
+      [{ icon: null, color: null }, "finance.invalidAccountName"],
+      [appearance(null, "piggy-bank"), "finance.invalidIcon"],
+      [appearance(null, ""), "finance.invalidIcon"],
+      [appearance(null, "toString"), "finance.invalidIcon"],
+      [{ name: null, color: null }, "finance.invalidIcon"],
+      [appearance(null, null, "#00E3A4"), "finance.invalidColor"],
+      [appearance(null, null, "red"), "finance.invalidColor"],
+      [appearance(null, null, "constructor"), "finance.invalidColor"],
+      [{ name: null, icon: null }, "finance.invalidColor"],
+    ];
+    for (const [body, key] of cases) {
+      const error = (() => {
+        try {
+          service.accounts.setAppearance(owner, account.id, body);
+        } catch (caught) {
+          return caught;
+        }
+      })();
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).key).toBe(key);
+    }
+    expect(service.accounts.data(owner)).toEqual(before);
+  });
+
+  it("protects account ownership and module access", async () => {
+    const account = create();
+    for (const body of [appearance(null, "unknown"), appearance(null, null, "red"), appearance("x".repeat(31))])
+      expect((await put(owner, account.id, body)).status).toBe(400);
+    expect((await put(other, account.id, appearance("Taken", "wallet"))).status).toBe(404);
+    expect(() => service.accounts.setAppearance(other, account.id, appearance("Taken"))).toThrow(NotFoundError);
+    expect((await put(null, account.id, appearance("Taken", "wallet"))).status).toBe(401);
     db.delete(usermodulepermissions)
       .where(and(eq(usermodulepermissions.userId, owner), eq(usermodulepermissions.moduleId, moduleId)))
       .run();
     try {
-      expect((await request(owner, `/accounts/${account.id}/icon`, "PUT", { icon: "wallet" })).status).toBe(403);
+      expect((await put(owner, account.id, appearance("Taken", "wallet"))).status).toBe(403);
     } finally {
       db.insert(usermodulepermissions).values({ userId: owner, moduleId }).run();
     }
-    expect(service.accounts.account(owner, account.id).icon).toBeNull();
+    expect(service.accounts.data(owner).accounts[0]).toMatchObject({ name: "Sample account", icon: null, color: null });
+  });
+
+  it("falls back to a shape and colour per account type", () => {
+    expect(financeAccountAppearance({ type: "current" })).toEqual({ icon: "wallet", color: "green" });
+    expect(financeAccountAppearance({ type: "savings" })).toEqual({ icon: "piggy", color: "violet" });
+    expect(financeAccountAppearance({ type: "untracked" })).toEqual({ icon: "card", color: "blue" });
+    expect(financeAccountAppearance({ type: "savings", icon: "house", color: null })).toEqual({
+      icon: "house",
+      color: "violet",
+    });
   });
 });

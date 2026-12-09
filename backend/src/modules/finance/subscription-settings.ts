@@ -169,6 +169,28 @@ export class FinanceSubscriptionService {
       return this.saveSubscription(userId, [entry, target], target.id, target.name, false);
     });
   }
+  mergeManySubscriptions(userId: number, input: unknown) {
+    const body = requireObject(input);
+    const ids = body.ids;
+    if (
+      !Array.isArray(ids) ||
+      ids.length < 2 ||
+      new Set(ids).size !== ids.length ||
+      ids.some((id) => typeof id !== "string" || !/^[a-f0-9]{64}$/.test(id))
+    )
+      throw new ValidationError("finance.subscriptions.invalidSelection");
+    const name = body.name === undefined ? null : text(body.name);
+    return db.transaction(() => {
+      const listed = new Map(this.list(userId).entries.map((entry) => [entry.id, entry]));
+      const entries = ids.map((id: string) => {
+        const entry = listed.get(id);
+        if (!entry) throw new NotFoundError("finance.subscriptionNotFound");
+        return entry;
+      });
+      const [target] = entries;
+      return this.saveSubscription(userId, entries, target.id, name ?? target.name, false);
+    });
+  }
   excludeSubscription(userId: number, input: unknown) {
     const body = requireObject(input);
     return db.transaction(() => {

@@ -1,3 +1,4 @@
+import { FINANCE_CUSTOM_PERIOD_MIN_DAYS } from "../../shared/finance";
 import { beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import db from "../../db/client";
@@ -144,7 +145,28 @@ describe("Custom dashboard period", () => {
     expect(report.start.date).toBe("2025-02-09");
     expect(report.activity.spendingCents).toBe(1600);
     expect(report.activity.incomeCents).toBe(3000);
-    expect(service.budget.dashboard(owner, "custom", "2025-02-10", "2025-02-10").history).toHaveLength(1);
+    const week = service.budget.dashboard(owner, "custom", "2025-02-19", "2025-02-13");
+    expect(week.history.map((point) => point.date)).toEqual([
+      "2025-02-13",
+      "2025-02-14",
+      "2025-02-15",
+      "2025-02-16",
+      "2025-02-17",
+      "2025-02-18",
+      "2025-02-19",
+    ]);
+    expect(week.history).toHaveLength(FINANCE_CUSTOM_PERIOD_MIN_DAYS);
+  });
+
+  it("rejects custom ranges shorter than the minimum number of days, counted inclusively", () => {
+    for (const [start, end] of [
+      ["2025-02-10", "2025-02-10"],
+      ["2025-02-10", "2025-02-15"],
+      ["2025-02-26", "2025-03-03"],
+    ])
+      expect(() => service.budget.dashboard(owner, "custom", end, start)).toThrow("finance.customPeriodTooShort");
+    expect(service.budget.dashboard(owner, "custom", "2025-03-04", "2025-02-26").history).toHaveLength(7);
+    expect(service.budget.dashboard(owner, "month", "2025-03-01").history).toHaveLength(1);
   });
 
   it("rejects missing, reversed or future custom ranges", () => {

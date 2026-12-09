@@ -1,3 +1,4 @@
+import { financeCounterpartyName } from "../../shared/finance";
 import type { FinanceSubscriptionCadence, FinanceSubscriptions, FinanceTransaction } from "../../types/finance";
 import { createHash } from "node:crypto";
 
@@ -20,7 +21,7 @@ const cadences: {
 
 export function subscriptionSourceKey(entry: Pick<FinanceTransaction, "accountId" | "name">) {
   return createHash("sha256")
-    .update(JSON.stringify([entry.accountId, entry.name.trim().replace(/\s+/g, " ").toLowerCase()]))
+    .update(JSON.stringify([entry.accountId, financeCounterpartyName(entry.name)]))
     .digest("hex");
 }
 
@@ -42,7 +43,7 @@ export function detectSubscriptions(
   }
   for (const entry of transactions) {
     if (entry.date > asOf || entry.amountCents >= 0 || entry.internalTransfer) continue;
-    const name = entry.name.trim().replace(/\s+/g, " ").toLowerCase();
+    const name = financeCounterpartyName(entry.name);
     if (!name) continue;
     const key = JSON.stringify([entry.accountId, name]);
     const group = groups.get(key) ?? [];

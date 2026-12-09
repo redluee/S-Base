@@ -1,4 +1,4 @@
-import { financeAccountIcons } from "../../shared/finance";
+import { financeAccountColors, financeAccountIcons } from "../../shared/finance";
 import { integer, sqliteTable, text, uniqueIndex, index, check } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { users } from "./auth";
@@ -49,8 +49,10 @@ export const financeAccounts = sqliteTable(
       .notNull()
       .references(() => users.userId, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    displayName: text("display_name"),
     bank: text("bank"),
-    icon: text("icon", { enum: financeAccountIcons }),
+    icon: text("shape", { enum: financeAccountIcons }),
+    color: text("color", { enum: financeAccountColors }),
     type: text("type", { enum: ["current", "savings"] }).notNull(),
     openingDate: text("opening_date").notNull(),
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),

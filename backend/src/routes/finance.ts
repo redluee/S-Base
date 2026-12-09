@@ -41,6 +41,7 @@ export const financeRoutes = new Elysia().group("/api/finance", (app) =>
         direction: t.Union([t.Literal("income"), t.Literal("spending")]),
         start: t.Optional(t.String()),
         end: t.Optional(t.String()),
+        period: t.Optional(t.String()),
       }),
     })
     .get("/budget/transactions", ({ userId, query }) => finance.budget.budgetTransactions(userId, query), {
@@ -57,8 +58,10 @@ export const financeRoutes = new Elysia().group("/api/finance", (app) =>
         start: t.Optional(t.String()),
         end: t.Optional(t.String()),
         page: t.Optional(t.String()),
+        pageSize: t.Optional(t.String()),
         search: t.Optional(t.String()),
         subscriptionCandidate: t.Optional(t.String()),
+        period: t.Optional(t.String()),
       }),
     })
     .post("/subscriptions", ({ userId, body }) => finance.subscriptions.addSubscription(userId, body), {
@@ -79,16 +82,22 @@ export const financeRoutes = new Elysia().group("/api/finance", (app) =>
     .put("/subscriptions/inactive", ({ userId, body }) => finance.subscriptions.setSubscriptionInactive(userId, body), {
       body: t.Object({ ...subscriptionId, inactive: t.Boolean() }),
     })
-    .post("/subscriptions/merge", ({ userId, body }) => finance.subscriptions.mergeSubscriptions(userId, body), {
-      body: t.Object({ ...subscriptionId, targetId: t.String() }),
-    })
+    .post(
+      "/subscriptions/merge-many",
+      ({ userId, body }) => finance.subscriptions.mergeManySubscriptions(userId, body),
+      { body: t.Object({ ids: t.Array(t.String(), { minItems: 2 }), name: t.Optional(t.String()) }) },
+    )
     .delete("/subscriptions", ({ userId, body }) => finance.subscriptions.excludeSubscription(userId, body), {
       body: t.Object(subscriptionId),
     })
-    .put("/accounts/:id/icon", ({ userId, params, body }) => finance.accounts.setAccountIcon(userId, params.id, body), {
-      params: idParams,
-      body: t.Object({ icon: t.Nullable(t.String()) }),
-    })
+    .put(
+      "/accounts/:id/appearance",
+      ({ userId, params, body }) => finance.accounts.setAppearance(userId, params.id, body),
+      {
+        params: idParams,
+        body: t.Object({ name: t.Nullable(t.String()), icon: t.Nullable(t.String()), color: t.Nullable(t.String()) }),
+      },
+    )
     .get("/accounts/:id/history", ({ userId, params }) => finance.accounts.history(userId, params.id), {
       params: idParams,
     }),

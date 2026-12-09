@@ -54,7 +54,7 @@ describe("finance route error contract", () => {
   it("maps NotFoundError to 404 with finance keys", async () => {
     const cases = [
       ["GET", "/accounts/999999/history", undefined, "finance.accountNotFound"],
-      ["PUT", "/accounts/999999/icon", { icon: null }, "finance.accountNotFound"],
+      ["PUT", "/accounts/999999/appearance", { name: null, icon: null, color: null }, "finance.accountNotFound"],
       ["GET", `/subscriptions/${unknownSubscription}/transactions`, undefined, "finance.subscriptionNotFound"],
       ["POST", "/subscriptions", { transactionId: 999999, cadence: "monthly" }, "finance.transactionNotFound"],
     ] as const;
@@ -84,9 +84,16 @@ describe("finance route error contract", () => {
     const account = await call("POST", "/import", importBody());
     expect(account.status).toBe(200);
     const accountId = db.select().from(financeAccounts).where(eq(financeAccounts.userId, userId)).get()!.id;
-    const icon = await call("PUT", `/accounts/${accountId}/icon`, { icon: "unknown-icon" });
-    expect(icon.status).toBe(400);
-    expect(await icon.json()).toEqual({ error: "finance.invalidIcon" });
+    const appearance = [
+      [{ name: null, icon: "unknown-icon", color: null }, "finance.invalidIcon"],
+      [{ name: null, icon: "wallet", color: "red" }, "finance.invalidColor"],
+      [{ name: "x".repeat(31), icon: null, color: null }, "finance.invalidAccountName"],
+    ] as const;
+    for (const [body, key] of appearance) {
+      const res = await call("PUT", `/accounts/${accountId}/appearance`, body);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: key });
+    }
   });
 
   it("maps ConflictError to 409 with a finance key", async () => {
@@ -105,13 +112,35 @@ describe("finance route error contract", () => {
       ["POST", "/import", { content: 5, selections: [] }],
       ["POST", "/subscriptions", { transactionId: "1", cadence: "monthly" }],
       ["PUT", "/subscriptions/inactive", { id: unknownSubscription, inactive: "yes" }],
-      ["PUT", "/accounts/abc/icon", { icon: null }],
+      ["PUT", "/accounts/abc/appearance", { name: null, icon: null, color: null }],
+      ["PUT", "/accounts/1/appearance", { icon: null, color: null }],
+      ["PUT", "/accounts/1/appearance", { name: 5, icon: null, color: null }],
     ] as const;
     for (const [method, path, body] of cases) {
       const res = await call(method, path, body);
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: "common.invalidRequest" });
     }
+  });
+
+  it("renames an account and sets its shape and colour, keeping the imported name", async () => {
+    expect((await call("POST", "/import", importBody())).status).toBe(200);
+    const accountId = db.select().from(financeAccounts).where(eq(financeAccounts.userId, userId)).get()!.id;
+    const res = await call("PUT", `/accounts/${accountId}/appearance`, {
+      name: "  Holiday pot  ",
+      icon: "piggy",
+      color: "violet",
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      id: accountId,
+      name: "Holiday pot",
+      originalName: "Sample imported savings",
+      icon: "piggy",
+      color: "violet",
+    });
+    const data = (await (await call("GET", "/")).json()) as { accounts: { name: string }[] };
+    expect(data.accounts[0]?.name).toBe("Holiday pot");
   });
 
   it("keeps the success shapes of budget and reset", async () => {

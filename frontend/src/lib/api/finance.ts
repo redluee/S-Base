@@ -1,7 +1,7 @@
-import type { FinanceAccountIcon } from "@backend/shared/finance";
 import { request as clientRequest, type Fetcher } from "./core";
 import type {
   FinanceAccount,
+  FinanceAccountAppearanceInput,
   FinanceBreakdown,
   FinanceBreakdownDirection,
   FinanceDashboard,
@@ -30,14 +30,16 @@ export const createFinanceApi = (request: Fetcher) => ({
     request<FinanceTransactionPage>(`/finance/subscriptions/${encodeURIComponent(id)}/transactions?page=${page}`),
   renameSubscription: (id: string, name: string) =>
     request<{ success: boolean }>("/finance/subscriptions/name", json("PUT", { id, name })),
-  mergeSubscriptions: (id: string, targetId: string) =>
-    request<{ success: boolean }>("/finance/subscriptions/merge", json("POST", { id, targetId })),
+  mergeManySubscriptions: (ids: string[], name?: string) =>
+    request<{ success: boolean }>("/finance/subscriptions/merge-many", json("POST", { ids, name })),
   excludeSubscription: (id: string) =>
     request<{ success: boolean }>("/finance/subscriptions", json("DELETE", { id })),
   setSubscriptionInactive: (id: string, inactive: boolean) =>
     request<{ success: boolean }>("/finance/subscriptions/inactive", json("PUT", { id, inactive })),
-  breakdown: (direction: FinanceBreakdownDirection, start: string, end: string) =>
-    request<FinanceBreakdown>(`/finance/breakdown?direction=${direction}&start=${start}&end=${end}`),
+  breakdown: (direction: FinanceBreakdownDirection, start: string, end: string, period?: FinancePeriod) =>
+    request<FinanceBreakdown>(
+      `/finance/breakdown?direction=${direction}&start=${start}&end=${end}${period ? `&period=${period}` : ""}`,
+    ),
   budgetTransactions: (date: string, page: number) =>
     request<FinanceTransactionPage>(`/finance/budget/transactions?date=${date}&page=${page}`),
   setMonthlyBudget: (monthlyBudgetCents: number | null) =>
@@ -57,11 +59,13 @@ export const createFinanceApi = (request: Fetcher) => ({
       "/finance/import",
       json("POST", { content, order, selections, anchors }),
     ),
-  transactions: (start: string, end: string, page: number) =>
-    request<FinanceTransactionPage>(`/finance/transactions?start=${start}&end=${end}&page=${page}`),
+  transactions: (start: string, end: string, page: number, pageSize?: number, period?: FinancePeriod) =>
+    request<FinanceTransactionPage>(
+      `/finance/transactions?start=${start}&end=${end}&page=${page}${pageSize ? `&pageSize=${pageSize}` : ""}${period ? `&period=${period}` : ""}`,
+    ),
   reset: () => request<{ success: boolean; }>("/finance/settings/reset", json("POST", { confirmation: "DELETE_FINANCE" })),
-  setAccountIcon: (id: number, icon: FinanceAccountIcon | null) =>
-    request<FinanceAccount>(`/finance/accounts/${id}/icon`, json("PUT", { icon })),
+  setAccountAppearance: (id: number, appearance: FinanceAccountAppearanceInput) =>
+    request<FinanceAccount>(`/finance/accounts/${id}/appearance`, json("PUT", appearance)),
   data: () => request<FinanceData>("/finance/"),
   dashboard: (period: FinancePeriod, date: string, start?: string) =>
     request<FinanceDashboard>(

@@ -1,4 +1,5 @@
 import { isCalendarDate, today } from "../../shared/dates";
+import { FINANCE_CUSTOM_PERIOD_MIN_DAYS, isFinanceCustomPeriodLongEnough } from "../../shared/finance";
 import { ValidationError } from "../../utils/errors";
 import { requireObject } from "../../utils/validation";
 
@@ -30,4 +31,10 @@ export function accountInput(input: unknown) {
     openingDate: calendarDate(data.openingDate),
     openingBalanceCents: cents(data.openingBalanceCents),
   };
+}
+export function periodRange(period: unknown, start: string, end: string) {
+  if (period !== undefined && period !== "month" && period !== "year" && period !== "all" && period !== "custom")
+    throw new ValidationError("finance.invalidPeriod");
+  if (period === "custom" && !isFinanceCustomPeriodLongEnough(start, end))
+    throw new ValidationError("finance.customPeriodTooShort", { minDays: FINANCE_CUSTOM_PERIOD_MIN_DAYS });
 }
