@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>For You</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1211}
+a{color:#E6EBEA;text-decoration:none}a:hover{color:#ffffff}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.press{transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .3s,color .3s}
+.press:active{transform:scale(.93)}
+.stag{animation:rise .7s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#0E1211;color:#E6EBEA;font-family:Inter,sans-serif">
+  <div style="position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:56px 20px 128px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+
+    <header style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">For you · Thu 10 Dec</span>
+        <h1 style="margin:0;font:700 28px/1.12 'Space Grotesk';letter-spacing:-.01em">Picked from the films you've loved</h1>
+      </div>
+      <a href="Log.dc.html" aria-label="Log a watched movie" class="press" style="width:44px;height:44px;flex:none;border-radius:50%;background:#161C1B;display:flex;align-items:center;justify-content:center;color:#E6EBEA">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".4"></circle><path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
+      </a>
+    </header>
+
+    <article class="stag" style="position:relative;overflow:hidden;border-radius:24px;background:#161C1B;padding:20px;display:flex;flex-direction:column;gap:18px">
+      <div aria-hidden="true" style="position:absolute;width:300px;height:300px;border-radius:50%;background:#4DA3FF;opacity:.12;right:-120px;top:-110px"></div>
+      <div aria-hidden="true" style="position:absolute;width:130px;height:130px;border-radius:28px;background:#4DA3FF;opacity:.07;right:24px;bottom:-50px;transform:rotate(18deg)"></div>
+      <div style="position:relative;display:flex;gap:18px;align-items:flex-start">
+        <div aria-hidden="true" style="width:104px;height:148px;flex:none;border-radius:16px;background:#152338;position:relative;overflow:hidden">
+          <div style="position:absolute;width:150px;height:150px;border-radius:50%;background:#4DA3FF;opacity:.4;left:-32px;top:62px"></div>
+          <div style="position:absolute;width:34px;height:34px;background:#4DA3FF;right:16px;top:18px;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-top:4px">
+          <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Top match</span>
+          <div style="font:700 60px/1 'Space Grotesk';font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:#00E3A4">{{match}}<span style="font-size:28px;letter-spacing:0">%</span></div>
+          <p style="margin:0;font-size:13px;line-height:1.45;color:#8A9491">Because you loved <span style="color:#E6EBEA">Past Lives</span> and <span style="color:#E6EBEA">Aftersun</span></p>
+        </div>
+      </div>
+      <div style="position:relative;display:flex;flex-direction:column;gap:6px">
+        <h2 style="margin:0;font:700 28px/1.1 'Space Grotesk'">Perfect Days</h2>
+        <p style="margin:0;font-size:13px;color:#8A9491">2023 · Drama · 2h 4m · Wim Wenders</p>
+      </div>
+      <div style="position:relative;display:flex;gap:10px">
+        <button onClick="{{toggleSave}}" aria-pressed="{{saved}}" class="press" style="{{saveStyle}}">
+          <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </sc-if>
+          <sc-if value="{{notSaved}}" hint-placeholder-val="{{ true }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path></svg>
+          </sc-if>
+          {{saveLabel}}
+        </button>
+        <a href="Detail.dc.html" class="press" style="flex:1;height:48px;border-radius:999px;background:#1F2725;display:flex;align-items:center;justify-content:center;font:600 14px Inter">Details</a>
+      </div>
+    </article>
+
+    <div role="group" aria-label="Genre" style="position:relative;display:flex;gap:6px;padding:4px;border-radius:999px;background:#161C1B;align-self:flex-start">
+      <div aria-hidden="true" style="{{hlStyle}}"></div>
+      <sc-for list="{{genres}}" as="g" hint-placeholder-count="5">
+        <button onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="{{g.style}}">{{g.name}}</button>
+      </sc-for>
+    </div>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between">
+        <h3 style="margin:0;font:700 18px/1.2 'Space Grotesk'">More for you</h3>
+        <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491;font-variant-numeric:tabular-nums">{{count}} films</span>
+      </div>
+      <sc-for list="{{recs}}" as="m" hint-placeholder-count="4">
+        <a href="Detail.dc.html" class="stag press" style="{{m.rowStyle}}">
+          <div aria-hidden="true" style="{{m.pStyle}}">
+            <div style="{{m.back}}"></div>
+            <div style="{{m.front}}"></div>
+          </div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+            <span style="font-size:15px;font-weight:600;line-height:1.25">{{m.t}}</span>
+            <span style="font-size:12px;color:#8A9491">{{m.meta}}</span>
+            <span style="font:600 10px/1.3 Inter;letter-spacing:.1em;text-transform:uppercase;color:#8A9491">{{m.why}}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+            <span style="font:700 20px/1 'Space Grotesk';font-variant-numeric:tabular-nums">{{m.match}}%</span>
+            <span style="font:600 10px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Match</span>
+          </div>
+        </a>
+      </sc-for>
+    </section>
+  </div>
+
+  <nav aria-label="Main" style="position:absolute;left:20px;right:20px;bottom:24px;height:64px;border-radius:999px;background:#1F2725;box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;align-items:center;gap:4px;padding:6px;box-sizing:border-box">
+    <a href="Main.dc.html" aria-current="page" class="press" style="flex:1;height:52px;border-radius:999px;background:#0E1211;display:flex;align-items:center;justify-content:center;gap:8px;color:#00E3A4;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".4"></circle><path d="M10 8l6 4-6 4z" fill="currentColor"></path></svg>For You</a>
+    <a href="Watchlist.dc.html" class="press" style="flex:1;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;color:#8A9491;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" opacity=".4"></rect><path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>Watchlist</a>
+    <a href="History.dc.html" class="press" style="flex:1;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;color:#8A9491;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l10 18H2z" fill="currentColor" opacity=".4"></path><path d="M8.5 14.5l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>Watched</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { genre: 0, match: 0, saved: false };
+  componentDidMount() {
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / 1200);
+      this.setState({ match: Math.round(94 * (1 - Math.pow(1 - k, 3))) });
+      if (k < 1) this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+  poster(c, bg, kind, i) {
+    const front = { circle: 'border-radius:50%', square: 'border-radius:5px;transform:rotate(14deg)', triangle: 'clip-path:polygon(50% 0,100% 100%,0 100%)' }[kind];
+    return {
+      pStyle: 'width:60px;height:84px;flex:none;border-radius:12px;position:relative;overflow:hidden;background:' + bg,
+      back: 'position:absolute;width:92px;height:92px;border-radius:50%;opacity:.4;top:36px;left:' + (i % 2 ? '-34px' : '4px') + ';background:' + c,
+      front: 'position:absolute;width:20px;height:20px;right:10px;top:12px;background:' + c + ';' + front
+    };
+  }
+  renderVals() {
+    const G = [['All', '#8B6CFF'], ['Drama', '#FF6FB0'], ['Sci-fi', '#4DA3FF'], ['Comedy', '#FFB547'], ['Thriller', '#C6F25B']];
+    const g = this.state.genre;
+    const genres = G.map(([name], i) => ({
+      name, on: i === g,
+      pick: () => this.setState({ genre: i }),
+      style: 'position:relative;z-index:1;width:62px;height:44px;border-radius:999px;font-size:13px;font-weight:600;transition:color .3s;color:' + (i === g ? '#0E1211' : '#8A9491')
+    }));
+    const hlStyle = 'position:absolute;left:4px;top:4px;width:62px;height:44px;border-radius:999px;transition:transform .55s cubic-bezier(.34,1.56,.64,1),background-color .35s;background:' + G[g][1] + ';transform:translateX(' + (g * 68) + 'px)';
+    const all = [
+      { t: 'Columbus', year: 2017, genre: 'Drama', rt: '1h 44m', match: 91, why: 'Like Past Lives', c: '#FF6FB0', bg: '#2E1825', kind: 'square' },
+      { t: 'Annihilation', year: 2018, genre: 'Sci-fi', rt: '1h 55m', match: 89, why: 'Like Arrival', c: '#4DA3FF', bg: '#152338', kind: 'triangle' },
+      { t: 'Paterson', year: 2016, genre: 'Drama', rt: '1h 58m', match: 88, why: 'Like Aftersun', c: '#FFB547', bg: '#2E2414', kind: 'circle' },
+      { t: 'Moon', year: 2009, genre: 'Sci-fi', rt: '1h 37m', match: 86, why: 'Like Arrival', c: '#8B6CFF', bg: '#1F1A38', kind: 'circle' },
+      { t: 'The Grand Budapest Hotel', year: 2014, genre: 'Comedy', rt: '1h 39m', match: 84, why: 'Like Asteroid City', c: '#FFB547', bg: '#2E2414', kind: 'square' },
+      { t: 'Prisoners', year: 2013, genre: 'Thriller', rt: '2h 33m', match: 82, why: 'Same director as Arrival', c: '#C6F25B', bg: '#222914', kind: 'triangle' },
+      { t: 'Frances Ha', year: 2012, genre: 'Comedy', rt: '1h 26m', match: 80, why: 'Like Lady Bird', c: '#FF6FB0', bg: '#2E1825', kind: 'circle' }
+    ];
+    const recs = all.filter((m) => g === 0 || m.genre === G[g][0]).map((m, i) => Object.assign({}, m, this.poster(m.c, m.bg, m.kind, i), {
+      meta: m.year + ' · ' + m.genre + ' · ' + m.rt,
+      rowStyle: 'display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:24px;background:#161C1B;animation-delay:' + (120 + i * 70) + 'ms'
+    }));
+    const saved = this.state.saved;
+    return {
+      match: this.state.match, genres, hlStyle, recs, count: recs.length,
+      saved, notSaved: !saved, saveLabel: saved ? 'On watchlist' : 'Watchlist',
+      toggleSave: () => this.setState({ saved: !saved }),
+      saveStyle: 'flex:1;height:48px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;' + (saved ? 'background:#00E3A4;color:#0E1211' : 'background:#1F2725;color:#E6EBEA')
+    };
+  }
+}
+</script>
+</body>
+</html>

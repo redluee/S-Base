@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Watchlist</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1211}
+a{color:#E6EBEA;text-decoration:none}a:hover{color:#ffffff}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.press{transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .3s,color .3s}
+.press:active{transform:scale(.92)}
+.stag{animation:rise .7s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#0E1211;color:#E6EBEA;font-family:Inter,sans-serif">
+  <div style="position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:56px 20px 128px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+
+    <header style="position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px">
+      <div aria-hidden="true" style="position:absolute;width:220px;height:220px;border-radius:40px;background:#8B6CFF;opacity:.07;right:-70px;top:-90px;transform:rotate(16deg)"></div>
+      <div style="position:relative;display:flex;flex-direction:column;gap:10px">
+        <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Watchlist</span>
+        <div style="display:flex;align-items:baseline;gap:10px">
+          <h1 style="margin:0;font:700 88px/.9 'Space Grotesk';font-variant-numeric:tabular-nums;letter-spacing:-.04em">{{shown}}</h1>
+          <span style="font:600 18px/1 'Space Grotesk'">films</span>
+        </div>
+        <span style="font-size:13px;color:#8A9491;font-variant-numeric:tabular-nums">{{runtime}} of watching saved up</span>
+      </div>
+      <a href="Log.dc.html" aria-label="Log a watched movie" class="press" style="position:relative;width:44px;height:44px;flex:none;border-radius:50%;background:#161C1B;display:flex;align-items:center;justify-content:center">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".4"></circle><path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
+      </a>
+    </header>
+
+    <div role="group" aria-label="Sort by" style="position:relative;display:flex;padding:4px;border-radius:999px;background:#161C1B">
+      <div aria-hidden="true" style="{{sortHl}}"></div>
+      <sc-for list="{{sorts}}" as="o" hint-placeholder-count="3">
+        <button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.style}}">{{o.name}}</button>
+      </sc-for>
+    </div>
+
+    <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">
+      <sc-for list="{{rows}}" as="m" hint-placeholder-count="5">
+        <li class="stag" style="{{m.liStyle}}">
+          <button onClick="{{m.remove}}" style="position:absolute;top:0;right:0;bottom:0;width:132px;border-radius:24px;background:#FF6B5E;color:#0E1211;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;gap:6px;font-size:14px;font-weight:600">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="7" width="14" height="14" rx="3" fill="currentColor" opacity=".4"></rect><path d="M4 6h16M10 3h4M10 11v6M14 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg>Remove</button>
+          <div style="{{m.front}}">
+            <div aria-hidden="true" style="{{m.pStyle}}">
+              <div style="{{m.back}}"></div>
+              <div style="{{m.fShape}}"></div>
+            </div>
+            <a href="Detail.dc.html" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+              <span style="font-size:15px;font-weight:600;line-height:1.25">{{m.t}}</span>
+              <span style="font-size:12px;color:#8A9491;font-variant-numeric:tabular-nums">{{m.meta}}</span>
+              <span style="font:600 10px/1.3 Inter;letter-spacing:.1em;text-transform:uppercase;color:#8A9491;font-variant-numeric:tabular-nums">{{m.match}}% match</span>
+            </a>
+            <button onClick="{{m.swipe}}" aria-label="More actions" class="press" style="width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#8A9491">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"></circle><circle cx="12" cy="12" r="2" fill="currentColor"></circle><circle cx="19" cy="12" r="2" fill="currentColor"></circle></svg>
+            </button>
+            <a href="Log.dc.html" aria-label="Mark watched" class="press" style="width:44px;height:44px;flex:none;border-radius:50%;background:#1F2725;display:flex;align-items:center;justify-content:center;color:#00E3A4">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".4"></circle><path d="M7.5 12.5l3 3 6-6.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </a>
+          </div>
+        </li>
+      </sc-for>
+    </ul>
+    <p style="margin:0;text-align:center;font-size:12px;color:#8A9491">Swipe left to remove · swipe right to mark watched</p>
+  </div>
+
+  <nav aria-label="Main" style="position:absolute;left:20px;right:20px;bottom:24px;height:64px;border-radius:999px;background:#1F2725;box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;align-items:center;gap:4px;padding:6px;box-sizing:border-box">
+    <a href="Main.dc.html" class="press" style="flex:1;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;color:#8A9491;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".4"></circle><path d="M10 8l6 4-6 4z" fill="currentColor"></path></svg>For You</a>
+    <a href="Watchlist.dc.html" aria-current="page" class="press" style="flex:1;height:52px;border-radius:999px;background:#0E1211;display:flex;align-items:center;justify-content:center;gap:8px;color:#00E3A4;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" opacity=".4"></rect><path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>Watchlist</a>
+    <a href="History.dc.html" class="press" style="flex:1;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;color:#8A9491;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l10 18H2z" fill="currentColor" opacity=".4"></path><path d="M8.5 14.5l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>Watched</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { sort: 0, swiped: 'Prisoners', removed: [], shown: 0 };
+  componentDidMount() { this.countTo(); }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+  list() {
+    return [
+      { t: 'Perfect Days', year: 2023, min: 124, match: 94, c: '#4DA3FF', bg: '#152338', kind: 'triangle' },
+      { t: 'Prisoners', year: 2013, min: 153, match: 82, c: '#C6F25B', bg: '#222914', kind: 'triangle' },
+      { t: 'Moon', year: 2009, min: 97, match: 86, c: '#8B6CFF', bg: '#1F1A38', kind: 'circle' },
+      { t: 'Columbus', year: 2017, min: 104, match: 91, c: '#FF6FB0', bg: '#2E1825', kind: 'square' },
+      { t: 'Annihilation', year: 2018, min: 115, match: 89, c: '#4DA3FF', bg: '#152338', kind: 'triangle' },
+      { t: 'Frances Ha', year: 2012, min: 86, match: 80, c: '#FF6FB0', bg: '#2E1825', kind: 'circle' },
+      { t: 'Paterson', year: 2016, min: 118, match: 88, c: '#FFB547', bg: '#2E2414', kind: 'circle' }
+    ].filter((m) => this.state.removed.indexOf(m.t) < 0);
+  }
+  countTo() {
+    cancelAnimationFrame(this.raf);
+    const from = this.state.shown, to = this.list().length, t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / 700);
+      this.setState({ shown: Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))) });
+      if (k < 1) this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  fmt(min) { return Math.floor(min / 60) + 'h ' + (min % 60) + 'm'; }
+  renderVals() {
+    const s = this.state;
+    const bounce = 'cubic-bezier(.34,1.56,.64,1)';
+    const S = ['Recently added', 'Best match', 'Shortest'];
+    let rows = this.list();
+    if (s.sort === 1) rows = rows.slice().sort((a, b) => b.match - a.match);
+    if (s.sort === 2) rows = rows.slice().sort((a, b) => a.min - b.min);
+    const total = rows.reduce((n, m) => n + m.min, 0);
+    const shapes = { circle: 'border-radius:50%', square: 'border-radius:4px;transform:rotate(14deg)', triangle: 'clip-path:polygon(50% 0,100% 100%,0 100%)' };
+    return {
+      shown: s.shown,
+      runtime: this.fmt(total),
+      sorts: S.map((name, i) => ({ name, on: i === s.sort, pick: () => this.setState({ sort: i, swiped: null }),
+        style: 'position:relative;z-index:1;flex:1;height:44px;border-radius:999px;font-size:13px;font-weight:600;transition:color .3s;color:' + (i === s.sort ? '#0E1211' : '#8A9491') })),
+      sortHl: 'position:absolute;top:4px;left:4px;height:44px;width:calc((100% - 8px) / 3);border-radius:999px;background:#8B6CFF;transition:transform .55s ' + bounce + ';transform:translateX(' + (s.sort * 100) + '%)',
+      rows: rows.map((m, i) => ({
+        t: m.t, match: m.match,
+        meta: m.year + ' · ' + this.fmt(m.min),
+        liStyle: 'position:relative;animation-delay:' + (i * 60) + 'ms',
+        front: 'position:relative;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 10px;border-radius:24px;background:#161C1B;transition:transform .6s ' + bounce + ';transform:translateX(' + (s.swiped === m.t ? -112 : 0) + 'px)',
+        pStyle: 'width:52px;height:74px;flex:none;border-radius:12px;position:relative;overflow:hidden;background:' + m.bg,
+        back: 'position:absolute;width:80px;height:80px;border-radius:50%;opacity:.4;top:30px;left:' + (i % 2 ? '-28px' : '2px') + ';background:' + m.c,
+        fShape: 'position:absolute;width:16px;height:16px;right:9px;top:10px;background:' + m.c + ';' + shapes[m.kind],
+        swipe: () => this.setState({ swiped: s.swiped === m.t ? null : m.t }),
+        remove: () => { this.setState({ removed: s.removed.concat(m.t), swiped: null }, () => this.countTo()); }
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

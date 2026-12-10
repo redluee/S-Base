@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log watched movie</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1211}
+a{color:#E6EBEA;text-decoration:none}a:hover{color:#ffffff}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+input::placeholder{color:#8A9491}
+.press{transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .3s,color .3s,opacity .3s}
+.press:active{transform:scale(.9)}
+.sheet{animation:up .7s cubic-bezier(.34,1.4,.64,1) both}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.pop{animation:pop .6s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#0E1211;color:#E6EBEA;font-family:Inter,sans-serif">
+  <div aria-hidden="true" style="position:absolute;inset:0;background:#152338">
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;background:#4DA3FF;opacity:.4;left:-150px;top:120px"></div>
+    <div style="position:absolute;width:110px;height:110px;background:#4DA3FF;right:48px;top:96px;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  </div>
+  <a href="Detail.dc.html" aria-label="Close" style="position:absolute;inset:0;background:rgba(8,10,10,.72)"></a>
+
+  <section role="dialog" aria-label="Log watched movie" class="sheet" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:#161C1B;padding:10px 20px 32px;box-sizing:border-box;overflow:hidden">
+    <div aria-hidden="true" style="position:absolute;width:260px;height:260px;border-radius:50%;background:#FFB547;opacity:.05;right:-90px;top:120px"></div>
+    <div aria-hidden="true" style="width:40px;height:5px;border-radius:3px;background:#2E3836;margin:0 auto 18px"></div>
+
+    <sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
+      <div style="position:relative;display:flex;flex-direction:column;gap:22px">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div aria-hidden="true" style="width:48px;height:68px;flex:none;border-radius:12px;background:#152338;position:relative;overflow:hidden">
+            <div style="position:absolute;width:70px;height:70px;border-radius:50%;background:#4DA3FF;opacity:.4;left:-14px;top:28px"></div>
+            <div style="position:absolute;width:16px;height:16px;background:#4DA3FF;right:8px;top:9px;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Log watched</span>
+            <h1 style="margin:0;font:700 22px/1.1 'Space Grotesk'">Perfect Days</h1>
+            <span style="font-size:12px;color:#8A9491">2023 · 2h 4m</span>
+          </div>
+          <a href="Detail.dc.html" aria-label="Close" class="press" style="width:44px;height:44px;flex:none;border-radius:50%;background:#1F2725;display:flex;align-items:center;justify-content:center">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
+          </a>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">When</span>
+          <div role="group" aria-label="When" style="position:relative;display:flex;padding:4px;border-radius:999px;background:#0E1211">
+            <div aria-hidden="true" style="{{dateHl}}"></div>
+            <sc-for list="{{dates}}" as="d" hint-placeholder-count="3">
+              <button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="{{d.style}}">{{d.name}}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:flex-end;justify-content:space-between">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Your rating</span>
+              <span style="font:600 15px/1 Inter;color:#E6EBEA">{{word}}</span>
+            </div>
+            <div style="font:700 56px/.9 'Space Grotesk';font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:{{numColor}}">{{num}}<span style="font-size:22px;color:#8A9491;letter-spacing:0">/5</span></div>
+          </div>
+          <div role="group" aria-label="Rating, 1 to 5" style="{{shapesWrap}}">
+            <sc-for list="{{shapes}}" as="s" hint-placeholder-count="5">
+              <button onClick="{{s.pick}}" aria-label="{{s.label}}" aria-pressed="{{s.on}}" class="press" style="width:56px;height:56px;border-radius:50%;background:#1F2725;display:flex;align-items:center;justify-content:center">
+                <span aria-hidden="true" style="{{s.dot}}"></span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <button onClick="{{toggleNo}}" role="switch" aria-checked="{{noRating}}" style="display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px;border-radius:20px;background:#1F2725;text-align:left">
+          <span style="flex:1;display:flex;flex-direction:column;gap:3px">
+            <span style="font-size:14px;font-weight:600">Just mark as watched</span>
+            <span style="font-size:12px;color:#8A9491">Skip the rating for this one</span>
+          </span>
+          <span aria-hidden="true" style="{{track}}"><span style="{{knob}}"></span></span>
+        </button>
+
+        <label style="display:flex;flex-direction:column;gap:10px">
+          <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Note · optional</span>
+          <input type="text" placeholder="What stayed with you?" style="height:48px;border:0;border-radius:16px;background:#0E1211;color:#E6EBEA;padding:0 16px;font:400 15px Inter;outline:none">
+        </label>
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button onClick="{{save}}" class="press" style="height:56px;border-radius:999px;background:#00E3A4;color:#0E1211;font-size:16px;font-weight:600">Save to watched</button>
+          <span style="text-align:center;font-size:12px;color:#8A9491">It also leaves your watchlist and tunes your picks</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 0 8px;text-align:center">
+        <div class="pop" style="width:88px;height:88px;border-radius:50%;background:rgba(0,227,164,.4);display:flex;align-items:center;justify-content:center">
+          <div style="width:52px;height:52px;border-radius:50%;background:#00E3A4;display:flex;align-items:center;justify-content:center;color:#0E1211">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+        </div>
+        <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Logged · {{whenName}}</span>
+        <div style="font:700 64px/1 'Space Grotesk';font-variant-numeric:tabular-nums;color:#E6EBEA">{{total}}</div>
+        <p style="margin:0;font-size:14px;color:#8A9491">films watched. Your picks just got sharper.</p>
+        <div style="display:flex;gap:10px;width:100%;margin-top:8px">
+          <button onClick="{{undo}}" class="press" style="flex:1;height:52px;border-radius:999px;background:#1F2725;font-size:15px;font-weight:600">Edit</button>
+          <a href="History.dc.html" class="press" style="flex:1;height:52px;border-radius:999px;background:#E6EBEA;color:#0E1211;display:flex;align-items:center;justify-content:center;font:600 15px Inter">See history</a>
+        </div>
+      </div>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { date: 0, rating: 4, noRating: false, done: false, total: 148 };
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+  save() {
+    this.setState({ done: true, total: 148 });
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / 700);
+      this.setState({ total: k < 1 ? 148 : 149 });
+      if (k < 1) this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  renderVals() {
+    const s = this.state;
+    const D = ['Today', 'Yesterday', 'Pick date'];
+    const W = ['Tap to rate', 'Not for me', 'It was okay', 'Liked it', 'Loved it', 'All-time favourite'];
+    const bounce = 'cubic-bezier(.34,1.56,.64,1)';
+    return {
+      editing: !s.done, done: s.done,
+      dates: D.map((name, i) => ({ name, on: i === s.date, pick: () => this.setState({ date: i }),
+        style: 'position:relative;z-index:1;flex:1;height:44px;border-radius:999px;font-size:14px;font-weight:600;transition:color .3s;color:' + (i === s.date ? '#0E1211' : '#8A9491') })),
+      dateHl: 'position:absolute;top:4px;left:4px;height:44px;width:calc((100% - 8px) / 3);border-radius:999px;background:#8B6CFF;transition:transform .55s ' + bounce + ';transform:translateX(' + (s.date * 100) + '%)',
+      whenName: D[s.date] === 'Pick date' ? 'Earlier' : D[s.date],
+      word: s.noRating ? 'Watched, no rating' : W[s.rating],
+      num: s.noRating ? '–' : s.rating,
+      numColor: s.noRating ? '#8A9491' : '#FFB547',
+      shapesWrap: 'display:flex;justify-content:space-between;transition:opacity .3s;' + (s.noRating ? 'opacity:.3;pointer-events:none' : 'opacity:1'),
+      shapes: [1, 2, 3, 4, 5].map((n) => ({
+        on: n <= s.rating && !s.noRating,
+        label: n + ' of 5',
+        pick: () => this.setState({ rating: n }),
+        dot: 'display:block;border-radius:50%;transition:all .5s ' + bounce + ' ' + (n * 40) + 'ms;' + (n <= s.rating ? 'width:40px;height:40px;background:#FFB547' : 'width:20px;height:20px;background:rgba(255,181,71,.4)')
+      })),
+      noRating: s.noRating,
+      toggleNo: () => this.setState({ noRating: !s.noRating }),
+      track: 'flex:none;width:52px;height:32px;border-radius:999px;position:relative;transition:background-color .3s;background:' + (s.noRating ? '#00E3A4' : '#0E1211'),
+      knob: 'position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;transition:transform .5s ' + bounce + ',background-color .3s;background:' + (s.noRating ? '#0E1211' : '#8A9491') + ';transform:translateX(' + (s.noRating ? 20 : 0) + 'px)',
+      save: () => this.save(),
+      undo: () => this.setState({ done: false }),
+      total: s.total
+    };
+  }
+}
+</script>
+</body>
+</html>

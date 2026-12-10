@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Watched and stats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#0E1211}
+a{color:#E6EBEA;text-decoration:none}a:hover{color:#ffffff}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.press{transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .3s,color .3s}
+.press:active{transform:scale(.92)}
+.stag{animation:rise .7s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#0E1211;color:#E6EBEA;font-family:Inter,sans-serif">
+  <div style="position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:56px 20px 128px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+
+    <header style="position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px">
+      <div aria-hidden="true" style="position:absolute;width:0;height:0;border-left:130px solid transparent;border-right:130px solid transparent;border-bottom:220px solid #FFB547;opacity:.06;right:-80px;top:-100px"></div>
+      <div style="position:relative;display:flex;flex-direction:column;gap:10px">
+        <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Watched</span>
+        <div style="display:flex;align-items:baseline;gap:10px">
+          <h1 style="margin:0;font:700 88px/.9 'Space Grotesk';font-variant-numeric:tabular-nums;letter-spacing:-.04em">{{total}}</h1>
+          <span style="font:600 18px/1 'Space Grotesk'">films</span>
+        </div>
+        <span style="font-size:13px;color:#8A9491;font-variant-numeric:tabular-nums"><span style="color:#00E3A4">+37</span> this year</span>
+      </div>
+      <a href="Log.dc.html" aria-label="Log a watched movie" class="press" style="position:relative;width:44px;height:44px;flex:none;border-radius:50%;background:#161C1B;display:flex;align-items:center;justify-content:center">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".4"></circle><path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
+      </a>
+    </header>
+
+    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px">
+      <div class="stag" style="position:relative;overflow:hidden;border-radius:24px;background:#161C1B;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="color:#4DA3FF"><rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" opacity=".4"></rect><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"></path></svg>
+        <span style="font:700 28px/1 'Space Grotesk';font-variant-numeric:tabular-nums">{{hours}}<span style="font-size:15px;color:#8A9491"> h</span></span>
+        <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">{{hoursLabel}}</span>
+      </div>
+      <div class="stag" style="animation-delay:.08s;position:relative;overflow:hidden;border-radius:24px;background:#161C1B;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="color:#FFB547"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".4"></circle><circle cx="12" cy="12" r="5" fill="currentColor"></circle></svg>
+        <span style="font:700 28px/1 'Space Grotesk';font-variant-numeric:tabular-nums">{{avg}}<span style="font-size:15px;color:#8A9491"> /5</span></span>
+        <span style="font:600 11px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">Avg rating</span>
+      </div>
+    </div>
+
+    <section class="stag" style="animation-delay:.14s;position:relative;overflow:hidden;border-radius:24px;background:#161C1B;padding:20px;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <h2 style="margin:0;font:700 18px/1.2 'Space Grotesk'">By genre</h2>
+        <div role="group" aria-label="Period" style="position:relative;display:flex;padding:3px;border-radius:999px;background:#0E1211">
+          <div aria-hidden="true" style="{{periodHl}}"></div>
+          <sc-for list="{{periods}}" as="p" hint-placeholder-count="2">
+            <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">{{p.name}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div role="img" aria-label="{{chartLabel}}" style="display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:10px;align-items:end;height:160px">
+        <sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
+          <div aria-hidden="true" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%">
+            <span style="font:700 14px/1 'Space Grotesk';font-variant-numeric:tabular-nums">{{b.v}}</span>
+            <div style="{{b.bar}}"></div>
+            <span style="font:600 9px/1 Inter;letter-spacing:.06em;text-transform:uppercase;color:#8A9491">{{b.name}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font:700 18px/1.2 'Space Grotesk'">Recently watched</h2>
+      <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{recent}}" as="m" hint-placeholder-count="5">
+          <li class="stag" style="{{m.liStyle}}">
+            <div style="width:44px;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px">
+              <span style="font:700 20px/1 'Space Grotesk';font-variant-numeric:tabular-nums">{{m.day}}</span>
+              <span style="font:600 10px/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:#8A9491">{{m.mon}}</span>
+            </div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:15px;font-weight:600">{{m.t}}</span>
+              <sc-if value="{{m.rated}}" hint-placeholder-val="{{ true }}">
+                <span role="img" aria-label="{{m.ratingLabel}}" style="display:flex;gap:4px">
+                  <sc-for list="{{m.dots}}" as="d" hint-placeholder-count="5"><span style="{{d.style}}"></span></sc-for>
+                </span>
+              </sc-if>
+              <sc-if value="{{m.unrated}}" hint-placeholder-val="{{ false }}">
+                <span style="align-self:flex-start;font:600 10px/1 Inter;letter-spacing:.1em;text-transform:uppercase;color:#8A9491;padding:5px 8px;border-radius:999px;background:#1F2725">Watched · no rating</span>
+              </sc-if>
+            </div>
+            <span style="font-size:12px;color:#8A9491">{{m.genre}}</span>
+          </li>
+        </sc-for>
+      </ul>
+    </section>
+  </div>
+
+  <nav aria-label="Main" style="position:absolute;left:20px;right:20px;bottom:24px;height:64px;border-radius:999px;background:#1F2725;box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;align-items:center;gap:4px;padding:6px;box-sizing:border-box">
+    <a href="Main.dc.html" class="press" style="flex:1;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;color:#8A9491;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".4"></circle><path d="M10 8l6 4-6 4z" fill="currentColor"></path></svg>For You</a>
+    <a href="Watchlist.dc.html" class="press" style="flex:1;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;color:#8A9491;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" opacity=".4"></rect><path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>Watchlist</a>
+    <a href="History.dc.html" aria-current="page" class="press" style="flex:1;height:52px;border-radius:999px;background:#0E1211;display:flex;align-items:center;justify-content:center;gap:8px;color:#00E3A4;font:600 13px Inter">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l10 18H2z" fill="currentColor" opacity=".4"></path><path d="M8.5 14.5l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>Watched</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { period: 0, total: 0, ready: false };
+  componentDidMount() {
+    this.t = setTimeout(() => this.setState({ ready: true }), 200);
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / 1300);
+      this.setState({ total: Math.round(148 * (1 - Math.pow(1 - k, 3))) });
+      if (k < 1) this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() { clearTimeout(this.t); cancelAnimationFrame(this.raf); }
+  renderVals() {
+    const s = this.state;
+    const bounce = 'cubic-bezier(.34,1.56,.64,1)';
+    const P = ['Year', 'All'];
+    const G = [['Drama', '#FF6FB0', 14, 52], ['Sci-fi', '#4DA3FF', 9, 31], ['Comedy', '#FFB547', 6, 27], ['Thriller', '#C6F25B', 5, 22], ['Other', '#8B6CFF', 3, 16]];
+    const col = s.period === 0 ? 2 : 3;
+    const max = Math.max.apply(null, G.map((g) => g[col]));
+    const R = [
+      { t: 'Past Lives', day: '06', mon: 'Dec', genre: 'Drama', r: 5 },
+      { t: 'Dune: Part Two', day: '02', mon: 'Dec', genre: 'Sci-fi', r: 0 },
+      { t: 'Aftersun', day: '28', mon: 'Nov', genre: 'Drama', r: 4 },
+      { t: 'Asteroid City', day: '21', mon: 'Nov', genre: 'Comedy', r: 3 },
+      { t: 'Arrival', day: '14', mon: 'Nov', genre: 'Sci-fi', r: 5 }
+    ];
+    return {
+      total: s.total,
+      hours: s.period === 0 ? 71 : 291,
+      hoursLabel: s.period === 0 ? 'Hours this year' : 'Hours all time',
+      avg: s.period === 0 ? '4.2' : '4.1',
+      periods: P.map((name, i) => ({ name, on: i === s.period, pick: () => this.setState({ period: i }),
+        style: 'position:relative;z-index:1;width:64px;height:38px;border-radius:999px;font-size:13px;font-weight:600;transition:color .3s;color:' + (i === s.period ? '#0E1211' : '#8A9491') })),
+      periodHl: 'position:absolute;top:3px;left:3px;width:64px;height:38px;border-radius:999px;background:#E6EBEA;transition:transform .55s ' + bounce + ';transform:translateX(' + (s.period * 64) + 'px)',
+      chartLabel: G.map((g) => g[0] + ' ' + g[col]).join(', '),
+      bars: G.map((g, i) => ({
+        name: g[0], v: g[col],
+        bar: 'width:100%;border-radius:12px;background:' + g[1] + ';transition:height .8s ' + bounce + ' ' + (i * 50) + 'ms;height:' + (s.ready ? Math.max(8, Math.round(g[col] / max * 104)) : 8) + 'px'
+      })),
+      recent: R.map((m, i) => ({
+        t: m.t, day: m.day, mon: m.mon, genre: m.genre,
+        rated: m.r > 0, unrated: m.r === 0,
+        ratingLabel: 'Rated ' + m.r + ' of 5',
+        dots: [1, 2, 3, 4, 5].map((n) => ({ style: 'width:10px;height:10px;border-radius:50%;background:' + (n <= m.r ? '#FFB547' : 'rgba(255,181,71,.25)') })),
+        liStyle: 'display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px 10px 8px;border-radius:24px;background:#161C1B;box-sizing:border-box;animation-delay:' + (200 + i * 60) + 'ms'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>
