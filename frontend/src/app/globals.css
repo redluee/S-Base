@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./finance/finance.css";
+@import "./movies/movies.css";
 
 @custom-variant dark (&:is(.dark *));
 

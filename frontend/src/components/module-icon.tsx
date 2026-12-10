@@ -1,5 +1,5 @@
 import { DumbbellIcon } from "@/components/icons";
-import { Activity, ChefHat, FileUser, Gamepad2, GraduationCap, Heart, ListChecks, Music, Wallet } from "lucide-react";
+import { Activity, ChefHat, Clapperboard, FileUser, Gamepad2, GraduationCap, Heart, ListChecks, Music, Wallet } from "lucide-react";
 
 export function ModuleIcon({ id }: { id: string }) {
   switch (id) {
@@ -17,6 +17,8 @@ export function ModuleIcon({ id }: { id: string }) {
           <Wallet className="size-5" />
         </>
       );
+    case "movies":
+      return <Clapperboard className="size-5" />;
     case "cashflow":
       return (
         <>

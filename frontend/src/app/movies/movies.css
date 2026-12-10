@@ -1,0 +1,194 @@
+/* Movies module tokens: the finance visual language (frontend/src/app/finance/DESIGN.md) under a mov-* prefix,
+   plus the generative art palette. See frontend/src/app/movies/DESIGN.md. Imported once from app/globals.css.
+   The Inter @font-face is declared in finance.css. */
+
+@theme {
+  --color-mov-bg: #0e1211;
+  --color-mov-surface: #161c1b;
+  --color-mov-raised: #1f2725;
+  --color-mov-sheet: #141a19;
+  --color-mov-inset: #1b2221;
+  --color-mov-line: #2c3634;
+  --color-mov-fg: #e6ebea;
+  --color-mov-strong: #f1f5f4;
+  --color-mov-soft: #c9d1cf;
+  --color-mov-subtle: #a3adaa;
+  --color-mov-muted: #8a9491;
+  --color-mov-seg: #b4bebb;
+  --color-mov-label: #9fb0ab;
+  --color-mov-ring: #4a5552;
+  --color-mov-accent: #00e3a4;
+  --color-mov-accent-ink: #04231a;
+  --color-mov-accent-deep: #00b884;
+  --color-mov-danger: #ff8a7a;
+  --color-mov-danger-bg: #2a1c1a;
+  --color-mov-danger-raised: #3a2826;
+  --color-mov-danger-fg: #f2d4cf;
+  --color-mov-danger-ink: #2a0c07;
+  --color-mov-hairline: rgb(230 235 234 / 0.08);
+  --color-mov-grid: rgb(230 235 234 / 0.07);
+  --color-mov-divider: rgb(230 235 234 / 0.06);
+  --color-mov-dash: rgb(230 235 234 / 0.16);
+  --color-mov-cursor: rgb(230 235 234 / 0.35);
+  --color-mov-backdrop: rgb(4 7 6 / 0.72);
+  --color-mov-glass: rgb(22 28 27 / 0.92);
+  --color-mov-tooltip: rgb(20 26 25 / 0.94);
+
+  --color-mov-art-blue: #4da3ff;
+  --color-mov-art-blue-bg: #152338;
+  --color-mov-art-pink: #ff6fb0;
+  --color-mov-art-pink-bg: #2e1825;
+  --color-mov-art-amber: #ffb547;
+  --color-mov-art-amber-bg: #2e2414;
+  --color-mov-art-lime: #c6f25b;
+  --color-mov-art-lime-bg: #222914;
+  --color-mov-art-violet: #8b6cff;
+  --color-mov-art-violet-bg: #1f1a38;
+  --color-mov-art-chip: rgb(14 18 17 / 0.75);
+  --color-mov-light: #e6ebea;
+  --color-mov-light-ink: #0e1211;
+
+  --font-mov-sans: "inter", system-ui, sans-serif;
+  --font-mov-display: "space-grotesk", sans-serif;
+
+  --text-mov-hero: clamp(60px, 8vw, 112px);
+  --text-mov-hero--line-height: 0.95;
+  --text-mov-hero--letter-spacing: -0.045em;
+  --text-mov-hero--font-weight: 700;
+  --text-mov-total: 52px;
+  --text-mov-total--line-height: 1;
+  --text-mov-total--letter-spacing: -0.04em;
+  --text-mov-total--font-weight: 700;
+  --text-mov-title: 34px;
+  --text-mov-title--line-height: 1.05;
+  --text-mov-title--letter-spacing: -0.03em;
+  --text-mov-title--font-weight: 700;
+  --text-mov-figure: 30px;
+  --text-mov-figure--line-height: 1.1;
+  --text-mov-figure--letter-spacing: -0.02em;
+  --text-mov-figure--font-weight: 700;
+  --text-mov-amount: 24px;
+  --text-mov-amount--line-height: 1.1;
+  --text-mov-amount--letter-spacing: -0.02em;
+  --text-mov-amount--font-weight: 700;
+  --text-mov-stat: 20px;
+  --text-mov-stat--line-height: 1.2;
+  --text-mov-stat--letter-spacing: -0.01em;
+  --text-mov-stat--font-weight: 700;
+  --text-mov-stat-fit: clamp(15px, 4.4vw, 20px);
+  --text-mov-stat-fit--line-height: 1.2;
+  --text-mov-stat-fit--letter-spacing: -0.01em;
+  --text-mov-stat-fit--font-weight: 700;
+  --text-mov-step: 18px;
+  --text-mov-step--line-height: 1.3;
+  --text-mov-step--font-weight: 700;
+  --text-mov-body: 15px;
+  --text-mov-body--line-height: 1.5;
+  --text-mov-meta: 13px;
+  --text-mov-meta--line-height: 1.4;
+  --text-mov-nav: clamp(9.5px, 2.9vw, 11px);
+  --text-mov-nav--line-height: 1.2;
+  --text-mov-nav--letter-spacing: -0.02em;
+
+  --radius-mov-check: 7px;
+  --radius-mov-field: 14px;
+  --radius-mov-tile: 16px;
+  --radius-mov-group: 20px;
+  --radius-mov-card: 24px;
+  --radius-mov-sheet: 28px;
+
+  --shadow-mov-float: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-mov-nav: 0 16px 40px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(230 235 234 / 0.06);
+  --shadow-mov-halo: 0 0 0 5px rgb(0 227 164 / 0.14);
+
+  --ease-mov-press: cubic-bezier(0.34, 1.8, 0.64, 1);
+  --ease-mov-slide: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-mov-pop: cubic-bezier(0.34, 1.6, 0.64, 1);
+  --ease-mov-bounce: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --ease-mov-exit: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-mov-out: cubic-bezier(0.33, 1, 0.68, 1);
+
+  --animate-mov-screen: mov-screen-slide 520ms var(--ease-mov-bounce) both, mov-fade 520ms var(--ease-mov-out) both;
+  --animate-mov-rise: mov-rise 820ms var(--ease-mov-bounce) both, mov-fade 820ms var(--ease-mov-out) both;
+  --animate-mov-swipe: mov-swipe 820ms var(--ease-mov-bounce) both, mov-fade 820ms var(--ease-mov-out) both;
+  --animate-mov-row: mov-row 460ms var(--ease-mov-bounce) both, mov-fade 460ms var(--ease-mov-out) both;
+
+  @keyframes mov-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes mov-screen-slide {
+    from {
+      translate: calc(var(--mov-dir, 1) * 44px) 0;
+    }
+  }
+  @keyframes mov-rise {
+    from {
+      translate: 0 12px;
+    }
+  }
+  @keyframes mov-swipe {
+    from {
+      translate: calc(var(--mov-dir, 1) * 56px) 0;
+    }
+  }
+  @keyframes mov-row {
+    from {
+      translate: 0 14px;
+    }
+  }
+}
+
+@utility mov-eyebrow {
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility mov-eyebrow-sm {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility mov-num {
+  font-family: var(--font-mov-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility mov-press {
+  transition-property: scale, transform, color, background-color, opacity, box-shadow;
+  transition-duration: 450ms, 450ms, 300ms, 200ms, 200ms, 200ms;
+  transition-timing-function: var(--ease-mov-press), var(--ease-mov-press), ease, ease, ease, ease;
+  &[data-pressed] {
+    scale: 0.94;
+  }
+}
+
+@utility mov-focus {
+  &:focus-visible {
+    outline: 2px solid var(--color-mov-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mov] *:not([data-mov-motion-keep]),
+  [data-mov]:not([data-mov-motion-keep]) {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-mov] .mov-press[data-pressed] {
+    scale: 1;
+  }
+}
