@@ -58,7 +58,7 @@ Screens render their own sheets with `<Sheet>`; there is no global sheet state. 
 | `use-finance-transactions.ts` | `useFinanceTransactions(start, end, loadPage?)` → `{ transactions, invalidate }`, `FinanceTransactionsState` (shell only; screens use the props) |
 | `sheet.tsx` | `Sheet({ open, onClose, title, caption?, icon?, initialFocus?, children })` |
 | `toast.tsx` | `useToast()`, `Toast` (shell only; screens use the `toast` prop) |
-| `bottom-nav.tsx` | `BottomNav` (shell only) |
+| `bottom-nav.tsx` | `BottomNav` (shell only; portalled, lifted by `bottomGap` when the visible viewport is shorter than the layout viewport) |
 | `shapes.tsx` | `ShapeIcon({ shape, className })`, `financeShapes` |
 | `loading-state.tsx` | `FinanceSkeleton`, `FinanceProgress` |
 | `account-icon.tsx` | `AccountIcon`, `accountShapePaths`, `accountIconTones`, `accountColorClass` (colour → `text-fin-acct-*` class; paint with `currentColor`). Account icons are shapes, not Lucide icons |
@@ -99,6 +99,7 @@ Screens render their own sheets with `<Sheet>`; there is no global sheet state. 
 | `finance-transactions.ts` | `loadFinanceTransactions(start, end, loadPage, cancelled?)` (all pages; null when cancelled), `transactionRangeKey` |
 | `finance-tabs.ts` | tab list, `?tab=` parsing (incl. legacy tabs), hrefs, slide direction |
 | `finance-overview.ts` | total text, figure fitting, chart scale (lowest balance on the bottom edge, top gridline = highest balance rounded up, 2–5 evenly spaced ticks)/paths, scrubbing, budget days/percent, easings |
+| `finance-viewport.ts` | `bottomGap` (lift for the bottom nav when a mobile toolbar hides part of the layout viewport) |
 | `finance-overview-notices.ts` | Overview notice rules: `latestDataDate`, `missingBalanceAccounts`, `historyNotice`, `activityScope` |
 | `finance-history.ts` | daily balance points and per-day transactions (`historyTransactionsByDate`) for the Overview chart |
 | `finance-breakdown.ts` | breakdown items and share percentages |

@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { t } from "@/lib/lang";
+import { bottomGap } from "./lib/finance-viewport";
 import { financeTabs, type FinanceTab } from "./lib/finance-tabs";
 import { cx } from "./ui";
 import { mergePress, usePress } from "./use-press";
@@ -13,13 +16,50 @@ const icons: Record<FinanceTab, string> = {
   settings: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
 };
 
-/** Floating pill navigation with a sliding green indicator. Fixed to the bottom on every width. */
+/**
+ * Lift that keeps a bottom-fixed element inside the visible viewport. Mobile browsers can leave fixed
+ * elements against a stale, taller viewport after a tab change scrolls to the top, until the next scroll.
+ */
+function useBottomGap(current: FinanceTab): number {
+  const [gap, setGap] = useState(0);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const measure = () => setGap(bottomGap(window.innerHeight, viewport.height, viewport.offsetTop, viewport.scale));
+    let frames = 0;
+    let frame = requestAnimationFrame(function settle() {
+      measure();
+      if (++frames < 30) frame = requestAnimationFrame(settle);
+    });
+    viewport.addEventListener("resize", measure);
+    viewport.addEventListener("scroll", measure);
+    window.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", measure);
+      viewport.removeEventListener("scroll", measure);
+      window.removeEventListener("scroll", measure);
+    };
+  }, [current]);
+  return gap;
+}
+
+/** Floating pill navigation with a sliding green indicator. Fixed to the bottom on every width, portalled to the body. */
 export function BottomNav({ current, onSelect }: { current: FinanceTab; onSelect: (tab: FinanceTab) => void }) {
   const index = financeTabs.indexOf(current);
-  return (
+  const gap = useBottomGap(current);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setHost(document.body));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  if (!host) return null;
+  return createPortal(
     <nav
+      data-fin=""
       aria-label={t("finance.navigation")}
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center px-2 min-[360px]:px-4"
+      style={gap ? { translate: `0 ${-gap}px` } : undefined}
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center px-2 font-fin-sans min-[360px]:px-4"
     >
       <div className="pointer-events-auto relative grid w-full max-w-[480px] grid-cols-5 rounded-full bg-fin-glass p-1.5 shadow-fin-nav backdrop-blur-[14px]">
         <div
@@ -31,7 +71,8 @@ export function BottomNav({ current, onSelect }: { current: FinanceTab; onSelect
           <NavButton key={tab} tab={tab} active={tab === current} onSelect={() => onSelect(tab)} />
         ))}
       </div>
-    </nav>
+    </nav>,
+    host,
   );
 }
 
