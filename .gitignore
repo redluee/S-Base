@@ -38,6 +38,9 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 *.db-shm
 *.db-wal
 *.db.backup*
+movies-catalog.db
+movies-catalog.db-*
+*.db.tmp
 
 .opencode/
 .gemini/

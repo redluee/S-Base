@@ -11,6 +11,8 @@
     "db:user": "bun run src/scripts/user-manager.ts",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
+    "movies:import": "bun run src/scripts/movies-import.ts",
+    "movies:media": "bun run src/scripts/movies-media.ts",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "lint": "biome check src"
   },
