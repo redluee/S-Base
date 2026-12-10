@@ -81,6 +81,25 @@ describe("Balance chart geometry", () => {
     expect(ticks.length).toBeGreaterThanOrEqual(2);
     expect(ticks.every((tick) => tick < 0 && tick >= scale.lo && tick <= scale.hi)).toBe(true);
   });
+  it("puts the lowest balance on the bottom edge and rounds the top gridline up", () => {
+    const scale = chartScale([812345, 1187654]);
+    expect(scale.base).toBe(812345);
+    expect(chartY(812345, scale)).toBeCloseTo(CHART_HEIGHT - 2);
+    expect(scale.hi).toBe(1200000);
+    expect(chartY(scale.hi, scale)).toBeCloseTo(24);
+    expect(chartTicks(scale)).toEqual([900000, 1000000, 1100000, 1200000]);
+  });
+  it("spreads ticks evenly with at most five gridlines", () => {
+    for (const values of [[0, 1], [1234, 98765], [-50000, 1450000], [10, 10000000], [-999999, -1]]) {
+      const scale = chartScale(values);
+      const ticks = chartTicks(scale);
+      expect(ticks.length).toBeGreaterThanOrEqual(2);
+      expect(ticks.length).toBeLessThanOrEqual(5);
+      expect(ticks.at(-1)).toBe(scale.hi);
+      expect(ticks[0]).toBeGreaterThanOrEqual(scale.base);
+      expect(ticks.every((tick, index) => index === 0 || tick - ticks[index - 1] === scale.step)).toBe(true);
+    }
+  });
   it("interpolates y at a fraction and builds line and area points", () => {
     expect(yAt([0, 100], 0.25)).toBe(25);
     expect(yAt([], 0.5)).toBe(CHART_HEIGHT);

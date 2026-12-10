@@ -6,6 +6,8 @@ export const CHART_WIDTH = 1000;
 export const CHART_HEIGHT = 400;
 export const CHART_SAMPLES = 361;
 const CHART_TOP = 24;
+/** Bottom of the plot: two units above the edge so the lowest point of the line is not clipped. */
+const CHART_BOTTOM = CHART_HEIGHT - 2;
 
 /** Hero total: exact cents, a true minus for a negative balance, "—" when unknown. */
 export function totalText(cents: number | null): string {
@@ -39,23 +41,51 @@ export function filledBalances(values: (number | null)[]): number[] | null {
 export interface ChartScale {
   /** Lowest balance. */
   lo: number;
+  /** Value at the bottom edge. */
   base: number;
+  /** Value at the top gridline: the highest balance rounded up to a whole step. */
   hi: number;
   range: number;
+  /** Distance between gridlines. */
+  step: number;
 }
 
-/** Leaves 45% of the span as floor below the lowest balance so the area reads as a landscape. */
+/** Smallest gridline step: one euro. */
+const MIN_STEP = 100;
+/** Most gaps between the rounded-up top gridline and the bottom edge. */
+const MAX_GAPS = 4;
+
+/**
+ * Smallest round step (1, 2 or 5 × 10ⁿ cents, at least one euro) that splits base..rounded-up max
+ * into at most four gaps.
+ */
+function gridStep(base: number, max: number): number {
+  const first = Math.max(MIN_STEP, 10 ** Math.floor(Math.log10(Math.max(1, (max - base) / 10))));
+  for (let magnitude = first; ; magnitude *= 10)
+    for (const factor of [1, 2, 5]) {
+      const step = factor * magnitude;
+      if (Math.ceil(max / step) * step - base <= MAX_GAPS * step) return step;
+    }
+}
+
+/**
+ * The lowest balance sits on the bottom edge; the top gridline is the highest balance rounded up to a
+ * round step. A steady balance gets a span of 10% (at least € 100) and sits mid-chart.
+ */
 export function chartScale(values: number[]): ChartScale {
   const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const span = hi - lo || Math.max(Math.abs(hi) * 0.1, 10000);
-  const base = lo - span * 0.45;
-  const top = hi === lo ? hi + span * 0.55 : hi;
-  return { lo, base, hi: top, range: top - base };
+  const max = Math.max(...values);
+  const flat = max === lo;
+  const half = flat ? Math.max(Math.abs(max) * 0.05, 5000) : 0;
+  const base = lo - half;
+  const top = max + half;
+  const step = gridStep(base, top);
+  const hi = Math.max(Math.ceil(top / step) * step, base + step) || 0;
+  return { lo, base, hi, range: hi - base, step };
 }
 
 export function chartY(value: number, scale: ChartScale): number {
-  return CHART_TOP + (1 - (value - scale.base) / scale.range) * (CHART_HEIGHT - CHART_TOP);
+  return CHART_TOP + (1 - (value - scale.base) / scale.range) * (CHART_BOTTOM - CHART_TOP);
 }
 
 /** Resamples the daily balances to a fixed number of y coordinates, so periods of any length tween into each other. */
@@ -69,18 +99,13 @@ export function chartYs(values: number[], scale: ChartScale, samples = CHART_SAM
   });
 }
 
-/** Round gridline values (about four) between the floor and the highest balance; negative only when a balance is. */
+/** Gridlines every `step` from the rounded-up top down to the lowest value on the chart. */
 export function chartTicks(scale: ChartScale): number[] {
-  const raw = scale.range / 4;
-  if (!(raw > 0)) return [];
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const ratio = raw / magnitude;
-  const step = (ratio < 1.5 ? 1 : ratio < 3.5 ? 2 : ratio < 7.5 ? 5 : 10) * magnitude;
+  const { base, hi, step } = scale;
+  if (!(step > 0) || !(hi > base)) return [];
   const ticks: number[] = [];
-  const floor = Math.min(0, scale.lo);
-  for (let value = Math.ceil(scale.base / step) * step; value <= scale.hi; value += step)
-    if (value >= floor) ticks.push(Math.round(value) || 0);
-  return ticks;
+  for (let index = Math.round(hi / step); index * step >= base; index--) ticks.push(index * step || 0);
+  return ticks.reverse();
 }
 
 /** y coordinate at a fraction (0..1) of the chart width. */

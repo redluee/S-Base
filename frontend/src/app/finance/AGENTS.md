@@ -98,7 +98,7 @@ Screens render their own sheets with `<Sheet>`; there is no global sheet state. 
 | `finance-period.ts` | `FinancePeriodSelection` (`from`/`to` are inclusive YYYY-MM-DD days), `initialPeriodSelection`, `periodQuery`, `customRange`, `customRangeError(from, to, today)` (i18n key or null), `stepBounds`, `stepPeriod`, `earliestFinanceDate`, `periodLabel` |
 | `finance-transactions.ts` | `loadFinanceTransactions(start, end, loadPage, cancelled?)` (all pages; null when cancelled), `transactionRangeKey` |
 | `finance-tabs.ts` | tab list, `?tab=` parsing (incl. legacy tabs), hrefs, slide direction |
-| `finance-overview.ts` | total text, figure fitting, chart scale/ticks/paths, scrubbing, budget days/percent, easings |
+| `finance-overview.ts` | total text, figure fitting, chart scale (lowest balance on the bottom edge, top gridline = highest balance rounded up, 2–5 evenly spaced ticks)/paths, scrubbing, budget days/percent, easings |
 | `finance-overview-notices.ts` | Overview notice rules: `latestDataDate`, `missingBalanceAccounts`, `historyNotice`, `activityScope` |
 | `finance-history.ts` | daily balance points and per-day transactions (`historyTransactionsByDate`) for the Overview chart |
 | `finance-breakdown.ts` | breakdown items and share percentages |
