@@ -1,4 +1,6 @@
-import type { MovieWatch } from "@backend/types/movies";
+import { formatRuntime } from "@backend/shared/movies";
+import type { MovieDetail, MovieWatch } from "@backend/types/movies";
+import { t } from "@/lib/lang";
 import { genreLabel } from "./library-genres";
 
 const watchDateFormat = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -24,8 +26,17 @@ export function formatWatchDate(date: string | null): string | null {
 }
 
 /** Eyebrow above the title: "Komedie · 2023" (first genre in Dutch and year, whichever exist). */
-export function genreYearLine(genres: string[], year: number | null): string {
-  return [genres[0] ? genreLabel(genres[0]) : null, year].filter((part) => part !== null && part !== "").join(" · ");
+/** The detail page's meta chips: every genre (in Dutch), runtime, director, language and IMDb rating, empty ones left out. */
+export function detailChips(
+  movie: Pick<MovieDetail, "genres" | "runtime" | "directors" | "language" | "imdbRating">,
+): string[] {
+  return [
+    ...movie.genres.map(genreLabel),
+    formatRuntime(movie.runtime),
+    movie.directors[0],
+    languageName(movie.language),
+    movie.imdbRating !== null ? t("movies.detail.imdb", { rating: movie.imdbRating.toFixed(1).replace(".", ",") }) : "",
+  ].filter((chip): chip is string => Boolean(chip));
 }
 
 /** True when the text uses only Latin script (plus digits, punctuation and spaces): italics suit it. */

@@ -191,8 +191,8 @@ Recommendations carry no reasons (a user decision after the first review): the U
   - Cold start shows an onboarding card ("Beoordeel een paar films") that opens the **onboarding flow**: one movie at a time with the image, Gezien + rating (5 shapes) / Gezien zonder cijfer / Niet gezien / Niet interessant. It is fast and keyboard-friendly.
 - **Detail:**
   - A banner image (the TMDB backdrop, or a generative fallback art: deterministic colour + shape from a hash of the tconst, in the design's style), back and "Niet interessant" buttons.
-  - Genre · year, the English title, and the original title under it when it differs.
-  - Runtime / director / language chips, a match ring, "Verhaal" (the overview), and cast.
+  - The year, the English title, and the original title under it when it differs.
+  - Meta chips: every genre, then runtime / director / language / IMDb rating; a match ring, subscription streaming services (NL), "Verhaal" (the overview), and cast.
   - Sticky actions: Watchlist toggle and "Gezien".
   - If watched: the watch history, with edit/delete of each watch, and the rating.
 - **Search sheet (one search UI, one log flow):**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { formatWatchDate, genreYearLine, historyOrder, isLatinScript, languageName } from "./detail-format";
+import { detailChips, formatWatchDate, historyOrder, isLatinScript, languageName } from "./detail-format";
 
 describe("detail-format", () => {
   it("names languages in Dutch", () => {
@@ -17,10 +17,17 @@ describe("detail-format", () => {
     expect(formatWatchDate("onzin")).toBe("onzin");
   });
 
-  it("builds the genre · year line", () => {
-    expect(genreYearLine(["Comedy", "Music"], 2023)).toBe("Komedie · 2023");
-    expect(genreYearLine([], 1999)).toBe("1999");
-    expect(genreYearLine(["Crime"], null)).toBe("Misdaad");
+  it("builds the meta chips with every genre first", () => {
+    expect(
+      detailChips({
+        genres: ["Comedy", "Music"],
+        runtime: 124,
+        directors: ["Wim Wenders"],
+        language: "ja",
+        imdbRating: 7.9,
+      }),
+    ).toEqual(["Komedie", "Muziek", "2u 4m", "Wim Wenders", "Japans", "IMDb 7,9"]);
+    expect(detailChips({ genres: [], runtime: null, directors: [], language: null, imdbRating: null })).toEqual([]);
   });
 
   it("detects Latin-script titles", () => {
