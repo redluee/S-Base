@@ -199,11 +199,11 @@ Recommendations carry no reasons (a user decision after the first review): the U
   - Opened without a movie, it starts with search (debounced, using the FTS endpoint, more results on scroll). Each row shows the art, title, year/director and watched / watchlist badges; the title and art open the detail page.
   - Two 44 px actions per row: a Watchlist toggle (optimistic, disabled once watched) and "Gezien", which shows the log form in the same sheet with a way back to the results.
   - The log form follows the design:
-    - Wanneer: Vandaag / Gisteren / Kies datum / Onbekend.
+    - Wanneer: Vandaag / Gisteren / Kies datum / Onbekend, starting on Onbekend.
     - Cijfer: 5 shapes plus a word ("Matig", "Oké", "Goed", "Heel goed", "Meesterwerk"), and the Favoriet toggle under it (applied on save).
     - A switch "Alleen als gezien markeren" that hides the rating.
     - Notitie (optional).
-    - "Opslaan bij gezien" closes the sheet right away and shows a short toast. There is no success step.
+    - "Opslaan bij gezien" shows a short toast and goes back to the search results (query, pages and scroll kept, the row now marked watched); opened for a preselected movie, it closes the sheet. There is no success step.
 - **Watchlist:**
   - A count and the total runtime "opgespaard".
   - Sort segmented: Toegevoegd / Match / Duur.

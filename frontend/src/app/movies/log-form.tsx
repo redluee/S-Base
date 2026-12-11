@@ -52,7 +52,7 @@ const dotDelays = ["delay-0", "delay-[40ms]", "delay-[80ms]", "delay-[120ms]", "
  * "Alleen als gezien markeren", Notitie and "Opslaan bij gezien". Saving hands the new state to `onSaved`.
  */
 export function LogForm({ movie, initialFavourite = false, onBack, onSaved, whenRef }: LogFormProps) {
-  const [when, setWhen] = useState<LogWhen>("today");
+  const [when, setWhen] = useState<LogWhen>("unknown");
   const [picked, setPicked] = useState(() => previousDay(today()));
   const [rating, setRating] = useState<number | null>(null);
   const [skipRating, setSkipRating] = useState(false);
