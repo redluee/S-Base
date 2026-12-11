@@ -34,11 +34,11 @@ const barColours = ["bg-mov-art-pink", "bg-mov-art-blue", "bg-mov-art-amber", "b
 export function Gezien({ status, revision, onChanged, openLog, openSearch, goTo }: MoviesScreenProps) {
   const [period, setPeriod] = useState<StatsPeriod>("year");
   const loadStats = useCallback(() => moviesApi.stats(period), [period]);
-  const stats = useLibraryQuery(loadStats, revision);
+  const stats = useLibraryQuery(loadStats, revision, `gezien.stats.${period}`);
   const loadWatched = useCallback(() => moviesApi.watched({ limit: WATCHED_PAGE_SIZE }), []);
-  const watched = useLibraryQuery(loadWatched, revision);
+  const watched = useLibraryQuery(loadWatched, revision, "gezien.watched");
   const loadFavourites = useCallback(() => moviesApi.favourites(), []);
-  const favourites = useLibraryQuery(loadFavourites, revision);
+  const favourites = useLibraryQuery(loadFavourites, revision, "gezien.favourites");
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const recent = useInfiniteList({
     source: watched.data,
@@ -46,6 +46,7 @@ export function Gezien({ status, revision, onChanged, openLog, openSearch, goTo 
     firstHasMore: watched.data ? watched.data.items.length < watched.data.total : false,
     loadPage: loadWatchedPage,
     keyOf: watchedKey,
+    memoryKey: "gezien.recent",
   });
   const { items } = recent;
 

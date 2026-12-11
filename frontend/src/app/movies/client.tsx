@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, type CSSProperties } from "react";
+import { Suspense, useCallback, useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import type { MovieStatus, MovieSummary } from "@backend/types/movies";
 import { apiErrorMessage } from "@/lib/api/core";
 import { moviesApi } from "@/lib/api/movies";
 import { t } from "@/lib/lang";
 import { movieTabDirection, movieTabHref, parseMovieTab, type MovieTab } from "./movie-tabs";
+import { clearScroll, markScroll, pendingScroll } from "./screen-memory";
 import type { MoviesScreenProps } from "./screen-types";
 import { BottomNav, Sidebar } from "./nav";
 import { Favorieten } from "./favourites";
@@ -71,9 +72,14 @@ function MoviesShell({ initialStatus }: { initialStatus: MovieStatus | null }) {
   const openSearch = useCallback(() => setLog({ open: true, movie: null, intent: "search" }), []);
   const closeLog = useCallback(() => setLog((value) => ({ ...value, open: false })), []);
 
+  useRestoreScroll(tab, Boolean(status?.catalog));
+  const rememberScroll = (event: MouseEvent) => {
+    if (event.target instanceof Element && event.target.closest('a[href^="/movies/movie/"]')) markScroll(tab, window.scrollY);
+  };
+
   const counts = status?.counts ?? emptyCounts;
   return (
-    <div className="flex gap-6">
+    <div className="flex gap-6" onClickCapture={rememberScroll}>
       <Sidebar current={tab} counts={counts} onSelect={goTo} onLog={() => openLog()} onSearch={openSearch} />
       <main className="flex min-w-0 max-w-[1120px] flex-1 flex-col gap-6">
         {error && (
@@ -105,6 +111,41 @@ function MoviesShell({ initialStatus }: { initialStatus: MovieStatus | null }) {
       />
     </div>
   );
+}
+
+/**
+ * After Back from a detail page, scrolls to where the list was. Screens paint their remembered data on the first frame,
+ * but images and late pages can still grow the page, so it retries for a moment and gives up as soon as the user scrolls.
+ */
+function useRestoreScroll(tab: MovieTab, ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const target = pendingScroll(tab);
+    if (target === null) return;
+    let frame = 0;
+    let tries = 0;
+    const detach = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+    };
+    const stop = () => {
+      detach();
+      clearScroll();
+    };
+    const step = () => {
+      window.scrollTo({ top: target });
+      if (Math.abs(window.scrollY - target) < 2 && tries > 10) return stop();
+      if (++tries < 90) frame = requestAnimationFrame(step);
+      else stop();
+    };
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+    frame = requestAnimationFrame(step);
+    return detach;
+  }, [tab, ready]);
 }
 
 function Screen({ tab, props }: { tab: MovieTab; props: MoviesScreenProps }) {

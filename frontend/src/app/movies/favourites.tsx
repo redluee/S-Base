@@ -68,7 +68,7 @@ export function FavouritesRow({
 /** Favorieten tab: every favourite, newest first, with a link to the detail page and an unfavourite action. */
 export function Favorieten({ status, revision, onChanged, openLog, openSearch, goTo }: MoviesScreenProps) {
   const load = useCallback(() => moviesApi.favourites(), []);
-  const { data, error, loading, setData } = useLibraryQuery(load, revision);
+  const { data, error, loading, setData } = useLibraryQuery(load, revision, "favorieten");
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const count = data ? data.length : status.counts.favourites;

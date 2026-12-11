@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api/core";
 import { appendUnique, canLoadMore } from "./infinite-list";
+import { recall, remember } from "./screen-memory";
 
 export interface Page<T> {
   items: T[];
@@ -53,14 +54,20 @@ export function useInfiniteList<T>({
   firstHasMore,
   loadPage,
   keyOf,
+  memoryKey,
 }: {
   source: unknown;
   first: T[];
   firstHasMore: boolean;
   loadPage: (offset: number) => Promise<Page<T>>;
   keyOf: (item: T) => string;
+  /** Keeps the extra pages across remounts while `source` stays the same object (see `screen-memory.ts`). */
+  memoryKey?: string;
 }): InfiniteList<T> {
-  const [state, setState] = useState<Extra<T>>(() => fresh(source));
+  const [state, setState] = useState<Extra<T>>(() => {
+    const kept = memoryKey ? recall<Extra<T>>(memoryKey) : undefined;
+    return kept && kept.source === source ? { ...kept, loading: false, error: "" } : fresh(source);
+  });
   const current = state.source === source ? state : fresh<T>(source);
   const hasMore = current.hasMore ?? firstHasMore;
   const offset = first.length + current.items.length;
@@ -72,6 +79,10 @@ export function useInfiniteList<T>({
   useEffect(() => {
     latest.current = { source, offset, hasMore, loadPage };
   });
+
+  useEffect(() => {
+    if (memoryKey && state.source === source && !state.loading) remember(memoryKey, state);
+  }, [memoryKey, state, source]);
 
   const loadMore = useCallback(() => {
     const { source: requested, offset: from, hasMore: more, loadPage: load } = latest.current;

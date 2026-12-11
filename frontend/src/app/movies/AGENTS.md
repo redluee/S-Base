@@ -41,7 +41,8 @@ There is one search UI (`movie-search.tsx`) and one log flow: the search sheet l
 | `watchlist.tsx`, `gezien.tsx` | `Watchlist`, `Gezien` (`MoviesScreenProps`) | slice B |
 | `favourites.tsx` | `FavouritesRow` (poster row on Gezien, "Alles" opens the tab), `Favorieten` (the `favorieten` tab) | slice B |
 | `rating-dots.tsx` | `RatingDots({ rating })` | slice B |
-| `infinite-list.ts`, `use-infinite-list.ts`, `load-more.tsx` | `appendUnique`, `canLoadMore`, `staggerIndex`; `useInfiniteList({ source, first, firstHasMore, loadPage, keyOf })` (IntersectionObserver sentinel, 400px margin, ignores stale pages); `LoadMore({ list })` (sentinel, loading row, retry, visually hidden "Meer laden" button) | foundation |
+| `infinite-list.ts`, `use-infinite-list.ts`, `load-more.tsx` | `appendUnique`, `canLoadMore`, `staggerIndex`; `useInfiniteList({ source, first, firstHasMore, loadPage, keyOf, memoryKey? })` (IntersectionObserver sentinel, 400px margin, ignores stale pages); `LoadMore({ list })` (sentinel, loading row, retry, visually hidden "Meer laden" button) | foundation |
+| `screen-memory.ts` | `recall`, `remember`, `sameOrNext` (keeps object identity when a refetch changed nothing), `markScroll` / `pendingScroll` / `clearScroll`, `shouldRestore`. Module-scope memory so Back from a detail page paints the same data, extra pages and scroll position: screens pass a `memoryKey` to `useLibraryQuery` / `useInfiniteList`, the shell marks the scroll position on any click on a `/movies/movie/` link and restores it after a Back (popstate) | foundation |
 | `verborgen.tsx` | `Verborgen({ open, onClose, onChanged })` (sheet, opened from Gezien) | slice B |
 | `swipe-row.tsx` | `SwipeRow({ children, onSwipeLeft?, onSwipeRight?, leftLabel?, rightLabel?, disabled?, className? })` | slice B |
 | `voor-jou.tsx` | `VoorJou` (`MoviesScreenProps`) | slice C |

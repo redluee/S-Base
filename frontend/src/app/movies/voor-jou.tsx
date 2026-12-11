@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { Recommendation } from "@backend/types/movies";
+import type { MovieRecommendations, Recommendation } from "@backend/types/movies";
 import { apiErrorMessage } from "@/lib/api/core";
 import { moviesApi } from "@/lib/api/movies";
 import { t } from "@/lib/lang";
@@ -11,6 +11,7 @@ import { Onboarding } from "./onboarding";
 import type { MoviesScreenProps } from "./screen-types";
 import { Segmented } from "./segmented";
 import { Action, EmptyNote, Notice, ScreenHeader, cx, panel } from "./ui";
+import { recall, remember } from "./screen-memory";
 import { useInfiniteList } from "./use-infinite-list";
 import { useRecommendations } from "./voor-jou-data";
 import { VoorJouHero } from "./voor-jou-hero";
@@ -28,7 +29,11 @@ const todayLabel = new Intl.DateTimeFormat("nl-NL", {
 
 /** "Voor jou": hero top match, genre filter, "Meer voor jou" list (desktop grid), cold-start onboarding card. */
 export function VoorJou({ revision, onChanged, openLog, openSearch }: MoviesScreenProps) {
-  const [genre, setGenre] = useState("");
+  const [genre, setGenreState] = useState(() => recall<string>("voorJou.genre") ?? "");
+  const setGenre = useCallback((value: string) => {
+    remember("voorJou.genre", value);
+    setGenreState(value);
+  }, []);
   const { data, dataGenre, loading, error, retry, markOwnChange } = useRecommendations(genre, revision);
   const listId = data?.listId;
   const loadPage = useCallback(
@@ -41,12 +46,13 @@ export function VoorJou({ revision, onChanged, openLog, openSearch }: MoviesScre
     firstHasMore: data?.hasMore ?? false,
     loadPage,
     keyOf: recommendationKey,
+    memoryKey: "voorJou.more",
   });
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [saveError, setSaveError] = useState("");
   const [onboarding, setOnboarding] = useState(false);
-  const [genres, setGenres] = useState<string[]>([]);
+  const [genres, setGenres] = useState<string[]>(() => recall<MovieRecommendations>("voorJou.recommendations.")?.genres ?? []);
   if (data && !genre && data.genres.join("|") !== genres.join("|")) setGenres(data.genres);
 
   async function toggleSave(item: Recommendation) {

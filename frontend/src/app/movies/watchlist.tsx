@@ -28,7 +28,7 @@ const sortLabels: Record<WatchlistSort, { label: string; full: string }> = {
 export function Watchlist({ status, revision, onChanged, openLog, openSearch, goTo }: MoviesScreenProps) {
   const [sort, setSort] = useState<WatchlistSort>("added");
   const load = useCallback(() => moviesApi.watchlist(sort), [sort]);
-  const { data, error, loading, setData } = useLibraryQuery(load, revision);
+  const { data, error, loading, setData } = useLibraryQuery(load, revision, `watchlist.${sort}`);
   const [removed, setRemoved] = useState<WatchlistItem | null>(null);
   const [actionError, setActionError] = useState("");
   const pending = useRef<{ item: WatchlistItem; timer: ReturnType<typeof setTimeout> } | null>(null);
