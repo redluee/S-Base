@@ -22,7 +22,7 @@ Owns: tab state (`movie-tabs.ts`, pushState + slide), the status (`/movies/statu
 
 Each screen renders its own `ScreenHeader` (eyebrow, h1, meta, search via `onSearch={openSearch}`, "+" via `onLog={() => openLog()}`) and its own sheets.
 
-There is one search UI (`movie-search.tsx`) and one log flow: the search sheet lists results with a Watchlist toggle (optimistic `PUT entry`) and "Gezien", which shows the log form in the same sheet with a way back to the results. Saving closes the sheet and shows a toast (`toast.tsx`, a `role="status"` live region); there is no success step.
+There is one search UI (`movie-search.tsx`) and one log flow: the search sheet lists results with a Watchlist toggle (optimistic `PUT entry`) and "Gezien", which shows the log form in the same sheet with a way back to the results. Saving a movie picked from the results goes back to the results (query, loaded pages and scroll kept, the row now marked Gezien); saving from a detail page closes the sheet. Both show a toast (`toast.tsx`, a `role="status"` live region); there is no success step.
 
 ## Files and ownership
 
@@ -34,7 +34,7 @@ There is one search UI (`movie-search.tsx`) and one log flow: the search sheet l
 | `movie-art.tsx`, `movie-image.ts`, `art-seed.ts` | `MovieArt({ movie, variant: "poster" \| "banner", size?, alt?, className })`; `movieImageUrl`; `artSeed`, `hashString` | foundation |
 | `movie/[tconst]/page.tsx`, `movie/[tconst]/detail-client.tsx` | `MovieDetailClient({ movie })` | slice A |
 | `detail-streaming.tsx` | `DetailStreaming({ streaming })`: "Te streamen op" row on the detail page (subscription services, NL, JustWatch credit) | streaming |
-| `movie-search.tsx` | `MovieSearch({ onLog, onChanged? })`: debounced search over `/movies/search`, rows with Watchlist / Gezien, more on scroll | slice A |
+| `movie-search.tsx` | `MovieSearch({ onLog, onChanged?, updates? })` (`updates`: `SearchRowUpdates` from the sheet after a logged watch): debounced search over `/movies/search`, rows with Watchlist / Gezien, more on scroll | slice A |
 | `log-sheet.tsx` | `LogSheet({ open, onClose, movie?, favourite?, intent?, onLogged(state, movie), onChanged? })`, `LogStep`, `LogIntent`; owns the toast | slice B |
 | `log-form.tsx` | `LogForm({ movie, initialFavourite?, onBack?, onSaved(state), whenRef? })`; the Favoriet toggle is sent with the watch only when changed | slice B |
 | `toast.tsx` | `useToast()`, `Toast({ toast })` | slice B |

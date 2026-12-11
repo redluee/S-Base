@@ -16,11 +16,15 @@ import { Notice, cx, inputClass } from "./ui";
 import { useInfiniteList } from "./use-infinite-list";
 import { mergePress, usePress } from "./use-press";
 
+/** Per tconst, the state a result changed to elsewhere (a watch logged from this search); it wins over the row's own. */
+export type SearchRowUpdates = Record<string, Pick<MovieSearchResult, "watched" | "onWatchlist" | "favourite">>;
+
 export interface MovieSearchProps {
   /** "Gezien" on a result: the sheet shows the log form for that movie. */
   onLog: (movie: MovieSearchResult) => void;
   /** Called after a watchlist change, so the shell refreshes counts and lists. */
   onChanged?: () => void;
+  updates?: SearchRowUpdates;
 }
 
 type SearchState =
@@ -34,7 +38,7 @@ const noResults: MovieSearchResult[] = [];
 const resultKey = (movie: MovieSearchResult) => movie.tconst;
 
 /** The one search UI: debounced field over `/movies/search`, rows with a Watchlist toggle and "Gezien", more on scroll. */
-export function MovieSearch({ onLog, onChanged }: MovieSearchProps) {
+export function MovieSearch({ onLog, onChanged, updates }: MovieSearchProps) {
   const [text, setText] = useState("");
   const [state, setState] = useState<SearchState>({ kind: "idle" });
   const [watchlist, setWatchlist] = useState<Record<string, boolean>>({});
@@ -77,6 +81,10 @@ export function MovieSearch({ onLog, onChanged }: MovieSearchProps) {
     keyOf: resultKey,
   });
   const results = current ? list.items : noResults;
+  const shown = (movie: MovieSearchResult): MovieSearchResult => {
+    const update = updates?.[movie.tconst];
+    return update ? { ...movie, ...update } : movie;
+  };
 
   async function toggleWatchlist(movie: MovieSearchResult) {
     const { tconst } = movie;
@@ -144,11 +152,11 @@ export function MovieSearch({ onLog, onChanged }: MovieSearchProps) {
 
       {results.length > 0 && (
         <ul aria-label={t("movies.search.results")} className="flex flex-col gap-1.5">
-          {results.map((movie) => (
+          {results.map(shown).map((movie) => (
             <SearchRow
               key={movie.tconst}
               movie={movie}
-              onWatchlist={watchlist[movie.tconst] ?? movie.onWatchlist}
+              onWatchlist={updates?.[movie.tconst]?.onWatchlist ?? watchlist[movie.tconst] ?? movie.onWatchlist}
               busy={Boolean(busy[movie.tconst])}
               onToggleWatchlist={() => void toggleWatchlist(movie)}
               onLog={() => onLog(movie)}
@@ -207,7 +215,7 @@ function SearchRow({
   const showOriginal = movie.originalTitle && movie.originalTitle !== movie.title;
   const named = movie.year ? `${movie.title} (${movie.year})` : movie.title;
   return (
-    <li className="flex min-h-[76px] items-center gap-2 rounded-mov-tile py-1.5 pr-1 pl-1.5 transition-colors hover:bg-mov-raised/60">
+    <li data-tconst={movie.tconst} className="flex min-h-[76px] items-center gap-2 rounded-mov-tile py-1.5 pr-1 pl-1.5 transition-colors hover:bg-mov-raised/60">
       <Link href={recHref(movie.tconst)} className="mov-focus flex min-w-0 flex-1 items-center gap-3 rounded-mov-tile">
         <MovieArt movie={movie} className="h-[60px] w-[42px] rounded-[10px]" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
