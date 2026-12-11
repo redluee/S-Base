@@ -33,6 +33,7 @@ There is one search UI (`movie-search.tsx`) and one log flow: the search sheet l
 | `use-press.ts`, `segmented.tsx`, `sheet.tsx` | `usePress`, `mergePress`, `useReducedMotion`; `Segmented`; `Sheet` (same API as finance) | foundation |
 | `movie-art.tsx`, `movie-image.ts`, `art-seed.ts` | `MovieArt({ movie, variant: "poster" \| "banner", size?, alt?, className })`; `movieImageUrl`; `artSeed`, `hashString` | foundation |
 | `movie/[tconst]/page.tsx`, `movie/[tconst]/detail-client.tsx` | `MovieDetailClient({ movie })` | slice A |
+| `detail-streaming.tsx` | `DetailStreaming({ streaming })`: "Te streamen op" row on the detail page (subscription services, NL, JustWatch credit) | streaming |
 | `movie-search.tsx` | `MovieSearch({ onLog, onChanged? })`: debounced search over `/movies/search`, rows with Watchlist / Gezien, more on scroll | slice A |
 | `log-sheet.tsx` | `LogSheet({ open, onClose, movie?, favourite?, intent?, onLogged(state, movie), onChanged? })`, `LogStep`, `LogIntent`; owns the toast | slice B |
 | `log-form.tsx` | `LogForm({ movie, initialFavourite?, onBack?, onSaved(state), whenRef? })`; the Favoriet toggle is sent with the watch only when changed | slice B |

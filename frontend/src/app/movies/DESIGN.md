@@ -14,6 +14,7 @@ The movies module ("Filmavond") uses the finance visual language. Read `frontend
 | `mov-art-chip` | Translucent dark chip over art (the match % on desktop cards). |
 | `mov-light` / `mov-light-ink` | The light "Film loggen" button in the sidebar. |
 | Images | TMDB backdrop (fallback poster) through `MovieArt`, plain `<img>` hotlinked from `image.tmdb.org`, `object-cover`. Sizes: `w342` for rows and cards, `w780` for the hero, `w1280` for the detail banner. |
+| Streaming | Detail page, "Te streamen op": subscription services only, as `bg-mov-surface` pills (32px `w92` logo + name, 44px high) that open the TMDB watch page in a new tab; a muted line when none; always the "Bron: JustWatch" credit (TMDB terms). Hidden when the lookup failed. |
 | Match % | Space Grotesk tabular numbers in accent green; the hero counts up from 0 (skip the count-up under reduced motion). |
 | Rating | Five shapes plus a word (Matig, Oké, Goed, Heel goed, Meesterwerk); never stars. |
 | Nav | Mobile: floating pill (`bg-mov-raised`) with four items (Voor jou, Watchlist, Gezien, Favorieten), icon above an 11px label; active item on `bg-mov-bg` with accent text. Desktop ≥ 1024px: the sidebar card with the four tabs and their counts, "Zoeken" and the light "Film loggen" button. |

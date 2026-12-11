@@ -5,6 +5,7 @@ import { join } from "path";
 import { movies } from "../../context";
 import { CatalogConnection } from "./catalog-db";
 import { ftsPrefixQuery, MoviesCatalog } from "./movies-catalog";
+import { MoviesProviders } from "./movies-providers";
 import { MoviesMedia } from "./movies-media";
 import { createTestCatalog } from "./test-catalog";
 
@@ -29,7 +30,8 @@ function setup(fetcher: (url: string) => Promise<Response>) {
   const connection = new CatalogConnection(path, 0);
   connections.push(connection);
   const media = new MoviesMedia(connection, { fetch: fetcher, credentials: { readToken: "t" } });
-  return { media, catalog: new MoviesCatalog(connection, media, movies.library, movies.recommend) };
+  const providers = new MoviesProviders(media);
+  return { media, catalog: new MoviesCatalog(connection, media, movies.library, movies.recommend, providers) };
 }
 
 describe("ftsPrefixQuery", () => {
@@ -63,9 +65,39 @@ describe("MoviesCatalog.detail", () => {
     });
   });
 
+  it("adds the subscription services of the movie in the Netherlands", async () => {
+    const urls: string[] = [];
+    const { catalog } = setup(async (url) => {
+      urls.push(url);
+      if (url.includes("/watch/providers"))
+        return Response.json({
+          id: 7,
+          results: {
+            NL: {
+              link: "https://www.themoviedb.org/movie/7/watch?locale=NL",
+              flatrate: [{ provider_id: 8, provider_name: "Netflix", logo_path: "/n.jpg", display_priority: 1 }],
+              rent: [{ provider_id: 2, provider_name: "Apple TV", logo_path: "/a.jpg", display_priority: 0 }],
+            },
+          },
+        });
+      return Response.json({ movie_results: [{ id: 7, title: "Shoplifters" }] });
+    });
+    const detail = await catalog.detail(1, "tt0000001");
+    expect(detail.streaming).toEqual({
+      providers: [{ id: 8, name: "Netflix", logoPath: "/n.jpg" }],
+      link: "https://www.themoviedb.org/movie/7/watch?locale=NL",
+    });
+    expect(urls.filter((url) => url.includes("/movie/7/watch/providers"))).toHaveLength(1);
+  });
+
   it("returns the movie without media when TMDB fails or is slow", async () => {
     const { catalog } = setup(async () => new Response("", { status: 500 }));
-    expect(await catalog.detail(1, "tt0000002")).toMatchObject({ title: "Other", overview: null, backdropPath: null });
+    expect(await catalog.detail(1, "tt0000002")).toMatchObject({
+      title: "Other",
+      overview: null,
+      backdropPath: null,
+      streaming: null,
+    });
   });
 
   it("queues search results without media for a background fetch", async () => {

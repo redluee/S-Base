@@ -24,12 +24,25 @@ export type TmdbResult =
   | { kind: "error" }
   | { kind: "rateLimited"; retryAfterMs: number };
 
-export function tmdbFindRequest(tconst: string, credentials: TmdbCredentials): { url: string; init: RequestInit } {
-  const params = new URLSearchParams({ external_source: "imdb_id", language: "en-US" });
+export function tmdbRequest(
+  path: string,
+  query: Record<string, string>,
+  credentials: TmdbCredentials,
+): { url: string; init: RequestInit } {
+  const params = new URLSearchParams(query);
   const headers: Record<string, string> = { accept: "application/json" };
   if (credentials.readToken) headers.authorization = `Bearer ${credentials.readToken}`;
   else if (credentials.apiKey) params.set("api_key", credentials.apiKey);
-  return { url: `${TMDB_API_BASE}/find/${encodeURIComponent(tconst)}?${params}`, init: { headers } };
+  const search = params.size > 0 ? `?${params}` : "";
+  return { url: `${TMDB_API_BASE}${path}${search}`, init: { headers } };
+}
+
+export function tmdbFindRequest(tconst: string, credentials: TmdbCredentials): { url: string; init: RequestInit } {
+  return tmdbRequest(
+    `/find/${encodeURIComponent(tconst)}`,
+    { external_source: "imdb_id", language: "en-US" },
+    credentials,
+  );
 }
 
 export function retryAfterMs(header: string | null): number {

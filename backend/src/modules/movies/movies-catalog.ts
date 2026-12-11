@@ -5,6 +5,7 @@ import type { CatalogConnection } from "./catalog-db";
 import { catalogMedia, catalogMoviePeople, catalogPeople } from "./catalog-schema";
 import type { MoviesLibrary } from "./movies-library";
 import type { MoviesMedia } from "./movies-media";
+import type { MoviesProviders } from "./movies-providers";
 import type { MoviesRecommend } from "./movies-recommend";
 
 export const SEARCH_LIMIT_DEFAULT = 12;
@@ -27,6 +28,7 @@ export class MoviesCatalog {
     readonly media: MoviesMedia,
     readonly library: MoviesLibrary,
     readonly recommend: MoviesRecommend,
+    readonly providers: MoviesProviders,
   ) {}
 
   status(userId: number): MovieStatus {
@@ -72,7 +74,8 @@ export class MoviesCatalog {
   async detail(userId: number, tconst: string): Promise<MovieDetail> {
     this.connection.require();
     if (!this.connection.summaries([tconst]).has(tconst)) throw new NotFoundError("movies.notFound");
-    await this.media.lookup(tconst);
+    const found = await this.media.lookup(tconst);
+    const streaming = await this.providers.lookup(found?.tmdbId ?? null);
     const db = this.connection.require();
     const summary = this.connection.summaries([tconst]).get(tconst);
     if (!summary) throw new NotFoundError("movies.notFound");
@@ -98,6 +101,7 @@ export class MoviesCatalog {
       cast: credits("actor").slice(0, DETAIL_CAST_LIMIT),
       entry: this.library.entryState(userId, tconst),
       match: this.recommend.matchFor(userId, tconst),
+      streaming,
     };
   }
 }

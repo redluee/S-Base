@@ -65,7 +65,8 @@ export const MOVIE_PERSON_ROLES = ["director", "writer", "actor"] as const;
 export type MoviePersonRole = (typeof MOVIE_PERSON_ROLES)[number];
 
 export const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/";
-export const TMDB_IMAGE_SIZES = ["w342", "w780", "w1280"] as const;
+export const TMDB_IMAGE_SIZES = ["w92", "w342", "w780", "w1280"] as const;
+export const WATCH_PROVIDER_REGION = "NL";
 export type TmdbImageSize = (typeof TMDB_IMAGE_SIZES)[number];
 
 const TCONST_PATTERN = /^tt\d{7,9}$/;

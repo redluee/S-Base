@@ -11,6 +11,7 @@ import { genreYearLine, isLatinScript, languageName } from "../../detail-format"
 import { DetailHistory } from "../../detail-history";
 import { DetailMatch } from "../../detail-match";
 import { DetailRating } from "../../detail-rating";
+import { DetailStreaming } from "../../detail-streaming";
 import { HeartIcon } from "../../heart-icon";
 import { LogSheet } from "../../log-sheet";
 import { MovieArt } from "../../movie-art";
@@ -170,6 +171,8 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
           {error && <Notice error>{error}</Notice>}
 
           {movie.match && <DetailMatch match={movie.match} />}
+
+          {movie.streaming && <DetailStreaming streaming={movie.streaming} />}
 
           <section className="animate-mov-rise flex flex-col gap-2.5 [animation-delay:120ms]">
             <h2 className="mov-eyebrow-sm text-mov-muted">{t("movies.detail.story")}</h2>

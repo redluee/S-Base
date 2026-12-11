@@ -3,6 +3,7 @@ import { MoviesCatalog } from "./movies-catalog";
 import { MoviesImporter } from "./movies-import";
 import { MoviesLibrary } from "./movies-library";
 import { MoviesMedia } from "./movies-media";
+import { MoviesProviders } from "./movies-providers";
 import { MoviesRecommend } from "./movies-recommend";
 
 export class MoviesService {
@@ -12,6 +13,7 @@ export class MoviesService {
     this.recommend.matchMany(userId, tconsts),
   );
   readonly recommend: MoviesRecommend = new MoviesRecommend(this.connection, this.library, this.media);
-  readonly catalog = new MoviesCatalog(this.connection, this.media, this.library, this.recommend);
+  readonly providers = new MoviesProviders(this.media);
+  readonly catalog = new MoviesCatalog(this.connection, this.media, this.library, this.recommend, this.providers);
   readonly importer = new MoviesImporter(this.connection);
 }

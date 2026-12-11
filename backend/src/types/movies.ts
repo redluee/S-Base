@@ -36,12 +36,24 @@ export interface MovieMatch {
   percent: number;
 }
 
+export interface MovieProvider {
+  id: number;
+  name: string;
+  logoPath: string;
+}
+
+export interface MovieStreaming {
+  providers: MovieProvider[];
+  link: string | null;
+}
+
 export type MovieDetail = MovieSummary &
   Pick<CatalogMediaRow, "overview" | "language"> & {
     writers: string[];
     cast: string[];
     entry: MovieEntryState | null;
     match: MovieMatch | null;
+    streaming: MovieStreaming | null;
   };
 
 export interface Recommendation {
