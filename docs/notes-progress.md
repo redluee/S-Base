@@ -1,7 +1,7 @@
 # Notes — build progress
 
-Status: NOT STARTED
-Run lock: none
+Status: IN PROGRESS
+Run lock: 2026-12-20T23:45 Europe/Amsterdam
 
 ## Done
 
