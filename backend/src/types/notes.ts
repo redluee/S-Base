@@ -24,6 +24,7 @@ export interface NotesSyncResponse {
   items: NotesItem[];
   results: NotesChangeResult[];
   more: boolean;
+  purged?: string[];
 }
 
 export interface NotesVersion {
