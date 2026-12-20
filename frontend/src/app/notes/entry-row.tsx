@@ -38,7 +38,7 @@ export function EntryActions({ entry, onToast, onConflict }: { entry: Entry; onT
           subcategory: entry.subcategory,
           private: entry.private,
           data: {
-            title: firstLine(entry.data.text),
+            title: firstLine(entry.data.text).replaceAll("**", ""),
             notes: "",
             projectId: homeProject,
             position: appendPosition(tasks),
