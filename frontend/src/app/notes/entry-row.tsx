@@ -1,0 +1,182 @@
+"use client";
+
+import { AlertTriangle, CheckCircle2, Link2, MoreHorizontal, Pin, Users } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { firstLine, type NotesItemOf } from "@backend/shared/notes";
+import { t } from "@/lib/lang";
+import { LightMarkdown } from "../todo/light-markdown";
+import { appendPosition, projectTasks } from "./project-helpers";
+import { useStore } from "./store-context";
+import type { TimelineItem } from "./timeline-helpers";
+import { ContextDot, type ToastState } from "./ui";
+
+type Entry = NotesItemOf<"entry">;
+
+const time = (at: number) => new Date(at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+
+export function EntryActions({ entry, onToast, onConflict }: { entry: Entry; onToast: (t: ToastState) => void; onConflict: (id: string) => void }) {
+  const store = useStore();
+  const [open, setOpen] = useState(false);
+  const homeProject = entry.data.home?.type === "project" ? entry.data.home.id : null;
+  const act = (fn: () => void) => () => {
+    fn();
+    setOpen(false);
+  };
+  const actions = [
+    {
+      label: entry.data.pinned ? t("notes.entry.unpin") : t("notes.entry.pin"),
+      run: () => store.update(entry, { data: { pinned: !entry.data.pinned } }),
+    },
+    {
+      label: t("notes.entry.makeTask"),
+      run: () => {
+        const tasks = homeProject ? projectTasks(store.items.values(), homeProject) : [];
+        store.create({
+          type: "task",
+          context: entry.context,
+          subcategory: entry.subcategory,
+          private: entry.private,
+          data: {
+            title: firstLine(entry.data.text).replaceAll("**", ""),
+            notes: "",
+            projectId: homeProject,
+            position: appendPosition(tasks),
+            dueDate: null,
+            doneAt: null,
+            sourceEntryId: entry.id,
+            sourceMeetingId: null,
+          },
+        });
+        onToast({ message: t("notes.entry.taskMade") });
+      },
+    },
+    {
+      label: t("notes.entry.archive"),
+      run: () => {
+        store.archive(entry);
+        onToast({ message: t("notes.entry.archived"), undo: () => store.unarchive(entry) });
+      },
+    },
+    {
+      label: t("notes.entry.delete"),
+      run: () => {
+        store.remove(entry);
+        onToast({ message: t("notes.entry.deleted"), undo: () => store.restore(entry) });
+      },
+    },
+    ...(entry.conflict ? [{ label: t("notes.entry.conflict"), run: () => onConflict(entry.id) }] : []),
+  ];
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label={t("notes.entry.menu")}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06]"
+      >
+        <MoreHorizontal className="size-4" />
+      </button>
+      {open ? (
+        <ul role="menu" className="absolute top-11 right-0 z-30 min-w-44 rounded-xl border border-border bg-card py-1">
+          {actions.map((a) => (
+            <li key={a.label}>
+              <button type="button" role="menuitem" onClick={act(a.run)} className="min-h-11 w-full px-4 text-left text-sm hover:bg-foreground/[0.06]">
+                {a.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export function EntryBody({ entry, folded = false }: { entry: Entry; folded?: boolean }) {
+  if (folded) return <p className="truncate text-sm text-muted-foreground">{firstLine(entry.data.text)}</p>;
+  const photos = entry.data.attachments.filter((a) => a.kind === "photo");
+  const links = entry.data.attachments.filter((a) => a.kind === "link");
+  return (
+    <div className="min-w-0 space-y-2">
+      {entry.data.text ? <LightMarkdown source={entry.data.text} /> : null}
+      {photos.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {photos.map((p) => (
+            <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt={p.name ?? ""} loading="lazy" className="size-24 rounded-lg object-cover" />
+            </a>
+          ))}
+        </div>
+      ) : null}
+      {links.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {links.map((l) => (
+            <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg bg-foreground/[0.06] px-2 text-xs">
+              <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{l.preview?.title ?? new URL(l.url).hostname}</span>
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineItem; onToast: (t: ToastState) => void; onConflict: (id: string) => void }) {
+  const store = useStore();
+  const press = useRef<number | null>(null);
+  if (item.type !== "entry") {
+    const Icon = item.type === "task" ? CheckCircle2 : Users;
+    const title = item.data.title;
+    const at = item.type === "task" ? (item.data.doneAt ?? item.createdAt) : item.createdAt;
+    return (
+      <div className="flex items-center gap-2 px-1 py-1 text-sm text-muted-foreground">
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span className="text-xs">{item.type === "task" ? t("notes.timeline.taskDone") : t("notes.timeline.meeting")}</span>
+        <span className="truncate text-foreground">{title}</span>
+        <span className="ml-auto text-xs tabular-nums">{time(at)}</span>
+      </div>
+    );
+  }
+  const home = item.data.home ? store.get(item.data.home.id) : undefined;
+  return (
+    <article
+      className="rounded-xl bg-card p-3"
+      onPointerDown={() => {
+        press.current = window.setTimeout(() => item.conflict && onConflict(item.id), 600);
+      }}
+      onPointerUp={() => press.current !== null && window.clearTimeout(press.current)}
+      onPointerLeave={() => press.current !== null && window.clearTimeout(press.current)}
+    >
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <EntryBody entry={item} />
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className="tabular-nums">{time(item.createdAt)}</span>
+            {home && home.type === "project" ? (
+              <Link href={`/notes/project/${home.id}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-foreground/[0.06] px-2">
+                <ContextDot context={home.context} />
+                {home.data.name}
+              </Link>
+            ) : null}
+            {item.data.pinned ? (
+              <span className="inline-flex items-center gap-1">
+                <Pin className="size-3" aria-hidden="true" />
+                {t("notes.entry.pinned")}
+              </span>
+            ) : null}
+            {item.conflict ? (
+              <button type="button" onClick={() => onConflict(item.id)} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[#ff4757] ring-1 ring-[#ff4757]/40">
+                <AlertTriangle className="size-3" aria-hidden="true" />
+                {t("notes.entry.conflict")}
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <EntryActions entry={item} onToast={onToast} onConflict={onConflict} />
+      </div>
+    </article>
+  );
+}
