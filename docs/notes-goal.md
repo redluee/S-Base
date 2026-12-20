@@ -8,6 +8,13 @@ You are one run of an overnight development loop that builds the **Notes** modul
 - `docs/notes-progress.md`: the shared state between runs. Read it first, update it before you stop.
 - Read before writing code: `AGENTS.md`, `DESIGN.md`, `frontend/AGENTS.md` (Next.js 16 caveats), the reference module `recipes`, and the `todo` module (backend and `frontend/src/app/todo/`), whose offline engine, gestures, quick add and reorder you reuse. `docs/todo-orchestrator-prompt.md` shows how the `todo` module was built; follow its foundation → parallel slices → integrate → review → browser check pattern.
 
+## The owner's vault
+
+The owner's real Obsidian vault is in the private repository `redluee/obsidian-vault` (attach it with `add_repo`, access `read`, and clone it outside the S-Base checkout). Study it before writing the Obsidian import: folder layout, frontmatter keys and their variants, daily notes, meeting/person/project notes, checkboxes, tags, wikilinks and attachments. Derive the import rules from it, and run the import's dry run against it on a scratch database to check the mapping and the "doesn't fit" report.
+
+- S-Base is public. Never copy vault content into it: not in code, fixtures, tests, commits, the progress file or the morning report. Fixtures are synthetic vaults that mimic the structure only. Report counts and patterns, never note titles or text.
+- If the vault repository is not available yet, build the import from the spec's rules and check again on the next run.
+
 ## Each run
 
 1. **Branch.** Work on branch `feat/notes` (create it from `main` if missing). Pull it first.
