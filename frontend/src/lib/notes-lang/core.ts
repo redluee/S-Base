@@ -1,0 +1,15 @@
+export const notesCoreNl: Record<string, string> = {
+  "notes.title": "Notities",
+  "notes.dashboardSubtitle": "Alles op één tijdlijn",
+  "notes.notImplemented": "Dit onderdeel is nog niet klaar.",
+  "notes.notFound": "Notitie niet gevonden.",
+  "notes.schemaOutdated": "De app is bijgewerkt. Herlaad de pagina om te kunnen opslaan.",
+  "notes.context.college": "College",
+  "notes.context.work": "Werk",
+  "notes.context.zzp": "ZZP",
+  "notes.context.private": "Privé",
+  "notes.subcategory.minor": "Minor",
+  "notes.subcategory.internship": "Stage",
+  "notes.subcategory.photography": "Fotografie",
+  "notes.subcategory.it": "IT",
+};

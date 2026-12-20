@@ -12,6 +12,7 @@ import { createResumeApi } from "@/lib/api/resume";
 import { createWinesApi } from "@/lib/api/wines";
 import { createWorkoutsApi } from "@/lib/api/workouts";
 import { createTodoApi } from "@/lib/api/todo";
+import { createNotesApi } from "@/lib/api/notes";
 import { createMoviesApi } from "@/lib/api/movies";
 import type { AuthUser } from "@/lib/api";
 
@@ -95,5 +96,6 @@ export const serverApi = {
   resume: createResumeApi(serverFetch),
   minor: createMinorApi(serverFetch),
   todo: createTodoApi(serverFetch),
+  notes: createNotesApi(serverFetch),
   movies: createMoviesApi(serverFetch),
 };

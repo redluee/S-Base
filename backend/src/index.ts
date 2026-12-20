@@ -11,6 +11,7 @@ import { workoutRoutes } from "./routes/workout";
 import { cashflowRoutes } from "./routes/cashflow";
 import { minorRoutes } from "./routes/minor";
 import { financeRoutes } from "./routes/finance";
+import { notesRoutes } from "./routes/notes";
 import { todoRoutes } from "./routes/todo";
 import { movieRoutes } from "./routes/movies";
 import { resumeRoutes } from "./routes/resume";
@@ -71,6 +72,7 @@ export const app = new Elysia()
   .use(resumeRoutes)
   .use(financeRoutes)
   .use(todoRoutes)
+  .use(notesRoutes)
   .use(movieRoutes)
   .use(pulseRoutes)
   .use(minecraftRoutes)
