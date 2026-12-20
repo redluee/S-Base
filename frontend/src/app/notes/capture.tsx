@@ -23,7 +23,9 @@ export function Capture({ defaultContext }: { defaultContext: NotesContext | nul
     .ofType("project")
     .filter((p) => p.archivedAt === null && p.deletedAt === null && p.data.status !== "done");
 
-  useEffect(() => box.current?.focus(), []);
+  useEffect(() => {
+    box.current?.focus();
+  }, []);
 
   const attachPhoto = async (file: File | undefined) => {
     if (!file) return;

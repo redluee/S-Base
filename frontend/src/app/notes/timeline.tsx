@@ -39,7 +39,9 @@ export function Timeline({ filter, onFilter, onToast, onConflict }: TimelineProp
   const touch = useRef<{ x: number; y: number } | null>(null);
   const count = days.reduce((n, d) => n + d.rows.length, 0);
 
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [count, filter]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [count, filter]);
 
   const chipLabel = (chip: TimelineFilter) => {
     if (chip.kind === "all") return t("notes.filter.all");

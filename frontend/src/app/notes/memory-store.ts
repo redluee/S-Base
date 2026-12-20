@@ -101,7 +101,9 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
     getState: () => state,
     subscribe(listener) {
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
     store() {
       cached ??= build();
