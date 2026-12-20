@@ -5,9 +5,9 @@ import { t } from "@/lib/lang";
 import { Capture } from "../capture";
 import { NotesProvider } from "../client";
 
-export function CaptureClient() {
+export function CaptureClient({ userId }: { userId: number }) {
   return (
-    <NotesProvider>
+    <NotesProvider userId={userId}>
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-4">
         <header className="flex items-center justify-between">
           <h1 className="font-display text-lg">{t("notes.capture.label")}</h1>

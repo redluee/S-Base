@@ -6,7 +6,7 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { Capture } from "./capture";
 import { ConflictSheet } from "./conflict-sheet";
-import { useMemoryStore as useNotesStore } from "./memory-store";
+import { useNotesStore } from "./engine/use-notes-store";
 import { NextScreen } from "./next-view";
 import { readStored, type Screen, subscribeNothing, writeStored } from "./screen-state";
 import { Spaces } from "./spaces";
@@ -15,8 +15,8 @@ import { Timeline } from "./timeline";
 import { filterContext, filterKey, parseFilterKey, type TimelineFilter } from "./timeline-helpers";
 import { SyncIndicator, Toast, type ToastState } from "./ui";
 
-export function NotesProvider({ children }: { children: ReactNode }) {
-  const store = useNotesStore();
+export function NotesProvider({ userId, children }: { userId: number; children: ReactNode }) {
+  const store = useNotesStore(userId);
   return <NotesStoreContext.Provider value={store}>{children}</NotesStoreContext.Provider>;
 }
 
@@ -93,8 +93,8 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
 
 export function NotesClient({ userId, initialScreen }: { userId: number; initialScreen: Screen }) {
   return (
-    <div data-user={userId}>
-      <NotesProvider>
+    <div>
+      <NotesProvider userId={userId}>
         <Shell initialScreen={initialScreen} />
       </NotesProvider>
     </div>

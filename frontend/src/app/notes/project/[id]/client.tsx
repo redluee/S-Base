@@ -3,9 +3,9 @@
 import { NotesProvider } from "../../client";
 import { ProjectView } from "../../project-view";
 
-export function ProjectClient({ id }: { id: string }) {
+export function ProjectClient({ id, userId }: { id: string; userId: number }) {
   return (
-    <NotesProvider>
+    <NotesProvider userId={userId}>
       <ProjectView id={id} />
     </NotesProvider>
   );
