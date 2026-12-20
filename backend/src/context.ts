@@ -39,6 +39,7 @@ const ownMeasurementPhoto = (userId: number, filename: string) =>
 registerUploadReadPolicy("workout", ownMeasurementPhoto);
 registerUploadReadPolicy(LEGACY_UPLOADS, ownMeasurementPhoto);
 registerUploadReadPolicy("resume", () => false);
+registerUploadReadPolicy("notes", (userId, filename) => notes.files.ownsFile(userId, filename));
 
 function sessionUserFrom(cookie: Parameters<typeof readSessionId>[0], request: Request) {
   const user = auth.sessionUser(readSessionId(cookie, request));
