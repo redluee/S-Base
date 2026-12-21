@@ -84,6 +84,7 @@ export const notesImportSources = sqliteTable(
     source: text("source", { enum: ["gsd", "obsidian"] }).notNull(),
     sourceId: text("source_id").notNull(),
     itemId: text("item_id").notNull(),
+    importedRevision: integer("imported_revision"),
     createdAt: integer("created_at").notNull(),
   },
   (table) => [uniqueIndex("notes_import_sources_key").on(table.userId, table.source, table.sourceId)],

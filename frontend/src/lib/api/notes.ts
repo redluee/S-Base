@@ -2,13 +2,13 @@ import { request as clientRequest, requestForm, type Fetcher } from "./core";
 import type {
   NotesFileResult,
   NotesGsdCategoryChoice,
-  NotesImportReport,
   NotesItem,
   NotesSearchHit,
   NotesSyncRequest,
   NotesSyncResponse,
   NotesVersion,
 } from "@backend/types/notes";
+import type { NotesImportResult } from "@backend/types/notes-import";
 
 const json = (method: string, body?: unknown): RequestInit => ({
   method,
@@ -26,7 +26,7 @@ export const createNotesApi = (request: Fetcher) => ({
     request<NotesSearchHit[]>(`/notes/search?q=${encodeURIComponent(q)}&limit=${limit}`),
   findFile: (hash: string) => request<NotesFileResult>(`/notes/files/${hash}`),
   importGsd: (choices: NotesGsdCategoryChoice[], dryRun: boolean) =>
-    request<NotesImportReport>("/notes/import/gsd", json("POST", { choices, dryRun })),
+    request<NotesImportResult>("/notes/import/gsd", json("POST", { choices, dryRun })),
 });
 
 export const notesApi = {
@@ -40,7 +40,7 @@ export const notesApi = {
     const form = new FormData();
     form.append("file", file);
     form.append("dryRun", String(dryRun));
-    return requestForm<NotesImportReport>("/notes/import/obsidian", form);
+    return requestForm<NotesImportResult>("/notes/import/obsidian", form);
   },
   exportUrl: (kind: "full" | "safe") => `/api/notes/export/${kind}`,
 };

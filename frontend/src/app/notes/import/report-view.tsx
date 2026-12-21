@@ -1,15 +1,34 @@
-import type { NotesImportReport } from "@backend/types/notes";
+import type { NotesImportResult } from "@backend/types/notes-import";
 import { t } from "@/lib/lang";
-import { mappingTarget, reasonText, reportCounts } from "./report";
+import { mappingTarget, reasonText, reportCounts, sourceLabel } from "./report";
 
-export function ReportView({ report }: { report: NotesImportReport }) {
+function SourceList({ title, ids }: { title: string; ids: string[] }) {
+  if (ids.length === 0) return null;
+  return (
+    <section>
+      <h3 className="text-sm font-medium">{title}</h3>
+      <ul className="mt-1 space-y-1 text-sm">
+        {ids.map((id) => (
+          <li key={id} className="break-all">
+            {sourceLabel(id)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function ReportView({ report }: { report: NotesImportResult }) {
   return (
     <div className="mt-4 space-y-4 rounded-2xl bg-muted p-4" aria-live="polite">
       <p className="text-sm text-muted-foreground">
         {report.dryRun ? t("notes.import.dryRunReport") : t("notes.import.confirmed")} ·{" "}
         {t("notes.import.created", { n: String(report.created) })} ·{" "}
-        {t("notes.import.updated", { n: String(report.updated) })}
+        {t("notes.import.updated", { n: String(report.updated) })} ·{" "}
+        {t("notes.import.changedByUserCount", { n: String(report.changedByUser.length) })}
       </p>
+      <SourceList title={t("notes.import.changedByUser")} ids={report.changedByUser} />
+      <SourceList title={t("notes.import.removedByUser")} ids={report.removedByUser} />
       <section>
         <h3 className="text-sm font-medium">{t("notes.import.counts")}</h3>
         <ul className="mt-1 grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-3">
@@ -47,6 +66,7 @@ export function ReportView({ report }: { report: NotesImportReport }) {
           </ul>
         )}
       </section>
+      <SourceList title={t("notes.import.unreferencedFiles")} ids={report.unreferencedFiles} />
       {report.warnings.length > 0 && (
         <section>
           <h3 className="text-sm font-medium">{t("notes.import.warnings")}</h3>

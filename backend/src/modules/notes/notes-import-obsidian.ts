@@ -1,7 +1,7 @@
 import { unzipSync } from "fflate";
 import { ValidationError } from "../../utils/errors";
-import type { NotesImportReport } from "../../types/notes";
-import { applyImportPlan, loadSourceMap } from "./notes-import-common";
+import type { NotesImportResult } from "../../types/notes-import";
+import { applyImportPlan, loadSourceMap } from "./notes-import-apply";
 import { planObsidianImport, type VaultFile } from "./notes-import-obsidian-plan";
 import type { NotesFiles } from "./notes-files";
 import type { NotesSync } from "./notes-sync";
@@ -20,11 +20,10 @@ export class NotesImportObsidian {
     private readonly files: NotesFiles,
   ) {}
 
-  async run(userId: number, zip: File, dryRun: boolean): Promise<NotesImportReport> {
+  async run(userId: number, zip: File, dryRun: boolean): Promise<NotesImportResult> {
     void this.files;
     const files = unzipVault(new Uint8Array(await zip.arrayBuffer()));
     const plan = planObsidianImport(files, loadSourceMap(userId, "obsidian"), dryRun);
-    if (!dryRun) applyImportPlan(this.sync, userId, "obsidian", plan);
-    return plan.report;
+    return applyImportPlan(this.sync, userId, "obsidian", plan);
   }
 }

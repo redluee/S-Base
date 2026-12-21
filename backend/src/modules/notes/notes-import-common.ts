@@ -1,9 +1,6 @@
-import { and, eq } from "drizzle-orm";
-import db from "../../db/client";
-import { notesImportSources, notesItems } from "../../db/schema";
 import type { NotesChange, NotesContext, NotesDataByType, NotesType } from "../../shared/notes";
-import type { NotesImportMapping, NotesImportReport } from "../../types/notes";
-import type { NotesSync } from "./notes-sync";
+import type { NotesImportMapping } from "../../types/notes";
+import type { NotesImportResult } from "../../types/notes-import";
 
 export type ImportSource = "gsd" | "obsidian";
 export type SourceMap = ReadonlyMap<string, string>;
@@ -11,7 +8,7 @@ export type SourceMap = ReadonlyMap<string, string>;
 export interface ImportPlan {
   changes: NotesChange[];
   sources: { sourceId: string; itemId: string }[];
-  report: NotesImportReport;
+  report: NotesImportResult;
 }
 
 export interface ChangeInput<T extends NotesType> {
@@ -57,9 +54,10 @@ export class IdAllocator {
 export function buildReport(
   changes: NotesChange[],
   existing: ReadonlySet<string>,
-  extra: Pick<NotesImportReport, "mappings" | "unfit" | "warnings">,
+  extra: Pick<NotesImportResult, "mappings" | "unfit" | "warnings"> &
+    Partial<Pick<NotesImportResult, "attachmentsStored" | "unreferencedFiles">>,
   dryRun: boolean,
-): NotesImportReport {
+): NotesImportResult {
   const counts: Partial<Record<NotesType, number>> = {};
   let updated = 0;
   for (const change of changes) {
@@ -74,6 +72,10 @@ export function buildReport(
     mappings: extra.mappings,
     unfit: extra.unfit,
     warnings: extra.warnings,
+    changedByUser: [],
+    removedByUser: [],
+    attachmentsStored: extra.attachmentsStored ?? 0,
+    unreferencedFiles: extra.unreferencedFiles ?? [],
   };
 }
 
@@ -101,39 +103,4 @@ export function guessContext(name: string): ContextGuess {
   if (/zzp/.test(n)) return { context: "zzp", subcategory: null };
   if (/werk|work/.test(n)) return { context: "work", subcategory: null };
   return { context: "private", subcategory: null };
-}
-
-export function loadSourceMap(userId: number, source: ImportSource): Map<string, string> {
-  const rows = db
-    .select()
-    .from(notesImportSources)
-    .where(and(eq(notesImportSources.userId, userId), eq(notesImportSources.source, source)))
-    .all();
-  return new Map(rows.map((row) => [row.sourceId, row.itemId]));
-}
-
-export function applyImportPlan(
-  sync: NotesSync,
-  userId: number,
-  source: ImportSource,
-  plan: ImportPlan,
-  now: number = Date.now(),
-): void {
-  const deviceId = `import-${source}`;
-  db.transaction(() => {
-    for (const change of plan.changes) {
-      const row = db
-        .select({ revision: notesItems.revision })
-        .from(notesItems)
-        .where(and(eq(notesItems.id, change.id), eq(notesItems.userId, userId)))
-        .get();
-      sync.applyServerChange(userId, { ...change, baseRevision: row?.revision ?? 0 }, deviceId);
-    }
-    for (const link of plan.sources) {
-      db.insert(notesImportSources)
-        .values({ userId, source, sourceId: link.sourceId, itemId: link.itemId, createdAt: now })
-        .onConflictDoNothing()
-        .run();
-    }
-  });
 }
