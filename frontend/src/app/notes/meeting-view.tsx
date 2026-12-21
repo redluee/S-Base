@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { MEETING_KINDS, type MeetingKind } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
-import { fromLocalInput, meetingEntries, toLocalInput } from "./meeting-helpers";
+import { fromLocalInput, meetingEntries, toLocalInput, togglePerson, visiblePeople } from "./meeting-helpers";
 import { StandupPanel } from "./standup-panel";
 import { useStore } from "./store-context";
 import { Chip, SectionTitle, Toast, type ToastState } from "./ui";
@@ -16,6 +16,7 @@ export function MeetingView({ id }: { id: string }) {
   const store = useStore();
   const meeting = store.get(id);
   const [note, setNote] = useState("");
+  const [personName, setPersonName] = useState("");
   const [toast, setToast] = useState<ToastState | null>(null);
   const entries = useMemo(() => meetingEntries(store.items.values(), id), [store.items, id]);
 
@@ -25,6 +26,18 @@ export function MeetingView({ id }: { id: string }) {
   const patch = (data: Partial<typeof meeting.data>) => store.update(meeting, { data });
   const projects = store.ofType("project").filter((p) => p.archivedAt === null && p.deletedAt === null);
   const back = meeting.data.projectId ? `/notes/project/${meeting.data.projectId}` : "/notes?screen=spaces";
+
+  const people = visiblePeople(store.items.values());
+  const addPerson = () => {
+    const name = personName.trim();
+    if (!name) return;
+    const created = store.create({
+      type: "person",
+      data: { name, howKnown: "", birthday: null, contact: "", notes: "", contexts: [] },
+    });
+    patch({ personIds: [...meeting.data.personIds, created.id] });
+    setPersonName("");
+  };
 
   const addNote = () => {
     if (!note.trim()) return;
@@ -83,12 +96,41 @@ export function MeetingView({ id }: { id: string }) {
           {t("notes.meeting.preparation")}
           <textarea value={meeting.data.preparation} onChange={(e) => patch({ preparation: e.target.value })} rows={3} className={`${field} py-2`} />
         </label>
-        {meeting.data.kind === "normal" ? (
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground md:col-span-2">
-            {t("notes.meeting.summary")}
-            <textarea value={meeting.data.summary} onChange={(e) => patch({ summary: e.target.value })} rows={4} className={`${field} py-2`} />
-          </label>
-        ) : null}
+        <div className="flex flex-col gap-2 md:col-span-2">
+          <span className="text-xs text-muted-foreground">{t("notes.meeting.people")}</span>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("notes.meeting.people")}>
+            {people.length === 0 ? <span className="text-sm text-muted-foreground">{t("notes.meeting.noPeople")}</span> : null}
+            {people.map((person) => (
+              <Chip
+                key={person.id}
+                active={meeting.data.personIds.includes(person.id)}
+                onClick={() => patch({ personIds: togglePerson(meeting.data.personIds, person.id) })}
+              >
+                {person.data.name}
+              </Chip>
+            ))}
+          </div>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addPerson();
+            }}
+          >
+            <input value={personName} onChange={(e) => setPersonName(e.target.value)} placeholder={t("notes.meeting.newPerson")} aria-label={t("notes.meeting.newPerson")} className={`${field} flex-1`} />
+            <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm">
+              {t("notes.meeting.add")}
+            </button>
+          </form>
+        </div>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground md:col-span-2">
+          {t("notes.meeting.summary")}
+          <textarea value={meeting.data.summary} onChange={(e) => patch({ summary: e.target.value })} rows={4} className={`${field} py-2`} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground md:col-span-2">
+          {t("notes.meeting.followUps")}
+          <textarea value={meeting.data.followUps} onChange={(e) => patch({ followUps: e.target.value })} rows={3} className={`${field} py-2`} />
+        </label>
       </section>
 
       {meeting.data.kind === "standup" ? (
@@ -96,7 +138,8 @@ export function MeetingView({ id }: { id: string }) {
           title={meeting.data.title}
           summary={meeting.data.summary}
           projectId={meeting.data.projectId}
-          onSummary={(summary) => patch({ summary })}
+          handled={meeting.data.handledProposals}
+          onChange={patch}
           onToast={setToast}
         />
       ) : null}

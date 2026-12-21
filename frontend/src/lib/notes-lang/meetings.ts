@@ -32,5 +32,10 @@ export const notesMeetingsNl: Record<string, string> = {
   "notes.standup.addLine": "Eigen regel toevoegen",
   "notes.standup.copy": "Kopieer",
   "notes.standup.copied": "Stand-up gekopieerd",
+  "notes.meeting.people": "Aanwezigen",
+  "notes.meeting.noPeople": "Nog geen personen",
+  "notes.meeting.newPerson": "Nieuwe persoon (naam)",
+  "notes.meeting.followUps": "Vervolgvragen",
+  "notes.capture.shared": "Gedeeld item opgeslagen",
   "notes.standup.empty": "Geen voorstellen meer",
 };

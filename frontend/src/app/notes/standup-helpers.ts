@@ -83,3 +83,17 @@ export function updateStandup(summary: string, lines: StandupLines, headings: Re
 export function standupMarkdown(title: string, summary: string): string {
   return `# ${title.trim()}\n\n${summary.trim()}\n`;
 }
+
+export function markHandled(handled: readonly string[] | undefined, key: string): string[] {
+  const list = handled ?? [];
+  return list.includes(key) ? [...list] : [...list, key];
+}
+
+export function pendingProposals(
+  proposals: readonly StandupProposal[],
+  handled: readonly string[] | undefined,
+  lines: StandupLines,
+): StandupProposal[] {
+  const done = new Set(handled ?? []);
+  return proposals.filter((p) => !done.has(p.key) && !lines[p.section].includes(p.text));
+}

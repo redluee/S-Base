@@ -1,9 +1,40 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/lang";
 import { Capture } from "../capture";
 import { NotesProvider } from "../client";
+import { captureInherit } from "../project-helpers";
+import { useStore } from "../store-context";
+import { extractLinks } from "../timeline-helpers";
+import { Toast, type ToastState } from "../ui";
+
+function ShareSaver({ text }: { text: string }) {
+  const store = useStore();
+  const router = useRouter();
+  const saved = useRef(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  useEffect(() => {
+    const body = text.trim();
+    if (!store.ready || !body || saved.current) return;
+    saved.current = true;
+    const inherited = captureInherit(null, null, store.lastContext);
+    const created = store.create({
+      type: "entry",
+      context: inherited.context,
+      subcategory: inherited.subcategory,
+      private: inherited.private,
+      data: { text: body, attachments: extractLinks(body), home: null, topics: [], pinned: false, journal: false },
+    });
+    setToast({ message: t("notes.capture.shared"), undo: () => store.remove(created) });
+    router.replace("/notes/capture");
+  }, [store, text, router]);
+
+  return <Toast toast={toast} onClose={() => setToast(null)} />;
+}
 
 export function CaptureClient({ userId, initialText }: { userId: number; initialText: string }) {
   return (
@@ -15,7 +46,8 @@ export function CaptureClient({ userId, initialText }: { userId: number; initial
             {t("notes.nav.timeline")}
           </Link>
         </header>
-        <Capture defaultContext={null} initialText={initialText} />
+        <ShareSaver text={initialText} />
+        <Capture defaultContext={null} />
       </main>
     </NotesProvider>
   );

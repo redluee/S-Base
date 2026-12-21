@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { makeItem, project, task, toMap } from "./test-items";
-import { parseStandup, proposeStandup, renderStandup, standupMarkdown, updateStandup } from "./standup-helpers";
+import { markHandled, parseStandup, pendingProposals, proposeStandup, renderStandup, standupMarkdown, updateStandup } from "./standup-helpers";
 
 const headings = { did: "Gedaan", will: "Ga ik doen", stuck: "Loop vast", solve: "Oplossen" };
 const now = 10 * 86_400_000;
@@ -52,5 +52,25 @@ describe("render and parse", () => {
 
   test("markdown has a title", () => {
     expect(standupMarkdown("Stand-up", "## X\n- a")).toBe("# Stand-up\n\n## X\n- a\n");
+  });
+});
+
+describe("handled proposals", () => {
+  const proposals = [
+    { key: "did-1", section: "did" as const, text: "A" },
+    { key: "stuck-2", section: "stuck" as const, text: "B" },
+    { key: "will-3", section: "will" as const, text: "C" },
+  ];
+  const lines = { did: [], will: ["C"], stuck: [], solve: [] };
+
+  test("markHandled appends once", () => {
+    expect(markHandled(undefined, "a")).toEqual(["a"]);
+    expect(markHandled(["a"], "a")).toEqual(["a"]);
+    expect(markHandled(["a"], "b")).toEqual(["a", "b"]);
+  });
+
+  test("handled and already-listed proposals stay hidden after reload", () => {
+    expect(pendingProposals(proposals, undefined, lines).map((p) => p.key)).toEqual(["did-1", "stuck-2"]);
+    expect(pendingProposals(proposals, ["did-1"], lines).map((p) => p.key)).toEqual(["stuck-2"]);
   });
 });

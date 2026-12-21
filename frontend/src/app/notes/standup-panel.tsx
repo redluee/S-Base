@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { t } from "@/lib/lang";
 import { nowMs } from "./action-helpers";
-import { parseStandup, proposeStandup, STANDUP_SECTIONS, type StandupProposal, type StandupSection, standupMarkdown, updateStandup } from "./standup-helpers";
+import { markHandled, parseStandup, pendingProposals, proposeStandup, STANDUP_SECTIONS, type StandupProposal, type StandupSection, standupMarkdown, updateStandup } from "./standup-helpers";
 import { useStore } from "./store-context";
 import { copyForAi, SectionTitle, type ToastState } from "./ui";
 
@@ -20,34 +20,38 @@ export function StandupPanel({
   title,
   summary,
   projectId,
-  onSummary,
+  handled,
+  onChange,
   onToast,
 }: {
   title: string;
   summary: string;
   projectId: string | null;
-  onSummary: (summary: string) => void;
+  handled: readonly string[] | undefined;
+  onChange: (patch: { summary?: string; handledProposals?: string[] }) => void;
   onToast: (toast: ToastState) => void;
 }) {
   const store = useStore();
   const [now] = useState(nowMs);
-  const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [custom, setCustom] = useState<Record<StandupSection, string>>({ did: "", will: "", stuck: "", solve: "" });
   const lines = useMemo(() => parseStandup(summary, headings()), [summary]);
   const proposals = useMemo(() => proposeStandup(store.items.values(), now, projectId), [store.items, now, projectId]);
-  const pending = proposals.filter((p) => !dropped.has(p.key) && !lines[p.section].includes(p.text));
+  const pending = pendingProposals(proposals, handled, lines);
 
-  const commit = (next: typeof lines) => onSummary(updateStandup(summary, next, headings()));
+  const commit = (next: typeof lines) => onChange({ summary: updateStandup(summary, next, headings()) });
   const addLine = (section: StandupSection, text: string) => {
     const clean = text.trim();
     if (clean) commit({ ...lines, [section]: [...lines[section], clean] });
   };
   const accept = (p: StandupProposal) => {
-    addLine(p.section, edits[p.key] ?? p.text);
-    setDropped((s) => new Set(s).add(p.key));
+    const clean = (edits[p.key] ?? p.text).trim();
+    onChange({
+      ...(clean ? { summary: updateStandup(summary, { ...lines, [p.section]: [...lines[p.section], clean] }, headings()) } : {}),
+      handledProposals: markHandled(handled, p.key),
+    });
   };
-  const drop = (p: StandupProposal) => setDropped((s) => new Set(s).add(p.key));
+  const drop = (p: StandupProposal) => onChange({ handledProposals: markHandled(handled, p.key) });
   const remove = (section: StandupSection, index: number) =>
     commit({ ...lines, [section]: lines[section].filter((_, i) => i !== index) });
   const copy = () => void copyForAi(standupMarkdown(title || t("notes.standup.title"), summary), () => onToast({ message: t("notes.standup.copied") }));

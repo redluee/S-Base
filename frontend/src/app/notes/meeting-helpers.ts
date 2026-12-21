@@ -28,3 +28,13 @@ export function meetingEntries(items: Iterable<NotesItem>, meetingId: string): N
     if (i.type === "entry" && isVisible(i) && i.data.home?.type === "meeting" && i.data.home.id === meetingId) entries.push(i);
   return entries.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
 }
+
+export function togglePerson(personIds: readonly string[], id: string): string[] {
+  return personIds.includes(id) ? personIds.filter((p) => p !== id) : [...personIds, id];
+}
+
+export function visiblePeople(items: Iterable<NotesItem>): NotesItemOf<"person">[] {
+  const people: NotesItemOf<"person">[] = [];
+  for (const i of items) if (i.type === "person" && isVisible(i)) people.push(i);
+  return people.sort((a, b) => a.data.name.localeCompare(b.data.name) || a.id.localeCompare(b.id));
+}
