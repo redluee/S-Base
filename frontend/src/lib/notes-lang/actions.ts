@@ -1,6 +1,9 @@
 export const notesActionsNl: Record<string, string> = {
   "notes.nav.day": "Dag",
   "notes.entry.question": "Maak vraag",
+  "notes.entry.deliverable": "Oplevering koppelen",
+  "notes.questions.deliverable": "Oplevering koppelen",
+  "notes.deliverablePicker.title": "Oplevering koppelen",
   "notes.entry.toTry": "Om te proberen",
   "notes.entry.toTryListName": "Proberen",
   "notes.entry.copyAi": "Kopieer voor AI",

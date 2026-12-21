@@ -14,3 +14,12 @@ export function findTopicByName(topics: readonly NotesItemOf<"topic">[], name: s
   const key = name.trim().toLowerCase();
   return topics.find((x) => x.data.name.trim().toLowerCase() === key);
 }
+
+export function visibleTopics(ids: readonly string[], get: (id: string) => NotesItem | undefined): NotesItemOf<"topic">[] {
+  const out: NotesItemOf<"topic">[] = [];
+  for (const id of ids) {
+    const topic = get(id);
+    if (topic?.type === "topic" && !topic.deletedAt && !topic.archivedAt) out.push(topic);
+  }
+  return out;
+}

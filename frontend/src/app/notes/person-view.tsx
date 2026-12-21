@@ -4,12 +4,14 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { firstLine, NOTES_CONTEXTS, type NotesContext, type NotesItemOf, type PersonData } from "@backend/shared/notes";
+import { NOTES_CONTEXTS, type NotesContext, type NotesItemOf, type PersonData } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
+import { ConflictSheet } from "./conflict-sheet";
+import { TimelineRowView } from "./entry-row";
 import { entriesForPerson, meetingsForPerson } from "./spaces-helpers";
 import { field } from "./spaces-projects";
 import { useStore } from "./store-context";
-import { Chip, ContextDot, SectionTitle } from "./ui";
+import { Chip, ContextDot, SectionTitle, Toast, type ToastState } from "./ui";
 
 type Person = NotesItemOf<"person">;
 
@@ -75,6 +77,8 @@ function PersonForm({ person }: { person: Person }) {
 export function PersonView({ id }: { id: string }) {
   const store = useStore();
   const router = useRouter();
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [conflict, setConflict] = useState<string | null>(null);
   const found = store.get(id);
   const entries = useMemo(() => entriesForPerson(store.items.values(), id), [store.items, id]);
   const meetings = useMemo(() => meetingsForPerson(store.items.values(), id), [store.items, id]);
@@ -110,14 +114,11 @@ export function PersonView({ id }: { id: string }) {
       <section>
         <SectionTitle>{t("notes.person.entries")}</SectionTitle>
         {entries.length === 0 ? <p className="text-sm text-muted-foreground">{t("notes.person.noEntries")}</p> : null}
-        <ul className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           {entries.map((e) => (
-            <li key={e.id} className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-card px-3 py-2 text-sm">
-              <span className="min-w-0 flex-1 break-words">{firstLine(e.data.text)}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{fmt(e.createdAt)}</span>
-            </li>
+            <TimelineRowView key={e.id} item={e} onToast={setToast} onConflict={setConflict} />
           ))}
-        </ul>
+        </div>
       </section>
       <button
         type="button"
@@ -129,6 +130,8 @@ export function PersonView({ id }: { id: string }) {
       >
         {t("notes.person.delete")}
       </button>
+      <Toast toast={toast} onClose={() => setToast(null)} />
+      {conflict ? <ConflictSheet id={conflict} onClose={() => setConflict(null)} /> : null}
     </main>
   );
 }
