@@ -15,11 +15,15 @@ const SAVE_DELAY_MS = 800;
 
 type Page = NotesItemOf<"page">;
 
+const isDirty = (base: { title: string; body: string }, title: string, body: string) =>
+  title !== base.title || body !== base.body;
+
 export function PageView({ id }: { id: string }) {
   const store = useStore();
   const page = store.get(id);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [restores, setRestores] = useState(0);
+  const skipFlushRef = useRef(false);
 
   if (!store.ready) return <p className="p-4 text-sm text-muted-foreground">{t("notes.loading")}</p>;
   if (!page || page.type !== "page") return <p className="p-4 text-sm">{t("notes.page.notFound")}</p>;
@@ -48,13 +52,14 @@ export function PageView({ id }: { id: string }) {
           {t("notes.page.copy")}
         </button>
       </header>
-      <PageEditor key={`${page.id}:${restores}`} page={page} />
+      <PageEditor key={`${page.id}:${restores}`} page={page} skipFlushRef={skipFlushRef} />
       <PageVersions
         store={store}
         pageId={page.id}
         revision={page.revision}
         current={page.data}
         onRestore={(data) => {
+          skipFlushRef.current = true;
           store.update(page, { data });
           setRestores((n) => n + 1);
           setToast({ message: t("notes.page.restored") });
@@ -65,34 +70,40 @@ export function PageView({ id }: { id: string }) {
   );
 }
 
-function PageEditor({ page }: { page: Page }) {
+function PageEditor({ page, skipFlushRef }: { page: Page; skipFlushRef: { current: boolean } }) {
   const store = useStore();
   const [title, setTitle] = useState(page.data.title);
   const [body, setBody] = useState(page.data.body);
-  const latest = useRef({ page, title, body });
+  const [seen, setSeen] = useState({ title: page.data.title, body: page.data.body });
+  if (page.data.title !== seen.title || page.data.body !== seen.body) {
+    if (title === seen.title && body === seen.body) {
+      setTitle(page.data.title);
+      setBody(page.data.body);
+    }
+    setSeen({ title: page.data.title, body: page.data.body });
+  }
+  const latest = useRef({ page, title, body, seen });
 
-  const dirty = (page: Page, nextTitle: string, nextBody: string) => nextTitle !== page.data.title || nextBody !== page.data.body;
-  const save = () => {
-    const { page: current, title: nextTitle, body: nextBody } = latest.current;
-    if (dirty(current, nextTitle, nextBody)) store.update(current, { data: { title: nextTitle, body: nextBody } });
+  const flush = () => {
+    const { page: current, title: nextTitle, body: nextBody, seen: base } = latest.current;
+    if (skipFlushRef.current || !isDirty(base, nextTitle, nextBody)) return;
+    latest.current = { ...latest.current, seen: { title: nextTitle, body: nextBody } };
+    store.update(current, { data: { title: nextTitle, body: nextBody } });
   };
+  const flushRef = useRef(flush);
 
   useEffect(() => {
-    latest.current = { page, title, body };
-    if (!dirty(page, title, body)) return;
-    const timer = window.setTimeout(save, SAVE_DELAY_MS);
+    latest.current = { page, title, body, seen };
+    flushRef.current = flush;
+    if (!isDirty(seen, title, body)) return;
+    const timer = window.setTimeout(() => flushRef.current(), SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, title, body]);
+  });
 
-  useEffect(
-    () => () => {
-      const { page: current, title: nextTitle, body: nextBody } = latest.current;
-      if (dirty(current, nextTitle, nextBody)) store.update(current, { data: { title: nextTitle, body: nextBody } });
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  useEffect(() => {
+    skipFlushRef.current = false;
+    return () => flushRef.current();
+  }, [skipFlushRef]);
 
   const projects = store.ofType("project").filter((p) => p.archivedAt === null && p.deletedAt === null);
   const topics = store.ofType("topic").filter((x) => x.deletedAt === null);
@@ -104,7 +115,7 @@ function PageEditor({ page }: { page: Page }) {
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          onBlur={save}
+          onBlur={flush}
           className={field}
         />
       </label>
@@ -113,7 +124,7 @@ function PageEditor({ page }: { page: Page }) {
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          onBlur={save}
+          onBlur={flush}
           rows={14}
           className={`${field} py-2 font-mono`}
         />

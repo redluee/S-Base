@@ -7,7 +7,7 @@ export type TopicMember = NotesItemOf<"entry"> | NotesItemOf<"page">;
 export function topicMembers(items: Iterable<NotesItem>, topicId: string): TopicMember[] {
   const found: TopicMember[] = [];
   for (const item of items) {
-    if (item.deletedAt !== null) continue;
+    if (item.deletedAt !== null || item.archivedAt !== null) continue;
     if ((item.type === "entry" || item.type === "page") && item.data.topics.includes(topicId)) found.push(item);
   }
   return found.sort((a, b) => b.createdAt - a.createdAt);

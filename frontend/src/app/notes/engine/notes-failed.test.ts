@@ -111,7 +111,7 @@ describe("failed changes", () => {
     expect(engine.getSnapshot().failedCount).toBe(1);
   });
 
-  test("retry re-queues once with the current server revision as base", async () => {
+  test("retry re-queues once with its original base so a newer server edit becomes a conflict", async () => {
     const { engine, server, calls } = await rejectedEdit();
     server.set("a", serverItem("a", "elsewhere", 5));
     calls.length = 0;
@@ -119,7 +119,7 @@ describe("failed changes", () => {
     await engine.sync();
     const sent = calls.flatMap((c) => c.changes).filter((c) => c.id === "a");
     expect(sent).toHaveLength(1);
-    expect(sent[0].baseRevision).toBe(5);
+    expect(sent[0].baseRevision).toBeLessThan(5);
     expect(engine.getSnapshot().failedCount).toBe(1);
   });
 

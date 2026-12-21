@@ -79,7 +79,7 @@ export function settleItem(
     else items.delete(change.id);
     return { items, queue: state.queue };
   }
-  const base = server ? (server.found ? server.item.revision : 0) : (local?.revision ?? change.baseRevision);
+  const base = server && !server.found ? 0 : change.baseRevision;
   const item = changeToItem(change, server?.found ? server.item : local, base, time);
   items.set(change.id, item);
   return { items, queue: enqueue(state.queue, item, version) };
