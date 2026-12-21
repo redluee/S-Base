@@ -32,17 +32,20 @@ export function enqueue(queue: NotesQueue, item: NotesItem, version: number): No
   return next;
 }
 
+const REBASED: ReadonlySet<NotesChangeResult["status"]> = new Set(["accepted", "conflict"]);
+
 export function settle(queue: NotesQueue, sent: NotesQueue, results: readonly NotesChangeResult[]): NotesQueue {
   const sentVersion = new Map(sent.map((q) => [q.change.id, q.version]));
-  const revisions = new Map(results.map((r) => [r.id, r.revision]));
+  const byId = new Map(results.map((r) => [r.id, r]));
   const next: QueuedChange[] = [];
   for (const entry of queue) {
     const version = sentVersion.get(entry.change.id);
-    const revision = revisions.get(entry.change.id);
-    if (version === undefined || revision === undefined) {
+    const result = byId.get(entry.change.id);
+    if (version === undefined || result === undefined) {
       next.push(entry);
     } else if (entry.version !== version) {
-      next.push({ ...entry, change: { ...entry.change, baseRevision: revision } });
+      const baseRevision = REBASED.has(result.status) ? result.revision : entry.change.baseRevision;
+      next.push({ ...entry, change: { ...entry.change, baseRevision } });
     }
   }
   return next;

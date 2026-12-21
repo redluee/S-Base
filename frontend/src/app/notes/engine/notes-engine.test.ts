@@ -71,6 +71,21 @@ describe("queue", () => {
     expect(next).toHaveLength(1);
     expect(next[0].change).toMatchObject({ id: "b", baseRevision: 5, data: { title: "b2" } });
   });
+
+  test("settle keeps the original base revision when an edited change was rejected or purged", () => {
+    const a = serverItem("a", "a", 3, 1);
+    const b = serverItem("b", "b", 4, 1);
+    const sent = enqueue(enqueue([], a, 1), b, 2);
+    const later = enqueue(enqueue(sent, { ...a, data: pageData("a2") } as NotesItem, 3), {
+      ...b,
+      data: pageData("b2"),
+    } as NotesItem, 4);
+    const next = settle(later, sent, [
+      { id: "a", status: "rejected", revision: 7, error: "notes.invalidItem" },
+      { id: "b", status: "purged", revision: 0 },
+    ]);
+    expect(next.map((q) => q.change.baseRevision)).toEqual([3, 4]);
+  });
 });
 
 describe("engine", () => {
