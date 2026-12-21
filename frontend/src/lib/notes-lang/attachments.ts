@@ -1,6 +1,6 @@
 export const notesAttachmentsNl: Record<string, string> = {
   "notes.capture.attach": "Bestand toevoegen",
-  "notes.capture.attachOffline": "Bijlagen toevoegen kan alleen met verbinding.",
+  "notes.capture.attachQueued": "Geen verbinding: de bijlage wordt geüpload zodra je weer online bent.",
   "notes.capture.attachFailed": "Bijlage uploaden mislukt.",
   "notes.capture.record": "Opname starten",
   "notes.capture.recordStop": "Opname stoppen",
@@ -17,4 +17,6 @@ export const notesAttachmentsNl: Record<string, string> = {
   "notes.attachment.download": "Downloaden",
   "notes.attachment.recording": "Opname",
   "notes.attachment.video": "Video",
+  "notes.attachment.pending": "Wacht op upload",
+  "notes.attachment.pendingMany": "{count} bestanden wachten op upload",
 };

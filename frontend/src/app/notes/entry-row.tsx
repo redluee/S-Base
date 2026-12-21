@@ -8,7 +8,7 @@ import { t } from "@/lib/lang";
 import { LightMarkdown } from "../todo/light-markdown";
 import { copyEntry } from "./copy-for-ai";
 import { DeliverableSheet } from "./deliverable-sheet";
-import { EntryAttachments } from "./entry-attachments";
+import { EntryAttachments, PendingUploads } from "./entry-attachments";
 import { entryToQuestion, entryToToTry } from "./entry-conversions";
 import { entryToTask } from "./capture-actions";
 import { useLongPress } from "./long-press";
@@ -186,6 +186,7 @@ export function EntryBody({ entry, folded = false }: { entry: Entry; folded?: bo
     <div className="min-w-0 space-y-2">
       {entry.data.text ? <LightMarkdown source={entry.data.text} /> : null}
       {entry.data.attachments.length > 0 ? <EntryAttachments attachments={entry.data.attachments} /> : null}
+      <PendingUploads entryId={entry.id} />
     </div>
   );
 }

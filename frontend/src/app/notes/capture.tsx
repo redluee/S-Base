@@ -1,12 +1,14 @@
 "use client";
 
-import { Link2, Mic, Paperclip, Square, X } from "lucide-react";
+import { Mic, Paperclip, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type Attachment, NOTES_CONTEXTS, type NotesContext } from "@backend/shared/notes";
 import { notesApi } from "@/lib/api/notes";
 import { t } from "@/lib/lang";
-import { attachmentKindFromMime, formatElapsed } from "./attachment-helpers";
+import { formatElapsed } from "./attachment-helpers";
+import { CaptureAttachments } from "./capture-attachments";
 import { CAPTURE_SAVED_KEY, type CaptureKind, convertCapturedEntry } from "./capture-actions";
+import { attachmentFromUpload, isNetworkFailure } from "./engine/pending-uploads";
 import { KeyboardToolbar } from "./keyboard-toolbar";
 import { useRecorder } from "./use-recorder";
 import { captureInherit } from "./project-helpers";
@@ -27,6 +29,7 @@ export function Capture({ defaultContext, initialText = "", onToast }: CapturePr
   const context = chosen === undefined ? (defaultContext ?? store.lastContext) : chosen;
   const [homeId, setHomeId] = useState("");
   const [photos, setPhotos] = useState<Attachment[]>([]);
+  const [pending, setPending] = useState<File[]>([]);
   const [focused, setFocused] = useState(false);
   const recorder = useRecorder();
   const [notice, setNotice] = useState<string | null>(null);
@@ -42,24 +45,23 @@ export function Capture({ defaultContext, initialText = "", onToast }: CapturePr
 
   const upload = async (files: File[]) => {
     if (files.length === 0) return;
-    if (!navigator.onLine) {
-      setNotice(t("notes.capture.attachOffline"));
-      return;
-    }
+    const keep = (rest: File[]) => {
+      setPending((list) => [...list, ...rest]);
+      setNotice(t("notes.capture.attachQueued"));
+    };
+    if (!navigator.onLine) return keep(files);
     setUploading(true);
+    let index = 0;
     try {
-      for (const file of files) {
-        const result = await notesApi.uploadFile(file);
-        const mime = result.mime ?? (file.type || undefined);
-        const name = result.name ?? file.name;
-        setPhotos((list) => [
-          ...list,
-          { kind: attachmentKindFromMime(mime, name), url: result.url, hash: result.hash, size: result.size, name, mime },
-        ]);
+      for (; index < files.length; index += 1) {
+        const file = files[index];
+        const attachment = attachmentFromUpload(await notesApi.uploadFile(file), file);
+        setPhotos((list) => [...list, attachment]);
       }
       setNotice(null);
-    } catch {
-      setNotice(t("notes.capture.attachFailed"));
+    } catch (error) {
+      if (isNetworkFailure(error)) keep(files.slice(index));
+      else setNotice(t("notes.capture.attachFailed"));
     } finally {
       setUploading(false);
     }
@@ -70,17 +72,13 @@ export function Capture({ defaultContext, initialText = "", onToast }: CapturePr
       await upload([await recorder.stop()].filter((file): file is File => file !== null));
       return;
     }
-    if (!navigator.onLine) {
-      setNotice(t("notes.capture.attachOffline"));
-      return;
-    }
     const error = await recorder.start();
     setNotice(error === "denied" ? t("notes.capture.recordDenied") : error ? t("notes.capture.recordFailed") : null);
   };
 
   const create = () => {
     const body = text.trim();
-    if (!body && photos.length === 0) return null;
+    if (!body && photos.length === 0 && pending.length === 0) return null;
     const home = homeId ? (store.get(homeId) ?? null) : null;
     const inherited = captureInherit(home, context, store.lastContext);
     const entry = store.create({
@@ -98,8 +96,10 @@ export function Capture({ defaultContext, initialText = "", onToast }: CapturePr
       },
     });
     if (inherited.context) store.setLastContext(inherited.context);
+    if (pending.length > 0) void store.queueUploads(entry.id, pending);
     setText("");
     setPhotos([]);
+    setPending([]);
     box.current?.focus();
     return entry;
   };
@@ -143,37 +143,13 @@ export function Capture({ defaultContext, initialText = "", onToast }: CapturePr
         rows={6}
         className="w-full resize-y rounded-xl border border-border bg-card p-4 text-base outline-none focus:border-foreground/30"
       />
-      {links.length > 0 || photos.length > 0 ? (
-        <ul className="flex flex-wrap gap-2">
-          {photos.map((att) => (
-            <li key={att.url} className="relative">
-              {att.kind === "photo" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={att.url} alt="" className="size-16 rounded-lg object-cover" />
-              ) : (
-                <span className="inline-flex min-h-11 max-w-48 items-center gap-1 truncate rounded-lg bg-foreground/[0.06] py-1 pr-6 pl-2 text-xs">
-                  <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{att.name ?? att.url}</span>
-                </span>
-              )}
-              <button
-                type="button"
-                aria-label={t("notes.capture.removeAttachment")}
-                onClick={() => setPhotos((list) => list.filter((p) => p.url !== att.url))}
-                className="absolute -top-2 -right-2 grid size-11 place-items-center focus-visible:outline-2 focus-visible:outline-brand"
-              >
-                <X className="size-4 rounded-full bg-background" />
-              </button>
-            </li>
-          ))}
-          {links.map((link) => (
-            <li key={link.url} className="inline-flex max-w-full items-center gap-1 truncate rounded-lg bg-foreground/[0.06] px-2 py-1 text-xs">
-              <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{link.url}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <CaptureAttachments
+        photos={photos}
+        pending={pending}
+        links={links}
+        onRemovePhoto={(url) => setPhotos((list) => list.filter((p) => p.url !== url))}
+        onRemovePending={(file) => setPending((list) => list.filter((f) => f !== file))}
+      />
       <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t("notes.capture.context")}>
         <Chip active={context === null} onClick={() => setContext(null)}>
           {t("notes.capture.noContext")}

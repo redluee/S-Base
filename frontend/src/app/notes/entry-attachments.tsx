@@ -1,7 +1,8 @@
-import { Download, FileText, Link2 } from "lucide-react";
+import { CloudOff, Download, FileText, Link2 } from "lucide-react";
 import type { Attachment } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { formatFileSize } from "./attachment-helpers";
+import { useStore } from "./store-context";
 
 function linkLabel(link: Attachment): string {
   if (link.preview?.title) return link.preview.title;
@@ -90,5 +91,23 @@ export function EntryAttachments({ attachments }: { attachments: Attachment[] })
         </div>
       ) : null}
     </div>
+  );
+}
+
+export function PendingUploads({ entryId }: { entryId: string }) {
+  const pending = useStore().pendingUploads.get(entryId);
+  if (!pending?.length) return null;
+  const label =
+    pending.length === 1
+      ? t("notes.attachment.pending")
+      : t("notes.attachment.pendingMany", { count: String(pending.length) });
+  return (
+    <span
+      title={pending.map((p) => p.name).join(", ")}
+      className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs text-muted-foreground"
+    >
+      <CloudOff className="size-3" aria-hidden="true" />
+      {label}
+    </span>
   );
 }

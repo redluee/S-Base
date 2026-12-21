@@ -50,6 +50,7 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
     failedCount: 0,
     failed: [],
     lastContext: state.lastContext,
+    pendingUploads: new Map(),
     ofType<T extends NotesType>(type: T) {
       return [...state.items.values()].filter((i) => i.type === type) as unknown as NotesItemOf<T>[];
     },
@@ -112,6 +113,7 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
     async syncNow() {},
     async retryFailed() {},
     async discardFailed() {},
+    async queueUploads() {},
   });
 
   return {

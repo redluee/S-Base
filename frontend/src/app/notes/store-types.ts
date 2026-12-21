@@ -7,6 +7,7 @@ import type {
   NotesType,
 } from "@backend/shared/notes";
 import type { NotesVersion } from "@backend/types/notes";
+import type { PendingUploadMeta } from "./engine/pending-uploads";
 
 export type SyncState = "idle" | "syncing" | "offline" | "outdated" | "error";
 
@@ -44,6 +45,8 @@ export interface NotesStore {
   failedCount: number;
   failed: readonly FailedChange[];
   lastContext: NotesContext | null;
+  /** Files captured without a connection, per entry id, still waiting in IndexedDB for upload. */
+  pendingUploads: ReadonlyMap<string, readonly PendingUploadMeta[]>;
   ofType<T extends NotesType>(type: T): NotesItemOf<T>[];
   get(id: string): NotesItem | undefined;
   create<T extends NotesType>(input: NewItemInput<T>): NotesItemOf<T>;
@@ -63,4 +66,6 @@ export interface NotesStore {
   retryFailed(id: string): Promise<void>;
   /** Drops a rejected change; the item reverts to the server state unless a newer local change is queued. */
   discardFailed(id: string): Promise<void>;
+  /** Keeps files for an entry on this device and attaches them once they are uploaded. */
+  queueUploads(entryId: string, files: readonly File[]): Promise<void>;
 }
