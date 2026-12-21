@@ -97,7 +97,13 @@ export function createNotesEngine(options: NotesEngineOptions) {
 
   const persist = () => (loaded && persistence ? persistence.save(persisted()) : Promise.resolve());
 
-  async function load(): Promise<void> {
+  let loading: Promise<void> | null = null;
+  const load = (): Promise<void> => {
+    loading ??= loadOnce();
+    return loading;
+  };
+
+  async function loadOnce(): Promise<void> {
     const stored = await persistence?.load();
     deviceId = stored?.deviceId || uuid();
     seq = stored?.seq ?? 0;
@@ -210,6 +216,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
   }
 
   async function runSync(force: boolean): Promise<void> {
+    if (!loaded) return;
     if (snapshot.syncState === "outdated" && queue.length > 0) return;
     if (!isOnline()) return publish({ syncState: "offline" });
     if (!force && now() < nextAttempt) return;
