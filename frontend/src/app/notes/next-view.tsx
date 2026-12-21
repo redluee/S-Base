@@ -6,7 +6,7 @@ import { NOTES_CONTEXTS, type NotesContext } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { nextView } from "./project-helpers";
 import { useStore } from "./store-context";
-import { Chip, ContextDot, SectionTitle } from "./ui";
+import { Chip, ContextDot, EmptyState, SectionTitle } from "./ui";
 
 const rowClass = "flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm hover:bg-foreground/[0.06]";
 
@@ -33,7 +33,7 @@ export function NextScreen() {
           </Chip>
         ))}
       </div>
-      {empty ? <p className="py-12 text-center text-sm text-muted-foreground">{t("notes.next.empty")}</p> : null}
+      {empty ? <EmptyState>{t("notes.next.empty")}</EmptyState> : null}
       {view.meeting ? (
         <div>
           <SectionTitle>{t("notes.next.meeting")}</SectionTitle>

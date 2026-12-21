@@ -7,7 +7,7 @@ import type { NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { projectMeetings } from "./meeting-helpers";
 import { useStore } from "./store-context";
-import { SectionTitle } from "./ui";
+import { EmptyState, SectionTitle } from "./ui";
 
 export function ProjectMeetings({ project }: { project: NotesItemOf<"project"> }) {
   const store = useStore();
@@ -28,12 +28,12 @@ export function ProjectMeetings({ project }: { project: NotesItemOf<"project"> }
   return (
     <section>
       <div className="mb-2 flex items-center gap-2">
-        <h2 className="flex-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("notes.meetings.title")}</h2>
+        <div className="flex-1"><SectionTitle>{t("notes.meetings.title")}</SectionTitle></div>
         <button type="button" onClick={create} className="min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm">
           {t("notes.meetings.new")}
         </button>
       </div>
-      {meetings.length === 0 ? <SectionTitle>{t("notes.meetings.none")}</SectionTitle> : null}
+      {meetings.length === 0 ? <EmptyState>{t("notes.meetings.none")}</EmptyState> : null}
       <ul className="flex flex-col gap-1">
         {meetings.map((m) => (
           <li key={m.id}>

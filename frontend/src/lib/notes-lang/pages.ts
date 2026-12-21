@@ -10,6 +10,7 @@ export const notesPagesNl: Record<string, string> = {
   "notes.page.noTopics": "Nog geen onderwerpen",
   "notes.page.copy": "Kopieer voor AI",
   "notes.page.versions": "Versies",
+  "notes.page.noVersions": "Nog geen eerdere versies.",
   "notes.page.version": "Versie {n}",
   "notes.page.current": "Huidig",
   "notes.page.viewVersion": "Bekijk",
@@ -45,5 +46,6 @@ export const notesPagesNl: Record<string, string> = {
   "notes.deliverables.feedbackAdd": "Feedback toevoegen",
   "notes.deliverables.feedbackRemove": "Feedback verwijderen",
   "notes.deliverables.feedbackNone": "Nog geen feedback",
+  "notes.deliverables.empty": "Nog geen opleverpunten.",
   "notes.deliverables.toggle": "Details",
 };

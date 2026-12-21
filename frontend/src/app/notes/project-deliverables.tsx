@@ -6,7 +6,7 @@ import { DELIVERABLE_STATUSES, type NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { addFeedback, groupByStatus, linkedCounts, normalizeDocUrl, projectDeliverables, removeFeedback, totalLinked } from "./deliverable-helpers";
 import { useStore } from "./store-context";
-import { Chip, SectionTitle } from "./ui";
+import { Chip, EmptyState, SectionTitle } from "./ui";
 
 type Deliverable = NotesItemOf<"deliverable">;
 type Project = NotesItemOf<"project">;
@@ -36,7 +36,7 @@ export function ProjectDeliverables({ project }: { project: Project }) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <h2 className="flex-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("notes.deliverables.title")}</h2>
+        <div className="flex-1"><SectionTitle>{t("notes.deliverables.title")}</SectionTitle></div>
         {!adding ? (
           <button type="button" onClick={() => setAdding(true)} className="min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm">
             {t("notes.deliverables.add")}
@@ -57,6 +57,7 @@ export function ProjectDeliverables({ project }: { project: Project }) {
           </button>
         </form>
       ) : null}
+      {groups.length === 0 && !adding ? <EmptyState>{t("notes.deliverables.empty")}</EmptyState> : null}
       {groups.map((group) => (
         <div key={group.status} className="flex flex-col gap-1">
           <SectionTitle>
@@ -118,7 +119,7 @@ function DeliverableCard({ deliverable }: { deliverable: Deliverable }) {
               />
               {data.docUrl ? (
                 <a href={data.docUrl} target="_blank" rel="noreferrer" aria-label={t("notes.deliverables.openDoc")} className="grid size-11 shrink-0 place-items-center rounded-lg bg-foreground/[0.08]">
-                  <ExternalLink className="size-4" />
+                  <ExternalLink className="size-4" aria-hidden="true" />
                 </a>
               ) : null}
             </span>
