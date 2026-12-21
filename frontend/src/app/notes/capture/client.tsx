@@ -11,11 +11,10 @@ import { useStore } from "../store-context";
 import { extractLinks } from "../timeline-helpers";
 import { Toast, type ToastState } from "../ui";
 
-function ShareSaver({ text }: { text: string }) {
+function ShareSaver({ text, onToast }: { text: string; onToast: (toast: ToastState) => void }) {
   const store = useStore();
   const router = useRouter();
   const saved = useRef(false);
-  const [toast, setToast] = useState<ToastState | null>(null);
 
   useEffect(() => {
     const body = text.trim();
@@ -29,11 +28,22 @@ function ShareSaver({ text }: { text: string }) {
       private: inherited.private,
       data: { text: body, attachments: extractLinks(body), home: null, topics: [], pinned: false, journal: false },
     });
-    setToast({ message: t("notes.capture.shared"), undo: () => store.remove(created) });
+    onToast({ message: t("notes.capture.shared"), undo: () => store.remove(created) });
     router.replace("/notes/capture");
-  }, [store, text, router]);
+  }, [store, text, router, onToast]);
 
-  return <Toast toast={toast} onClose={() => setToast(null)} />;
+  return null;
+}
+
+function CaptureScreen({ initialText }: { initialText: string }) {
+  const [toast, setToast] = useState<ToastState | null>(null);
+  return (
+    <>
+      <ShareSaver text={initialText} onToast={setToast} />
+      <Capture defaultContext={null} onToast={setToast} />
+      <Toast toast={toast} onClose={() => setToast(null)} />
+    </>
+  );
 }
 
 export function CaptureClient({ userId, initialText }: { userId: number; initialText: string }) {
@@ -46,8 +56,7 @@ export function CaptureClient({ userId, initialText }: { userId: number; initial
             {t("notes.nav.timeline")}
           </Link>
         </header>
-        <ShareSaver text={initialText} />
-        <Capture defaultContext={null} />
+        <CaptureScreen initialText={initialText} />
       </div>
     </NotesProvider>
   );

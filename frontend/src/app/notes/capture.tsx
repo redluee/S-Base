@@ -6,18 +6,25 @@ import { type Attachment, NOTES_CONTEXTS, type NotesContext } from "@backend/sha
 import { notesApi } from "@/lib/api/notes";
 import { t } from "@/lib/lang";
 import { attachmentKindFromMime, formatElapsed } from "./attachment-helpers";
-import { type CaptureKind, convertCapturedEntry } from "./capture-actions";
+import { CAPTURE_SAVED_KEY, type CaptureKind, convertCapturedEntry } from "./capture-actions";
 import { KeyboardToolbar } from "./keyboard-toolbar";
 import { useRecorder } from "./use-recorder";
 import { captureInherit } from "./project-helpers";
 import { useStore } from "./store-context";
 import { extractLinks } from "./timeline-helpers";
-import { Chip, ContextDot } from "./ui";
+import { Chip, ContextDot, type ToastState } from "./ui";
 
-export function Capture({ defaultContext, initialText = "" }: { defaultContext: NotesContext | null; initialText?: string }) {
+interface CaptureProps {
+  defaultContext: NotesContext | null;
+  initialText?: string;
+  onToast?: (toast: ToastState) => void;
+}
+
+export function Capture({ defaultContext, initialText = "", onToast }: CaptureProps) {
   const store = useStore();
   const [text, setText] = useState(initialText);
-  const [context, setContext] = useState<NotesContext | null>(defaultContext ?? store.lastContext);
+  const [chosen, setContext] = useState<NotesContext | null | undefined>(undefined);
+  const context = chosen === undefined ? (defaultContext ?? store.lastContext) : chosen;
   const [homeId, setHomeId] = useState("");
   const [photos, setPhotos] = useState<Attachment[]>([]);
   const [focused, setFocused] = useState(false);
@@ -105,8 +112,14 @@ export function Capture({ defaultContext, initialText = "" }: { defaultContext: 
     if (!text.trim()) return;
     const entry = create();
     if (!entry) return;
-    convertCapturedEntry(store, entry, kind);
-    setNotice(t(kind === "task" ? "notes.capture.savedTask" : kind === "question" ? "notes.capture.savedQuestion" : "notes.capture.savedToTry"));
+    const made = convertCapturedEntry(store, entry, kind);
+    const message = t(CAPTURE_SAVED_KEY[kind]);
+    if (!onToast) {
+      setNotice(message);
+      return;
+    }
+    setNotice(null);
+    onToast({ message, undo: () => store.remove(made) });
   };
 
   const links = extractLinks(text);

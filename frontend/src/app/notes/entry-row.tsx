@@ -2,15 +2,15 @@
 
 import { AlertTriangle, CheckCircle2, MoreHorizontal, Pin, Users } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { firstLine, type NotesItemOf } from "@backend/shared/notes";
+import { memo, useEffect, useRef, useState } from "react";
+import { firstLine, type NotesItem, type NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { LightMarkdown } from "../todo/light-markdown";
 import { copyEntry } from "./copy-for-ai";
 import { DeliverableSheet } from "./deliverable-sheet";
 import { EntryAttachments } from "./entry-attachments";
 import { entryToQuestion, entryToToTry } from "./entry-conversions";
-import { appendPosition, projectTasks } from "./project-helpers";
+import { entryToTask } from "./capture-actions";
 import { useLongPress } from "./long-press";
 import { useStore } from "./store-context";
 import type { TimelineItem } from "./timeline-helpers";
@@ -30,17 +30,54 @@ interface EntryActionsProps {
   onOpenChange?: (open: boolean) => void;
 }
 
+type Sheet = "topics" | "deliverable" | null;
+
 export function EntryActions({ entry, onToast, onConflict, open: controlled, onOpenChange }: EntryActionsProps) {
-  const store = useStore();
   const [own, setOwn] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const [linking, setLinking] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
   const open = controlled ?? own;
-  const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
-    const value = typeof next === "function" ? next(open) : next;
+  const setOpen = (value: boolean) => {
     setOwn(value);
     onOpenChange?.(value);
   };
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label={t("notes.entry.menu")}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06]"
+      >
+        <MoreHorizontal className="size-4" />
+      </button>
+      {open || sheet ? (
+        <EntryMenu
+          entry={entry}
+          open={open}
+          sheet={sheet}
+          onSheet={setSheet}
+          onClose={() => setOpen(false)}
+          onToast={onToast}
+          onConflict={onConflict}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+interface EntryMenuProps {
+  entry: Entry;
+  open: boolean;
+  sheet: Sheet;
+  onSheet: (sheet: Sheet) => void;
+  onClose: () => void;
+  onToast: (t: ToastState) => void;
+  onConflict: (id: string) => void;
+}
+
+function EntryMenu({ entry, open, sheet, onSheet, onClose, onToast, onConflict }: EntryMenuProps) {
+  const store = useStore();
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     if (open) list.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
@@ -48,36 +85,20 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
   const homeProject = entry.data.home?.type === "project" ? entry.data.home.id : null;
   const act = (fn: () => void) => () => {
     fn();
-    setOpen(false);
+    onClose();
   };
   const actions = [
     {
       label: entry.data.pinned ? t("notes.entry.unpin") : t("notes.entry.pin"),
       run: () => store.update(entry, { data: { pinned: !entry.data.pinned } }),
     },
-    { label: t("notes.entry.topics"), run: () => setPicking(true) },
-    ...(homeProject ? [{ label: t("notes.entry.deliverable"), run: () => setLinking(true) }] : []),
+    { label: t("notes.entry.topics"), run: () => onSheet("topics") },
+    ...(homeProject ? [{ label: t("notes.entry.deliverable"), run: () => onSheet("deliverable") }] : []),
     {
       label: t("notes.entry.makeTask"),
       run: () => {
-        const tasks = homeProject ? projectTasks(store.items.values(), homeProject) : [];
-        store.create({
-          type: "task",
-          context: entry.context,
-          subcategory: entry.subcategory,
-          private: entry.private,
-          data: {
-            title: firstLine(entry.data.text).replaceAll("**", ""),
-            notes: "",
-            projectId: homeProject,
-            position: appendPosition(tasks),
-            dueDate: null,
-            doneAt: null,
-            sourceEntryId: entry.id,
-            sourceMeetingId: null,
-          },
-        });
-        onToast({ message: t("notes.entry.taskMade") });
+        const made = entryToTask(store, entry);
+        onToast({ message: t("notes.entry.taskMade"), undo: () => store.remove(made) });
       },
     },
     {
@@ -115,18 +136,9 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
     ...(entry.conflict ? [{ label: t("notes.entry.conflict"), run: () => onConflict(entry.id) }] : []),
   ];
   return (
-    <div className="relative">
-      <button
-        type="button"
-        aria-label={t("notes.entry.menu")}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06]"
-      >
-        <MoreHorizontal className="size-4" />
-      </button>
+    <>
       {open ? (
-        <ul ref={list} role="menu" onKeyDown={(e) => e.key === "Escape" && setOpen(false)} className="absolute top-11 right-0 z-30 min-w-44 rounded-xl border border-border bg-card py-1">
+        <ul ref={list} role="menu" onKeyDown={(e) => e.key === "Escape" && onClose()} className="absolute top-11 right-0 z-30 min-w-44 rounded-xl border border-border bg-card py-1">
           {actions.map((a) => (
             <li key={a.label}>
               <button type="button" role="menuitem" onClick={act(a.run)} className="min-h-11 w-full px-4 text-left text-sm hover:bg-foreground/[0.06]">
@@ -136,16 +148,16 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
           ))}
         </ul>
       ) : null}
-      {picking ? <TopicPicker entry={entry} onClose={() => setPicking(false)} /> : null}
-      {linking && homeProject ? (
+      {sheet === "topics" ? <TopicPicker entry={entry} onClose={() => onSheet(null)} /> : null}
+      {sheet === "deliverable" && homeProject ? (
         <DeliverableSheet
           projectId={homeProject}
           value={entry.data.deliverableId}
           onChange={(deliverableId) => store.update(entry, { data: { deliverableId } })}
-          onClose={() => setLinking(false)}
+          onClose={() => onSheet(null)}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -159,24 +171,41 @@ export function EntryBody({ entry, folded = false }: { entry: Entry; folded?: bo
   );
 }
 
-export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineItem; onToast: (t: ToastState) => void; onConflict: (id: string) => void }) {
-  const store = useStore();
+type Topic = NotesItemOf<"topic">;
+
+interface RowCardProps {
+  item: TimelineItem;
+  home: NotesItem | undefined;
+  topics: readonly Topic[];
+  onToast: (t: ToastState) => void;
+  onConflict: (id: string) => void;
+}
+
+export function rowTopics(item: TimelineItem, get: (id: string) => NotesItem | undefined): Topic[] {
+  return item.type === "entry" ? visibleTopics(item.data.topics ?? [], get) : [];
+}
+
+export function rowHome(item: TimelineItem, get: (id: string) => NotesItem | undefined): NotesItem | undefined {
+  return item.type === "entry" && item.data.home ? get(item.data.home.id) : undefined;
+}
+
+const sameTopics = (a: readonly Topic[], b: readonly Topic[]) => a.length === b.length && a.every((topic, i) => topic === b[i]);
+
+export const TimelineRowCard = memo(function TimelineRowCard({ item, home, topics, onToast, onConflict }: RowCardProps) {
   const [menu, setMenu] = useState(false);
   const longPress = useLongPress(() => setMenu(true));
   if (item.type !== "entry") {
     const Icon = item.type === "task" ? CheckCircle2 : Users;
-    const title = item.data.title;
     const at = item.type === "task" ? (item.data.doneAt ?? item.createdAt) : item.createdAt;
     return (
       <div className="flex items-center gap-2 px-1 py-1 text-sm text-muted-foreground">
         <Icon className="size-4 shrink-0" aria-hidden="true" />
         <span className="text-xs">{item.type === "task" ? t("notes.timeline.taskDone") : t("notes.timeline.meeting")}</span>
-        <span className="truncate text-foreground">{title}</span>
+        <span className="truncate text-foreground">{item.data.title}</span>
         <span className="ml-auto text-xs tabular-nums">{time(at)}</span>
       </div>
     );
   }
-  const home = item.data.home ? store.get(item.data.home.id) : undefined;
   return (
     <article className="rounded-xl bg-card p-3 [-webkit-touch-callout:none]" {...longPress}>
       <div className="flex items-start gap-2">
@@ -190,7 +219,7 @@ export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineI
                 {home.data.name}
               </Link>
             ) : null}
-            {visibleTopics(item.data.topics ?? [], store.get).map((topic) => (
+            {topics.map((topic) => (
               <span key={topic.id} className="rounded-lg bg-foreground/[0.06] px-2 py-0.5">
                 {topic.data.name}
               </span>
@@ -212,5 +241,23 @@ export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineI
         <EntryActions entry={item} onToast={onToast} onConflict={onConflict} open={menu} onOpenChange={setMenu} />
       </div>
     </article>
+  );
+}, (prev, next) =>
+  prev.item === next.item &&
+  prev.home === next.home &&
+  prev.onToast === next.onToast &&
+  prev.onConflict === next.onConflict &&
+  sameTopics(prev.topics, next.topics));
+
+export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineItem; onToast: (t: ToastState) => void; onConflict: (id: string) => void }) {
+  const store = useStore();
+  return (
+    <TimelineRowCard
+      item={item}
+      home={rowHome(item, store.get)}
+      topics={rowTopics(item, store.get)}
+      onToast={onToast}
+      onConflict={onConflict}
+    />
   );
 }

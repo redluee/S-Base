@@ -113,7 +113,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
             <FailedButton onOpen={() => setShowFailed(true)} />
           </div>
         </header>
-        {screen === "capture" ? <Capture defaultContext={filterContext(filter, store.items)} /> : null}
+        {screen === "capture" ? <Capture defaultContext={filterContext(filter, store.items)} onToast={setToast} /> : null}
         {screen === "timeline" ? (
           <Timeline filter={filter} onFilter={changeFilter} onToast={setToast} onConflict={setConflict} />
         ) : null}

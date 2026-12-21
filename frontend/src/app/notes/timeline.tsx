@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/lib/lang";
-import { TimelineRowView } from "./entry-row";
+import { rowHome, rowTopics, TimelineRowCard } from "./entry-row";
 import { useStore } from "./store-context";
 import {
   dayKey,
@@ -14,6 +14,7 @@ import {
   type TimelineFilter,
   timelineRows,
 } from "./timeline-helpers";
+import { hasOlder, initialOldest, olderOldest, visibleDays } from "./timeline-window";
 import { Chip, ContextDot, type ToastState } from "./ui";
 
 function dayLabel(day: string): string {
@@ -35,13 +36,42 @@ export function Timeline({ filter, onFilter, onToast, onConflict }: TimelineProp
   const projects = useMemo(() => pinnedProjects(store.items.values()), [store.items]);
   const chips = useMemo(() => filterChips(projects), [projects]);
   const days = useMemo(() => groupByDay(timelineRows(store.items.values(), filter)), [store.items, filter]);
+  const key = filterKey(filter);
+  const [windowed, setWindowed] = useState<{ key: string; oldest: string } | null>(null);
+  const oldest = windowed?.key === key ? windowed.oldest : initialOldest(days);
+  const shown = useMemo(() => visibleDays(days, oldest), [days, oldest]);
+  const older = hasOlder(days, oldest);
   const end = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const anchor = useRef<number | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const count = days.reduce((n, d) => n + d.rows.length, 0);
+  const lastId = days.at(-1)?.rows.at(-1)?.item.id ?? "";
+
+  const loadOlder = useCallback(() => {
+    if (oldest === null || !hasOlder(days, oldest)) return;
+    anchor.current = document.documentElement.scrollHeight - window.scrollY;
+    setWindowed({ key, oldest: olderOldest(days, oldest) });
+  }, [days, oldest, key]);
+
+  useLayoutEffect(() => {
+    end.current?.scrollIntoView({ block: "end", behavior: "instant" });
+  }, [key, lastId]);
+
+  useLayoutEffect(() => {
+    if (anchor.current === null) return;
+    window.scrollTo({ top: document.documentElement.scrollHeight - anchor.current, behavior: "instant" });
+    anchor.current = null;
+  }, [oldest]);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [count, filter]);
+    const target = top.current;
+    if (!older || !target || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadOlder();
+    }, { rootMargin: "600px 0px 0px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [older, loadOlder]);
 
   const chipLabel = (chip: TimelineFilter) => {
     if (chip.kind === "all") return t("notes.filter.all");
@@ -87,13 +117,31 @@ export function Timeline({ filter, onFilter, onToast, onConflict }: TimelineProp
       {store.ready && days.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">{t("notes.timeline.empty")}</p>
       ) : null}
-      {days.map((day) => (
+      {older ? (
+        <div ref={top} className="flex justify-center">
+          <button
+            type="button"
+            onClick={loadOlder}
+            className="min-h-11 rounded-lg px-4 text-sm text-muted-foreground hover:bg-foreground/[0.06] motion-safe:transition-colors"
+          >
+            {t("notes.timeline.older")}
+          </button>
+        </div>
+      ) : null}
+      {shown.map((day) => (
         <div key={day.day} className="flex flex-col gap-2">
           <h2 className="sticky top-[60px] z-10 self-center rounded-full bg-background/90 px-3 py-1 text-xs text-muted-foreground first-letter:uppercase">
             {dayLabel(day.day)}
           </h2>
           {day.rows.map((row) => (
-            <TimelineRowView key={row.item.id} item={row.item} onToast={onToast} onConflict={onConflict} />
+            <TimelineRowCard
+              key={row.item.id}
+              item={row.item}
+              home={rowHome(row.item, store.get)}
+              topics={rowTopics(row.item, store.get)}
+              onToast={onToast}
+              onConflict={onConflict}
+            />
           ))}
         </div>
       ))}

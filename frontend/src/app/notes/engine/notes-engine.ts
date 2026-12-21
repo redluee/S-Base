@@ -68,6 +68,8 @@ export function createNotesEngine(options: NotesEngineOptions) {
   let failures = 0;
   let nextAttempt = 0;
   let running: Promise<void> | null = null;
+  let loaded = false;
+  let early: NotesItem[] = [];
   let snapshot: NotesSnapshot = {
     ready: false,
     items,
@@ -93,7 +95,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
     lastContext: snapshot.lastContext,
   });
 
-  const persist = () => persistence?.save(persisted()) ?? Promise.resolve();
+  const persist = () => (loaded && persistence ? persistence.save(persisted()) : Promise.resolve());
 
   async function load(): Promise<void> {
     const stored = await persistence?.load();
@@ -103,8 +105,15 @@ export function createNotesEngine(options: NotesEngineOptions) {
     failed = stored?.failed ?? [];
     version = queue.reduce((max, q) => Math.max(max, q.version), 0);
     items = new Map((stored?.items ?? []).map((item) => [item.id, item]));
-    publish({ ready: true, lastContext: stored?.lastContext ?? null });
-    if (!stored) await persist();
+    for (const item of early) {
+      items.set(item.id, item);
+      version += 1;
+      queue = enqueue(queue, item, version);
+    }
+    loaded = true;
+    publish({ ready: true, lastContext: snapshot.lastContext ?? stored?.lastContext ?? null });
+    if (!stored || early.length > 0) await persist();
+    early = [];
   }
 
   function guard() {
@@ -116,6 +125,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
     items = new Map(items).set(item.id, item);
     version += 1;
     queue = enqueue(queue, item, version);
+    if (!loaded) early.push(item);
     publish();
     void persist();
   }
