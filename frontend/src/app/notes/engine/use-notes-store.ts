@@ -74,6 +74,8 @@ export function useNotesStore(userId: number): NotesStore {
       searchLocal: engine.searchLocal,
       setLastContext: engine.setLastContext,
       syncNow: () => engine.sync(),
+      retryFailed: engine.retryFailed,
+      discardFailed: engine.discardFailed,
     }),
     [snapshot, engine],
   );

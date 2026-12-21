@@ -26,6 +26,7 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
   const listeners = new Set<() => void>();
   let seq = initial.reduce((max, i) => Math.max(max, i.seq), 0);
   let cached: NotesStore | null = null;
+  const history = new Map<string, NotesItem[]>(initial.map((i) => [i.id, [i]]));
 
   const commit = (next: MemoryState) => {
     state = next;
@@ -35,6 +36,7 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
   const put = (item: NotesItem) => {
     const items = new Map(state.items);
     items.set(item.id, item);
+    history.set(item.id, [...(history.get(item.id) ?? []), item]);
     commit({ ...state, items });
   };
   const touch = (item: NotesItem, change: Partial<NotesItem>): NotesItem =>
@@ -82,9 +84,14 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
     remove: (item) => put(touch(item, { deletedAt: Date.now() })),
     restore: (item) => put(touch(item, { deletedAt: null })),
     async versions(id): Promise<NotesVersion[]> {
-      const item = state.items.get(id);
-      if (!item) return [];
-      return [{ revision: item.revision, baseRevision: item.revision - 1, deviceId: "memory", conflict: item.conflict, createdAt: item.updatedAt, item }];
+      return (history.get(id) ?? []).map((item) => ({
+        revision: item.revision,
+        baseRevision: item.revision - 1,
+        deviceId: "memory",
+        conflict: item.conflict,
+        createdAt: item.updatedAt,
+        item,
+      }));
     },
     async resolveConflict(id) {
       const item = state.items.get(id);
@@ -97,6 +104,8 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
     },
     setLastContext: (context) => commit({ ...state, lastContext: context }),
     async syncNow() {},
+    async retryFailed() {},
+    async discardFailed() {},
   });
 
   return {

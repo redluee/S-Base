@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Capture } from "./capture";
 import { ConflictSheet } from "./conflict-sheet";
 import { DayView } from "./day-view";
+import { FailedButton, FailedSheet } from "./failed-sheet";
 import { useNotesStore } from "./engine/use-notes-store";
 import { NextScreen } from "./next-view";
 import { readStored, type Screen, subscribeNothing, writeStored } from "./screen-state";
@@ -39,6 +40,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
   const filter = chosen ?? parseFilterKey(stored);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [conflict, setConflict] = useState<string | null>(null);
+  const [showFailed, setShowFailed] = useState(false);
 
   const go = (next: Screen) => {
     setScreen(next);
@@ -97,13 +99,19 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
           >
             {hints ? t("notes.shortcuts.hide") : t("notes.shortcuts.show")}
           </button>
-          <SyncIndicator store={store} />
+          <div className="flex items-center">
+            <SyncIndicator store={store} />
+            <FailedButton onOpen={() => setShowFailed(true)} />
+          </div>
         </div>
       </nav>
       <main className="mx-auto w-full max-w-3xl px-4 pt-2 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">
         <header className="flex items-center justify-between md:hidden">
           <h1 className="font-display text-lg">{t(`notes.nav.${screen}`)}</h1>
-          <SyncIndicator store={store} />
+          <div className="flex items-center">
+            <SyncIndicator store={store} />
+            <FailedButton onOpen={() => setShowFailed(true)} />
+          </div>
         </header>
         {screen === "capture" ? <Capture defaultContext={filterContext(filter, store.items)} /> : null}
         {screen === "timeline" ? (
@@ -114,6 +122,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
         {screen === "day" ? <DayView onToast={setToast} onConflict={setConflict} /> : null}
       </main>
       <Toast toast={toast} onClose={() => setToast(null)} />
+      {showFailed ? <FailedSheet onClose={() => setShowFailed(false)} /> : null}
       {conflict ? <ConflictSheet id={conflict} onClose={() => setConflict(null)} /> : null}
     </div>
   );

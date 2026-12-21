@@ -10,12 +10,14 @@ import {
 import type { NotesSyncRequest, NotesSyncResponse, NotesVersion } from "@backend/types/notes";
 import { ApiError } from "@/lib/api/core";
 import type { FailedChange, ItemPatch, NewItemInput, SyncState } from "../store-types";
+import { findFailed, lookupServer, isQueued, mergeFailed, offlineRetry, settleItem, withoutFailed } from "./notes-failed";
 import { resolveInheritance, searchItems } from "./notes-local";
 import { dropChange, enqueue, type NotesQueue, rejectedChanges, settle } from "./notes-queue";
 import type { NotesPersistence, PersistedNotes } from "./notes-storage";
 
 export interface NotesEngineApi {
   sync(body: NotesSyncRequest): Promise<NotesSyncResponse>;
+  item(id: string): Promise<NotesItem>;
   versions(id: string): Promise<NotesVersion[]>;
   resolve(id: string, revision: number, deviceId: string): Promise<NotesItem>;
 }
@@ -194,10 +196,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
   }
 
   function addFailed(entries: readonly { change: FailedChange["change"]; error: string }[]) {
-    if (entries.length === 0) return;
-    const ids = new Set(entries.map((e) => e.change.id));
-    const added = entries.map((e) => ({ ...e, failedAt: now() }));
-    failed = [...failed.filter((f) => !ids.has(f.change.id)), ...added];
+    failed = mergeFailed(failed, entries, now());
   }
 
   async function round(): Promise<boolean> {
@@ -255,8 +254,22 @@ export function createNotesEngine(options: NotesEngineOptions) {
     await sync();
   }
 
+  async function settleFailed(id: string, retry: boolean): Promise<void> {
+    guard();
+    const server = isQueued(queue, id) ? null : await lookupServer(api.item, id).catch(offlineRetry(retry));
+    const entry = findFailed(failed, id);
+    if (!entry) return;
+    failed = withoutFailed(failed, id);
+    if (!isQueued(queue, id)) ({ items, queue } = settleItem({ items, queue }, entry.change, server, retry, ++version, now()));
+    publish();
+    await persist();
+    if (retry) void sync();
+  }
+
   return {
     load,
+    retryFailed: (id: string) => settleFailed(id, true),
+    discardFailed: (id: string) => settleFailed(id, false),
     sync,
     create,
     update,
