@@ -17,7 +17,7 @@ import { Timeline } from "./timeline";
 import { filterContext, filterKey, parseFilterKey, type TimelineFilter } from "./timeline-helpers";
 import { useShortcuts } from "./use-shortcuts";
 import { shortcutKey } from "./shortcuts";
-import { SyncIndicator, Toast, type ToastState } from "./ui";
+import { focusRing, SyncIndicator, Toast, type ToastState } from "./ui";
 
 export function NotesProvider({ userId, children }: { userId: number; children: ReactNode }) {
   const store = useNotesStore(userId);
@@ -69,6 +69,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
             onClick={() => go(s)}
             className={cn(
               "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-lg md:px-3 md:text-sm",
+              focusRing,
               s === screen ? "text-brand md:bg-foreground/[0.08]" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -95,7 +96,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
           <button
             type="button"
             onClick={toggleHints}
-            className="min-h-11 w-full rounded-lg px-3 text-left text-xs text-muted-foreground hover:text-foreground"
+            className="min-h-11 w-full rounded-lg px-3 text-left text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
           >
             {hints ? t("notes.shortcuts.hide") : t("notes.shortcuts.show")}
           </button>

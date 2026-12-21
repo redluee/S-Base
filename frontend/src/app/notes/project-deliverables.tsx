@@ -38,7 +38,7 @@ export function ProjectDeliverables({ project }: { project: Project }) {
       <div className="flex items-center gap-2">
         <div className="flex-1"><SectionTitle>{t("notes.deliverables.title")}</SectionTitle></div>
         {!adding ? (
-          <button type="button" onClick={() => setAdding(true)} className="min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm">
+          <button type="button" onClick={() => setAdding(true)} className="min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand">
             {t("notes.deliverables.add")}
           </button>
         ) : null}
@@ -52,7 +52,7 @@ export function ProjectDeliverables({ project }: { project: Project }) {
           }}
         >
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("notes.deliverables.name")} aria-label={t("notes.deliverables.name")} className={`${field} flex-1`} />
-          <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm">
+          <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand">
             {t("notes.deliverables.create")}
           </button>
         </form>
@@ -83,7 +83,7 @@ function DeliverableCard({ deliverable }: { deliverable: Deliverable }) {
 
   return (
     <article className="rounded-xl bg-card text-sm">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-brand">
         <span className="min-w-0 flex-1 truncate font-medium">{data.name || t("notes.deliverables.untitled")}</span>
         {data.deadline ? <span className="text-xs text-muted-foreground tabular-nums">{new Date(data.deadline).toLocaleDateString("nl-NL")}</span> : null}
         <span className="text-xs text-muted-foreground tabular-nums" title={t("notes.deliverables.linkedDetail", { entries: String(counts.entries), pages: String(counts.pages), questions: String(counts.questions), meetings: String(counts.meetings) })}>
@@ -118,7 +118,7 @@ function DeliverableCard({ deliverable }: { deliverable: Deliverable }) {
                 className={field}
               />
               {data.docUrl ? (
-                <a href={data.docUrl} target="_blank" rel="noreferrer" aria-label={t("notes.deliverables.openDoc")} className="grid size-11 shrink-0 place-items-center rounded-lg bg-foreground/[0.08]">
+                <a href={data.docUrl} target="_blank" rel="noreferrer" aria-label={t("notes.deliverables.openDoc")} className="grid size-11 shrink-0 place-items-center rounded-lg bg-foreground/[0.08] focus-visible:outline-2 focus-visible:outline-brand">
                   <ExternalLink className="size-4" aria-hidden="true" />
                 </a>
               ) : null}
@@ -131,7 +131,7 @@ function DeliverableCard({ deliverable }: { deliverable: Deliverable }) {
               <p key={`${f.date}-${f.from}-${i}`} className="flex items-center gap-2">
                 <span className="tabular-nums text-muted-foreground">{new Date(f.date).toLocaleDateString("nl-NL")}</span>
                 <span className="flex-1">{f.from}</span>
-                <button type="button" onClick={() => patch({ feedback: removeFeedback(data.feedback, i) })} aria-label={t("notes.deliverables.feedbackRemove")} className="min-h-11 px-3 text-muted-foreground">
+                <button type="button" onClick={() => patch({ feedback: removeFeedback(data.feedback, i) })} aria-label={t("notes.deliverables.feedbackRemove")} className="min-h-11 px-3 text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand">
                   ×
                 </button>
               </p>
@@ -147,7 +147,7 @@ function DeliverableCard({ deliverable }: { deliverable: Deliverable }) {
             >
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t("notes.deliverables.feedbackDate")} className={`${field} w-auto`} />
               <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder={t("notes.deliverables.feedbackFrom")} aria-label={t("notes.deliverables.feedbackFrom")} className={`${field} min-w-0 flex-1`} />
-              <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm">
+              <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand">
                 {t("notes.deliverables.feedbackAdd")}
               </button>
             </form>

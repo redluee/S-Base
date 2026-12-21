@@ -8,11 +8,12 @@ import { DeliverableSheet } from "./deliverable-sheet";
 import { nowMs } from "./action-helpers";
 import { previousWordings, type Wording } from "./question-history";
 import { useStore } from "./store-context";
+import { focusRing } from "./ui";
 
 type Question = NotesItemOf<"question">;
 
-const button = "min-h-11 rounded-lg px-3 text-xs hover:bg-foreground/[0.08]";
-const icon = "grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.08]";
+const button = `min-h-11 rounded-lg px-3 text-xs hover:bg-foreground/[0.08] ${focusRing}`;
+const icon = `grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.08] ${focusRing}`;
 
 export function QuestionRow({ question, onState }: { question: Question; onState: (q: Question, s: QuestionState) => void }) {
   const store = useStore();

@@ -40,14 +40,14 @@ export function PageView({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
-        <Link href={back} aria-label={t("notes.page.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]">
+        <Link href={back} aria-label={t("notes.page.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
           <ArrowLeft className="size-5" />
         </Link>
         <h1 className="min-w-0 flex-1 truncate font-display text-xl">{page.data.title || t("notes.page.untitled")}</h1>
         <button
           type="button"
           onClick={() => copyForAi(copyPage(page, projectName, topicNames), setToast)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-foreground/[0.08] px-3 text-sm"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-foreground/[0.08] px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand"
         >
           <Copy className="size-4" aria-hidden="true" />
           {t("notes.page.copy")}

@@ -49,11 +49,11 @@ export function PageVersions({ store, pageId, revision, current, onRestore }: Pr
                 onRestore(shown);
                 setViewing(null);
               }}
-              className="min-h-11 rounded-lg bg-brand px-4 text-sm font-medium text-black disabled:opacity-40"
+              className="min-h-11 rounded-lg bg-brand px-4 text-sm font-medium text-black disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand"
             >
               {t("notes.page.restore")}
             </button>
-            <button type="button" onClick={() => setViewing(null)} className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm">
+            <button type="button" onClick={() => setViewing(null)} className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand">
               {t("notes.page.closeVersion")}
             </button>
           </div>
@@ -67,7 +67,7 @@ export function PageVersions({ store, pageId, revision, current, onRestore }: Pr
               type="button"
               aria-pressed={viewing?.revision === v.revision}
               onClick={() => setViewing(v.revision === viewing?.revision ? null : v)}
-              className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-card px-3 text-left text-sm"
+              className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-card px-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-brand"
             >
               <span className="flex-1">
                 {t("notes.page.version", { n: String(v.revision) })}

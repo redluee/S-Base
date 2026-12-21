@@ -24,7 +24,7 @@ export function EntryAttachments({ attachments }: { attachments: Attachment[] })
       {photos.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {photos.map((p) => (
-            <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11">
+            <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 focus-visible:outline-2 focus-visible:outline-brand">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.url} alt={p.name ?? ""} loading="lazy" className="size-24 rounded-lg object-cover" />
             </a>
@@ -62,7 +62,7 @@ export function EntryAttachments({ attachments }: { attachments: Attachment[] })
                 href={f.url}
                 download={f.name ?? true}
                 aria-label={`${t("notes.attachment.download")}: ${f.name ?? ""}`}
-                className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-foreground/[0.06] px-3 text-sm"
+                className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-foreground/[0.06] px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand"
               >
                 <FileText className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{f.name ?? f.url.split("/").pop()}</span>
@@ -81,7 +81,7 @@ export function EntryAttachments({ attachments }: { attachments: Attachment[] })
               href={l.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg bg-foreground/[0.06] px-2 text-xs"
+              className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg bg-foreground/[0.06] px-2 text-xs focus-visible:outline-2 focus-visible:outline-brand"
             >
               <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{linkLabel(l)}</span>

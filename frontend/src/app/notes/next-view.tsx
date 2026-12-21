@@ -6,9 +6,9 @@ import { NOTES_CONTEXTS, type NotesContext } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { nextView } from "./project-helpers";
 import { useStore } from "./store-context";
-import { Chip, ContextDot, EmptyState, SectionTitle } from "./ui";
+import { Chip, ContextDot, EmptyState, focusRing, SectionTitle } from "./ui";
 
-const rowClass = "flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm hover:bg-foreground/[0.06]";
+const rowClass = `flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm hover:bg-foreground/[0.06] ${focusRing}`;
 
 export function NextScreen() {
   const store = useStore();

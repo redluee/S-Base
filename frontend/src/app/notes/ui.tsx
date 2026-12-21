@@ -16,6 +16,8 @@ export function ContextDot({ context }: { context: NotesContext | null }) {
   );
 }
 
+export const focusRing = "focus-visible:outline-2 focus-visible:outline-brand";
+
 export const chipClass = (active: boolean) =>
   cn(
     "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap",
@@ -45,7 +47,7 @@ export function SyncIndicator({ store }: { store: NotesStore }) {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs text-[#ff9f1c] hover:bg-foreground/[0.06]"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs text-[#ff9f1c] hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"
       >
         <RefreshCw className="size-3.5" aria-hidden="true" />
         {t("notes.sync.outdated")}

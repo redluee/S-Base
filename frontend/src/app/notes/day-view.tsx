@@ -40,7 +40,7 @@ function Journal({ onToast }: { onToast: (toast: ToastState) => void }) {
         aria-label={t("notes.day.journal")}
         className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm"
       />
-      <button type="submit" className="min-h-11 self-end rounded-lg bg-brand px-5 text-sm font-medium text-black">
+      <button type="submit" className="min-h-11 self-end rounded-lg bg-brand px-5 text-sm font-medium text-black focus-visible:outline-2 focus-visible:outline-brand">
         {t("notes.day.journalSave")}
       </button>
     </form>

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, CheckCircle2, MoreHorizontal, Pin, Users } from "lucide-react";
 import Link from "next/link";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, type RefObject, useEffect, useRef, useState } from "react";
 import { firstLine, type NotesItem, type NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { LightMarkdown } from "../todo/light-markdown";
@@ -54,7 +54,7 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
         aria-label={t("notes.entry.menu")}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06]"
+        className="grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"
       >
         <MoreHorizontal className="size-4" />
       </button>
@@ -67,6 +67,7 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
           onClose={() => setOpen(false)}
           onToast={onToast}
           onConflict={onConflict}
+          trigger={trigger}
         />
       ) : null}
     </div>
@@ -81,9 +82,10 @@ interface EntryMenuProps {
   onClose: () => void;
   onToast: (t: ToastState) => void;
   onConflict: (id: string) => void;
+  trigger: RefObject<HTMLButtonElement | null>;
 }
 
-function EntryMenu({ entry, open, sheet, onSheet, onClose, onToast, onConflict }: EntryMenuProps) {
+function EntryMenu({ entry, open, sheet, onSheet, onClose, onToast, onConflict, trigger }: EntryMenuProps) {
   const store = useStore();
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
@@ -140,7 +142,17 @@ function EntryMenu({ entry, open, sheet, onSheet, onClose, onToast, onConflict }
         onToast({ message: t("notes.entry.deleted"), undo: () => store.restore(entry) });
       },
     },
-    ...(entry.conflict ? [{ label: t("notes.entry.conflict"), run: () => onConflict(entry.id) }] : []),
+    ...(entry.conflict
+      ? [
+          {
+            label: t("notes.entry.conflict"),
+            run: () => {
+              trigger.current?.focus();
+              onConflict(entry.id);
+            },
+          },
+        ]
+      : []),
   ];
   return (
     <>
@@ -148,7 +160,7 @@ function EntryMenu({ entry, open, sheet, onSheet, onClose, onToast, onConflict }
         <ul ref={list} role="menu" onKeyDown={(e) => e.key === "Escape" && onClose()} className="absolute top-11 right-0 z-30 min-w-44 rounded-xl border border-border bg-card py-1">
           {actions.map((a) => (
             <li key={a.label}>
-              <button type="button" role="menuitem" onClick={act(a.run)} className="min-h-11 w-full px-4 text-left text-sm hover:bg-foreground/[0.06]">
+              <button type="button" role="menuitem" onClick={act(a.run)} className="min-h-11 w-full px-4 text-left text-sm hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
                 {a.label}
               </button>
             </li>
@@ -221,7 +233,7 @@ export const TimelineRowCard = memo(function TimelineRowCard({ item, home, topic
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="tabular-nums">{time(item.createdAt)}</span>
             {home && home.type === "project" ? (
-              <Link href={`/notes/project/${home.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-foreground/[0.06] px-2">
+              <Link href={`/notes/project/${home.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-foreground/[0.06] px-2 focus-visible:outline-2 focus-visible:outline-brand">
                 <ContextDot context={home.context} />
                 {home.data.name}
               </Link>
@@ -238,7 +250,7 @@ export const TimelineRowCard = memo(function TimelineRowCard({ item, home, topic
               </span>
             ) : null}
             {item.conflict ? (
-              <button type="button" onClick={() => onConflict(item.id)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[#ff4757] ring-1 ring-[#ff4757]/40">
+              <button type="button" onClick={() => onConflict(item.id)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[#ff4757] ring-1 ring-[#ff4757]/40 focus-visible:outline-2 focus-visible:outline-brand">
                 <AlertTriangle className="size-3" aria-hidden="true" />
                 {t("notes.entry.conflict")}
               </button>

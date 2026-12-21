@@ -55,7 +55,7 @@ export function MeetingView({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
-        <Link href={back} aria-label={t("notes.meeting.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]">
+        <Link href={back} aria-label={t("notes.meeting.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
           <ArrowLeft className="size-5" />
         </Link>
         <h1 className="min-w-0 flex-1 truncate font-display text-xl">{meeting.data.title || t("notes.meetings.untitled")}</h1>
@@ -125,7 +125,7 @@ export function MeetingView({ id }: { id: string }) {
             }}
           >
             <input value={personName} onChange={(e) => setPersonName(e.target.value)} placeholder={t("notes.meeting.newPerson")} aria-label={t("notes.meeting.newPerson")} className={`${field} flex-1`} />
-            <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm">
+            <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand">
               {t("notes.meeting.add")}
             </button>
           </form>
@@ -161,7 +161,7 @@ export function MeetingView({ id }: { id: string }) {
           }}
         >
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("notes.meeting.quickAdd")} aria-label={t("notes.meeting.quickAdd")} className={`${field} flex-1`} />
-          <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm">
+          <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand">
             {t("notes.meeting.add")}
           </button>
         </form>

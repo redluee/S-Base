@@ -91,7 +91,7 @@ export function PersonView({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
-        <Link href="/notes?screen=spaces" aria-label={t("notes.person.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]">
+        <Link href="/notes?screen=spaces" aria-label={t("notes.person.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
           <ArrowLeft className="size-5" />
         </Link>
         <h1 className="min-w-0 flex-1 truncate font-display text-xl">{person.data.name}</h1>
@@ -103,7 +103,7 @@ export function PersonView({ id }: { id: string }) {
         <ul className="flex flex-col gap-1">
           {meetings.map((m) => (
             <li key={m.id}>
-              <Link href={`/notes/meeting/${m.id}`} className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-card px-3 text-sm">
+              <Link href={`/notes/meeting/${m.id}`} className="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand">
                 <span className="truncate">{m.data.title || t("notes.meetings.untitled")}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">{m.data.startsAt ? fmt(Date.parse(m.data.startsAt)) : ""}</span>
               </Link>
@@ -122,7 +122,7 @@ export function PersonView({ id }: { id: string }) {
       </section>
       <button
         type="button"
-        className="min-h-11 self-start rounded-lg px-3 text-sm text-[#ff4757] hover:bg-foreground/[0.06]"
+        className="min-h-11 self-start rounded-lg px-3 text-sm text-[#ff4757] hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"
         onClick={() => {
           store.remove(person);
           router.push("/notes?screen=spaces");

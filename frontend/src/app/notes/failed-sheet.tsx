@@ -7,9 +7,10 @@ import { t } from "@/lib/lang";
 import { Sheet } from "./sheet";
 import { changeToItem } from "./engine/notes-failed";
 import { useStore } from "./store-context";
+import { focusRing } from "./ui";
 import type { FailedChange } from "./store-types";
 
-const action = "min-h-11 rounded-lg px-3 text-sm hover:bg-foreground/[0.08]";
+const action = `min-h-11 rounded-lg px-3 text-sm hover:bg-foreground/[0.08] ${focusRing}`;
 
 export function FailedButton({ onOpen }: { onOpen: () => void }) {
   const { failedCount } = useStore();
@@ -19,7 +20,7 @@ export function FailedButton({ onOpen }: { onOpen: () => void }) {
       type="button"
       onClick={onOpen}
       aria-label={t("notes.failed.open", { count: String(failedCount) })}
-      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs text-[#ff9f1c] hover:bg-foreground/[0.06]"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs text-[#ff9f1c] hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"
     >
       <AlertTriangle className="size-3.5" aria-hidden="true" />
       {failedCount}

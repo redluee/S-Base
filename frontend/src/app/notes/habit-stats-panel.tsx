@@ -78,7 +78,7 @@ export function HabitStatsPanel({ habit, onClose }: { habit: Habit; onClose: () 
             {isNumber && target !== null && target > 0 ? ` · ${t("notes.habitStats.target", { target: `${formatNumber(target)}${unit}` })}` : ""}
           </p>
         </div>
-        <button type="button" onClick={onClose} aria-label={t("notes.habitStats.close")} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06]">
+        <button type="button" onClick={onClose} aria-label={t("notes.habitStats.close")} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
           <X className="size-4" aria-hidden="true" />
         </button>
       </header>

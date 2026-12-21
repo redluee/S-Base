@@ -38,7 +38,7 @@ export function ConflictSheet({ id, onClose }: { id: string; onClose: () => void
               <p className="text-sm whitespace-pre-wrap">{itemBody(v.item)}</p>
               <button
                 type="button"
-                className="mt-auto min-h-11 rounded-lg bg-foreground/[0.08] text-sm hover:bg-foreground/[0.12]"
+                className="mt-auto min-h-11 rounded-lg bg-foreground/[0.08] text-sm hover:bg-foreground/[0.12] focus-visible:outline-2 focus-visible:outline-brand"
                 onClick={async () => {
                   await store.resolveConflict(id, v.revision);
                   onClose();

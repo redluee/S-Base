@@ -5,7 +5,7 @@ import { t } from "@/lib/lang";
 import { nowMs } from "./action-helpers";
 import { markHandled, parseStandup, pendingProposals, proposeStandup, STANDUP_SECTIONS, type StandupProposal, type StandupSection, standupMarkdown, updateStandup } from "./standup-helpers";
 import { useStore } from "./store-context";
-import { copyForAi, SectionTitle, type ToastState } from "./ui";
+import { copyForAi, focusRing, SectionTitle, type ToastState } from "./ui";
 
 const headings = () => ({
   did: t("notes.standup.did"),
@@ -14,7 +14,7 @@ const headings = () => ({
   solve: t("notes.standup.solve"),
 });
 
-const btn = "min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm";
+const btn = `min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm ${focusRing}`;
 
 export function StandupPanel({
   title,
@@ -99,7 +99,7 @@ export function StandupPanel({
             {lines[section].map((line, index) => (
               <li key={`${line}-${index}`} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1">{line}</span>
-                <button type="button" onClick={() => remove(section, index)} className="min-h-11 px-2 text-xs text-muted-foreground">
+                <button type="button" onClick={() => remove(section, index)} className="min-h-11 px-2 text-xs text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand">
                   {t("notes.standup.remove")}
                 </button>
               </li>

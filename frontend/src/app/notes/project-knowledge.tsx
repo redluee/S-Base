@@ -32,7 +32,7 @@ export function ProjectKnowledge({ project }: { project: NotesItemOf<"project"> 
     <section className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("notes.knowledge.title")}</h2>
-        <button type="button" onClick={create} className="min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm">
+        <button type="button" onClick={create} className="min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand">
           {t("notes.knowledge.newPage")}
         </button>
       </div>
@@ -52,7 +52,7 @@ export function ProjectKnowledge({ project }: { project: NotesItemOf<"project"> 
         <div className="flex flex-col gap-1">
           <SectionTitle>{t("notes.knowledge.pages")}</SectionTitle>
           {pages.map((p) => (
-            <Link key={p.id} href={`/notes/page/${p.id}`} className="flex min-h-11 items-center rounded-xl bg-card px-3 text-sm">
+            <Link key={p.id} href={`/notes/page/${p.id}`} className="flex min-h-11 items-center rounded-xl bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand">
               <span className="truncate">{p.data.title || t("notes.page.untitled")}</span>
             </Link>
           ))}

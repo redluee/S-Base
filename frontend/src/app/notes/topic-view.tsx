@@ -33,7 +33,7 @@ export function TopicView({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
-        <Link href="/notes?screen=spaces" aria-label={t("notes.topic.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]">
+        <Link href="/notes?screen=spaces" aria-label={t("notes.topic.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
           <ArrowLeft className="size-5" />
         </Link>
         <h1 className="sr-only">{topic.data.name}</h1>
@@ -54,7 +54,7 @@ export function TopicView({ id }: { id: string }) {
           const href = m.type === "page" ? `/notes/page/${m.id}` : projectId ? `/notes/project/${projectId}` : "/notes";
           return (
             <li key={m.id}>
-              <Link href={href} className="flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm">
+              <Link href={href} className="flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand">
                 <ContextDot context={m.context} />
                 <span className="min-w-0 flex-1 truncate">{memberTitle(m)}</span>
                 {project?.type === "project" ? <span className="hidden truncate text-xs text-muted-foreground sm:inline">{project.data.name}</span> : null}

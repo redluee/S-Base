@@ -30,7 +30,7 @@ export function TopicPicker({ entry, onClose }: { entry: NotesItemOf<"entry">; o
               <Chip active={selected.includes(topic.id)} onClick={() => store.update(entry, { data: { topics: toggleTopic(selected, topic.id) } })} className="flex-1">
                 {topic.data.name}
               </Chip>
-              <Link href={`/notes/topic/${topic.id}`} className="grid min-h-11 place-items-center px-3 text-xs text-muted-foreground hover:text-foreground">
+              <Link href={`/notes/topic/${topic.id}`} className="grid min-h-11 place-items-center px-3 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand">
                 {t("notes.topicPicker.open")}
               </Link>
             </li>
@@ -50,7 +50,7 @@ export function TopicPicker({ entry, onClose }: { entry: NotesItemOf<"entry">; o
             placeholder={t("notes.topicPicker.new")}
             className="min-h-11 min-w-0 flex-1 rounded-lg bg-foreground/[0.06] px-3 text-sm"
           />
-          <button type="submit" disabled={!name.trim()} className="min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm disabled:opacity-50">
+          <button type="submit" disabled={!name.trim()} className="min-h-11 rounded-lg bg-foreground/[0.08] px-3 text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-brand">
             {t("notes.topicPicker.add")}
           </button>
         </form>

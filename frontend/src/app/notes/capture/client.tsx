@@ -52,7 +52,7 @@ export function CaptureClient({ userId, initialText }: { userId: number; initial
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-4">
         <header className="flex items-center justify-between">
           <h1 className="font-display text-lg">{t("notes.capture.label")}</h1>
-          <Link href="/notes?screen=timeline" className="inline-flex min-h-11 items-center px-3 text-sm text-muted-foreground">
+          <Link href="/notes?screen=timeline" className="inline-flex min-h-11 items-center px-3 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand">
             {t("notes.nav.timeline")}
           </Link>
         </header>

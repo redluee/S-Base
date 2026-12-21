@@ -196,7 +196,7 @@ function ObsidianSection() {
 export function NotesImportClient() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-      <Link href="/notes" className="inline-flex min-h-11 items-center text-sm text-muted-foreground">
+      <Link href="/notes" className="inline-flex min-h-11 items-center text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand">
         {t("notes.import.back")}
       </Link>
       <h1 className="font-display text-2xl">{t("notes.import.title")}</h1>

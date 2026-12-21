@@ -18,7 +18,7 @@ export function TrashPage({ title, hint, children }: { title: string; hint: stri
         <Link
           href="/notes?screen=spaces"
           aria-label={t("notes.trash.back")}
-          className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]"
+          className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"
         >
           <ArrowLeft className="size-5" />
         </Link>

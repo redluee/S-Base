@@ -46,7 +46,7 @@ function NumberHabit({ habit, date }: { habit: Habit; date: string }) {
           onChange={(e) => setRaw(e.target.value)}
           className={cn(field, "w-24")}
         />
-        <button type="submit" aria-label={t("notes.day.habitSave")} className="grid size-11 place-items-center rounded-lg bg-brand text-black">
+        <button type="submit" aria-label={t("notes.day.habitSave")} className="grid size-11 place-items-center rounded-lg bg-brand text-black focus-visible:outline-2 focus-visible:outline-brand">
           <Check className="size-4" aria-hidden="true" />
         </button>
       </form>
@@ -112,7 +112,7 @@ function AddHabit({ onDone }: { onDone: () => void }) {
       {kind === "number" ? (
         <input className={cn(field, "w-24")} placeholder={t("notes.day.habitUnit")} aria-label={t("notes.day.habitUnit")} value={unit} onChange={(e) => setUnit(e.target.value)} />
       ) : null}
-      <button type="submit" className="min-h-11 rounded-lg bg-brand px-4 text-sm font-medium text-black">
+      <button type="submit" className="min-h-11 rounded-lg bg-brand px-4 text-sm font-medium text-black focus-visible:outline-2 focus-visible:outline-brand">
         {t("notes.day.habitSave")}
       </button>
     </form>

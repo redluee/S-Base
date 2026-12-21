@@ -31,7 +31,7 @@ export function NamedSection({ title, placeholder, hrefBase, rows, onCreate }: P
         }}
       >
         <input className={field} placeholder={placeholder} aria-label={placeholder} value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="submit" className="min-h-11 shrink-0 rounded-lg bg-foreground/[0.08] px-4 text-sm">
+        <button type="submit" className="min-h-11 shrink-0 rounded-lg bg-foreground/[0.08] px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand">
           {t("notes.spaces.add")}
         </button>
       </form>
@@ -39,7 +39,7 @@ export function NamedSection({ title, placeholder, hrefBase, rows, onCreate }: P
       <ul className="flex flex-col gap-1">
         {rows.map((row) => (
           <li key={row.id}>
-            <Link href={`${hrefBase}/${row.id}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 text-sm">
+            <Link href={`${hrefBase}/${row.id}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand">
               <span className="flex shrink-0 gap-1">
                 {row.contexts.map((c) => (
                   <ContextDot key={c ?? "none"} context={c} />

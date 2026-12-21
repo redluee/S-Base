@@ -68,11 +68,11 @@ export function Spaces() {
       />
       <ToTryList onToast={setToast} />
       <nav className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-        <Link href="/notes/archive" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 hover:bg-foreground/[0.06] hover:text-foreground">
+        <Link href="/notes/archive" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand">
           <Archive className="size-4" aria-hidden="true" />
           {t("notes.trash.archiveLink")}
         </Link>
-        <Link href="/notes/trash" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 hover:bg-foreground/[0.06] hover:text-foreground">
+        <Link href="/notes/trash" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand">
           <Trash2 className="size-4" aria-hidden="true" />
           {t("notes.trash.trashLink")}
         </Link>

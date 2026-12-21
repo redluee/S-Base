@@ -125,7 +125,7 @@ export function Timeline({ filter, onFilter, onToast, onConflict }: TimelineProp
           <button
             type="button"
             onClick={loadOlder}
-            className="min-h-11 rounded-lg px-4 text-sm text-muted-foreground hover:bg-foreground/[0.06] motion-safe:transition-colors"
+            className="min-h-11 rounded-lg px-4 text-sm text-muted-foreground hover:bg-foreground/[0.06] motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-brand"
           >
             {t("notes.timeline.older")}
           </button>

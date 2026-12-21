@@ -160,7 +160,7 @@ export function Capture({ defaultContext, initialText = "", onToast }: CapturePr
                 type="button"
                 aria-label={t("notes.capture.removeAttachment")}
                 onClick={() => setPhotos((list) => list.filter((p) => p.url !== att.url))}
-                className="absolute -top-2 -right-2 grid size-11 place-items-center"
+                className="absolute -top-2 -right-2 grid size-11 place-items-center focus-visible:outline-2 focus-visible:outline-brand"
               >
                 <X className="size-4 rounded-full bg-background" />
               </button>
@@ -219,7 +219,7 @@ export function Capture({ defaultContext, initialText = "", onToast }: CapturePr
             onClick={() => void toggleRecording()}
             disabled={uploading}
             aria-label={recorder.recording ? t("notes.capture.recordStop") : t("notes.capture.record")}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground hover:bg-foreground/[0.06] disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground hover:bg-foreground/[0.06] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand"
           >
             {recorder.recording ? <Square className="size-4 fill-current text-red-500" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
             {recorder.recording ? (
@@ -236,7 +236,7 @@ export function Capture({ defaultContext, initialText = "", onToast }: CapturePr
           type="button"
           onClick={save}
           disabled={uploading || recorder.recording}
-          className="ml-auto min-h-11 rounded-lg bg-brand px-5 text-sm font-medium text-black disabled:opacity-40 md:ml-0"
+          className="ml-auto min-h-11 rounded-lg bg-brand px-5 text-sm font-medium text-black disabled:opacity-40 md:ml-0 focus-visible:outline-2 focus-visible:outline-brand"
         >
           {t("notes.capture.save")}
         </button>

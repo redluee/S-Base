@@ -39,7 +39,7 @@ export function ProjectQuestions({ projectId, onToast }: { projectId: string; on
             type="button"
             aria-expanded={showQuiet}
             onClick={() => setShowQuiet((v) => !v)}
-            className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground"
+            className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand"
           >
             {showQuiet ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />}
             {t("notes.questions.quiet", { count: String(quiet.length) })}

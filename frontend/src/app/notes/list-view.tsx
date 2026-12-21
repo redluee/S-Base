@@ -22,7 +22,7 @@ function ItemRow({ item }: { item: ListItem }) {
         type="button"
         aria-label={done ? t("notes.list.uncheck") : t("notes.list.check")}
         onClick={() => store.update(item, { data: { doneAt: done ? null : Date.now() } })}
-        className="grid size-11 shrink-0 place-items-center"
+        className="grid size-11 shrink-0 place-items-center focus-visible:outline-2 focus-visible:outline-brand"
       >
         {done ? <CircleCheck className="size-5 text-brand" /> : <Circle className="size-5 text-muted-foreground" />}
       </button>
@@ -31,7 +31,7 @@ function ItemRow({ item }: { item: ListItem }) {
         {item.data.forWhom ? <span className="ml-2 text-xs text-muted-foreground">{t("notes.list.forLabel", { name: item.data.forWhom })}</span> : null}
       </span>
       {link ? (
-        <a href={link} target="_blank" rel="noopener noreferrer" aria-label={t("notes.list.openLink")} className="grid size-11 shrink-0 place-items-center text-muted-foreground">
+        <a href={link} target="_blank" rel="noopener noreferrer" aria-label={t("notes.list.openLink")} className="grid size-11 shrink-0 place-items-center text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand">
           <ExternalLink className="size-4" />
         </a>
       ) : null}
@@ -76,7 +76,7 @@ function QuickAdd({ list, wishlist }: { list: NotesItemOf<"list">; wishlist: boo
     >
       <div className="flex gap-2">
         <input className={field} placeholder={t("notes.list.add")} aria-label={t("notes.list.add")} value={text} onChange={(e) => setText(e.target.value)} />
-        <button type="submit" className="min-h-11 shrink-0 rounded-lg bg-brand px-4 text-sm font-medium text-black">
+        <button type="submit" className="min-h-11 shrink-0 rounded-lg bg-brand px-4 text-sm font-medium text-black focus-visible:outline-2 focus-visible:outline-brand">
           {t("notes.list.addButton")}
         </button>
       </div>
@@ -102,7 +102,7 @@ export function ListView({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
-        <Link href="/notes?screen=spaces" aria-label={t("notes.list.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]">
+        <Link href="/notes?screen=spaces" aria-label={t("notes.list.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
           <ArrowLeft className="size-5" />
         </Link>
         <input
@@ -138,7 +138,7 @@ export function ListView({ id }: { id: string }) {
       </ul>
       {done.length > 0 ? (
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">{t("notes.list.done", { count: String(done.length) })}</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand">{t("notes.list.done", { count: String(done.length) })}</summary>
           <ul className="flex flex-col gap-1">
             {done.map((item) => (
               <ItemRow key={item.id} item={item} />
@@ -148,7 +148,7 @@ export function ListView({ id }: { id: string }) {
       ) : null}
       <button
         type="button"
-        className="min-h-11 self-start rounded-lg px-3 text-sm text-[#ff4757] hover:bg-foreground/[0.06]"
+        className="min-h-11 self-start rounded-lg px-3 text-sm text-[#ff4757] hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"
         onClick={() => {
           store.remove(list);
           router.push("/notes?screen=spaces");

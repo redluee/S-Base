@@ -69,7 +69,7 @@ export function ProjectView({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
-        <Link href="/notes?screen=spaces" aria-label={t("notes.project.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]">
+        <Link href="/notes?screen=spaces" aria-label={t("notes.project.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
           <ArrowLeft className="size-5" />
         </Link>
         <ContextDot context={project.context} />
@@ -77,7 +77,7 @@ export function ProjectView({ id }: { id: string }) {
         <button
           type="button"
           onClick={() => void copyForAi(copyProject(project, store.items, Date.now()), setToast)}
-          className="min-h-11 rounded-lg px-3 text-sm text-muted-foreground hover:bg-foreground/[0.06]"
+          className="min-h-11 rounded-lg px-3 text-sm text-muted-foreground hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"
         >
           {t("notes.ai.copyProject")}
         </button>
@@ -115,7 +115,7 @@ export function ProjectView({ id }: { id: string }) {
           <button
             type="button"
             onClick={() => void copyForAi(copyPickUp(project, card, Date.now()), setToast)}
-            className="min-h-11 rounded-lg bg-foreground/[0.06] px-3 text-xs"
+            className="min-h-11 rounded-lg bg-foreground/[0.06] px-3 text-xs focus-visible:outline-2 focus-visible:outline-brand"
           >
             {t("notes.ai.copyPickUp")}
           </button>
@@ -145,7 +145,7 @@ export function ProjectView({ id }: { id: string }) {
                   type="button"
                   aria-label={done ? t("notes.project.uncheck") : t("notes.project.check")}
                   onClick={() => store.update(task, { data: { doneAt: done ? null : Date.now() } })}
-                  className="grid size-11 shrink-0 place-items-center"
+                  className="grid size-11 shrink-0 place-items-center focus-visible:outline-2 focus-visible:outline-brand"
                 >
                   {done ? <CircleCheck className="size-5 text-brand" /> : <Circle className="size-5 text-muted-foreground" />}
                 </button>
@@ -162,7 +162,7 @@ export function ProjectView({ id }: { id: string }) {
           }}
         >
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("notes.project.addTask")} aria-label={t("notes.project.addTask")} className="min-h-11 flex-1 rounded-lg border border-border bg-card px-3 text-sm" />
-          <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm">
+          <button type="submit" className="min-h-11 rounded-lg bg-foreground/[0.08] px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand">
             {t("notes.project.add")}
           </button>
         </form>

@@ -74,10 +74,10 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
       </label>
       {pinBlocked ? <p className="text-xs text-muted-foreground">{t("notes.spaces.pinnedMax", { max: String(MAX_PINNED_PROJECTS) })}</p> : null}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onDone} className="min-h-11 px-4 text-sm text-muted-foreground">
+        <button type="button" onClick={onDone} className="min-h-11 px-4 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand">
           {t("notes.spaces.cancel")}
         </button>
-        <button type="submit" className="min-h-11 rounded-lg bg-brand px-5 text-sm font-medium text-black">
+        <button type="submit" className="min-h-11 rounded-lg bg-brand px-5 text-sm font-medium text-black focus-visible:outline-2 focus-visible:outline-brand">
           {t("notes.spaces.save")}
         </button>
       </div>
@@ -98,7 +98,7 @@ export function SpacesProjects({ filter }: { filter: ContextFilter }) {
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <SectionTitle>{t("notes.spaces.projects")}</SectionTitle>
-        <button type="button" onClick={() => setEditing("new")} className="min-h-11 rounded-lg px-3 text-sm text-brand hover:bg-foreground/[0.06]">
+        <button type="button" onClick={() => setEditing("new")} className="min-h-11 rounded-lg px-3 text-sm text-brand hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand">
           {t("notes.spaces.new")}
         </button>
       </div>
@@ -118,14 +118,14 @@ export function SpacesProjects({ filter }: { filter: ContextFilter }) {
                 <ProjectForm key={p.id} project={p} onDone={() => setEditing(null)} />
               ) : (
                 <div key={p.id} className="flex items-center gap-2 rounded-xl bg-card px-3 py-1">
-                  <Link href={`/notes/project/${p.id}`} className="flex min-h-11 flex-1 flex-col justify-center">
+                  <Link href={`/notes/project/${p.id}`} className="flex min-h-11 flex-1 flex-col justify-center focus-visible:outline-2 focus-visible:outline-brand">
                     <span className="text-sm">{p.data.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {t(`notes.status.${p.data.status}`)}
                       {p.data.pinnedFilter ? ` · ${t("notes.entry.pinned")}` : ""}
                     </span>
                   </Link>
-                  <button type="button" onClick={() => setEditing(p.id)} className="min-h-11 px-3 text-sm text-muted-foreground">
+                  <button type="button" onClick={() => setEditing(p.id)} className="min-h-11 px-3 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand">
                     {t("notes.spaces.edit")}
                   </button>
                 </div>

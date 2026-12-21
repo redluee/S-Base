@@ -53,7 +53,7 @@ export function KeyboardToolbar({
           disabled={disabled}
           onPointerDown={(e) => e.preventDefault()}
           onClick={() => onPick(action.kind)}
-          className="min-h-11 flex-1 rounded-lg bg-foreground/[0.08] px-3 text-sm font-medium disabled:opacity-40"
+          className="min-h-11 flex-1 rounded-lg bg-foreground/[0.08] px-3 text-sm font-medium disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand"
         >
           {t(action.label)}
         </button>
