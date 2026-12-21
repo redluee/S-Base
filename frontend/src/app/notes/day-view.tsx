@@ -7,7 +7,7 @@ import { dailyToTry, journalData, todayEntries } from "./day-helpers";
 import { HabitStrip } from "./habit-strip";
 import { nowMs } from "./action-helpers";
 import { useStore } from "./store-context";
-import { dayKey } from "./timeline-helpers";
+import { amsterdamDay } from "./habit-stats";
 import { SectionTitle, type ToastState } from "./ui";
 
 const time = (at: number) => new Date(at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
@@ -50,7 +50,7 @@ function Journal({ onToast }: { onToast: (toast: ToastState) => void }) {
 export function DayView({ onToast, onConflict }: { onToast: (toast: ToastState) => void; onConflict: (id: string) => void }) {
   const store = useStore();
   const now = nowMs();
-  const today = dayKey(now);
+  const today = amsterdamDay(now);
   const entries = useMemo(() => todayEntries(store.items.values(), nowMs()), [store.items]);
   const picks = useMemo(() => dailyToTry(store.items.values(), nowMs()), [store.items]);
 
