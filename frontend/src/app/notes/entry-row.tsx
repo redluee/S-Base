@@ -35,7 +35,13 @@ type Sheet = "topics" | "deliverable" | null;
 export function EntryActions({ entry, onToast, onConflict, open: controlled, onOpenChange }: EntryActionsProps) {
   const [own, setOwn] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const hadSheet = useRef(false);
   const open = controlled ?? own;
+  useEffect(() => {
+    if (hadSheet.current && !sheet) trigger.current?.focus();
+    hadSheet.current = sheet !== null;
+  }, [sheet]);
   const setOpen = (value: boolean) => {
     setOwn(value);
     onOpenChange?.(value);
@@ -43,6 +49,7 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
   return (
     <div className="relative">
       <button
+        ref={trigger}
         type="button"
         aria-label={t("notes.entry.menu")}
         aria-expanded={open}
