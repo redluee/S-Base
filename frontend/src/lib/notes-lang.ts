@@ -8,6 +8,7 @@ import { notesShortcutsNl } from "./notes-lang/shortcuts";
 import { notesSpacesNl } from "./notes-lang/spaces";
 import { notesSyncNl } from "./notes-lang/sync";
 import { notesTimelineNl } from "./notes-lang/timeline";
+import { notesTopicsNl } from "./notes-lang/topics";
 
 export const notesNl: Record<string, string> = {
   ...notesCoreNl,
@@ -20,4 +21,5 @@ export const notesNl: Record<string, string> = {
   ...notesPagesNl,
   ...notesKnowledgeNl,
   ...notesSyncNl,
+  ...notesTopicsNl,
 };
