@@ -95,19 +95,36 @@ export function EntryAttachments({ attachments }: { attachments: Attachment[] })
 }
 
 export function PendingUploads({ entryId }: { entryId: string }) {
-  const pending = useStore().pendingUploads.get(entryId);
-  if (!pending?.length) return null;
+  const store = useStore();
+  const all = store.pendingUploads.get(entryId) ?? [];
+  const waiting = all.filter((p) => !p.failed);
+  const rejected = all.filter((p) => p.failed);
+  if (all.length === 0) return null;
   const label =
-    pending.length === 1
+    waiting.length === 1
       ? t("notes.attachment.pending")
-      : t("notes.attachment.pendingMany", { count: String(pending.length) });
+      : t("notes.attachment.pendingMany", { count: String(waiting.length) });
   return (
-    <span
-      title={pending.map((p) => p.name).join(", ")}
-      className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs text-muted-foreground"
-    >
-      <CloudOff className="size-3" aria-hidden="true" />
-      {label}
-    </span>
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      {waiting.length > 0 ? (
+        <span title={waiting.map((p) => p.name).join(", ")} className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2 py-0.5">
+          <CloudOff className="size-3" aria-hidden="true" />
+          {label}
+        </span>
+      ) : null}
+      {rejected.map((p) => (
+        <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] pl-2">
+          <CloudOff className="size-3" aria-hidden="true" />
+          <span className="max-w-48 truncate">{t("notes.attachment.rejected", { name: p.name })}</span>
+          <button
+            type="button"
+            onClick={() => void store.discardUpload(p.id)}
+            className="min-h-11 rounded-full px-3 font-medium text-foreground hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            {t("notes.attachment.discard")}
+          </button>
+        </span>
+      ))}
+    </div>
   );
 }

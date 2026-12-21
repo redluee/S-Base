@@ -68,4 +68,6 @@ export interface NotesStore {
   discardFailed(id: string): Promise<void>;
   /** Keeps files for an entry on this device and attaches them once they are uploaded. */
   queueUploads(entryId: string, files: readonly File[]): Promise<void>;
+  /** Removes a queued file from this device, e.g. one the server refused. */
+  discardUpload(id: string): Promise<void>;
 }

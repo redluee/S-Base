@@ -133,7 +133,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
     queue = enqueue(queue, item, version);
     if (!loaded) early.push(item);
     publish();
-    void persist();
+    return persist();
   }
 
   function create<T extends NotesType>(input: NewItemInput<T>): NotesItemOf<T> {
@@ -145,9 +145,9 @@ export function createNotesEngine(options: NotesEngineOptions) {
     return created as NotesItemOf<T>;
   }
 
-  function update<T extends NotesType>(item: NotesItemOf<T>, patch: ItemPatch<T>): void {
+  function update<T extends NotesType>(item: NotesItemOf<T>, patch: ItemPatch<T>): Promise<void> {
     const current: NotesItem = items.get(item.id) ?? (item as NotesItem);
-    write(patchItem(current, patch, now()));
+    return write(patchItem(current, patch, now()));
   }
 
   function mark(item: NotesItem, fields: Partial<Pick<NotesItem, "archivedAt" | "deletedAt">>) {

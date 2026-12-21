@@ -10,15 +10,17 @@ export interface PendingUploadMeta {
   name: string;
   mime: string;
   createdAt: number;
+  failed?: string;
 }
 
 export interface PendingUpload extends PendingUploadMeta {
   blob: Blob;
   attempts: number;
   nextAttempt: number;
+  attachment?: Attachment;
 }
 
-export type UploadDecision = "upload" | "wait" | "drop";
+export type UploadDecision = "upload" | "attach" | "wait" | "drop";
 
 export function newPendingUpload(
   entryId: string,
@@ -44,17 +46,29 @@ export function isPendingUpload(value: unknown): value is PendingUpload {
 }
 
 export function uploadDecision(upload: PendingUpload, entry: NotesItem | undefined, now: number): UploadDecision {
-  if (!entry || entry.type !== "entry" || entry.deletedAt !== null) return "drop";
-  return now < upload.nextAttempt ? "wait" : "upload";
+  if (!entry || entry.type !== "entry") return "drop";
+  if (upload.failed || now < upload.nextAttempt) return "wait";
+  if (upload.attachment) return "attach";
+  return entry.deletedAt === null ? "upload" : "wait";
 }
 
-export function afterUploadFailure(upload: PendingUpload, now: number): PendingUpload {
+export function retryLater(upload: PendingUpload, now: number): PendingUpload {
   const attempts = upload.attempts + 1;
   return { ...upload, attempts, nextAttempt: now + backoffDelay(attempts) };
 }
 
 export function isNetworkFailure(error: unknown): boolean {
   return !(error instanceof ApiError);
+}
+
+export function isRetryableUploadError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return true;
+  return error.status >= 500 || [401, 403, 429].includes(error.status);
+}
+
+export function afterUploadFailure(upload: PendingUpload, error: unknown, now: number): PendingUpload {
+  if (isRetryableUploadError(error)) return retryLater(upload, now);
+  return { ...upload, failed: error instanceof ApiError ? error.key : "notes.capture.attachFailed" };
 }
 
 export function attachmentFromUpload(result: NotesFileResult, file: { name: string; type: string }): Attachment {
@@ -74,8 +88,9 @@ export function asEntry(item: NotesItem | undefined): NotesItemOf<"entry"> | und
 
 export function pendingByEntry(uploads: Iterable<PendingUploadMeta>): Map<string, PendingUploadMeta[]> {
   const map = new Map<string, PendingUploadMeta[]>();
-  for (const { id, entryId, name, mime, createdAt } of uploads) {
-    map.set(entryId, [...(map.get(entryId) ?? []), { id, entryId, name, mime, createdAt }]);
+  for (const { id, entryId, name, mime, createdAt, failed } of uploads) {
+    const meta: PendingUploadMeta = { id, entryId, name, mime, createdAt, ...(failed ? { failed } : {}) };
+    map.set(entryId, [...(map.get(entryId) ?? []), meta]);
   }
   for (const list of map.values()) list.sort((a, b) => a.createdAt - b.createdAt);
   return map;

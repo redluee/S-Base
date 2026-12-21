@@ -34,6 +34,11 @@ export function useNotesStore(userId: number): NotesStore {
       update: (entry, attachments) => engine.update(entry, { data: { attachments } }),
       isOnline,
       isReady: () => engine.getSnapshot().ready,
+      lock: async (task) => {
+        if (typeof navigator !== "undefined" && "locks" in navigator) {
+          await navigator.locks.request(`notes-uploads-${userId}`, () => task());
+        } else await task();
+      },
     });
     return { engine, uploader };
   }, [userId]);
@@ -92,6 +97,7 @@ export function useNotesStore(userId: number): NotesStore {
         await uploader.queue(entryId, files);
         if (isOnline()) void uploader.flush().then(() => engine.sync(false));
       },
+      discardUpload: uploader.discard,
     }),
     [snapshot, pendingUploads, engine, uploader],
   );

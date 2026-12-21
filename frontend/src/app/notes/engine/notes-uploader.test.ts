@@ -4,33 +4,7 @@ import type { NotesFileResult } from "@backend/types/notes";
 import { ApiError } from "@/lib/api/core";
 import { createNotesUploader } from "./notes-uploader";
 import { memoryUploadStorage } from "./pending-uploads-db";
-
-function entry(id: string, deletedAt: number | null = null, attachments: Attachment[] = []): NotesItem {
-  return {
-    id,
-    type: "entry",
-    createdAt: 1,
-    updatedAt: 1,
-    revision: 1,
-    seq: 1,
-    context: null,
-    subcategory: null,
-    private: false,
-    conflict: false,
-    archivedAt: null,
-    deletedAt,
-    data: { text: "Foto", attachments, home: null, topics: [], pinned: false, journal: false },
-  } as NotesItem;
-}
-
-const result = (name: string): NotesFileResult => ({
-  url: `/uploads/notes/${name}`,
-  hash: `hash-${name}`,
-  size: 3,
-  name,
-  mime: "image/jpeg",
-  existing: false,
-});
+import { entry, photo, result } from "./uploader-test-fixtures";
 
 function setup(items: NotesItem[], upload: (file: File) => Promise<NotesFileResult>) {
   const map = new Map(items.map((i) => [i.id, i]));
@@ -66,7 +40,6 @@ function setup(items: NotesItem[], upload: (file: File) => Promise<NotesFileResu
   };
 }
 
-const photo = (name: string) => new File([new Uint8Array([1, 2, 3])], name, { type: "image/jpeg" });
 
 describe("notes uploader", () => {
   test("keeps files captured offline and attaches them once online", async () => {
@@ -114,25 +87,62 @@ describe("notes uploader", () => {
     expect(s.storage.current()).toEqual([]);
   });
 
-  test("keeps the blob when the server rejects it", async () => {
+  test("marks a refused file as failed, stops retrying and lets the user remove it", async () => {
+    let calls = 0;
     const s = setup([entry("e1")], async () => {
+      calls += 1;
       throw new ApiError("upload.tooLarge", 400);
     });
     await s.uploader.queue("e1", [photo("a.jpg")]);
     await s.uploader.flush();
-    expect(s.storage.current()).toHaveLength(1);
+    s.advance(10 * 60_000);
+    await s.uploader.flush();
+    expect(calls).toBe(1);
+    expect(s.storage.current()[0]?.failed).toBe("upload.tooLarge");
+    const meta = s.uploader.getSnapshot().get("e1")?.[0];
+    expect(meta?.failed).toBe("upload.tooLarge");
+    await s.uploader.discard(meta?.id ?? "");
+    expect(s.storage.current()).toEqual([]);
+    expect(s.uploader.getSnapshot().size).toBe(0);
   });
 
-  test("drops the blob when the entry was deleted or purged", async () => {
+  test("keeps the blob of a trashed entry and uploads it after a restore", async () => {
     let calls = 0;
-    const s = setup([entry("gone", 5)], async (file) => {
+    const s = setup([entry("e1", 5)], async (file) => {
       calls += 1;
       return result(file.name);
     });
-    await s.uploader.queue("gone", [photo("a.jpg")]);
+    await s.uploader.queue("e1", [photo("a.jpg")]);
+    await s.uploader.flush();
+    expect(calls).toBe(0);
+    expect(s.storage.current()).toHaveLength(1);
+    s.map.set("e1", entry("e1"));
+    await s.uploader.flush();
+    expect(calls).toBe(1);
+    expect(s.updates.at(-1)?.attachments.map((a) => a.name)).toEqual(["a.jpg"]);
+    expect(s.storage.current()).toEqual([]);
+  });
+
+  test("drops the blob when the entry was purged", async () => {
+    let calls = 0;
+    const s = setup([], async (file) => {
+      calls += 1;
+      return result(file.name);
+    });
     await s.uploader.queue("purged", [photo("b.jpg")]);
     await s.uploader.flush();
     expect(calls).toBe(0);
+    expect(s.storage.current()).toEqual([]);
+  });
+
+  test("still attaches an upload that finished after the entry was trashed", async () => {
+    const s = setup([entry("e1")], async (file) => {
+      s.map.set("e1", entry("e1", 5));
+      return result(file.name);
+    });
+    await s.uploader.queue("e1", [photo("a.jpg")]);
+    await s.uploader.flush();
+    expect(s.updates.at(-1)?.attachments.map((a) => a.name)).toEqual(["a.jpg"]);
     expect(s.storage.current()).toEqual([]);
   });
 

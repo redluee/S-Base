@@ -19,4 +19,6 @@ export const notesAttachmentsNl: Record<string, string> = {
   "notes.attachment.video": "Video",
   "notes.attachment.pending": "Wacht op upload",
   "notes.attachment.pendingMany": "{count} bestanden wachten op upload",
+  "notes.attachment.rejected": "Upload geweigerd: {name}",
+  "notes.attachment.discard": "Verwijderen",
 };

@@ -114,6 +114,7 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
     async retryFailed() {},
     async discardFailed() {},
     async queueUploads() {},
+    async discardUpload() {},
   });
 
   return {
