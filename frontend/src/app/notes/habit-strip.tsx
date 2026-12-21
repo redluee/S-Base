@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
+import { BarChart3, Check, Plus } from "lucide-react";
 import { useState } from "react";
 import { HABIT_KINDS, type HabitKind, type NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { checkinFor, dayHabits, habitData, parseHabitValue } from "./day-helpers";
+import { HabitStatsPanel } from "./habit-stats-panel";
 import { useStore } from "./store-context";
 import { chipClass } from "./ui";
 
@@ -121,20 +122,34 @@ function AddHabit({ onDone }: { onDone: () => void }) {
 export function HabitStrip({ date }: { date: string }) {
   const store = useStore();
   const [adding, setAdding] = useState(false);
+  const [statsId, setStatsId] = useState<string | null>(null);
   const habits = dayHabits(store.items.values());
+  const statsHabit = habits.find((h) => h.id === statsId) ?? null;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {habits.length === 0 && !adding ? <p className="text-sm text-muted-foreground">{t("notes.day.noHabits")}</p> : null}
-        {habits.map((h) =>
-          h.data.kind === "number" ? <NumberHabit key={h.id} habit={h} date={date} /> : <YesNoHabit key={h.id} habit={h} date={date} />,
-        )}
+        {habits.map((h) => (
+          <div key={h.id} className="flex items-center">
+            {h.data.kind === "number" ? <NumberHabit habit={h} date={date} /> : <YesNoHabit habit={h} date={date} />}
+            <button
+              type="button"
+              aria-label={t("notes.habitStats.open", { name: h.data.name })}
+              aria-expanded={statsId === h.id}
+              onClick={() => setStatsId(statsId === h.id ? null : h.id)}
+              className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <BarChart3 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
         <button type="button" onClick={() => setAdding((v) => !v)} aria-expanded={adding} className={chipClass(false)}>
           <Plus className="size-4" aria-hidden="true" />
           {t("notes.day.addHabit")}
         </button>
       </div>
       {adding ? <AddHabit onDone={() => setAdding(false)} /> : null}
+      {statsHabit ? <HabitStatsPanel habit={statsHabit} onClose={() => setStatsId(null)} /> : null}
     </div>
   );
 }
