@@ -36,7 +36,7 @@ export const notesImportsNl: Record<string, string> = {
   "notes.importInvalidZip": "Dit is geen geldig zipbestand.",
   "notes.import.unknownType": "Onbekend type '{a}', geplaatst als pagina",
   "notes.import.unresolvedLinks": "{a} wikilinks konden niet worden gekoppeld",
-  "notes.import.attachmentsPending": "{a} bijlagen worden nog niet geüpload",
+  "notes.import.attachmentsPending": "{a} bijlagen worden bij het importeren opgeslagen",
   "notes.import.attachmentKind": "Bijlagen van soort {a}: {b}",
   "notes.import.gsdUnmappedCategory": "{a} taken horen bij een categorie zonder koppeling",
   "notes.import.kind.photo": "afbeelding",

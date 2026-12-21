@@ -11,7 +11,6 @@ import {
   type SourceMap,
 } from "./notes-import-common";
 import {
-  attachmentKind,
   frontmatterTags,
   inlineTags,
   openCheckboxes,
@@ -21,11 +20,14 @@ import {
   uniqueTags,
 } from "./notes-import-obsidian-parse";
 import { positionKey } from "./notes-import-gsd-plan";
+import {
+  rewriteFileReferences,
+  type StoredFiles,
+  summarizeAttachments,
+  type VaultFile,
+} from "./notes-import-obsidian-files";
 
-export interface VaultFile {
-  path: string;
-  bytes: Uint8Array;
-}
+export type { VaultFile } from "./notes-import-obsidian-files";
 
 const DAILY = /^\d{4}-\d{2}-\d{2}$/;
 const TYPE_ALIASES: Record<string, "meeting" | "person" | "project" | "page" | "entry"> = {
@@ -83,6 +85,7 @@ export function planObsidianImport(
   existing: SourceMap,
   dryRun: boolean,
   now: number = Date.now(),
+  stored: StoredFiles = new Map(),
 ): ImportPlan {
   const { notes, others } = vaultFiles(files);
   const ids = new IdAllocator(existing);
@@ -150,7 +153,8 @@ export function planObsidianImport(
   }
 
   for (const d of drafts) {
-    const links = rewriteWikilinks(d.body, (key) => byName.get(key));
+    const withFiles = rewriteFileReferences(d.body, d.path, others, stored);
+    const links = rewriteWikilinks(withFiles.text, (key) => byName.get(key));
     unresolved += links.unresolved;
     const text = links.text;
     const base = { id: d.id, context: d.context, subcategory: d.subcategory, createdAt: d.createdAt };
@@ -162,7 +166,14 @@ export function planObsidianImport(
             ...base,
             type: "entry",
             private: d.daily,
-            data: { text, attachments: [], home: null, topics: d.tags, pinned: false, journal: d.daily },
+            data: {
+              text,
+              attachments: withFiles.attachments,
+              home: null,
+              topics: d.tags,
+              pinned: false,
+              journal: d.daily,
+            },
           }),
         );
         break;
@@ -253,18 +264,19 @@ export function planObsidianImport(
     }
   }
 
-  const warnings: string[] = [];
-  if (unresolved > 0) warnings.push(`notes.import.unresolvedLinks:${unresolved}`);
-  if (others.length > 0) {
-    const kinds = new Map<string, number>();
-    for (const file of others) kinds.set(attachmentKind(file.path), (kinds.get(attachmentKind(file.path)) ?? 0) + 1);
-    warnings.push(`notes.import.attachmentsPending:${others.length}`);
-    for (const [kind, count] of kinds) warnings.push(`notes.import.attachmentKind:${kind}:${count}`);
-  }
+  const attached = summarizeAttachments(drafts, others, stored, dryRun);
+  const warnings = unresolved > 0 ? [`notes.import.unresolvedLinks:${unresolved}`] : [];
+  const extra = {
+    mappings: [...folders.values()],
+    unfit: [...unfit, ...attached.unfit],
+    warnings: [...warnings, ...attached.warnings],
+    attachmentsStored: attached.attachmentsStored,
+    unreferencedFiles: attached.unreferencedFiles,
+  };
 
   return {
     changes,
     sources: ids.sources,
-    report: buildReport(changes, ids.existing, { mappings: [...folders.values()], unfit, warnings }, dryRun),
+    report: buildReport(changes, ids.existing, extra, dryRun),
   };
 }
