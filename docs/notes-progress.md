@@ -21,24 +21,28 @@ Run 2 (21 Dec 01:05 – 01:45 Amsterdam):
 - Review of the whole run diff done; confirmed findings fixed (stand-up free text is now kept).
 - Browser check (scratch DB, dev server) at 375×812 and 1440×900: all five screens render, no console errors, no horizontal overflow, capture → timeline → server search works. Only sub-44px targets are the shared S-Base header (skip link, logo, user button), not notes. `bun run test:all` (818 + 574) and `bun run --cwd frontend build` pass.
 
+Run 3 (21 Dec 02:06 – Amsterdam):
+- Run-2 findings fixed: stand-up proposals persist via `handledProposals` on the meeting (accept/edit/drop write summary + keys in one patch); meeting screen has people (chip toggle, inline create) and follow-up questions; shared links auto-save as an entry once (ref guard + query strip, toast with undo); summary textarea shown for stand-ups.
+- Spaces: context chips; projects and lists first, then people, pages, topics; add-by-name for each. Person page `/notes/person/[id]` (all fields, needs/plan when ZZP, entries and meetings). List page `/notes/list/[id]` (quick add, for whom on wishlists, link, check, done folded).
+- Page `/notes/page/[id]` with Markdown body, project, topics, version list with view + restore; topic page `/notes/topic/[id]`; deliverables portfolio on the project page (grouped by status, edit, feedback, linked-item count).
+- Failed changes sheet (retry / discard) next to the sync indicator; long-press (450 ms) on timeline rows opens the action menu; question rewording with earlier formulations from versions.
+- Review of the run diff: fixed page editor overwriting synced edits (now adopts remote text when untouched; restore no longer undone by unmount save), retry keeps the original base revision (newer server edit → conflict, not overwrite), topic page hides archived items.
+- Browser check (scratch DB) at 375×812 and 1440×900 for spaces, person, list, page, topic, project: no console errors, no overflow, no sub-44px targets in `main`. `bun run test:all` green.
+
 ## In progress
 
-Open review findings (run 2, not yet fixed):
-1. Medium — stand-up: dropped/edited proposals come back after reload (`standup-panel.tsx`, `dropped` only in component state). Store handled proposal keys on the meeting.
-2. Medium — meeting screen has no inputs for `personIds` (people) and `followUps` (follow-up questions).
-3. Low — share target only pre-fills capture; spec scenario 3 says it lands as an entry. Auto-save (or clear confirm) and keep the query string through login redirect.
-4. Low — stand-up summary textarea hidden for stand-ups; free text is preserved but not editable there.
+Nothing in flight from run 3 unless listed under Next.
 
 ## Next
 
-1. Fix the open findings above.
-2. Rest of v0.1: Deliverable + portfolio view on the project page, Person (Spaces + page), List and List items screens (beyond to-try), Page with versions (version list via `store.versions`), Topics + topic page, long-press/toolbar for actions on phone, question rewording with history, view/retry/discard UI for failed changes.
+1. Rest of v0.1: topics on entries (picker in the entry menu, topic chips link to `/notes/topic/[id]`); project Knowledge part (pinned entries + the project's pages); setting `deliverableId` on entries/pages/questions/meetings; keyboard toolbar above the on-screen keyboard; share query kept through the login redirect (`requireModuleUser` in `frontend/src/lib/server-api.ts` redirects to `/` and drops it); person page entries as `EntryRow`.
+2. Small cleanup: `engine/notes-engine.ts` is 301 lines (split a helper out); `SyncIndicator` shows the unsaved count and the failed button shows the failed count side by side — merge if it looks cluttered.
 3. Then v0.2 (attachments: video, files, recordings; habit stats; archive/trash/purge screens), then polish (speed with a year of synthetic entries, empty states, reduced motion, a11y).
 4. Final run (≥07:00): see goal file; browser check again before merging to main.
 
 ## Skipped
 
-- Studying the owner's vault (`redluee/Mind-space`): runs 1 and 2 had no `add_repo` tool and GitHub access to that repository is not enabled for this scheduled task (a scheduled run cannot add repositories). The Obsidian import is built from the spec's rules only. Unblock: the owner adds `redluee/Mind-space` to the scheduled task's repositories in a new claude.ai chat, or runs the dry run on his vault and reads the report.
+- Studying the owner's vault (`redluee/Mind-space`): runs 1–3 had no `add_repo` tool and GitHub access to that repository is not enabled for this scheduled task (a scheduled run cannot add repositories). The Obsidian import is built from the spec's rules only. Unblock: the owner adds `redluee/Mind-space` to the scheduled task's repositories in a new claude.ai chat, or runs the dry run on his vault and reads the report.
 
 ## Decisions
 
@@ -58,3 +62,8 @@ Open review findings (run 2, not yet fixed):
 - Run 2: to-try items go into the first `toTry` list; a list "Proberen" is created when none exists.
 - Run 2: shortcuts are single keys outside text fields; `/` search shortcut waits for a search UI.
 - Run 2: stand-up sections are stored as `## heading` + bullets in the meeting summary; other summary text is kept.
+- Run 3: a shared link/text lands as an entry without home, with the last-used context; undo is a soft delete.
+- Run 3: a person's item `context` follows the first of its `contexts`, so the person shows under that filter; people also match a filter through `data.contexts`.
+- Run 3: entries' and pages' `topics` hold topic item ids.
+- Run 3: retrying a rejected change re-sends it with its original base revision; discarding needs a connection (the server copy is fetched).
+- Run 3: the deliverables portfolio always renders on the project page (it carries the add control); empty status groups are hidden.
