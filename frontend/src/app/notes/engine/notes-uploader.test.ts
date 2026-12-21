@@ -123,16 +123,31 @@ describe("notes uploader", () => {
     expect(s.storage.current()).toEqual([]);
   });
 
-  test("drops the blob when the entry was purged", async () => {
+  test("keeps the blob while the entry is unknown (another tab may not have synced it yet)", async () => {
     let calls = 0;
     const s = setup([], async (file) => {
       calls += 1;
       return result(file.name);
     });
-    await s.uploader.queue("purged", [photo("b.jpg")]);
+    await s.uploader.queue("elsewhere", [photo("b.jpg")]);
     await s.uploader.flush();
     expect(calls).toBe(0);
+    expect(s.storage.current()).toHaveLength(1);
+
+    s.map.set("elsewhere", entry("elsewhere"));
+    await s.uploader.flush();
+    expect(calls).toBe(1);
+    expect(s.updates.at(-1)?.attachments.map((a) => a.name)).toEqual(["b.jpg"]);
     expect(s.storage.current()).toEqual([]);
+  });
+
+  test("drops the blob when its entry is purged", async () => {
+    const s = setup([entry("e1")], async (file) => result(file.name));
+    s.setOnline(false);
+    await s.uploader.queue("e1", [photo("b.jpg")]);
+    await s.uploader.discardEntry("e1");
+    expect(s.storage.current()).toEqual([]);
+    expect(s.uploader.getSnapshot().get("e1")).toBeUndefined();
   });
 
   test("still attaches an upload that finished after the entry was trashed", async () => {

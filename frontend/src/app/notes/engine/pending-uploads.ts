@@ -46,7 +46,8 @@ export function isPendingUpload(value: unknown): value is PendingUpload {
 }
 
 export function uploadDecision(upload: PendingUpload, entry: NotesItem | undefined, now: number): UploadDecision {
-  if (!entry || entry.type !== "entry") return "drop";
+  if (!entry) return "wait";
+  if (entry.type !== "entry") return "drop";
   if (upload.failed || now < upload.nextAttempt) return "wait";
   if (upload.attachment) return "attach";
   return entry.deletedAt === null ? "upload" : "wait";

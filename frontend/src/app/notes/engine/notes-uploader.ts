@@ -47,6 +47,7 @@ export function createNotesUploader(options: NotesUploaderOptions) {
 
   const store = async (upload: PendingUpload) => {
     pending.set(upload.id, upload);
+    unsaved.add(upload.id);
     try {
       await storage?.put(upload);
       unsaved.delete(upload.id);
@@ -106,7 +107,7 @@ export function createNotesUploader(options: NotesUploaderOptions) {
     const ready = decision === "attach" ? upload : await uploadFile(upload);
     if (!ready?.attachment) return;
     const entry = asEntry(options.getItem(upload.entryId));
-    if (!entry) return drop(upload.id);
+    if (!entry) return;
     try {
       await options.update(entry, appendAttachment(entry.data.attachments, ready.attachment));
     } catch {
@@ -139,6 +140,13 @@ export function createNotesUploader(options: NotesUploaderOptions) {
     publish();
   }
 
+  async function discardEntry(entryId: string): Promise<void> {
+    await load();
+    await refresh();
+    for (const upload of [...pending.values()]) if (upload.entryId === entryId) await drop(upload.id);
+    publish();
+  }
+
   function flush(): Promise<void> {
     if (running) {
       again = true;
@@ -155,6 +163,7 @@ export function createNotesUploader(options: NotesUploaderOptions) {
     queue,
     flush,
     discard,
+    discardEntry,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);

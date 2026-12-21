@@ -20,11 +20,11 @@ describe("pending uploads", () => {
   test("decides to upload, wait or drop", () => {
     expect(uploadDecision(upload, item("entry"), 10)).toBe("upload");
     expect(uploadDecision({ ...upload, nextAttempt: 50 }, item("entry"), 10)).toBe("wait");
-    expect(uploadDecision(upload, undefined, 10)).toBe("drop");
+    expect(uploadDecision(upload, undefined, 10)).toBe("wait");
     expect(uploadDecision(upload, item("entry", 5), 10)).toBe("wait");
     expect(uploadDecision(upload, item("task"), 10)).toBe("drop");
     expect(uploadDecision({ ...upload, failed: "upload.tooLarge" }, item("entry"), 10)).toBe("wait");
-    expect(uploadDecision({ ...upload, failed: "upload.tooLarge" }, undefined, 10)).toBe("drop");
+    expect(uploadDecision({ ...upload, failed: "upload.tooLarge" }, undefined, 10)).toBe("wait");
   });
 
   test("attaches an uploaded file even to a trashed entry", () => {

@@ -85,7 +85,10 @@ export function useNotesStore(userId: number): NotesStore {
       unarchive: engine.unarchive,
       remove: engine.remove,
       restore: engine.restore,
-      purge: engine.purge,
+      purge: async (item) => {
+        await engine.purge(item);
+        await uploader.discardEntry(item.id);
+      },
       versions: engine.versions,
       resolveConflict: engine.resolveConflict,
       searchLocal: engine.searchLocal,
