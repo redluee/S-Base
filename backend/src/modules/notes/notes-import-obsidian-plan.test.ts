@@ -71,8 +71,9 @@ describe("planObsidianImport", () => {
     expect(byName("Odd")?.data.topics).toEqual(["a", "b", "beta"]);
   });
 
-  it("counts attachments and reports folder mappings", () => {
-    expect(plan.report.warnings).toContain("notes.import.attachmentsPending:1");
+  it("reports unreferenced files and folder mappings", () => {
+    expect(plan.report.warnings.some((w) => w.startsWith("notes.import.attachmentsPending"))).toBe(false);
+    expect(plan.report.unreferencedFiles).toEqual(["obsidian:file:Zzp/photo.png"]);
     expect(plan.report.mappings.map((m) => m.targetLabel).sort()).toEqual([
       "context:college",
       "context:private",
@@ -85,6 +86,42 @@ describe("planObsidianImport", () => {
     const again = planObsidianImport(vault, map, true, 1_000);
     expect(again.changes.map((c) => c.id)).toEqual(plan.changes.map((c) => c.id));
     expect(again.report.updated).toBe(again.changes.length);
+  });
+});
+
+describe("planObsidianImport attachments", () => {
+  const files: VaultFile[] = [
+    file("V/.obsidian/app.json", "{}"),
+    file("V/Map/Notitie.md", "Zie ![[schets.png]] en [[stuk.pdf|het stuk]] en ![alt](./bijlage%20a.txt)"),
+    file("V/2026-05-01.md", "Dag ![[schets.png]]"),
+    file("V/Map/schets.png", "png"),
+    file("V/Elders/stuk.pdf", "pdf"),
+    file("V/Map/bijlage a.txt", "txt"),
+    file("V/Map/script.exe", "exe"),
+    file("V/losse.csv", "csv"),
+  ];
+  const stored = new Map([
+    ["Map/schets.png", { kind: "photo" as const, url: "/api/uploads/notes_a.png", name: "schets.png" }],
+    ["Elders/stuk.pdf", { kind: "file" as const, url: "/api/uploads/notes_b.pdf", name: "stuk.pdf" }],
+    ["Map/bijlage a.txt", { kind: "file" as const, url: "/api/uploads/notes_c.txt", name: "bijlage a.txt" }],
+  ]);
+
+  it("only counts referenced attachments in a dry run", () => {
+    const plan = planObsidianImport(files, new Map(), true, 1_000);
+    expect(plan.report.warnings).toContain("notes.import.attachmentsPending:3");
+    expect(plan.report.warnings.some((w) => w.startsWith("notes.import.unresolvedLinks"))).toBe(false);
+    expect(plan.report.unreferencedFiles.sort()).toEqual(["obsidian:file:Map/script.exe", "obsidian:file:losse.csv"]);
+  });
+
+  it("links stored files from the text and the entry attachments", () => {
+    const plan = planObsidianImport(files, new Map(), false, 1_000, stored);
+    const page = plan.changes.find((c) => c.type === "page");
+    expect(page?.data.body).toBe(
+      "Zie ![schets.png](/api/uploads/notes_a.png) en [het stuk](/api/uploads/notes_b.pdf) en [alt](/api/uploads/notes_c.txt)",
+    );
+    const entry = plan.changes.find((c) => c.type === "entry");
+    expect(entry?.data.attachments).toEqual([stored.get("Map/schets.png")]);
+    expect(plan.report.attachmentsStored).toBe(3);
   });
 });
 

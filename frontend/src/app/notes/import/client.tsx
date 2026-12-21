@@ -1,6 +1,7 @@
 "use client";
 
-import type { NotesGsdCategoryChoice, NotesImportReport } from "@backend/types/notes";
+import type { NotesGsdCategoryChoice } from "@backend/types/notes";
+import type { NotesImportResult } from "@backend/types/notes-import";
 import { NOTES_CONTEXTS, type NotesContext } from "@backend/shared/notes";
 import Link from "next/link";
 import { useState } from "react";
@@ -17,7 +18,7 @@ const select = "min-h-11 rounded-xl bg-muted px-3 text-sm";
 
 function GsdSection() {
   const [choices, setChoices] = useState<(NotesGsdCategoryChoice & { label: string })[]>([]);
-  const [report, setReport] = useState<NotesImportReport | null>(null);
+  const [report, setReport] = useState<NotesImportResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -133,7 +134,7 @@ function GsdSection() {
 
 function ObsidianSection() {
   const [file, setFile] = useState<File | null>(null);
-  const [report, setReport] = useState<NotesImportReport | null>(null);
+  const [report, setReport] = useState<NotesImportResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

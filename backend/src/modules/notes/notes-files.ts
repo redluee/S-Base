@@ -70,6 +70,10 @@ export class NotesFiles {
     return toResult(winner, true);
   }
 
+  store(userId: number, bytes: Uint8Array, name: string): Promise<NotesFileResult> {
+    return this.upload(userId, { file: new File([bytes], name, { type: Bun.file(name).type }) });
+  }
+
   find(userId: number, hash: string): NotesFileResult {
     const row = this.row(userId, hash);
     if (!row) throw new NotFoundError("notes.fileNotFound");

@@ -1,18 +1,18 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import db from "../../db/client";
 import { todoCategories, todoProjects, todoSubtasks, todoTasks } from "../../db/schema";
-import type { NotesGsdCategoryChoice, NotesImportReport } from "../../types/notes";
-import { applyImportPlan, loadSourceMap } from "./notes-import-common";
+import type { NotesGsdCategoryChoice } from "../../types/notes";
+import type { NotesImportResult } from "../../types/notes-import";
+import { applyImportPlan, loadSourceMap } from "./notes-import-apply";
 import { type GsdSnapshot, planGsdImport } from "./notes-import-gsd-plan";
 import type { NotesSync } from "./notes-sync";
 
 export class NotesImportGsd {
   constructor(private readonly sync: NotesSync) {}
 
-  run(userId: number, choices: NotesGsdCategoryChoice[], dryRun: boolean): NotesImportReport {
+  run(userId: number, choices: NotesGsdCategoryChoice[], dryRun: boolean): NotesImportResult {
     const plan = planGsdImport(this.load(userId), choices, loadSourceMap(userId, "gsd"), dryRun);
-    if (!dryRun) applyImportPlan(this.sync, userId, "gsd", plan);
-    return plan.report;
+    return applyImportPlan(this.sync, userId, "gsd", plan);
   }
 
   private load(userId: number): GsdSnapshot {

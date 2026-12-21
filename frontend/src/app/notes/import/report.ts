@@ -1,4 +1,4 @@
-import type { NotesImportReport } from "@backend/types/notes";
+import type { NotesImportResult } from "@backend/types/notes-import";
 import { t } from "@/lib/lang";
 
 export function reasonText(raw: string): string {
@@ -13,6 +13,10 @@ export function mappingTarget(label: string): string {
   return `${t(target === "project" ? "notes.import.targetProject" : "notes.import.targetContext")}, ${t(`notes.context.${context}`)}`;
 }
 
-export function reportCounts(report: NotesImportReport): [string, number][] {
+export function reportCounts(report: NotesImportResult): [string, number][] {
   return Object.entries(report.counts).map(([type, n]) => [t(`notes.type.${type}`), n ?? 0]);
+}
+
+export function sourceLabel(sourceId: string): string {
+  return sourceId.replace(/^obsidian:(note|task|topic|file):/, "").replace(/^gsd:/, "");
 }
