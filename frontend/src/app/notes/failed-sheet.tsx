@@ -4,6 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
 import { itemTitle } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
+import { Sheet } from "./sheet";
 import { changeToItem } from "./engine/notes-failed";
 import { useStore } from "./store-context";
 import type { FailedChange } from "./store-types";
@@ -49,14 +50,7 @@ export function FailedSheet({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/70 md:items-center md:justify-center" role="dialog" aria-modal="true" aria-label={t("notes.failed.title")}>
-      <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-2xl border border-border bg-background p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:max-w-xl md:rounded-2xl">
-        <div className="mb-1 flex items-center justify-between">
-          <h2 className="font-medium">{t("notes.failed.title")}</h2>
-          <button type="button" onClick={onClose} className="min-h-11 px-3 text-sm text-muted-foreground">
-            {t("notes.close")}
-          </button>
-        </div>
+    <Sheet title={t("notes.failed.title")} onClose={onClose} className="md:max-w-xl">
         <p className="mb-3 text-xs text-muted-foreground">{t("notes.failed.intro")}</p>
         {store.failed.length === 0 ? <p className="text-sm text-muted-foreground">{t("notes.failed.empty")}</p> : null}
         <ul className="flex flex-col gap-2">
@@ -80,7 +74,6 @@ export function FailedSheet({ onClose }: { onClose: () => void }) {
             );
           })}
         </ul>
-      </div>
-    </div>
+    </Sheet>
   );
 }

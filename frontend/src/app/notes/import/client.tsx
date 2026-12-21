@@ -11,7 +11,7 @@ import { t } from "@/lib/lang";
 import { ReportView } from "./report-view";
 
 const button =
-  "min-h-11 rounded-full bg-muted px-5 text-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50";
+  "min-h-11 rounded-full bg-muted px-5 text-sm motion-safe:transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50";
 const primary =
   "min-h-11 rounded-full bg-brand px-5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50";
 const select = "min-h-11 rounded-xl bg-muted px-3 text-sm";

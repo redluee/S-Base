@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
+import { Sheet } from "./sheet";
 import { useStore } from "./store-context";
 import { activeTopics, findTopicByName, toggleTopic } from "./topic-helpers";
 import { Chip } from "./ui";
@@ -21,14 +22,7 @@ export function TopicPicker({ entry, onClose }: { entry: NotesItemOf<"entry">; o
     setName("");
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/70 md:items-center md:justify-center" role="dialog" aria-modal="true" aria-label={t("notes.topicPicker.title")}>
-      <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-2xl border border-border bg-background p-4 pb-[calc(16px+env(safe-area-inset-bottom))] md:max-w-md md:rounded-2xl">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-medium">{t("notes.topicPicker.title")}</h2>
-          <button type="button" onClick={onClose} className="min-h-11 px-3 text-sm text-muted-foreground">
-            {t("notes.close")}
-          </button>
-        </div>
+    <Sheet title={t("notes.topicPicker.title")} onClose={onClose} className="md:max-w-md">
         {topics.length === 0 ? <p className="mb-3 text-sm text-muted-foreground">{t("notes.topicPicker.empty")}</p> : null}
         <ul className="mb-3 space-y-1">
           {topics.map((topic) => (
@@ -60,7 +54,6 @@ export function TopicPicker({ entry, onClose }: { entry: NotesItemOf<"entry">; o
             {t("notes.topicPicker.add")}
           </button>
         </form>
-      </div>
-    </div>
+    </Sheet>
   );
 }
