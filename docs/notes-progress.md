@@ -1,7 +1,7 @@
 # Notes — build progress
 
 Status: IN PROGRESS
-Run lock: 2026-12-21 03:06 Europe/Amsterdam (run 4)
+Run lock: none
 
 ## Done
 
@@ -30,16 +30,23 @@ Run 3 (21 Dec 02:06 – 02:40 Amsterdam):
 - Topics on entries: "Onderwerpen" in the entry menu opens a picker (toggle, create, open topic page); topic names show as labels on timeline rows. Project page has a "Kennis" section (pinned entries + the project's pages, new page button); pages get a deliverable picker.
 - Browser check (scratch DB) at 375×812 and 1440×900 for spaces, person, list, page, topic, project: no console errors, no overflow, no sub-44px targets in `main`. `bun run test:all` green.
 
+Run 4 (21 Dec 03:06 – 03:40 Amsterdam):
+- Rest of v0.1: entries (home project), questions and meetings link to a deliverable (`deliverable-sheet.tsx`); archived/deleted topics hidden in row labels (`visibleTopics`); share query survives the login redirect (`lib/login-redirect.ts`: `safeNext` same-origin only, `proxy.ts` → `/?next=…`, `x-return-to` header for expired sessions, login form honours `next`; also closed an open redirect `//evil` in `api/auth/cf-exchange`); person page entries use `TimelineRowView`; keyboard toolbar above the on-screen keyboard on capture (Taak / Vraag / Proberen, coarse pointers only).
+- v0.2 attachments: capture takes any files (photo/video/recording/file by mime) and records audio (MediaRecorder); `entry-attachments.tsx` renders video/audio players and file chips on timeline rows; uploads serve notes audio/video inline with HTTP Range (206/416, invalid ranges ignored) — other modules keep download-only.
+- v0.2 archive/trash/purge: `/notes/archive` and `/notes/trash` (restore, purge with confirm, empty trash), links at the bottom of Spaces; store `purge(item)` (online only); server auto-purge of items in the trash > 30 days, at most hourly per user, run after a sync's changes are applied (so a late restore wins); the trash period is counted from the server's clock (server stamps `deletedAt` when an item enters the trash). `notes-engine.ts` split (`engine/notes-items.ts`).
+- v0.2 habit statistics: chart button per habit on Day opens a calm stats panel (30-day grid, current/longest streak, completion rate, number habits average/total); Day keys now use Amsterdam days.
+- Review of the run diff: fixed auto-purge ordering (data loss), server-time trash stamp, invalid byte ranges, concurrent-purge 404. Redirect/inline-serving security checked clean.
+- Browser check (scratch DB) at 375×812 and 1440×900: timeline, Day + habit stats, capture with file chip, archive, trash, Spaces links, logout → `/?next=` → back to capture: no console errors, no overflow, no sub-44px targets. Fixed nested `<main>` in notes screens. `bun run test:all` (825 + 642) and `bun run --cwd frontend build` pass.
+
 ## In progress
 
 Nothing in flight from run 3 unless listed under Next.
 
 ## Next
 
-1. Rest of v0.1: setting `deliverableId` on entries, questions and meetings (pages done, reuse `deliverable-picker.tsx`); hide archived topics in row labels; keyboard toolbar above the on-screen keyboard; share query kept through the login redirect (`requireModuleUser` in `frontend/src/lib/server-api.ts` redirects to `/` and drops it); person page entries as `EntryRow`.
-2. Small cleanup: `engine/notes-engine.ts` is 301 lines (split a helper out); `SyncIndicator` shows the unsaved count and the failed button shows the failed count side by side — merge if it looks cluttered.
-3. Then v0.2 (attachments: video, files, recordings; habit stats; archive/trash/purge screens), then polish (speed with a year of synthetic entries, empty states, reduced motion, a11y).
-4. Final run (≥07:00): see goal file; browser check again before merging to main.
+1. Polish (plan item 5): speed — capture ready within 1 s and a smooth timeline with a year of synthetic entries (measure; virtualise or fold older days if slow); empty states on every screen; `prefers-reduced-motion`; a11y pass (labels, focus order, keyboard-only desktop). Check the keyboard toolbar and recorder on a real phone is an owner step for the morning report.
+2. Small leftovers: unused photo strings in `lib/notes-lang/timeline.ts` (`notes.capture.photo*`) can go; capture toolbar conversions have no undo toast.
+3. Final run (≥07:00): see goal file; full browser check again before merging to main; morning report must mention the new `next` login redirect and that notes audio/video are served inline.
 
 ## Skipped
 
@@ -69,3 +76,9 @@ Nothing in flight from run 3 unless listed under Next.
 - Run 3: retrying a rejected change re-sends it with its original base revision; discarding needs a connection (the server copy is fetched).
 - Run 3: topic labels on timeline rows are not links (44 px rule); the topic page opens from the picker, Spaces or a page.
 - Run 3: the deliverables portfolio always renders on the project page (it carries the add control); empty status groups are hidden.
+- Run 4: a deliverable can be linked to an entry only when its home is a project; meetings clear `deliverableId` when their project changes.
+- Run 4: the server sets `deletedAt` to its own time when an item enters the trash (the client value is ignored); a later edit keeps the original stamp; restoring clears it.
+- Run 4: auto-purge runs inside sync after the request's changes, at most once an hour per user (in-memory throttle, resets on restart); a 404 from the purge endpoint counts as already purged.
+- Run 4: habit "done" = any check-in (yes/no) or the day's sum ≥ target (> 0 without target); streak counts from yesterday when today is still open; completion rate only counts days since the habit was created.
+- Run 4: capture's file picker accepts any file (no `capture="environment"`); recordings are named `opname-YYYYMMDD-HHMM.<ext>`; toolbar buttons convert the saved entry like the entry menu (source entry stays).
+- Run 4: only notes audio/video uploads are served inline; everything else stays an attachment download.
