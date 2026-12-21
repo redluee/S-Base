@@ -71,6 +71,21 @@ describe("notes Obsidian import (real run)", () => {
     expect(db.select().from(notesFiles).all()).toHaveLength(2);
   });
 
+  it("does not store files again for notes the user purged", async () => {
+    const solo = zipSync({
+      "2026-02-04.md": enc.encode("Foto ![](foto.png)"),
+      "foto.png": new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 9, 9]),
+    });
+    await runObsidian(cookie, solo);
+    await notes.sync.purge(adminId, itemIdOf(adminId, "obsidian", "obsidian:note:2026-02-04.md"));
+    expect(db.select().from(notesFiles).all()).toHaveLength(0);
+
+    const report = await runObsidian(cookie, solo);
+    expect(report.removedByUser).toEqual(["obsidian:note:2026-02-04.md"]);
+    expect(report.attachmentsStored).toBe(0);
+    expect(db.select().from(notesFiles).all()).toHaveLength(0);
+  });
+
   it("only counts attachments in a dry run", async () => {
     const report = await runObsidian(cookie, vault(), true);
     expect(report.warnings).toContain("notes.import.attachmentsPending:3");
