@@ -54,14 +54,18 @@ Run 6 (21 Dec 05:06 – 05:35 Amsterdam):
 - Review of the run diff: fixed queued photos being dropped when the entry is trashed (now wait; dropped only when purged), endless retries of server-refused uploads (only network/5xx/429/401/403 retry; others show "Upload geweigerd" with "Verwijderen"), blob deleted before the entry update was persisted (now awaited; attachment kept on the record so only the update step retries), cross-tab double uploads (`navigator.locks`).
 - Browser check (scratch DB) at 375×812 and 1440×900: all notes screens, no console errors, no overflow, no sub-44px targets in `main`, focus ring visible on Tab. Offline capture with a photo → online → photo attached on the timeline (desktop too). `bun run test:all` (825 + 670) passes.
 
+Run 7 (21 Dec 06:05 – Amsterdam, final run):
+- Review of `ac8fb1e`: fixed a cross-tab data-loss case (a tab whose engine didn't know an entry yet dropped another tab's queued photo). An unknown entry now means "wait"; the queue for an entry is discarded when it is purged on this device (`uploader.discardEntry`). A record being written is no longer hidden by a concurrent queue refresh. Tests added.
+- Browser check (scratch DB) at 375×812 and 1440×900: offline capture with a photo → server refuses the upload (413) → "Upload geweigerd: p.jpg" chip with "Verwijderen" on the timeline; no console errors, no overflow, no sub-44px targets in `main`.
+- `docs/notes-morning-report.md` written.
+
 ## In progress
 
 Nothing in flight.
 
 ## Next
 
-1. Final run (the next run, 06:05; everything in the plan is done): quick review of commit `ac8fb1e` (uploader review fixes) and a phone-width browser check of the "Upload geweigerd" chip, then follow the goal file's final-run steps: merge `feat/notes` into `main` if all criteria hold, write `docs/notes-morning-report.md` (mention the `next` login redirect, inline notes audio/video, the nightly export timer, offline photo queue, the vault dry-run step for the owner, phone checks of the keyboard toolbar and recorder), set Status: FINISHED.
-2. Known small leftovers (not blockers): files picked offline live only in memory until "Opslaan"; pending files show as name chips, not thumbnails.
+Nothing: the loop is finished. Known small leftovers (not blockers): files picked offline live only in memory until "Opslaan"; pending files show as name chips, not thumbnails; a queued blob for an entry purged on another device stays in local storage.
 
 ## Skipped
 
@@ -100,4 +104,5 @@ Nothing in flight.
 - Run 5: the timeline window is the last 14 days or 150 rows, whichever covers more; a filter change resets it.
 - Run 5: undoing "save as to-try" keeps the to-try list it may have created (harmless, and the list is where future to-try items go).
 - Run 5: writes made before the offline cache loads are replayed on top of the cache; nothing is persisted and no sync runs until the cache is loaded.
+- Run 7: a queued upload whose entry this tab does not know waits (another tab may not have synced it yet); it is dropped when the entry is purged on this device.
 - Run 6: a queued upload for a trashed entry waits (the trash is restorable); it is dropped only once the entry is purged. A server-refused upload (4xx other than 401/403/429) is not retried and can be removed from the entry row.
