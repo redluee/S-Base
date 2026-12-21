@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Link2, MoreHorizontal, Pin, Users } from "lucide-react";
+import { AlertTriangle, CheckCircle2, MoreHorizontal, Pin, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { firstLine, type NotesItemOf } from "@backend/shared/notes";
@@ -8,6 +8,7 @@ import { t } from "@/lib/lang";
 import { LightMarkdown } from "../todo/light-markdown";
 import { copyEntry } from "./copy-for-ai";
 import { DeliverableSheet } from "./deliverable-sheet";
+import { EntryAttachments } from "./entry-attachments";
 import { entryToQuestion, entryToToTry } from "./entry-conversions";
 import { appendPosition, projectTasks } from "./project-helpers";
 import { useLongPress } from "./long-press";
@@ -150,31 +151,10 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
 
 export function EntryBody({ entry, folded = false }: { entry: Entry; folded?: boolean }) {
   if (folded) return <p className="truncate text-sm text-muted-foreground">{firstLine(entry.data.text)}</p>;
-  const photos = entry.data.attachments.filter((a) => a.kind === "photo");
-  const links = entry.data.attachments.filter((a) => a.kind === "link");
   return (
     <div className="min-w-0 space-y-2">
       {entry.data.text ? <LightMarkdown source={entry.data.text} /> : null}
-      {photos.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {photos.map((p) => (
-            <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt={p.name ?? ""} loading="lazy" className="size-24 rounded-lg object-cover" />
-            </a>
-          ))}
-        </div>
-      ) : null}
-      {links.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {links.map((l) => (
-            <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg bg-foreground/[0.06] px-2 text-xs">
-              <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{l.preview?.title ?? new URL(l.url).hostname}</span>
-            </a>
-          ))}
-        </div>
-      ) : null}
+      {entry.data.attachments.length > 0 ? <EntryAttachments attachments={entry.data.attachments} /> : null}
     </div>
   );
 }
