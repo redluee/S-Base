@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 
-export function LoginForm() {
+export function LoginForm({ next = "/dashboard" }: { next?: string }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -22,7 +22,7 @@ export function LoginForm() {
 
     try {
       await api.login(username, password);
-      router.push("/dashboard");
+      router.push(next);
     } catch (e) {
       setError(apiErrorMessage(e, "Login failed. Please try again."));
     } finally {

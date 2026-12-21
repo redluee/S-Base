@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { MEETING_KINDS, type MeetingKind } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
+import { DeliverablePicker } from "./deliverable-picker";
 import { fromLocalInput, meetingEntries, toLocalInput, togglePerson, visiblePeople } from "./meeting-helpers";
 import { StandupPanel } from "./standup-panel";
 import { useStore } from "./store-context";
@@ -76,7 +77,7 @@ export function MeetingView({ id }: { id: string }) {
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           {t("notes.meeting.project")}
-          <select value={meeting.data.projectId ?? ""} onChange={(e) => patch({ projectId: e.target.value || null })} className={field}>
+          <select value={meeting.data.projectId ?? ""} onChange={(e) => patch({ projectId: e.target.value || null, deliverableId: null })} className={field}>
             <option value="">{t("notes.meeting.noProject")}</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -85,6 +86,12 @@ export function MeetingView({ id }: { id: string }) {
             ))}
           </select>
         </label>
+        <DeliverablePicker
+          projectId={meeting.data.projectId}
+          value={meeting.data.deliverableId}
+          onChange={(deliverableId) => patch({ deliverableId })}
+          className={field}
+        />
         <div className="flex flex-wrap items-center gap-2 md:col-span-2" role="group" aria-label={t("notes.meeting.kind")}>
           {MEETING_KINDS.map((kind: MeetingKind) => (
             <Chip key={kind} active={meeting.data.kind === kind} onClick={() => patch({ kind })}>

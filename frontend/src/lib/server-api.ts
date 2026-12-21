@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { canOpen, moduleById, type ModuleId } from "@/lib/modules";
 import { BACKEND_API_URL, SESSION_COOKIE } from "@/lib/backend";
@@ -15,6 +15,7 @@ import { createTodoApi } from "@/lib/api/todo";
 import { createNotesApi } from "@/lib/api/notes";
 import { createMoviesApi } from "@/lib/api/movies";
 import type { AuthUser } from "@/lib/api";
+import { loginPath, RETURN_TO_HEADER } from "@/lib/login-redirect";
 
 
 async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -68,7 +69,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 
 export async function requireUser(): Promise<AuthUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/");
+  if (!user) redirect(loginPath((await headers()).get(RETURN_TO_HEADER)));
   return user;
 }
 

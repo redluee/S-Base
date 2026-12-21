@@ -1,9 +1,10 @@
 "use client";
 
-import { History, Pencil } from "lucide-react";
+import { History, Link2, Pencil } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import type { NotesItemOf, QuestionState } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
+import { DeliverableSheet } from "./deliverable-sheet";
 import { nowMs } from "./action-helpers";
 import { previousWordings, type Wording } from "./question-history";
 import { useStore } from "./store-context";
@@ -15,6 +16,7 @@ const icon = "grid size-11 place-items-center rounded-lg text-muted-foreground h
 
 export function QuestionRow({ question, onState }: { question: Question; onState: (q: Question, s: QuestionState) => void }) {
   const store = useStore();
+  const [linking, setLinking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(question.data.text);
   const [history, setHistory] = useState<Wording[] | "loading" | "failed" | null>(null);
@@ -72,6 +74,18 @@ export function QuestionRow({ question, onState }: { question: Question; onState
           >
             <Pencil className="size-4" aria-hidden="true" />
           </button>
+          {question.data.projectId ? (
+            <button
+              type="button"
+              aria-label={t("notes.questions.deliverable")}
+              title={t("notes.questions.deliverable")}
+              aria-pressed={Boolean(question.data.deliverableId)}
+              className={`${icon} ${question.data.deliverableId ? "text-brand" : ""}`}
+              onClick={() => setLinking(true)}
+            >
+              <Link2 className="size-4" aria-hidden="true" />
+            </button>
+          ) : null}
           <button
             type="button"
             aria-label={t("notes.questions.history")}
@@ -106,6 +120,14 @@ export function QuestionRow({ question, onState }: { question: Question; onState
             </ul>
           ) : null}
         </div>
+      ) : null}
+      {linking && question.data.projectId ? (
+        <DeliverableSheet
+          projectId={question.data.projectId}
+          value={question.data.deliverableId}
+          onChange={(deliverableId) => store.update(question, { data: { deliverableId } })}
+          onClose={() => setLinking(false)}
+        />
       ) : null}
     </li>
   );
