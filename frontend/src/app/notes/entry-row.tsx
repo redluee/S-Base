@@ -185,7 +185,7 @@ export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineI
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="tabular-nums">{time(item.createdAt)}</span>
             {home && home.type === "project" ? (
-              <Link href={`/notes/project/${home.id}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-foreground/[0.06] px-2">
+              <Link href={`/notes/project/${home.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-foreground/[0.06] px-2">
                 <ContextDot context={home.context} />
                 {home.data.name}
               </Link>
@@ -202,7 +202,7 @@ export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineI
               </span>
             ) : null}
             {item.conflict ? (
-              <button type="button" onClick={() => onConflict(item.id)} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[#ff4757] ring-1 ring-[#ff4757]/40">
+              <button type="button" onClick={() => onConflict(item.id)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[#ff4757] ring-1 ring-[#ff4757]/40">
                 <AlertTriangle className="size-3" aria-hidden="true" />
                 {t("notes.entry.conflict")}
               </button>

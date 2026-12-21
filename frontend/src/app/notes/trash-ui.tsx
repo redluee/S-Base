@@ -13,7 +13,7 @@ export function purgeErrorMessage(error: unknown): string {
 
 export function TrashPage({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
         <Link
           href="/notes?screen=spaces"
@@ -26,7 +26,7 @@ export function TrashPage({ title, hint, children }: { title: string; hint: stri
       </header>
       <p className="text-sm text-muted-foreground">{hint}</p>
       {children}
-    </main>
+    </div>
   );
 }
 

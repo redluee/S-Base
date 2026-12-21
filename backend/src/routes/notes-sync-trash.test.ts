@@ -60,21 +60,24 @@ afterEach(() => {
   setSystemTime();
 });
 
+function advance(ms: number) {
+  clock += ms;
+  setSystemTime(new Date(clock));
+}
+
 describe("notes automatic purge", () => {
   it("purges items in the trash longer than the trash period on the next sync", async () => {
     const oldFile = await notes.files.upload(adminId, { file: new File(["oud"], "oud.txt") });
     const recentFile = await notes.files.upload(adminId, { file: new File(["recent"], "recent.txt") });
     const oldId = crypto.randomUUID();
     const recentId = crypto.randomUUID();
-    const created = await sync([
-      entry(oldId, clock - (TRASH_DAYS + 1) * DAY, oldFile.url),
-      entry(recentId, clock - (TRASH_DAYS - 1) * DAY, recentFile.url),
-    ]);
+    const first = await sync([entry(oldId, clock, oldFile.url)]);
+    advance(2 * DAY);
+    const second = await sync([entry(recentId, clock, recentFile.url)], first.seq);
     expect(versionCount(oldId)).toBe(1);
 
-    clock += 2 * HOUR;
-    setSystemTime(new Date(clock));
-    const pulled = await sync([], created.seq);
+    advance((TRASH_DAYS - 1) * DAY + 2 * HOUR);
+    const pulled = await sync([], second.seq);
 
     expect(pulled.purged).toEqual([oldId]);
     expect((await call(admin, "GET", `/api/notes/items/${oldId}`)).status).toBe(404);
@@ -85,16 +88,50 @@ describe("notes automatic purge", () => {
     expect(db.select({ url: notesFiles.url }).from(notesFiles).all()).toEqual([{ url: recentFile.url }]);
   });
 
+  it("counts the trash period from the server's clock, not the device's", async () => {
+    const file = await notes.files.upload(adminId, { file: new File(["skew"], "skew.txt") });
+    const id = crypto.randomUUID();
+    const created = await sync([entry(id, clock - (TRASH_DAYS + 5) * DAY, file.url)]);
+
+    advance(2 * HOUR);
+    const pulled = await sync([], created.seq);
+
+    expect(pulled.purged).toEqual([]);
+    expect((await call(admin, "GET", `/api/notes/items/${id}`)).status).toBe(200);
+  });
+
+  it("keeps an item restored by a late device in the same sync that would purge it", async () => {
+    const file = await notes.files.upload(adminId, { file: new File(["late"], "late.txt") });
+    const id = crypto.randomUUID();
+    const created = await sync([entry(id, clock, file.url)]);
+
+    advance((TRASH_DAYS + 1) * DAY);
+    const restore = { ...entry(id, clock, file.url), baseRevision: 1, deletedAt: null };
+    const pulled = await sync([restore], created.seq);
+
+    expect(pulled.results).toEqual([{ id, status: "accepted", revision: 2 }]);
+    expect(pulled.purged).toEqual([]);
+    expect((await call(admin, "GET", `/api/notes/items/${id}`)).status).toBe(200);
+  });
+
   it("checks the trash at most once an hour per user", async () => {
     const file = await notes.files.upload(adminId, { file: new File(["a"], "a.txt") });
-    const id = crypto.randomUUID();
-    const created = await sync([entry(id, clock - (TRASH_DAYS + 1) * DAY, file.url)]);
+    const first = crypto.randomUUID();
+    const second = crypto.randomUUID();
+    const a = await sync([entry(first, clock, file.url)]);
+    advance(50 * 60_000);
+    const b = await sync([entry(second, clock, file.url)], a.seq);
 
-    clock += 10 * 60_000;
-    setSystemTime(new Date(clock));
-    const soon = await sync([], created.seq);
+    advance(TRASH_DAYS * DAY - 40 * 60_000);
+    const check = await sync([], b.seq);
+    expect(check.purged).toEqual([first]);
 
+    advance(50 * 60_000);
+    const soon = await sync([], check.seq);
     expect(soon.purged).toEqual([]);
-    expect((await call(admin, "GET", `/api/notes/items/${id}`)).status).toBe(200);
+
+    advance(15 * 60_000);
+    const later = await sync([], soon.seq);
+    expect(later.purged).toEqual([second]);
   });
 });

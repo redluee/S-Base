@@ -67,7 +67,7 @@ export function ProjectView({ id }: { id: string }) {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
         <Link href="/notes?screen=spaces" aria-label={t("notes.project.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]">
           <ArrowLeft className="size-5" />
@@ -196,6 +196,6 @@ export function ProjectView({ id }: { id: string }) {
       </section>
       <Toast toast={toast} onClose={() => setToast(null)} />
       {conflict ? <ConflictSheet id={conflict} onClose={() => setConflict(null)} /> : null}
-    </main>
+    </div>
   );
 }

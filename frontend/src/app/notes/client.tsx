@@ -105,7 +105,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
           </div>
         </div>
       </nav>
-      <main className="mx-auto w-full max-w-3xl px-4 pt-2 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-2 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">
         <header className="flex items-center justify-between md:hidden">
           <h1 className="font-display text-lg">{t(`notes.nav.${screen}`)}</h1>
           <div className="flex items-center">
@@ -120,7 +120,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
         {screen === "next" ? <NextScreen /> : null}
         {screen === "spaces" ? <Spaces /> : null}
         {screen === "day" ? <DayView onToast={setToast} onConflict={setConflict} /> : null}
-      </main>
+      </div>
       <Toast toast={toast} onClose={() => setToast(null)} />
       {showFailed ? <FailedSheet onClose={() => setShowFailed(false)} /> : null}
       {conflict ? <ConflictSheet id={conflict} onClose={() => setConflict(null)} /> : null}

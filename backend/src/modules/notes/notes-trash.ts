@@ -5,6 +5,11 @@ import { isPurgeDue } from "../../shared/notes";
 
 const CHECK_INTERVAL = 60 * 60_000;
 
+export function trashStamp(previous: number | null, incoming: number | null, now: number): number | null {
+  if (incoming === null) return null;
+  return previous ?? now;
+}
+
 export class NotesTrash {
   private readonly checkedAt = new Map<number, number>();
 

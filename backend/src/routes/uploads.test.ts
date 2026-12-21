@@ -215,5 +215,6 @@ describe("GET /api/uploads/:filename ranges", () => {
     const open = await get("bytes=8-");
     expect(await open.text()).toBe("89");
     expect((await get("bytes=50-")).status).toBe(416);
+    expect((await get("bytes=5-3")).status).toBe(200);
   });
 });

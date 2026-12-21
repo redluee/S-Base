@@ -145,7 +145,7 @@ describe("notes GSD import (real run)", () => {
     editAsUser(adminId, id, { deletedAt: 1_800_000_000_000 });
     const afterDelete = await runGsd(cookie);
     expect(afterDelete.removedByUser).toEqual([`gsd:task:${taskId}`]);
-    expect(notes.sync.get(adminId, id).deletedAt).toBe(1_800_000_000_000);
+    expect(notes.sync.get(adminId, id).deletedAt).not.toBeNull();
     notes.sync.purge(adminId, id);
     const afterPurge = await runGsd(cookie);
     expect(afterPurge.removedByUser).toEqual([`gsd:task:${taskId}`]);

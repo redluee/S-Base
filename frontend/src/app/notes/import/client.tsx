@@ -195,7 +195,7 @@ function ObsidianSection() {
 
 export function NotesImportClient() {
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6">
       <Link href="/notes" className="inline-flex min-h-11 items-center text-sm text-muted-foreground">
         {t("notes.import.back")}
       </Link>
@@ -203,6 +203,6 @@ export function NotesImportClient() {
       <p className="text-sm text-muted-foreground">{t("notes.import.intro")}</p>
       <GsdSection />
       <ObsidianSection />
-    </main>
+    </div>
   );
 }

@@ -23,7 +23,7 @@ import {
   versionRow,
   versionRows,
 } from "./notes-sync-store";
-import { NotesTrash } from "./notes-trash";
+import { NotesTrash, trashStamp } from "./notes-trash";
 import { validateChange } from "./notes-validate";
 
 const PAGE_SIZE = 1000;
@@ -37,10 +37,10 @@ export class NotesSync {
     if (request.schemaVersion < NOTES_SCHEMA_VERSION && request.changes.length > 0) {
       throw new ConflictError("notes.schemaOutdated", { schemaVersion: NOTES_SCHEMA_VERSION });
     }
-    for (const id of this.trash.dueIds(userId)) await this.purge(userId, id);
     const results = db.transaction((tx) =>
       request.changes.map((change) => this.applyOrReject(tx, userId, change, request.deviceId)),
     );
+    await this.purgeDue(userId);
     const rows = itemsSince(userId, request.since, PAGE_SIZE + 1);
     const more = rows.length > PAGE_SIZE;
     const page = more ? rows.slice(0, PAGE_SIZE) : rows;
@@ -54,6 +54,16 @@ export class NotesSync {
       more,
       purged,
     };
+  }
+
+  private async purgeDue(userId: number): Promise<void> {
+    for (const id of this.trash.dueIds(userId)) {
+      try {
+        await this.purge(userId, id);
+      } catch (error) {
+        if (!(error instanceof NotFoundError)) throw error;
+      }
+    }
   }
 
   applyServerChange(userId: number, change: NotesChange, deviceId: string): NotesItem {
@@ -146,8 +156,9 @@ export class NotesSync {
     if (existing && existing.type !== change.type) throw new ValidationError("notes.invalidItem", { id: change.id });
     const now = Date.now();
     const seq = nextSeq(tx, userId, change.id, now);
+    const stamped = { ...change, deletedAt: trashStamp(existing?.deletedAt ?? null, change.deletedAt, now) };
     if (!existing) {
-      const item = changeToItem(change, { revision: 1, seq, updatedAt: now, conflict: false });
+      const item = changeToItem(stamped, { revision: 1, seq, updatedAt: now, conflict: false });
       saveItem(tx, userId, item, false);
       addVersion(tx, userId, item, change.baseRevision, deviceId, false);
       this.search.index(userId, item);
@@ -156,7 +167,7 @@ export class NotesSync {
     const revision = existing.revision + 1;
     if (force || change.baseRevision === existing.revision) {
       const item = changeToItem(
-        { ...change, createdAt: existing.createdAt },
+        { ...stamped, createdAt: existing.createdAt },
         { revision, seq, updatedAt: now, conflict: existing.conflict },
       );
       saveItem(tx, userId, item, true);

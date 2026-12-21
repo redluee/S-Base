@@ -38,7 +38,7 @@ export function PageView({ id }: { id: string }) {
   const back = page.data.projectId ? `/notes/project/${page.data.projectId}` : "/notes?screen=spaces";
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-2">
         <Link href={back} aria-label={t("notes.page.back")} className="grid size-11 place-items-center rounded-lg hover:bg-foreground/[0.06]">
           <ArrowLeft className="size-5" />
@@ -67,7 +67,7 @@ export function PageView({ id }: { id: string }) {
         }}
       />
       <Toast toast={toast} onClose={() => setToast(null)} />
-    </main>
+    </div>
   );
 }
 

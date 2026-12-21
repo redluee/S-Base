@@ -122,8 +122,10 @@ describe("notes sync", () => {
   it("syncs deletion and archive marks as edits", async () => {
     const id = crypto.randomUUID();
     await sync(admin, [page(id, "x")]);
+    const before = Date.now();
     const deleted = await json<NotesSyncResponse>(sync(admin, [page(id, "x", 1, { deletedAt: 5000 })], 1));
-    expect(deleted.items[0]).toMatchObject({ id, deletedAt: 5000, revision: 2 });
+    expect(deleted.items[0]).toMatchObject({ id, revision: 2 });
+    expect(deleted.items[0]?.deletedAt ?? 0).toBeGreaterThanOrEqual(before);
     const archived = await json<NotesSyncResponse>(
       sync(admin, [page(id, "x", 2, { deletedAt: null, archivedAt: 6000 })], deleted.seq),
     );

@@ -13,6 +13,7 @@ export function parseByteRange(header: string | null, size: number): ByteRange |
     return { start: Math.max(0, size - length), end: size - 1 };
   }
   const start = Number(match[1]);
+  if (match[2] !== "" && Number(match[2]) < start) return null;
   const end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
   if (start >= size || end < start) return "unsatisfiable";
   return { start, end };
