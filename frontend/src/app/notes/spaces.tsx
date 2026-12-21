@@ -14,7 +14,8 @@ import {
 import { t } from "@/lib/lang";
 import { useStore } from "./store-context";
 import { isVisible } from "./timeline-helpers";
-import { ContextDot, SectionTitle } from "./ui";
+import { ToTryList } from "./to-try-list";
+import { ContextDot, SectionTitle, Toast, type ToastState } from "./ui";
 
 type Project = NotesItemOf<"project">;
 const field = "min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm";
@@ -87,6 +88,7 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
 export function Spaces() {
   const store = useStore();
   const [editing, setEditing] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const projects = store.ofType("project").filter(isVisible).sort((a, b) => a.data.name.localeCompare(b.data.name));
   const groups: (NotesContext | null)[] = [...NOTES_CONTEXTS, null];
 
@@ -130,6 +132,8 @@ export function Spaces() {
           </div>
         );
       })}
+      <ToTryList onToast={setToast} />
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </section>
   );
 }
