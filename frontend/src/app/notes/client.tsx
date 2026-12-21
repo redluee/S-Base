@@ -14,6 +14,8 @@ import { Spaces } from "./spaces";
 import { NotesStoreContext, useStore } from "./store-context";
 import { Timeline } from "./timeline";
 import { filterContext, filterKey, parseFilterKey, type TimelineFilter } from "./timeline-helpers";
+import { useShortcuts } from "./use-shortcuts";
+import { shortcutKey } from "./shortcuts";
 import { SyncIndicator, Toast, type ToastState } from "./ui";
 
 export function NotesProvider({ userId, children }: { userId: number; children: ReactNode }) {
@@ -44,6 +46,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
     url.searchParams.set("screen", next);
     window.history.replaceState(null, "", url);
   };
+  const { hints, toggleHints } = useShortcuts(go);
   const changeFilter = (next: TimelineFilter) => {
     setFilter(next);
     writeStored("notes.filter", filterKey(next));
@@ -69,9 +72,31 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
           >
             <Icon className="size-5 md:size-4" aria-hidden="true" />
             {t(`notes.nav.${s}`)}
+            {hints ? (
+              <kbd className="hidden rounded border border-border px-1.5 text-xs text-muted-foreground md:ml-auto md:inline">
+                {shortcutKey(s)}
+              </kbd>
+            ) : null}
           </button>
         ))}
         <div className="hidden md:mt-auto md:block">
+          {hints ? (
+            <p className="px-3 pb-2 text-xs leading-5 text-muted-foreground">
+              <span className="block font-medium">{t("notes.shortcuts.title")}</span>
+              <kbd>n</kbd> {t("notes.shortcuts.capture")}
+              <br />
+              <kbd>1</kbd>-<kbd>5</kbd> {t("notes.shortcuts.screens")}
+              <br />
+              <kbd>?</kbd> {t("notes.shortcuts.toggle")}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={toggleHints}
+            className="min-h-11 w-full rounded-lg px-3 text-left text-xs text-muted-foreground hover:text-foreground"
+          >
+            {hints ? t("notes.shortcuts.hide") : t("notes.shortcuts.show")}
+          </button>
           <SyncIndicator store={store} />
         </div>
       </nav>

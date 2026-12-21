@@ -10,9 +10,9 @@ import { useStore } from "./store-context";
 import { extractLinks } from "./timeline-helpers";
 import { Chip, ContextDot } from "./ui";
 
-export function Capture({ defaultContext }: { defaultContext: NotesContext | null }) {
+export function Capture({ defaultContext, initialText = "" }: { defaultContext: NotesContext | null; initialText?: string }) {
   const store = useStore();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [context, setContext] = useState<NotesContext | null>(defaultContext ?? store.lastContext);
   const [homeId, setHomeId] = useState("");
   const [photos, setPhotos] = useState<Attachment[]>([]);

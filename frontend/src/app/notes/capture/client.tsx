@@ -5,7 +5,7 @@ import { t } from "@/lib/lang";
 import { Capture } from "../capture";
 import { NotesProvider } from "../client";
 
-export function CaptureClient({ userId }: { userId: number }) {
+export function CaptureClient({ userId, initialText }: { userId: number; initialText: string }) {
   return (
     <NotesProvider userId={userId}>
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-4">
@@ -15,7 +15,7 @@ export function CaptureClient({ userId }: { userId: number }) {
             {t("notes.nav.timeline")}
           </Link>
         </header>
-        <Capture defaultContext={null} />
+        <Capture defaultContext={null} initialText={initialText} />
       </main>
     </NotesProvider>
   );
