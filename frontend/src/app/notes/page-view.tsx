@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
+import { DeliverablePicker } from "./deliverable-picker";
 import { copyPage, toggleId } from "./page-helpers";
 import { PageVersions } from "./page-versions";
 import { useStore } from "./store-context";
@@ -140,6 +141,7 @@ function PageEditor({ page, skipFlushRef }: { page: Page; skipFlushRef: { curren
           ))}
         </select>
       </label>
+      <DeliverablePicker projectId={page.data.projectId} value={page.data.deliverableId} onChange={(deliverableId) => store.update(page, { data: { deliverableId } })} className={field} />
       <div className="flex flex-col gap-1 md:col-span-2">
         <SectionTitle>{t("notes.page.topics")}</SectionTitle>
         {topics.length === 0 ? <p className="text-sm text-muted-foreground">{t("notes.page.noTopics")}</p> : null}

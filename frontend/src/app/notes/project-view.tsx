@@ -9,6 +9,7 @@ import { copyPickUp, copyProject } from "./copy-for-ai";
 import { EntryActions, EntryBody } from "./entry-row";
 import { agoParts, appendPosition, foldOlder, pickUp, projectEntries, projectTasks, sinceVisitIndex } from "./project-helpers";
 import { ProjectDeliverables } from "./project-deliverables";
+import { ProjectKnowledge } from "./project-knowledge";
 import { ProjectMeetings } from "./project-meetings";
 import { ProjectQuestions } from "./project-questions";
 import { readStored, subscribeNothing, writeStored } from "./screen-state";
@@ -169,6 +170,7 @@ export function ProjectView({ id }: { id: string }) {
 
       <ProjectQuestions projectId={id} onToast={setToast} />
       <ProjectMeetings project={project} />
+      <ProjectKnowledge project={project} />
       <ProjectDeliverables project={project} />
 
       <section className="flex flex-col gap-2">

@@ -1,5 +1,6 @@
 import { notesActionsNl } from "./notes-lang/actions";
 import { notesCoreNl } from "./notes-lang/core";
+import { notesKnowledgeNl } from "./notes-lang/knowledge";
 import { notesImportsNl } from "./notes-lang/imports";
 import { notesMeetingsNl } from "./notes-lang/meetings";
 import { notesPagesNl } from "./notes-lang/pages";
@@ -17,5 +18,6 @@ export const notesNl: Record<string, string> = {
   ...notesShortcutsNl,
   ...notesSpacesNl,
   ...notesPagesNl,
+  ...notesKnowledgeNl,
   ...notesSyncNl,
 };
