@@ -56,5 +56,6 @@ export const notesActionsNl: Record<string, string> = {
   "notes.day.journalSave": "Bewaar in dagboek",
   "notes.day.journalSaved": "Dagboek bewaard",
   "notes.day.toTry": "Om te proberen",
+  "notes.toTry.empty": "Niets om te proberen.",
   "notes.day.noToTry": "Niets op je proberen-lijst",
 };

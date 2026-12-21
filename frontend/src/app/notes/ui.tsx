@@ -19,7 +19,7 @@ export function ContextDot({ context }: { context: NotesContext | null }) {
 export const chipClass = (active: boolean) =>
   cn(
     "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap",
-    "transition-colors focus-visible:outline-2 focus-visible:outline-brand",
+    "motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-brand",
     active
       ? "bg-foreground/[0.12] text-foreground ring-1 ring-foreground/15"
       : "bg-foreground/[0.04] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground",
@@ -65,7 +65,7 @@ export function SyncIndicator({ store }: { store: NotesStore }) {
   return (
     <span role="status" className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs text-muted-foreground">
       {syncState === "offline" ? <CloudOff className="size-3.5" aria-hidden="true" /> : null}
-      {syncState === "syncing" ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+      {syncState === "syncing" ? <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden="true" /> : null}
       {label}
     </span>
   );
@@ -86,13 +86,14 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
   return (
     <div
       role="status"
+      aria-live="polite"
       className="fixed inset-x-4 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-border bg-card px-4 py-2 text-sm md:bottom-6"
     >
       <span className="flex-1">{toast.message}</span>
       {toast.undo ? (
         <button
           type="button"
-          className="min-h-11 px-2 font-medium text-brand"
+          className="min-h-11 min-w-11 rounded-lg px-2 font-medium text-brand focus-visible:outline-2 focus-visible:outline-brand"
           onClick={() => {
             toast.undo?.();
             onClose();
@@ -101,11 +102,15 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
           {t("notes.undo")}
         </button>
       ) : null}
-      <button type="button" className="min-h-11 px-2 text-muted-foreground" onClick={onClose}>
+      <button type="button" className="min-h-11 min-w-11 rounded-lg px-2 text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand" onClick={onClose}>
         {t("notes.close")}
       </button>
     </div>
   );
+}
+
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {

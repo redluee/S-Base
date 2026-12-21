@@ -6,7 +6,7 @@ import type { NotesVersion } from "@backend/types/notes";
 import { t } from "@/lib/lang";
 import { isSamePage, pageVersions, versionPageData } from "./page-helpers";
 import type { NotesStore } from "./store-types";
-import { SectionTitle } from "./ui";
+import { EmptyState, SectionTitle } from "./ui";
 
 interface Props {
   store: NotesStore;
@@ -59,6 +59,7 @@ export function PageVersions({ store, pageId, revision, current, onRestore }: Pr
           </div>
         </div>
       ) : null}
+      {versions.length === 0 ? <EmptyState>{t("notes.page.noVersions")}</EmptyState> : null}
       <ul className="flex flex-col gap-1">
         {versions.map((v) => (
           <li key={v.revision}>
