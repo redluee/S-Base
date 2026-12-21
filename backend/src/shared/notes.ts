@@ -133,6 +133,7 @@ export interface MeetingData {
   summary: string;
   followUps: string;
   deliverableId?: string | null;
+  handledProposals?: string[];
 }
 export interface PersonData {
   name: string;

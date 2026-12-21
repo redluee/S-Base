@@ -149,6 +149,7 @@ const schemas: Record<NotesType, Check> = {
     summary: req(text),
     followUps: req(text),
     deliverableId: opt(nid),
+    handledProposals: opt(arrayOf(short)),
   }),
   person: objectOf({
     name: req(title),
