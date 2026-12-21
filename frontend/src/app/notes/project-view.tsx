@@ -8,6 +8,7 @@ import { ConflictSheet } from "./conflict-sheet";
 import { copyPickUp, copyProject } from "./copy-for-ai";
 import { EntryActions, EntryBody } from "./entry-row";
 import { agoParts, appendPosition, foldOlder, pickUp, projectEntries, projectTasks, sinceVisitIndex } from "./project-helpers";
+import { ProjectMeetings } from "./project-meetings";
 import { ProjectQuestions } from "./project-questions";
 import { readStored, subscribeNothing, writeStored } from "./screen-state";
 import { useStore } from "./store-context";
@@ -166,6 +167,7 @@ export function ProjectView({ id }: { id: string }) {
       </section>
 
       <ProjectQuestions projectId={id} onToast={setToast} />
+      <ProjectMeetings project={project} />
 
       <section className="flex flex-col gap-2">
         <SectionTitle>{t("notes.project.thread")}</SectionTitle>

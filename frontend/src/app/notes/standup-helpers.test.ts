@@ -1,0 +1,46 @@
+import { describe, expect, test } from "bun:test";
+import { makeItem, project, task, toMap } from "./test-items";
+import { parseStandup, proposeStandup, renderStandup, standupMarkdown } from "./standup-helpers";
+
+const headings = { did: "Gedaan", will: "Ga ik doen", stuck: "Loop vast", solve: "Oplossen" };
+const now = 10 * 86_400_000;
+const day = 86_400_000;
+
+describe("proposeStandup", () => {
+  const p = project("Alpha");
+  const items = [
+    p,
+    task("Klaar", p.id, "a", {}, now - 2 * day),
+    task("Oud", p.id, "b", {}, now - 8 * day),
+    task("Eerste", p.id, "c"),
+    task("Tweede", p.id, "d"),
+    makeItem("question", { text: "Hoe?", state: "open", answerEntryId: null, projectId: p.id, sourceEntryId: null, lastTouched: 5 }),
+    makeItem("question", { text: "Beantwoord", state: "answered", answerEntryId: null, projectId: p.id, sourceEntryId: null, lastTouched: 5 }),
+  ];
+
+  test("proposes finished, top open and open questions", () => {
+    const result = proposeStandup(toMap(items).values(), now, null);
+    expect(result.map((r) => [r.section, r.text])).toEqual([
+      ["did", "Klaar"],
+      ["will", "Eerste"],
+      ["stuck", "Hoe?"],
+    ]);
+  });
+
+  test("restricts to a project", () => {
+    expect(proposeStandup(items, now, "other")).toEqual([]);
+  });
+});
+
+describe("render and parse", () => {
+  test("round trips", () => {
+    const lines = { did: ["A"], will: [], stuck: ["B", "C"], solve: [] };
+    const md = renderStandup(lines, headings);
+    expect(md).toBe("## Gedaan\n- A\n\n## Loop vast\n- B\n- C");
+    expect(parseStandup(md, headings)).toEqual(lines);
+  });
+
+  test("markdown has a title", () => {
+    expect(standupMarkdown("Stand-up", "## X\n- a")).toBe("# Stand-up\n\n## X\n- a\n");
+  });
+});
