@@ -1,7 +1,7 @@
 # Notes — build progress
 
 Status: IN PROGRESS
-Run lock: 2026-12-21 01:05 Europe/Amsterdam (run 2)
+Run lock: none
 
 ## Done
 
@@ -13,26 +13,32 @@ Run 1 (20 Dec 23:45 – 21 Dec 00:30 Amsterdam):
 - UI (slice D): app shell (bottom nav phone / side nav desktop, sync indicator), Capture (+ `/notes/capture`), Timeline with filter chips + swipe + entry menu (pin, make task, archive, delete with undo), conflict picker, project page with pick-up card, Next (basic), Spaces (projects only). Real synced store wired in (`client.tsx` → `engine/use-notes-store`).
 - `bun run test:all` green after integration (798 backend + 541 frontend tests).
 
+Run 2 (21 Dec 01:05 – 01:45 Amsterdam):
+- All 5 run-1 review findings fixed with tests: purge removes orphaned files (also URLs inside item text and version history; only the user's own `notes_files` rows), stale device can't recreate a purged item (`purged` result + tombstone), per-change `rejected` results (client keeps them in a persisted `failed` list, count shown next to the sync indicator; rebase only on accepted/conflict), re-import keeps user edits (migration `0061_notes_import_revision.sql`, report `changedByUser` / `removedByUser`), test uploads go to a temp dir (`UPLOADS_DIR` env in `backend/src/db/paths.ts`).
+- Non-dry-run import tests for GSD and a synthetic Obsidian zip (idempotent, todo tables untouched).
+- Obsidian attachments stored through `NotesFiles` during import (dedupe by sha256; only for notes that are applied); unreferenced files reported.
+- v0.1 part: Question and To try from the entry menu, Copy for AI (entry, project, pick-up card, to-try list), project questions with quiet fold, Day screen (habits strip, journal, today's entries, 2 to-try picks), to-try list on Spaces, meeting page `/notes/meeting/[id]` + weekly stand-up panel, Android share target (GET → `/notes/capture` prefill), desktop shortcuts (`n`, `1`–`5`, `?` toggles hints).
+- Review of the whole run diff done; confirmed findings fixed (stand-up free text is now kept).
+- Browser check (scratch DB, dev server) at 375×812 and 1440×900: all five screens render, no console errors, no horizontal overflow, capture → timeline → server search works. Only sub-44px targets are the shared S-Base header (skip link, logo, user button), not notes. `bun run test:all` (818 + 574) and `bun run --cwd frontend build` pass.
+
 ## In progress
 
-Review findings from run 1 (confirmed by review agent, not yet fixed) — fix these FIRST:
-1. High — purge does not remove files: `notes-sync.ts` `purge` / `notes-sync-store.ts` `deleteItem` must also delete `notes_files` rows + files (`removeUpload`) that no other item of the user references.
-2. Medium — a purged item is recreated by a stale device: in `notes-sync.ts` `apply`, a change with `baseRevision > 0` and no row must not insert; report it as purged (tombstone in `notes_changes`).
-3. Medium — re-running an import overwrites the user's later edits silently (`notes-import-common.ts` `applyImportPlan` uses current revision + force). Use the revision recorded at import time (store it in `notes_import_sources` via a new additive column, or compare with the last import version) so user-changed items become conflicts or are skipped and reported.
-4. Medium — one bad change blocks the queue: backend should return a per-change `rejected` result (add `"rejected"` to `NotesChangeStatus`) instead of throwing for one item; client (`engine/notes-engine.ts` `fail`) keeps rejected edits in a local "failed" list instead of dropping them.
-5. Low — upload tests write into the real `backend/uploads` (gitignored, but should use a temp dir).
+Open review findings (run 2, not yet fixed):
+1. Medium — stand-up: dropped/edited proposals come back after reload (`standup-panel.tsx`, `dropped` only in component state). Store handled proposal keys on the meeting.
+2. Medium — meeting screen has no inputs for `personIds` (people) and `followUps` (follow-up questions).
+3. Low — share target only pre-fills capture; spec scenario 3 says it lands as an entry. Auto-save (or clear confirm) and keep the query string through login redirect.
+4. Low — stand-up summary textarea hidden for stand-ups; free text is preserved but not editable there.
 
 ## Next
 
-1. Fix the review findings above (with failing tests first).
-2. Add non-dry-run import tests: GSD import creates items; re-run reports `updated` and no duplicates; same for an Obsidian zip; `notes_import_sources` rows exist; todo tables unchanged.
-3. Obsidian attachments: upload via `NotesFiles` during import (currently only counted as `attachmentsPending` warnings); `![[img.png]]` embeds → attachments.
-4. Browser check of Milestone 0 + imports at 375×812 and desktop on a scratch DB (`DB_PATH`), then `bun run build`.
-5. Then v0.1 (plan step 3).
+1. Fix the open findings above.
+2. Rest of v0.1: Deliverable + portfolio view on the project page, Person (Spaces + page), List and List items screens (beyond to-try), Page with versions (version list via `store.versions`), Topics + topic page, long-press/toolbar for actions on phone, question rewording with history, view/retry/discard UI for failed changes.
+3. Then v0.2 (attachments: video, files, recordings; habit stats; archive/trash/purge screens), then polish (speed with a year of synthetic entries, empty states, reduced motion, a11y).
+4. Final run (≥07:00): see goal file; browser check again before merging to main.
 
 ## Skipped
 
-- Studying the owner's vault (`redluee/Mind-space`): this run had no `add_repo` tool and the clone was refused (no credentials for that repository). The Obsidian import is built from the spec's rules only. Unblock: a run with `add_repo` available, or the owner runs the dry run on his vault and reads the report.
+- Studying the owner's vault (`redluee/Mind-space`): runs 1 and 2 had no `add_repo` tool and GitHub access to that repository is not enabled for this scheduled task (a scheduled run cannot add repositories). The Obsidian import is built from the spec's rules only. Unblock: the owner adds `redluee/Mind-space` to the scheduled task's repositories in a new claude.ai chat, or runs the dry run on his vault and reads the report.
 
 ## Decisions
 
@@ -46,3 +52,9 @@ Review findings from run 1 (confirmed by review agent, not yet fixed) — fix th
 - GSD import: a category mapped to "project" puts all its tasks in one project; tasks without category → private. Positions are zero-padded index strings.
 - Obsidian import: context from frontmatter or top-folder name heuristic; daily notes → private journal entries at noon Amsterdam; unknown `type` → Page listed under "unfit".
 - Export layout: `<context|geen-context>/<type>/<slug>.md` with frontmatter; full export lists media URLs in `media.txt`.
+- Run 2: a change for a missing row with `baseRevision > 0` gets result status `purged` (new status next to `rejected`).
+- Run 2: purge treats a notes upload as still in use if any item of the user (current data or version history) references it, in attachments or in text.
+- Run 2: Obsidian attachments go into `attachments` only for entries; other types keep a Markdown link to the stored file in their text.
+- Run 2: to-try items go into the first `toTry` list; a list "Proberen" is created when none exists.
+- Run 2: shortcuts are single keys outside text fields; `/` search shortcut waits for a search UI.
+- Run 2: stand-up sections are stored as `## heading` + bullets in the meeting summary; other summary text is kept.
