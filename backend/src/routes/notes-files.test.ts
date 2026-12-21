@@ -57,6 +57,12 @@ describe("notes files", () => {
     expect((await post(cookie, new File(["x"], "evil.exe"))).status).toBe(400);
   });
 
+  it("accepts video, audio and recording extensions", async () => {
+    for (const name of ["a.webm", "b.ogg", "c.wav", "d.m4a", "e.mov", "f.mp4"]) {
+      expect((await post(cookie, new File([name], name))).status).toBe(200);
+    }
+  });
+
   it("only lets the owner read the file", async () => {
     const saved = (await (await post(cookie, new File(["eigen"], "c.txt"))).json()) as NotesFileResult;
     const filename = (saved.url as string).replace("/api/uploads/", "");

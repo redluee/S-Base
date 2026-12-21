@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { hashPassword } from "../auth";
 import db from "../db/client";
+import { notesFiles } from "../db/schema/notes";
 import { modules, usermodulepermissions, users } from "../db/schema";
+import { app } from "../index";
 import { call, login, upload } from "../test-http";
 import { setupTestDb } from "../test-utils";
 import { removeUpload, uploadPath } from "../utils/uploads";
@@ -160,5 +162,58 @@ describe("upload type policy", () => {
     await placeFile(resume);
     expect((await call(cookie, "GET", `/api/uploads/${resume}`)).status).toBe(404);
     expect((await call(cookie, "GET", "/api/uploads/..%2Fpackage.json")).status).toBe(404);
+  });
+});
+
+describe("GET /api/uploads/:filename ranges", () => {
+  const videoFile = `notes_${crypto.randomUUID()}.mp4`;
+  let admin: string;
+
+  beforeAll(async () => {
+    const { adminId } = await setupTestDb();
+    await Bun.write(uploadPath(videoFile), "0123456789");
+    admin = await login("admin");
+    db.insert(notesFiles)
+      .values({
+        userId: adminId,
+        hash: "h".repeat(64),
+        url: `/api/uploads/${videoFile}`,
+        name: "v.mp4",
+        mime: "video/mp4",
+        size: 10,
+        createdAt: 1,
+      })
+      .run();
+  });
+
+  afterAll(async () => {
+    await removeUpload(videoFile);
+  });
+
+  const get = (range?: string) =>
+    app.handle(
+      new Request(`http://localhost/api/uploads/${videoFile}`, {
+        headers: { Cookie: admin, ...(range ? { Range: range } : {}) },
+      }),
+    );
+
+  it("serves media inline with range support", async () => {
+    const full = await get();
+    expect(full.status).toBe(200);
+    expect(full.headers.get("content-type")).toBe("video/mp4");
+    expect(full.headers.get("accept-ranges")).toBe("bytes");
+    expect(full.headers.get("content-disposition")).toBeNull();
+  });
+
+  it("answers partial, suffix and unsatisfiable ranges", async () => {
+    const part = await get("bytes=2-5");
+    expect(part.status).toBe(206);
+    expect(part.headers.get("content-range")).toBe("bytes 2-5/10");
+    expect(await part.text()).toBe("2345");
+    const tail = await get("bytes=-3");
+    expect(await tail.text()).toBe("789");
+    const open = await get("bytes=8-");
+    expect(await open.text()).toBe("89");
+    expect((await get("bytes=50-")).status).toBe(416);
   });
 });

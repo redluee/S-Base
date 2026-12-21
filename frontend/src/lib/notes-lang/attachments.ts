@@ -1,1 +1,20 @@
-export const notesAttachmentsNl: Record<string, string> = {};
+export const notesAttachmentsNl: Record<string, string> = {
+  "notes.capture.attach": "Bestand toevoegen",
+  "notes.capture.attachOffline": "Bijlagen toevoegen kan alleen met verbinding.",
+  "notes.capture.attachFailed": "Bijlage uploaden mislukt.",
+  "notes.capture.record": "Opname starten",
+  "notes.capture.recordStop": "Opname stoppen",
+  "notes.capture.recording": "Opname loopt",
+  "notes.capture.recordDenied": "Geen toegang tot de microfoon.",
+  "notes.capture.recordFailed": "Opnemen mislukt.",
+  "notes.capture.toolbar": "Opslaan als",
+  "notes.capture.saveTask": "Taak",
+  "notes.capture.saveQuestion": "Vraag",
+  "notes.capture.saveToTry": "Proberen",
+  "notes.capture.savedTask": "Taak gemaakt",
+  "notes.capture.savedQuestion": "Vraag gemaakt",
+  "notes.capture.savedToTry": "Toegevoegd aan proberen",
+  "notes.attachment.download": "Downloaden",
+  "notes.attachment.recording": "Opname",
+  "notes.attachment.video": "Video",
+};
