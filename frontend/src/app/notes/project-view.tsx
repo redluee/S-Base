@@ -5,11 +5,13 @@ import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { t } from "@/lib/lang";
 import { ConflictSheet } from "./conflict-sheet";
+import { copyPickUp, copyProject } from "./copy-for-ai";
 import { EntryActions, EntryBody } from "./entry-row";
 import { agoParts, appendPosition, foldOlder, pickUp, projectEntries, projectTasks, sinceVisitIndex } from "./project-helpers";
+import { ProjectQuestions } from "./project-questions";
 import { readStored, subscribeNothing, writeStored } from "./screen-state";
 import { useStore } from "./store-context";
-import { ContextDot, SectionTitle, Toast, type ToastState } from "./ui";
+import { ContextDot, copyForAi, SectionTitle, Toast, type ToastState } from "./ui";
 
 const visitKey = (id: string) => `notes.visit.${id}`;
 
@@ -68,7 +70,14 @@ export function ProjectView({ id }: { id: string }) {
           <ArrowLeft className="size-5" />
         </Link>
         <ContextDot context={project.context} />
-        <h1 className="font-display text-xl">{project.data.name}</h1>
+        <h1 className="min-w-0 flex-1 font-display text-xl">{project.data.name}</h1>
+        <button
+          type="button"
+          onClick={() => void copyForAi(copyProject(project, store.items, Date.now()), setToast)}
+          className="min-h-11 rounded-lg px-3 text-sm text-muted-foreground hover:bg-foreground/[0.06]"
+        >
+          {t("notes.ai.copyProject")}
+        </button>
       </header>
       {project.data.goal ? <p className="text-sm text-muted-foreground">{project.data.goal}</p> : null}
 
@@ -99,6 +108,15 @@ export function ProjectView({ id }: { id: string }) {
           {t("notes.project.openTasks")}: <span className="tabular-nums">{card.openTasks}</span> · {t("notes.project.openQuestions")}:{" "}
           <span className="tabular-nums">{card.openQuestions}</span>
         </p>
+        <div className="md:col-span-2">
+          <button
+            type="button"
+            onClick={() => void copyForAi(copyPickUp(project, card, Date.now()), setToast)}
+            className="min-h-11 rounded-lg bg-foreground/[0.06] px-3 text-xs"
+          >
+            {t("notes.ai.copyPickUp")}
+          </button>
+        </div>
         {card.pinned.length > 0 ? (
           <div className="md:col-span-2">
             <SectionTitle>{t("notes.project.pinned")}</SectionTitle>
@@ -146,6 +164,8 @@ export function ProjectView({ id }: { id: string }) {
           </button>
         </form>
       </section>
+
+      <ProjectQuestions projectId={id} onToast={setToast} />
 
       <section className="flex flex-col gap-2">
         <SectionTitle>{t("notes.project.thread")}</SectionTitle>

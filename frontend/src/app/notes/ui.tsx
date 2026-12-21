@@ -110,3 +110,12 @@ export function Toast({ toast, onClose }: { toast: ToastState | null; onClose: (
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{children}</h2>;
 }
+
+export async function copyForAi(text: string, onToast: (toast: ToastState) => void): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    onToast({ message: t("notes.ai.copied") });
+  } catch {
+    onToast({ message: t("notes.ai.copyFailed") });
+  }
+}

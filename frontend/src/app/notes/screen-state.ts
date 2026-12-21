@@ -1,4 +1,4 @@
-export const SCREENS = ["capture", "timeline", "next", "spaces"] as const;
+export const SCREENS = ["capture", "timeline", "next", "spaces", "day"] as const;
 export type Screen = (typeof SCREENS)[number];
 
 export function isScreen(value: unknown): value is Screen {

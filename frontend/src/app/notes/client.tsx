@@ -1,11 +1,12 @@
 "use client";
 
-import { Clock, FolderOpen, ListChecks, PenLine } from "lucide-react";
+import { CalendarDays, Clock, FolderOpen, ListChecks, PenLine } from "lucide-react";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { Capture } from "./capture";
 import { ConflictSheet } from "./conflict-sheet";
+import { DayView } from "./day-view";
 import { useNotesStore } from "./engine/use-notes-store";
 import { NextScreen } from "./next-view";
 import { readStored, type Screen, subscribeNothing, writeStored } from "./screen-state";
@@ -25,6 +26,7 @@ const NAV: { screen: Screen; icon: typeof Clock }[] = [
   { screen: "timeline", icon: Clock },
   { screen: "next", icon: ListChecks },
   { screen: "spaces", icon: FolderOpen },
+  { screen: "day", icon: CalendarDays },
 ];
 
 function Shell({ initialScreen }: { initialScreen: Screen }) {
@@ -84,6 +86,7 @@ function Shell({ initialScreen }: { initialScreen: Screen }) {
         ) : null}
         {screen === "next" ? <NextScreen /> : null}
         {screen === "spaces" ? <Spaces /> : null}
+        {screen === "day" ? <DayView onToast={setToast} onConflict={setConflict} /> : null}
       </main>
       <Toast toast={toast} onClose={() => setToast(null)} />
       {conflict ? <ConflictSheet id={conflict} onClose={() => setConflict(null)} /> : null}

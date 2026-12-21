@@ -6,10 +6,12 @@ import { useRef, useState } from "react";
 import { firstLine, type NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { LightMarkdown } from "../todo/light-markdown";
+import { copyEntry } from "./copy-for-ai";
+import { entryToQuestion, entryToToTry } from "./entry-conversions";
 import { appendPosition, projectTasks } from "./project-helpers";
 import { useStore } from "./store-context";
 import type { TimelineItem } from "./timeline-helpers";
-import { ContextDot, type ToastState } from "./ui";
+import { ContextDot, copyForAi, type ToastState } from "./ui";
 
 type Entry = NotesItemOf<"entry">;
 
@@ -50,6 +52,24 @@ export function EntryActions({ entry, onToast, onConflict }: { entry: Entry; onT
         });
         onToast({ message: t("notes.entry.taskMade") });
       },
+    },
+    {
+      label: t("notes.entry.question"),
+      run: () => {
+        const made = entryToQuestion(store, entry);
+        onToast({ message: t("notes.entry.questionMade"), undo: () => store.remove(made) });
+      },
+    },
+    {
+      label: t("notes.entry.toTry"),
+      run: () => {
+        const made = entryToToTry(store, entry);
+        onToast({ message: t("notes.entry.toTryMade"), undo: () => store.remove(made) });
+      },
+    },
+    {
+      label: t("notes.entry.copyAi"),
+      run: () => void copyForAi(copyEntry(entry, entry.data.home ? store.get(entry.data.home.id) : undefined), onToast),
     },
     {
       label: t("notes.entry.archive"),
