@@ -1,10 +1,14 @@
 "use client";
 
-import { Camera, Link2, X } from "lucide-react";
+import { Link2, Mic, Paperclip, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type Attachment, NOTES_CONTEXTS, type NotesContext } from "@backend/shared/notes";
 import { notesApi } from "@/lib/api/notes";
 import { t } from "@/lib/lang";
+import { attachmentKindFromMime, formatElapsed } from "./attachment-helpers";
+import { type CaptureKind, convertCapturedEntry } from "./capture-actions";
+import { KeyboardToolbar } from "./keyboard-toolbar";
+import { useRecorder } from "./use-recorder";
 import { captureInherit } from "./project-helpers";
 import { useStore } from "./store-context";
 import { extractLinks } from "./timeline-helpers";
@@ -16,6 +20,8 @@ export function Capture({ defaultContext, initialText = "" }: { defaultContext: 
   const [context, setContext] = useState<NotesContext | null>(defaultContext ?? store.lastContext);
   const [homeId, setHomeId] = useState("");
   const [photos, setPhotos] = useState<Attachment[]>([]);
+  const [focused, setFocused] = useState(false);
+  const recorder = useRecorder();
   const [notice, setNotice] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -27,33 +33,50 @@ export function Capture({ defaultContext, initialText = "" }: { defaultContext: 
     box.current?.focus();
   }, []);
 
-  const attachPhoto = async (file: File | undefined) => {
-    if (!file) return;
+  const upload = async (files: File[]) => {
+    if (files.length === 0) return;
     if (!navigator.onLine) {
-      setNotice(t("notes.capture.photoOffline"));
+      setNotice(t("notes.capture.attachOffline"));
       return;
     }
     setUploading(true);
     try {
-      const result = await notesApi.uploadFile(file);
-      setPhotos((list) => [
-        ...list,
-        { kind: "photo", url: result.url, hash: result.hash, size: result.size, name: result.name ?? undefined, mime: result.mime ?? undefined },
-      ]);
+      for (const file of files) {
+        const result = await notesApi.uploadFile(file);
+        const mime = result.mime ?? (file.type || undefined);
+        const name = result.name ?? file.name;
+        setPhotos((list) => [
+          ...list,
+          { kind: attachmentKindFromMime(mime, name), url: result.url, hash: result.hash, size: result.size, name, mime },
+        ]);
+      }
       setNotice(null);
     } catch {
-      setNotice(t("notes.capture.photoFailed"));
+      setNotice(t("notes.capture.attachFailed"));
     } finally {
       setUploading(false);
     }
   };
 
-  const save = () => {
+  const toggleRecording = async () => {
+    if (recorder.recording) {
+      await upload([await recorder.stop()].filter((file): file is File => file !== null));
+      return;
+    }
+    if (!navigator.onLine) {
+      setNotice(t("notes.capture.attachOffline"));
+      return;
+    }
+    const error = await recorder.start();
+    setNotice(error === "denied" ? t("notes.capture.recordDenied") : error ? t("notes.capture.recordFailed") : null);
+  };
+
+  const create = () => {
     const body = text.trim();
-    if (!body && photos.length === 0) return;
+    if (!body && photos.length === 0) return null;
     const home = homeId ? (store.get(homeId) ?? null) : null;
     const inherited = captureInherit(home, context, store.lastContext);
-    store.create({
+    const entry = store.create({
       type: "entry",
       context: inherited.context,
       subcategory: inherited.subcategory,
@@ -70,8 +93,20 @@ export function Capture({ defaultContext, initialText = "" }: { defaultContext: 
     if (inherited.context) store.setLastContext(inherited.context);
     setText("");
     setPhotos([]);
-    setNotice(t("notes.capture.saved"));
     box.current?.focus();
+    return entry;
+  };
+
+  const save = () => {
+    if (create()) setNotice(t("notes.capture.saved"));
+  };
+
+  const saveAs = (kind: CaptureKind) => {
+    if (!text.trim()) return;
+    const entry = create();
+    if (!entry) return;
+    convertCapturedEntry(store, entry, kind);
+    setNotice(t(kind === "task" ? "notes.capture.savedTask" : kind === "question" ? "notes.capture.savedQuestion" : "notes.capture.savedToTry"));
   };
 
   const links = extractLinks(text);
@@ -82,6 +117,8 @@ export function Capture({ defaultContext, initialText = "" }: { defaultContext: 
         ref={box}
         value={text}
         onChange={(e) => setText(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
@@ -95,14 +132,21 @@ export function Capture({ defaultContext, initialText = "" }: { defaultContext: 
       />
       {links.length > 0 || photos.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
-          {photos.map((photo) => (
-            <li key={photo.url} className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo.url} alt="" className="size-16 rounded-lg object-cover" />
+          {photos.map((att) => (
+            <li key={att.url} className="relative">
+              {att.kind === "photo" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={att.url} alt="" className="size-16 rounded-lg object-cover" />
+              ) : (
+                <span className="inline-flex min-h-11 max-w-48 items-center gap-1 truncate rounded-lg bg-foreground/[0.06] py-1 pr-6 pl-2 text-xs">
+                  <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{att.name ?? att.url}</span>
+                </span>
+              )}
               <button
                 type="button"
                 aria-label={t("notes.capture.removeAttachment")}
-                onClick={() => setPhotos((list) => list.filter((p) => p.url !== photo.url))}
+                onClick={() => setPhotos((list) => list.filter((p) => p.url !== att.url))}
                 className="absolute -top-2 -right-2 grid size-11 place-items-center"
               >
                 <X className="size-4 rounded-full bg-background" />
@@ -143,25 +187,42 @@ export function Capture({ defaultContext, initialText = "" }: { defaultContext: 
           ))}
         </select>
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground hover:bg-foreground/[0.06]">
-          <Camera className="size-4" aria-hidden="true" />
-          {uploading ? t("notes.capture.uploading") : t("notes.capture.photo")}
+          <Paperclip className="size-4" aria-hidden="true" />
+          {uploading ? t("notes.capture.uploading") : t("notes.capture.attach")}
           <input
             type="file"
-            accept="image/*"
-            capture="environment"
+            multiple
             className="sr-only"
-            disabled={uploading}
+            disabled={uploading || recorder.recording}
             onChange={(e) => {
-              void attachPhoto(e.target.files?.[0]);
+              void upload([...(e.target.files ?? [])]);
               e.target.value = "";
             }}
           />
         </label>
+        {recorder.supported ? (
+          <button
+            type="button"
+            onClick={() => void toggleRecording()}
+            disabled={uploading}
+            aria-label={recorder.recording ? t("notes.capture.recordStop") : t("notes.capture.record")}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground hover:bg-foreground/[0.06] disabled:opacity-40"
+          >
+            {recorder.recording ? <Square className="size-4 fill-current text-red-500" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
+            {recorder.recording ? (
+              <span role="timer" aria-label={t("notes.capture.recording")}>
+                {formatElapsed(recorder.elapsed)}
+              </span>
+            ) : (
+              t("notes.capture.record")
+            )}
+          </button>
+        ) : null}
         <span className="hidden flex-1 text-right text-xs text-muted-foreground md:inline">{t("notes.capture.hint")}</span>
         <button
           type="button"
           onClick={save}
-          disabled={uploading}
+          disabled={uploading || recorder.recording}
           className="ml-auto min-h-11 rounded-lg bg-brand px-5 text-sm font-medium text-black disabled:opacity-40 md:ml-0"
         >
           {t("notes.capture.save")}
@@ -172,6 +233,7 @@ export function Capture({ defaultContext, initialText = "" }: { defaultContext: 
           {notice}
         </p>
       ) : null}
+      <KeyboardToolbar focused={focused} disabled={uploading} onPick={saveAs} />
     </section>
   );
 }
