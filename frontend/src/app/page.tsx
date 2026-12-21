@@ -1,13 +1,15 @@
 import { getCurrentUser } from "@/lib/server-api";
 import { redirect } from "next/navigation";
 import { t } from "@/lib/lang";
+import { postLoginTarget } from "@/lib/login-redirect";
 import { LoginForm } from "@/components/login-form";
 import Image from "next/image";
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const next = postLoginTarget((await searchParams).next);
   const user = await getCurrentUser();
   if (user) {
-    redirect("/dashboard");
+    redirect(next);
   }
   return (
     <main id="main-content" className="flex min-h-screen flex-col items-center justify-center px-4 relative overflow-hidden">
@@ -26,7 +28,7 @@ export default async function LoginPage() {
           <span className="text-brand">S</span>-Base
         </h1>
       </header>
-      <LoginForm />
+      <LoginForm next={next} />
     </main>
   );
 }

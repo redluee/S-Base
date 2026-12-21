@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { BACKEND_API_URL, cfEmailOf } from "@/lib/backend";
 import { getAbsoluteUrl } from "@/lib/request-url";
 import { t } from "@/lib/lang";
+import { postLoginTarget } from "@/lib/login-redirect";
 
 export const runtime = "nodejs";
 
@@ -28,7 +29,7 @@ function noAccountPage(email: string) {
 
 export async function GET(request: NextRequest) {
   const cfEmail = cfEmailOf(request.headers);
-  const redirect = request.nextUrl.searchParams.get("redirect") ?? "/dashboard";
+  const redirect = postLoginTarget(request.nextUrl.searchParams.get("redirect"));
   if (!cfEmail) return NextResponse.redirect(getAbsoluteUrl("/", request));
 
   const resp = await fetch(`${BACKEND_API_URL}/auth/cf-login`, {
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
 
   const setCookie = resp.headers.get("set-cookie");
   if (!setCookie) return new NextResponse(t("auth.exchangeFailed"), { status: 502 });
-  const response = NextResponse.redirect(getAbsoluteUrl(redirect.startsWith("/") ? redirect : "/dashboard", request));
+  const response = NextResponse.redirect(getAbsoluteUrl(redirect, request));
   response.headers.set("Set-Cookie", setCookie);
   return response;
 }

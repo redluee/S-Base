@@ -16,6 +16,11 @@ describe("proxy", () => {
     }
   });
 
+  it("keeps the original path and query on the way to the login page", () => {
+    const location = new URL(visit("/notes/capture?text=hi%20there").headers.get("location")!);
+    expect(location.searchParams.get("next")).toBe("/notes/capture?text=hi%20there");
+  });
+
   it("starts the Cloudflare exchange for anonymous visitors with a Cloudflare identity", () => {
     const location = new URL(visit("/minor", { cfEmail: "someone@example.com" }).headers.get("location")!);
     expect(location.pathname).toBe("/api/auth/cf-exchange");
