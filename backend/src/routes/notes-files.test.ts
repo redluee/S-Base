@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { UPLOADS_DIR } from "../db/paths";
 import { notes } from "../context";
 import { app } from "../index";
 import { call, login } from "../test-http";
@@ -23,6 +26,12 @@ describe("notes files", () => {
     ({ adminId, testerId } = await setupTestDb());
     clearNotes();
     cookie = await login();
+  });
+
+  it("writes uploads into the temporary test directory", async () => {
+    expect(UPLOADS_DIR.startsWith(tmpdir())).toBe(true);
+    const saved = (await (await post(cookie, new File(["tijdelijk"], "t.txt"))).json()) as NotesFileResult;
+    expect(existsSync(`${UPLOADS_DIR}/${saved.url.replace("/api/uploads/", "")}`)).toBe(true);
   });
 
   it("stores a file once per hash", async () => {
