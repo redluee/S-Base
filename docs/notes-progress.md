@@ -1,7 +1,7 @@
 # Notes — build progress
 
 Status: IN PROGRESS
-Run lock: 2026-12-21 05:06 Europe/Amsterdam (run 6)
+Run lock: none
 
 ## Done
 
@@ -47,14 +47,21 @@ Run 5 (21 Dec 04:05 – 04:35 Amsterdam):
 - Review of the run diff: no must-fix issues; findings 2, 3 (engine) and 1 (focus return) fixed.
 - Browser check at 375×812 and 1440×900: capture, timeline, next, spaces, day, archive, trash, import, topic sheet + Escape: no console errors, no overflow, no sub-44px targets in `main`. `bun run test:all` (825 + 649) and `bun run build` pass.
 
+Run 6 (21 Dec 05:06 – 05:35 Amsterdam):
+- Vault repository still not reachable (403, a scheduled run cannot add repositories).
+- Polish: visible `focus-visible` rings on all notes buttons/links (`focusRing` in `ui.tsx`); the conflict sheet opened from the entry menu returns focus to the menu button.
+- Acceptance scenario 2 gap closed: photos/files captured offline are queued in a separate IndexedDB database (`sbase_notes_uploads_<userId>`, `engine/pending-uploads*.ts`, `engine/notes-uploader.ts`) and uploaded when back online, then attached through the normal store update (syncs as an ordinary change). Entry rows show a quiet "Wacht op upload" chip.
+- Review of the run diff: fixed queued photos being dropped when the entry is trashed (now wait; dropped only when purged), endless retries of server-refused uploads (only network/5xx/429/401/403 retry; others show "Upload geweigerd" with "Verwijderen"), blob deleted before the entry update was persisted (now awaited; attachment kept on the record so only the update step retries), cross-tab double uploads (`navigator.locks`).
+- Browser check (scratch DB) at 375×812 and 1440×900: all notes screens, no console errors, no overflow, no sub-44px targets in `main`, focus ring visible on Tab. Offline capture with a photo → online → photo attached on the timeline (desktop too). `bun run test:all` (825 + 670) passes.
+
 ## In progress
 
 Nothing in flight.
 
 ## Next
 
-1. Final run (first run at or after 07:00, or the next run, since the plan is complete apart from optional polish): see the goal file. All plan items 1–5 are done; the vault study is still skipped. Re-run the browser check, then merge `feat/notes` into `main` if all criteria hold, and write `docs/notes-morning-report.md` (mention the `next` login redirect, inline notes audio/video, the nightly export timer, the vault dry-run step for the owner, and phone checks of the keyboard toolbar and recorder).
-2. Optional polish if time remains before 07:00: explicit `focus-visible` rings on notes buttons outside `ui.tsx`/`sheet.tsx`; conflict sheet opened from the entry menu returns focus to `<body>`.
+1. Final run (the next run, 06:05; everything in the plan is done): quick review of commit `ac8fb1e` (uploader review fixes) and a phone-width browser check of the "Upload geweigerd" chip, then follow the goal file's final-run steps: merge `feat/notes` into `main` if all criteria hold, write `docs/notes-morning-report.md` (mention the `next` login redirect, inline notes audio/video, the nightly export timer, offline photo queue, the vault dry-run step for the owner, phone checks of the keyboard toolbar and recorder), set Status: FINISHED.
+2. Known small leftovers (not blockers): files picked offline live only in memory until "Opslaan"; pending files show as name chips, not thumbnails.
 
 ## Skipped
 
@@ -67,7 +74,7 @@ Nothing in flight.
 - The server change number is a global autoincrement (`notes_changes.seq`); clients pull `seq > since`.
 - A conflicting edit is stored as its own version (conflict=true); the item keeps the server data and gets `conflict=true` until `resolve` picks a version. An accepted edit does not clear the mark.
 - Purge sends ids in an optional `purged` list in the sync response.
-- Offline photos are refused with a notice (uploads need a connection); text capture works offline.
+- Offline photos/files are queued on the device (separate IndexedDB database, so the notes cache needs no version bump) and uploaded when back online (run 6; replaces the earlier "refused offline" decision).
 - Contexts: college (minor, internship), work, zzp (photography, it), private; accents college blue, work orange, zzp purple, private teal.
 - GSD import: a category mapped to "project" puts all its tasks in one project; tasks without category → private. Positions are zero-padded index strings.
 - Obsidian import: context from frontmatter or top-folder name heuristic; daily notes → private journal entries at noon Amsterdam; unknown `type` → Page listed under "unfit".
@@ -93,3 +100,4 @@ Nothing in flight.
 - Run 5: the timeline window is the last 14 days or 150 rows, whichever covers more; a filter change resets it.
 - Run 5: undoing "save as to-try" keeps the to-try list it may have created (harmless, and the list is where future to-try items go).
 - Run 5: writes made before the offline cache loads are replayed on top of the cache; nothing is persisted and no sync runs until the cache is loaded.
+- Run 6: a queued upload for a trashed entry waits (the trash is restorable); it is dropped only once the entry is purged. A server-refused upload (4xx other than 401/403/429) is not retried and can be removed from the entry row.
