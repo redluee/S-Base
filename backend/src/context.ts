@@ -8,6 +8,7 @@ import { MinecraftService } from "./modules/minecraft";
 import { MinorService } from "./modules/minor";
 import { FinanceService } from "./modules/finance";
 import { ResumeService } from "./modules/resume";
+import { NotesService } from "./modules/notes";
 import { TodoService } from "./modules/todo";
 import { MoviesService } from "./modules/movies";
 import { ForbiddenError } from "./utils/errors";
@@ -30,6 +31,7 @@ export const minor = new MinorService();
 export const resume = new ResumeService();
 export const finance = new FinanceService();
 export const todo = new TodoService();
+export const notes = new NotesService();
 export const movies = new MoviesService();
 
 const ownMeasurementPhoto = (userId: number, filename: string) =>
@@ -37,6 +39,7 @@ const ownMeasurementPhoto = (userId: number, filename: string) =>
 registerUploadReadPolicy("workout", ownMeasurementPhoto);
 registerUploadReadPolicy(LEGACY_UPLOADS, ownMeasurementPhoto);
 registerUploadReadPolicy("resume", () => false);
+registerUploadReadPolicy("notes", (userId, filename) => notes.files.ownsFile(userId, filename));
 
 function sessionUserFrom(cookie: Parameters<typeof readSessionId>[0], request: Request) {
   const user = auth.sessionUser(readSessionId(cookie, request));
@@ -69,3 +72,4 @@ export const resumeAuth = createAuthPlugin("resume");
 export const financeAuth = createAuthPlugin("finance");
 export const todoAuth = createAuthPlugin("todo");
 export const moviesAuth = createAuthPlugin("movies");
+export const notesAuth = createAuthPlugin("notes");

@@ -12,6 +12,7 @@ import { resumeApi } from "./resume";
 import { financeApi } from "./finance";
 import { minorApi } from "./minor";
 import { todoApi } from "./todo";
+import { notesApi } from "./notes";
 import { moviesApi } from "./movies";
 
 export const api = {
@@ -43,6 +44,7 @@ export const api = {
   minor: minorApi,
   finance: financeApi,
   todo: todoApi,
+  notes: notesApi,
   movies: moviesApi,
 };
 
