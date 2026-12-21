@@ -69,6 +69,7 @@ export function useNotesStore(userId: number): NotesStore {
       unarchive: engine.unarchive,
       remove: engine.remove,
       restore: engine.restore,
+      purge: engine.purge,
       versions: engine.versions,
       resolveConflict: engine.resolveConflict,
       searchLocal: engine.searchLocal,

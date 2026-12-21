@@ -83,6 +83,12 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
     unarchive: (item) => put(touch(item, { archivedAt: null })),
     remove: (item) => put(touch(item, { deletedAt: Date.now() })),
     restore: (item) => put(touch(item, { deletedAt: null })),
+    async purge(item) {
+      const items = new Map(state.items);
+      items.delete(item.id);
+      history.delete(item.id);
+      commit({ ...state, items });
+    },
     async versions(id): Promise<NotesVersion[]> {
       return (history.get(id) ?? []).map((item) => ({
         revision: item.revision,

@@ -52,6 +52,8 @@ export interface NotesStore {
   unarchive(item: NotesItem): void;
   remove(item: NotesItem): void;
   restore(item: NotesItem): void;
+  /** Removes the item with all versions and files on the server. Needs a connection; rejects offline. */
+  purge(item: NotesItem): Promise<void>;
   versions(id: string): Promise<NotesVersion[]>;
   resolveConflict(id: string, revision: number): Promise<void>;
   searchLocal(query: string): NotesItem[];

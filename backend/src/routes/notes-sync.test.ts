@@ -148,17 +148,17 @@ describe("notes sync", () => {
     expect(none.seq).toBe(all.seq);
   });
 
-  it("refuses writes from an outdated schema but allows reads", () => {
-    const outdated = notes.sync.sync(adminId, { deviceId: "old", schemaVersion: 0, since: 0, changes: [] });
+  it("refuses writes from an outdated schema but allows reads", async () => {
+    const outdated = await notes.sync.sync(adminId, { deviceId: "old", schemaVersion: 0, since: 0, changes: [] });
     expect(outdated.schemaVersion).toBe(NOTES_SCHEMA_VERSION);
-    expect(() =>
+    expect(
       notes.sync.sync(adminId, {
         deviceId: "old",
         schemaVersion: NOTES_SCHEMA_VERSION - 1,
         since: 0,
         changes: [page(crypto.randomUUID(), "x")],
       }),
-    ).toThrow("notes.schemaOutdated");
+    ).rejects.toThrow("notes.schemaOutdated");
   });
 
   it("hides items of other users", async () => {

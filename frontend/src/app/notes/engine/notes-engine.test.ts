@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { NOTES_SCHEMA_VERSION, type NotesItem, type PageData } from "@backend/shared/notes";
 import type { NotesSyncRequest, NotesSyncResponse } from "@backend/types/notes";
 import { ApiError } from "@/lib/api/core";
-import { backoffDelay, createNotesEngine, NotesOutdatedError, type NotesEngineApi } from "./notes-engine";
+import { createNotesEngine, type NotesEngineApi } from "./notes-engine";
+import { backoffDelay, NotesOutdatedError } from "./notes-items";
 import { resolveInheritance, searchItems } from "./notes-local";
 import { enqueue, settle } from "./notes-queue";
 import { memoryPersistence } from "./notes-storage";
@@ -43,6 +44,7 @@ function fakeApi(handler: (body: NotesSyncRequest) => NotesSyncResponse | Promis
     item: async (id) => serverItem(id, "server", 1, 1),
     versions: async () => [],
     resolve: async (id) => serverItem(id, "resolved", 9, 9),
+    purge: async () => ({ success: true }),
   };
   return { api, calls };
 }

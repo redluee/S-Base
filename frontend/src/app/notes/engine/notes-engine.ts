@@ -2,7 +2,6 @@ import {
   NOTES_SCHEMA_VERSION,
   type NotesContext,
   type NotesItem,
-  type NotesItemMeta,
   type NotesItemOf,
   type NotesType,
   SYNC_BATCH_MAX,
@@ -11,6 +10,15 @@ import type { NotesSyncRequest, NotesSyncResponse, NotesVersion } from "@backend
 import { ApiError } from "@/lib/api/core";
 import type { FailedChange, ItemPatch, NewItemInput, SyncState } from "../store-types";
 import { findFailed, lookupServer, isQueued, mergeFailed, offlineRetry, settleItem, withoutFailed } from "./notes-failed";
+import {
+  applyServer,
+  asItem,
+  backoffDelay,
+  NotesOfflineError,
+  NotesOutdatedError,
+  newItem,
+  patchItem,
+} from "./notes-items";
 import { resolveInheritance, searchItems } from "./notes-local";
 import { dropChange, enqueue, type NotesQueue, rejectedChanges, settle } from "./notes-queue";
 import type { NotesPersistence, PersistedNotes } from "./notes-storage";
@@ -20,6 +28,7 @@ export interface NotesEngineApi {
   item(id: string): Promise<NotesItem>;
   versions(id: string): Promise<NotesVersion[]>;
   resolve(id: string, revision: number, deviceId: string): Promise<NotesItem>;
+  purge(id: string): Promise<unknown>;
 }
 
 export interface NotesEngineOptions {
@@ -40,24 +49,9 @@ export interface NotesSnapshot {
   lastContext: NotesContext | null;
 }
 
-export class NotesOutdatedError extends Error {
-  constructor() {
-    super("notes.schemaOutdated");
-    this.name = "NotesOutdatedError";
-  }
-}
+export { backoffDelay, NotesOfflineError, NotesOutdatedError };
 
 const MAX_ROUNDS = 20;
-const BACKOFF_BASE = 2000;
-const BACKOFF_MAX = 5 * 60_000;
-
-export function backoffDelay(failures: number): number {
-  return Math.min(BACKOFF_MAX, BACKOFF_BASE * 2 ** Math.max(0, failures - 1));
-}
-
-function asItem(value: NotesItemMeta & { data: unknown }): NotesItem {
-  return value as NotesItem;
-}
 
 export function createNotesEngine(options: NotesEngineOptions) {
   const { api, persistence } = options;
@@ -130,35 +124,14 @@ export function createNotesEngine(options: NotesEngineOptions) {
     guard();
     const time = now();
     const inherited = resolveInheritance(input, (id) => items.get(id), snapshot.lastContext);
-    const created = asItem({
-      id: input.id ?? uuid(),
-      type: input.type,
-      createdAt: time,
-      updatedAt: time,
-      revision: 0,
-      seq: 0,
-      ...inherited,
-      conflict: false,
-      archivedAt: null,
-      deletedAt: null,
-      data: input.data,
-    });
+    const created = newItem(input, inherited, input.id ?? uuid(), time);
     write(created);
     return created as NotesItemOf<T>;
   }
 
   function update<T extends NotesType>(item: NotesItemOf<T>, patch: ItemPatch<T>): void {
     const current: NotesItem = items.get(item.id) ?? (item as NotesItem);
-    write(
-      asItem({
-        ...current,
-        context: patch.context !== undefined ? patch.context : current.context,
-        subcategory: patch.subcategory !== undefined ? patch.subcategory : current.subcategory,
-        private: patch.private ?? current.private,
-        updatedAt: now(),
-        data: { ...current.data, ...(patch.data ?? {}) },
-      }),
-    );
+    write(patchItem(current, patch, now()));
   }
 
   function mark(item: NotesItem, fields: Partial<Pick<NotesItem, "archivedAt" | "deletedAt">>) {
@@ -166,15 +139,22 @@ export function createNotesEngine(options: NotesEngineOptions) {
     write(asItem({ ...current, ...fields, updatedAt: now() }));
   }
 
-  function applyServer(incoming: readonly NotesItem[], purged: readonly string[]) {
-    const pending = new Set(queue.map((q) => q.change.id));
-    const next = new Map(items);
-    for (const item of incoming) if (!pending.has(item.id)) next.set(item.id, item);
-    for (const id of purged) {
-      next.delete(id);
-      queue = dropChange(queue, id);
+  function dropPurged(incoming: readonly NotesItem[], purged: readonly string[]) {
+    ({ items, queue } = applyServer({ items, queue }, incoming, purged));
+    for (const id of purged) failed = withoutFailed(failed, id);
+  }
+
+  async function purge(item: NotesItem): Promise<void> {
+    guard();
+    if (!isOnline()) throw new NotesOfflineError();
+    try {
+      await api.purge(item.id);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 404)) throw error;
     }
-    items = next;
+    dropPurged([], [item.id]);
+    publish();
+    await persist();
   }
 
   function fail(error: unknown): void {
@@ -212,7 +192,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
     }
     addFailed(rejectedChanges(sent, queue, response.results));
     queue = settle(queue, sent, response.results);
-    applyServer(response.items, response.purged ?? []);
+    dropPurged(response.items, response.purged ?? []);
     seq = response.seq;
     await persist();
     publish();
@@ -277,6 +257,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
     unarchive: (item: NotesItem) => mark(item, { archivedAt: null }),
     remove: (item: NotesItem) => mark(item, { deletedAt: now() }),
     restore: (item: NotesItem) => mark(item, { deletedAt: null }),
+    purge,
     versions: (id: string) => api.versions(id),
     resolveConflict,
     searchLocal: (query: string) => searchItems(items.values(), query),

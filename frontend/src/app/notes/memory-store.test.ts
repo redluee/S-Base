@@ -22,6 +22,14 @@ describe("memory store", () => {
     expect(calls).toBe(4);
   });
 
+  it("purges an item with its history", async () => {
+    const notes = createMemoryNotes();
+    const page = notes.store().create({ type: "page", data: { title: "Weg", body: "", projectId: null, topics: [] } });
+    await notes.store().purge(page);
+    expect(notes.store().get(page.id)).toBeUndefined();
+    expect(await notes.store().versions(page.id)).toEqual([]);
+  });
+
   it("keeps every saved version and has no failed changes to settle", async () => {
     const notes = createMemoryNotes();
     const q = notes.store().create({

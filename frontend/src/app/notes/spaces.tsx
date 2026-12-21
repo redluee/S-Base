@@ -1,5 +1,7 @@
 "use client";
 
+import { Archive, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { NOTES_CONTEXTS } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
@@ -65,6 +67,16 @@ export function Spaces() {
         onCreate={(name) => store.create({ type: "topic", context, data: { name } })}
       />
       <ToTryList onToast={setToast} />
+      <nav className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+        <Link href="/notes/archive" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 hover:bg-foreground/[0.06] hover:text-foreground">
+          <Archive className="size-4" aria-hidden="true" />
+          {t("notes.trash.archiveLink")}
+        </Link>
+        <Link href="/notes/trash" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 hover:bg-foreground/[0.06] hover:text-foreground">
+          <Trash2 className="size-4" aria-hidden="true" />
+          {t("notes.trash.trashLink")}
+        </Link>
+      </nav>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );

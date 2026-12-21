@@ -23,17 +23,21 @@ import {
   versionRow,
   versionRows,
 } from "./notes-sync-store";
+import { NotesTrash } from "./notes-trash";
 import { validateChange } from "./notes-validate";
 
 const PAGE_SIZE = 1000;
 
 export class NotesSync {
+  private readonly trash = new NotesTrash();
+
   constructor(private readonly search: NotesSearch) {}
 
-  sync(userId: number, request: NotesSyncRequest): NotesSyncResponse {
+  async sync(userId: number, request: NotesSyncRequest): Promise<NotesSyncResponse> {
     if (request.schemaVersion < NOTES_SCHEMA_VERSION && request.changes.length > 0) {
       throw new ConflictError("notes.schemaOutdated", { schemaVersion: NOTES_SCHEMA_VERSION });
     }
+    for (const id of this.trash.dueIds(userId)) await this.purge(userId, id);
     const results = db.transaction((tx) =>
       request.changes.map((change) => this.applyOrReject(tx, userId, change, request.deviceId)),
     );

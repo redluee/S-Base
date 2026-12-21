@@ -55,6 +55,7 @@ function setup(server: Map<string, NotesItem>, rejectTitle = "bad") {
     },
     versions: async () => [],
     resolve: async (id) => serverItem(id, "resolved", 9),
+    purge: async () => ({ success: true }),
   };
   const persistence = memoryPersistence();
   const engine = createNotesEngine({ api, persistence, uuid, now: () => 100 });
