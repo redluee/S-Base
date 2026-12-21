@@ -1,7 +1,7 @@
 # Notes — build progress
 
 Status: IN PROGRESS
-Run lock: 2026-12-21 04:06 Europe/Amsterdam (run 5)
+Run lock: none
 
 ## Done
 
@@ -38,15 +38,23 @@ Run 4 (21 Dec 03:06 – 03:40 Amsterdam):
 - Review of the run diff: fixed auto-purge ordering (data loss), server-time trash stamp, invalid byte ranges, concurrent-purge 404. Redirect/inline-serving security checked clean.
 - Browser check (scratch DB) at 375×812 and 1440×900: timeline, Day + habit stats, capture with file chip, archive, trash, Spaces links, logout → `/?next=` → back to capture: no console errors, no overflow, no sub-44px targets. Fixed nested `<main>` in notes screens. `bun run test:all` (825 + 642) and `bun run --cwd frontend build` pass.
 
+Run 5 (21 Dec 04:05 – 04:35 Amsterdam):
+- Polish, speed: timeline renders a window (last 14 days or 150 rows, whichever covers more) and loads older days via a top sentinel or the "Oudere dagen tonen" button with stable scroll position (`timeline-window.ts` + test with a synthetic year); rows are memoised (`TimelineRowCard`). Capture is typable before the IndexedDB cache loads, and captures made in that window are kept (fixed a lost-note bug; `engine/notes-startup.test.ts`). `load()` is idempotent and sync waits until the cache is loaded (review findings).
+- Measured in the browser (dev server, scratch DB, 3,650 then 7,300 synthetic entries, 375 px): capture textarea ready in ~0.4 s, reload to visible rows ~0.7 s, ~400 rows mounted, filter switch < 0.2 s, no console errors.
+- Fixed: filter chips and day labels slid under the sticky S-Base header when scrolled (chips unreachable); they now sit below it (`use-header-offset.ts`).
+- Polish, empty states and a11y: shared `EmptyState` and `Sheet` (dialog role, aria-modal, labelled, focus trap, Escape, focus return; the entry menu button gets focus back after its sheet closes); empty states on next, project meetings/deliverables, to-try list, page versions; toast is `aria-live`; `motion-safe:` on transitions and spinners.
+- Leftovers done: unused `notes.capture.photo*` strings removed; capture toolbar conversions and "Maak taak" show an undo toast (undo soft-deletes the created item).
+- Review of the run diff: no must-fix issues; findings 2, 3 (engine) and 1 (focus return) fixed.
+- Browser check at 375×812 and 1440×900: capture, timeline, next, spaces, day, archive, trash, import, topic sheet + Escape: no console errors, no overflow, no sub-44px targets in `main`. `bun run test:all` (825 + 649) and `bun run build` pass.
+
 ## In progress
 
-Nothing in flight from run 3 unless listed under Next.
+Nothing in flight.
 
 ## Next
 
-1. Polish (plan item 5): speed — capture ready within 1 s and a smooth timeline with a year of synthetic entries (measure; virtualise or fold older days if slow); empty states on every screen; `prefers-reduced-motion`; a11y pass (labels, focus order, keyboard-only desktop). Check the keyboard toolbar and recorder on a real phone is an owner step for the morning report.
-2. Small leftovers: unused photo strings in `lib/notes-lang/timeline.ts` (`notes.capture.photo*`) can go; capture toolbar conversions have no undo toast.
-3. Final run (≥07:00): see goal file; full browser check again before merging to main; morning report must mention the new `next` login redirect and that notes audio/video are served inline.
+1. Final run (first run at or after 07:00, or the next run, since the plan is complete apart from optional polish): see the goal file. All plan items 1–5 are done; the vault study is still skipped. Re-run the browser check, then merge `feat/notes` into `main` if all criteria hold, and write `docs/notes-morning-report.md` (mention the `next` login redirect, inline notes audio/video, the nightly export timer, the vault dry-run step for the owner, and phone checks of the keyboard toolbar and recorder).
+2. Optional polish if time remains before 07:00: explicit `focus-visible` rings on notes buttons outside `ui.tsx`/`sheet.tsx`; conflict sheet opened from the entry menu returns focus to `<body>`.
 
 ## Skipped
 
@@ -82,3 +90,6 @@ Nothing in flight from run 3 unless listed under Next.
 - Run 4: habit "done" = any check-in (yes/no) or the day's sum ≥ target (> 0 without target); streak counts from yesterday when today is still open; completion rate only counts days since the habit was created.
 - Run 4: capture's file picker accepts any file (no `capture="environment"`); recordings are named `opname-YYYYMMDD-HHMM.<ext>`; toolbar buttons convert the saved entry like the entry menu (source entry stays).
 - Run 4: only notes audio/video uploads are served inline; everything else stays an attachment download.
+- Run 5: the timeline window is the last 14 days or 150 rows, whichever covers more; a filter change resets it.
+- Run 5: undoing "save as to-try" keeps the to-try list it may have created (harmless, and the list is where future to-try items go).
+- Run 5: writes made before the offline cache loads are replayed on top of the cache; nothing is persisted and no sync runs until the cache is loaded.
