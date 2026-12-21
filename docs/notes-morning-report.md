@@ -119,4 +119,4 @@ All decisions taken during the night are listed with their run in `docs/notes-pr
 
 ## Deployment
 
-(filled in below by the final run)
+`feat/notes` was merged into `main` at about 06:25 Amsterdam (merge commit `66ca58c`) after `test:all` and the production build passed in the pre-push hook, the review findings were fixed and the browser check passed at both widths. Pushing `main` started the "Deploy Production" workflow; at 06:40 Amsterdam its "Verify on a clean install" job had passed, but the "Update S-Base on Production Server" job was still **queued, waiting for the self-hosted runner on the server** (the runner seemed offline or busy). If Notes isn't live yet, check that the GitHub Actions runner service is running on the server (`systemctl status 'actions.runner.*'`); the queued job starts by itself once it is. If it expired instead, re-run the workflow from the Actions tab. Afterwards check `deploy-logs/` on the server.

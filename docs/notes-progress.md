@@ -1,7 +1,7 @@
 # Notes — build progress
 
-Status: IN PROGRESS
-Run lock: 2026-12-21 06:06 Europe/Amsterdam (run 7, final)
+Status: FINISHED
+Run lock: none
 
 ## Done
 
@@ -58,6 +58,7 @@ Run 7 (21 Dec 06:05 – Amsterdam, final run):
 - Review of `ac8fb1e`: fixed a cross-tab data-loss case (a tab whose engine didn't know an entry yet dropped another tab's queued photo). An unknown entry now means "wait"; the queue for an entry is discarded when it is purged on this device (`uploader.discardEntry`). A record being written is no longer hidden by a concurrent queue refresh. Tests added.
 - Browser check (scratch DB) at 375×812 and 1440×900: offline capture with a photo → server refuses the upload (413) → "Upload geweigerd: p.jpg" chip with "Verwijderen" on the timeline; no console errors, no overflow, no sub-44px targets in `main`.
 - `docs/notes-morning-report.md` written.
+- `feat/notes` merged into `main` (`66ca58c`); pre-push hook (`test:all` + build) passed; deploy workflow started.
 
 ## In progress
 
