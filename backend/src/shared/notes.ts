@@ -233,6 +233,9 @@ export interface NotesChange {
   data: Record<string, unknown>;
 }
 
+export const NOTES_CHANGE_STATUSES = ["accepted", "conflict", "purged", "rejected"] as const;
+export type NotesChangeStatus = (typeof NOTES_CHANGE_STATUSES)[number];
+
 export const TRASH_DAYS = 30;
 export const QUIET_QUESTION_DAYS = 30;
 export const STALE_PROJECT_DAYS = 14;

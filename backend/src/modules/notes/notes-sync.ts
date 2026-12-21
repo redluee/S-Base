@@ -1,14 +1,17 @@
 import db from "../../db/client";
 import { NOTES_SCHEMA_VERSION, type NotesChange, type NotesItem } from "../../shared/notes";
 import type { NotesChangeResult, NotesSyncRequest, NotesSyncResponse, NotesVersion } from "../../types/notes";
-import { ConflictError, NotFoundError, ValidationError } from "../../utils/errors";
+import { AppError, ConflictError, NotFoundError, ValidationError } from "../../utils/errors";
+import { removeUpload, uploadFilenameOf } from "../../utils/uploads";
 import type { NotesSearch } from "./notes-search";
 import {
   addVersion,
   changedIdsBetween,
   changeToItem,
+  deleteFileRows,
   deleteItem,
   findRow,
+  itemMedia,
   itemsSince,
   latestSeq,
   type NotesDb,
@@ -16,6 +19,7 @@ import {
   ownedRow,
   rowToItem,
   saveItem,
+  userMedia,
   versionRow,
   versionRows,
 } from "./notes-sync-store";
@@ -30,9 +34,8 @@ export class NotesSync {
     if (request.schemaVersion < NOTES_SCHEMA_VERSION && request.changes.length > 0) {
       throw new ConflictError("notes.schemaOutdated", { schemaVersion: NOTES_SCHEMA_VERSION });
     }
-    const changes = request.changes.map(validateChange);
     const results = db.transaction((tx) =>
-      changes.map((change) => this.apply(tx, userId, change, request.deviceId, false).result),
+      request.changes.map((change) => this.applyOrReject(tx, userId, change, request.deviceId)),
     );
     const rows = itemsSince(userId, request.since, PAGE_SIZE + 1);
     const more = rows.length > PAGE_SIZE;
@@ -92,13 +95,39 @@ export class NotesSync {
     return item;
   }
 
-  purge(userId: number, id: string): void {
-    db.transaction((tx) => {
+  async purge(userId: number, id: string): Promise<void> {
+    const removed = db.transaction((tx) => {
       ownedRow(tx, userId, id);
+      const media = itemMedia(tx, id);
       deleteItem(tx, id);
       nextSeq(tx, userId, id, Date.now());
+      const kept = userMedia(tx, userId);
+      return deleteFileRows(
+        tx,
+        userId,
+        media.filter((url) => !kept.has(url)),
+      );
     });
     this.search.remove(id);
+    for (const url of removed) {
+      const filename = uploadFilenameOf(url);
+      if (filename) await removeUpload(filename);
+    }
+  }
+
+  private applyOrReject(tx: NotesDb, userId: number, change: NotesChange, deviceId: string): NotesChangeResult {
+    try {
+      if (change.baseRevision > 0 && !findRow(tx, change.id)) {
+        nextSeq(tx, userId, change.id, Date.now());
+        return { id: change.id, status: "purged", revision: 0 };
+      }
+      return this.apply(tx, userId, validateChange(change), deviceId, false).result;
+    } catch (error) {
+      if (!(error instanceof AppError) || error.status >= 500) throw error;
+      const row = findRow(tx, change.id);
+      const revision = row && row.userId === userId ? row.revision : 0;
+      return { id: change.id, status: "rejected", revision, error: error.key };
+    }
   }
 
   private apply(

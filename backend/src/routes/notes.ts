@@ -46,8 +46,8 @@ export const notesRoutes = new Elysia().group("/api/notes", (app) =>
     )
     .delete(
       "/items/:id/purge",
-      ({ userId, params: { id } }) => {
-        notes.sync.purge(userId, id);
+      async ({ userId, params: { id } }) => {
+        await notes.sync.purge(userId, id);
         return { success: true as const };
       },
       { params: idParams },

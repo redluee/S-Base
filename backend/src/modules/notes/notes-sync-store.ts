@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, gt, lte, max } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte, max } from "drizzle-orm";
 import db from "../../db/client";
-import { notesChanges, notesItems, notesVersions } from "../../db/schema/notes";
+import { notesChanges, notesFiles, notesItems, notesVersions } from "../../db/schema/notes";
 import type { NotesChange, NotesItem, NotesItemMeta } from "../../shared/notes";
 import { NotFoundError } from "../../utils/errors";
+import { mediaUrls } from "./notes-export-format";
 
 export type NotesItemRow = typeof notesItems.$inferSelect;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -160,4 +161,33 @@ export function versionRow(tx: NotesDb, itemId: string, revision: number) {
 export function deleteItem(tx: NotesDb, itemId: string): void {
   tx.delete(notesVersions).where(eq(notesVersions.itemId, itemId)).run();
   tx.delete(notesItems).where(eq(notesItems.id, itemId)).run();
+}
+
+function versionSnapshots(tx: NotesDb, where: ReturnType<typeof eq>): NotesItem[] {
+  return tx
+    .select({ snapshot: notesVersions.snapshot })
+    .from(notesVersions)
+    .where(where)
+    .all()
+    .map((row) => JSON.parse(row.snapshot));
+}
+
+export function itemMedia(tx: NotesDb, itemId: string): string[] {
+  const rows = tx.select().from(notesItems).where(eq(notesItems.id, itemId)).all().map(rowToItem);
+  return mediaUrls([...rows, ...versionSnapshots(tx, eq(notesVersions.itemId, itemId))]);
+}
+
+export function userMedia(tx: NotesDb, userId: number): Set<string> {
+  const rows = tx.select().from(notesItems).where(eq(notesItems.userId, userId)).all().map(rowToItem);
+  return new Set(mediaUrls([...rows, ...versionSnapshots(tx, eq(notesVersions.userId, userId))]));
+}
+
+export function deleteFileRows(tx: NotesDb, userId: number, urls: string[]): string[] {
+  if (urls.length === 0) return [];
+  return tx
+    .delete(notesFiles)
+    .where(and(eq(notesFiles.userId, userId), inArray(notesFiles.url, urls)))
+    .returning({ url: notesFiles.url })
+    .all()
+    .map((row) => row.url);
 }

@@ -1,6 +1,6 @@
-import type { NotesChange, NotesItem, NotesType } from "../shared/notes";
+import type { NotesChange, NotesChangeStatus, NotesItem, NotesType } from "../shared/notes";
 
-export type { NotesChange, NotesItem, NotesType };
+export type { NotesChange, NotesChangeStatus, NotesItem, NotesType };
 export type { NotesContext, NotesDataByType, NotesItemOf } from "../shared/notes";
 
 export interface NotesSyncRequest {
@@ -10,12 +10,11 @@ export interface NotesSyncRequest {
   changes: NotesChange[];
 }
 
-export type NotesChangeStatus = "accepted" | "conflict";
-
 export interface NotesChangeResult {
   id: string;
   status: NotesChangeStatus;
   revision: number;
+  error?: string;
 }
 
 export interface NotesSyncResponse {

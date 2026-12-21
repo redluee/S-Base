@@ -5,7 +5,7 @@ import { notesChanges, notesItems } from "../db/schema/notes";
 import { NOTES_SCHEMA_VERSION, type NotesChange } from "../shared/notes";
 import { call, login } from "../test-http";
 import { setupTestDb } from "../test-utils";
-import type { NotesItem, NotesSyncResponse, NotesVersion } from "../types/notes";
+import type { NotesChangeResult, NotesItem, NotesSyncResponse, NotesVersion } from "../types/notes";
 
 let admin: string;
 let tester: string;
@@ -80,24 +80,43 @@ describe("notes sync", () => {
 
   it("validates data per type and drops unknown keys", async () => {
     const id = crypto.randomUUID();
+    const rejected: NotesChangeResult = { id, status: "rejected", revision: 0, error: "notes.invalidItem" };
     const bad = page(id, "x", 0, { data: { title: 5, body: "", projectId: null, topics: [] } });
-    const res = await sync(admin, [bad]);
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ id, error: "notes.invalidItem" });
-
-    const missing = await sync(admin, [page(id, "x", 0, { data: { title: "x" } })]);
-    expect(missing.status).toBe(400);
-
-    const badSub = await sync(admin, [page(id, "x", 0, { subcategory: "minor" })]);
-    expect(badSub.status).toBe(400);
-
-    const long = await sync(admin, [page(id, "x".repeat(301))]);
-    expect(long.status).toBe(400);
+    expect((await json<NotesSyncResponse>(sync(admin, [bad]))).results).toEqual([rejected]);
+    const missing = await json<NotesSyncResponse>(sync(admin, [page(id, "x", 0, { data: { title: "x" } })]));
+    expect(missing.results).toEqual([rejected]);
+    const badSub = await json<NotesSyncResponse>(sync(admin, [page(id, "x", 0, { subcategory: "minor" })]));
+    expect(badSub.results).toEqual([rejected]);
+    const long = await json<NotesSyncResponse>(sync(admin, [page(id, "x".repeat(301))]));
+    expect(long.results).toEqual([rejected]);
 
     const ok = await json<NotesSyncResponse>(
       sync(admin, [page(id, "x", 0, { data: { title: "x", body: "", projectId: null, topics: [], extra: 1 } })]),
     );
     expect(ok.items[0].data).toEqual({ title: "x", body: "", projectId: null, topics: [] });
+  });
+
+  it("rejects a bad change without blocking the rest of the batch", async () => {
+    const good = crypto.randomUUID();
+    const bad = crypto.randomUUID();
+    const later = crypto.randomUUID();
+    const res = await sync(admin, [
+      page(good, "goed"),
+      page(bad, "x", 0, { data: { title: 5 } }),
+      { ...page(later, "ander type"), type: "topic", data: { name: "t" } },
+    ]);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as NotesSyncResponse;
+    expect(body.results).toEqual([
+      { id: good, status: "accepted", revision: 1 },
+      { id: bad, status: "rejected", revision: 0, error: "notes.invalidItem" },
+      { id: later, status: "accepted", revision: 1 },
+    ]);
+    const wrongType = await json<NotesSyncResponse>(
+      sync(admin, [{ ...page(good, "x", 1), type: "topic", data: { name: "t" } }], body.seq),
+    );
+    expect(wrongType.results).toEqual([{ id: good, status: "rejected", revision: 1, error: "notes.invalidItem" }]);
+    expect(body.items.map((i) => i.id)).toEqual([good, later]);
   });
 
   it("syncs deletion and archive marks as edits", async () => {
@@ -145,7 +164,8 @@ describe("notes sync", () => {
   it("hides items of other users", async () => {
     const id = crypto.randomUUID();
     await sync(admin, [page(id, "mine")]);
-    expect((await sync(tester, [page(id, "theirs", 1)])).status).toBe(404);
+    const foreign = await json<NotesSyncResponse>(sync(tester, [page(id, "theirs", 1)]));
+    expect(foreign.results).toEqual([{ id, status: "rejected", revision: 0, error: "notes.itemNotFound" }]);
     expect((await call(tester, "GET", `/api/notes/items/${id}`)).status).toBe(404);
     expect((await call(tester, "GET", `/api/notes/items/${id}/versions`)).status).toBe(404);
     expect((await call(tester, "DELETE", `/api/notes/items/${id}/purge`)).status).toBe(404);
