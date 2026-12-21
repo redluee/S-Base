@@ -6,6 +6,7 @@ export const notesCoreNl: Record<string, string> = {
   "notes.itemNotFound": "Notitie niet gevonden.",
   "notes.versionNotFound": "Deze versie bestaat niet meer.",
   "notes.invalidItem": "Deze notitie kon niet worden opgeslagen: een veld klopt niet.",
+  "notes.sync.failed": "{count} niet opgeslagen",
   "notes.fileNotFound": "Bestand niet gevonden.",
   "notes.schemaOutdated": "De app is bijgewerkt. Herlaad de pagina om te kunnen opslaan.",
   "notes.context.college": "College",

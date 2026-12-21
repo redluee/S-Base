@@ -9,9 +9,9 @@ import {
 } from "@backend/shared/notes";
 import type { NotesSyncRequest, NotesSyncResponse, NotesVersion } from "@backend/types/notes";
 import { ApiError } from "@/lib/api/core";
-import type { ItemPatch, NewItemInput, SyncState } from "../store-types";
+import type { FailedChange, ItemPatch, NewItemInput, SyncState } from "../store-types";
 import { resolveInheritance, searchItems } from "./notes-local";
-import { dropChange, enqueue, type NotesQueue, settle } from "./notes-queue";
+import { dropChange, enqueue, type NotesQueue, rejectedChanges, settle } from "./notes-queue";
 import type { NotesPersistence, PersistedNotes } from "./notes-storage";
 
 export interface NotesEngineApi {
@@ -33,6 +33,8 @@ export interface NotesSnapshot {
   items: ReadonlyMap<string, NotesItem>;
   syncState: SyncState;
   pendingCount: number;
+  failedCount: number;
+  failed: readonly FailedChange[];
   lastContext: NotesContext | null;
 }
 
@@ -63,6 +65,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
 
   let items = new Map<string, NotesItem>();
   let queue: NotesQueue = [];
+  let failed: readonly FailedChange[] = [];
   let seq = 0;
   let deviceId = "";
   let version = 0;
@@ -74,12 +77,14 @@ export function createNotesEngine(options: NotesEngineOptions) {
     items,
     syncState: "idle",
     pendingCount: 0,
+    failedCount: 0,
+    failed,
     lastContext: null,
   };
   const listeners = new Set<() => void>();
 
   const publish = (patch: Partial<NotesSnapshot> = {}) => {
-    snapshot = { ...snapshot, items, pendingCount: queue.length, ...patch };
+    snapshot = { ...snapshot, items, pendingCount: queue.length, failed, failedCount: failed.length, ...patch };
     for (const listener of listeners) listener();
   };
 
@@ -88,6 +93,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
     seq,
     items: [...items.values()],
     queue: [...queue],
+    failed: [...failed],
     lastContext: snapshot.lastContext,
   });
 
@@ -98,6 +104,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
     deviceId = stored?.deviceId || uuid();
     seq = stored?.seq ?? 0;
     queue = stored?.queue ?? [];
+    failed = stored?.failed ?? [];
     version = queue.reduce((max, q) => Math.max(max, q.version), 0);
     items = new Map((stored?.items ?? []).map((item) => [item.id, item]));
     publish({ ready: true, lastContext: stored?.lastContext ?? null });
@@ -174,12 +181,23 @@ export function createNotesEngine(options: NotesEngineOptions) {
       return;
     }
     if (error instanceof ApiError && error.key === "notes.invalidItem" && typeof error.data?.id === "string") {
-      queue = dropChange(queue, error.data.id);
+      const id = error.data.id;
+      const entry = queue.find((q) => q.change.id === id);
+      if (entry) addFailed([{ change: entry.change, error: error.key }]);
+      queue = dropChange(queue, id);
+      void persist();
     }
     failures += 1;
     nextAttempt = now() + backoffDelay(failures);
     const transient = !(error instanceof ApiError) || error.status >= 500 || error.status === 429;
     publish({ syncState: transient && !isOnline() ? "offline" : "error" });
+  }
+
+  function addFailed(entries: readonly { change: FailedChange["change"]; error: string }[]) {
+    if (entries.length === 0) return;
+    const ids = new Set(entries.map((e) => e.change.id));
+    const added = entries.map((e) => ({ ...e, failedAt: now() }));
+    failed = [...failed.filter((f) => !ids.has(f.change.id)), ...added];
   }
 
   async function round(): Promise<boolean> {
@@ -193,6 +211,7 @@ export function createNotesEngine(options: NotesEngineOptions) {
     if (response.schemaVersion > NOTES_SCHEMA_VERSION) {
       publish({ syncState: "outdated" });
     }
+    addFailed(rejectedChanges(sent, queue, response.results));
     queue = settle(queue, sent, response.results);
     applyServer(response.items, response.purged ?? []);
     seq = response.seq;

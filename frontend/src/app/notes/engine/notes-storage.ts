@@ -1,4 +1,5 @@
 import type { NotesContext, NotesItem } from "@backend/shared/notes";
+import type { FailedChange } from "../store-types";
 import type { QueuedChange } from "./notes-queue";
 
 export interface PersistedNotes {
@@ -6,6 +7,7 @@ export interface PersistedNotes {
   seq: number;
   items: NotesItem[];
   queue: QueuedChange[];
+  failed?: FailedChange[];
   lastContext: NotesContext | null;
 }
 

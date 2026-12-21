@@ -45,6 +45,8 @@ export function createMemoryNotes(initial: NotesItem[] = []): MemoryNotes {
     items: state.items,
     syncState: "idle",
     pendingCount: 0,
+    failedCount: 0,
+    failed: [],
     lastContext: state.lastContext,
     ofType<T extends NotesType>(type: T) {
       return [...state.items.values()].filter((i) => i.type === type) as unknown as NotesItemOf<T>[];

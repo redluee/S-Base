@@ -48,6 +48,20 @@ export function settle(queue: NotesQueue, sent: NotesQueue, results: readonly No
   return next;
 }
 
+export function rejectedChanges(
+  sent: NotesQueue,
+  queue: NotesQueue,
+  results: readonly NotesChangeResult[],
+): { change: QueuedChange["change"]; error: string }[] {
+  const current = new Map(queue.map((q) => [q.change.id, q.version]));
+  const sentById = new Map(sent.map((q) => [q.change.id, q]));
+  return results.flatMap((result) => {
+    const entry = sentById.get(result.id);
+    if (result.status !== "rejected" || !entry || current.get(result.id) !== entry.version) return [];
+    return [{ change: entry.change, error: result.error ?? "notes.invalidItem" }];
+  });
+}
+
 export function dropChange(queue: NotesQueue, id: string): NotesQueue {
   return queue.filter((q) => q.change.id !== id);
 }

@@ -1,7 +1,20 @@
-import type { NotesContext, NotesDataByType, NotesItem, NotesItemOf, NotesType } from "@backend/shared/notes";
+import type {
+  NotesChange,
+  NotesContext,
+  NotesDataByType,
+  NotesItem,
+  NotesItemOf,
+  NotesType,
+} from "@backend/shared/notes";
 import type { NotesVersion } from "@backend/types/notes";
 
 export type SyncState = "idle" | "syncing" | "offline" | "outdated" | "error";
+
+export interface FailedChange {
+  change: NotesChange;
+  error: string;
+  failedAt: number;
+}
 
 export interface NewItemInput<T extends NotesType> {
   type: T;
@@ -28,6 +41,8 @@ export interface NotesStore {
   items: ReadonlyMap<string, NotesItem>;
   syncState: SyncState;
   pendingCount: number;
+  failedCount: number;
+  failed: readonly FailedChange[];
   lastContext: NotesContext | null;
   ofType<T extends NotesType>(type: T): NotesItemOf<T>[];
   get(id: string): NotesItem | undefined;

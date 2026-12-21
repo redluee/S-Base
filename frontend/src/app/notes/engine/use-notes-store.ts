@@ -15,6 +15,8 @@ const SERVER_SNAPSHOT: NotesSnapshot = {
   items: new Map(),
   syncState: "idle",
   pendingCount: 0,
+  failedCount: 0,
+  failed: [],
   lastContext: null,
 };
 

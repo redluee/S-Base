@@ -56,6 +56,7 @@ export function SyncIndicator({ store }: { store: NotesStore }) {
       ? t("notes.sync.offline")
       : syncState === "error"
         ? t("notes.sync.error")
+        : store.failedCount > 0 ? t("notes.sync.failed", { count: String(store.failedCount) })
         : pendingCount > 0
           ? t("notes.sync.pending", { count: String(pendingCount) })
           : syncState === "syncing"

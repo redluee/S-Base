@@ -159,6 +159,53 @@ describe("engine", () => {
     expect(calls).toHaveLength(1);
   });
 
+  test("keeps rejected changes in a failed list and lets later changes through", async () => {
+    const { api, calls } = fakeApi((body) => ({
+      seq: 6,
+      schemaVersion: NOTES_SCHEMA_VERSION,
+      items: body.changes.filter((c) => c.data.title !== "kapot").map((c) => serverItem(c.id, "ok", 1, 6)),
+      results: body.changes.map((c) =>
+        c.data.title === "kapot"
+          ? { id: c.id, status: "rejected" as const, revision: 0, error: "notes.invalidItem" }
+          : { id: c.id, status: "accepted" as const, revision: 1 },
+      ),
+      more: false,
+    }));
+    const persistence = memoryPersistence();
+    const engine = createNotesEngine({ api, persistence, uuid, now: () => 50 });
+    await engine.load();
+    const bad = engine.create({ type: "page", data: pageData("kapot") });
+    const good = engine.create({ type: "page", data: pageData("goed") });
+    await engine.sync();
+    const snapshot = engine.getSnapshot();
+    expect(snapshot.syncState).toBe("idle");
+    expect(snapshot.pendingCount).toBe(0);
+    expect(snapshot.failedCount).toBe(1);
+    expect(snapshot.failed[0]).toMatchObject({ error: "notes.invalidItem", failedAt: 50, change: { id: bad.id } });
+    expect(snapshot.items.get(good.id)?.revision).toBe(1);
+    expect(persistence.current()?.failed).toHaveLength(1);
+
+    const later = engine.create({ type: "page", data: pageData("later") });
+    await engine.sync();
+    expect(calls.at(-1)?.changes.map((c) => c.id)).toEqual([later.id]);
+
+    const reloaded = createNotesEngine({ api, persistence, uuid });
+    await reloaded.load();
+    expect(reloaded.getSnapshot().failedCount).toBe(1);
+  });
+
+  test("moves a change the server refuses as a whole batch to the failed list", async () => {
+    const { api } = fakeApi((body) => {
+      throw new ApiError("notes.invalidItem", 400, { id: body.changes[0].id });
+    });
+    const engine = createNotesEngine({ api, persistence: null, uuid });
+    await engine.load();
+    const bad = engine.create({ type: "page", data: pageData("x") });
+    await engine.sync();
+    expect(engine.getQueue()).toHaveLength(0);
+    expect(engine.getSnapshot().failed.map((f) => f.change.id)).toEqual([bad.id]);
+  });
+
   test("drops purged items", async () => {
     const { api } = fakeApi(() => ({
       seq: 9,
