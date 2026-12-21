@@ -21,4 +21,21 @@ describe("memory store", () => {
     expect(notes.store().lastContext).toBe("zzp");
     expect(calls).toBe(4);
   });
+
+  it("keeps every saved version and has no failed changes to settle", async () => {
+    const notes = createMemoryNotes();
+    const q = notes.store().create({
+      type: "question",
+      data: { text: "Een", state: "open", answerEntryId: null, projectId: null, sourceEntryId: null, lastTouched: 1 },
+    });
+    notes.store().update(q, { data: { text: "Twee" } });
+    const versions = await notes.store().versions(q.id);
+    expect(versions.map((v) => [v.revision, v.item.type === "question" ? v.item.data.text : ""])).toEqual([
+      [1, "Een"],
+      [2, "Twee"],
+    ]);
+    await notes.store().retryFailed(q.id);
+    await notes.store().discardFailed(q.id);
+    expect(notes.store().get(q.id)?.revision).toBe(2);
+  });
 });

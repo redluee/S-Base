@@ -40,6 +40,7 @@ function fakeApi(handler: (body: NotesSyncRequest) => NotesSyncResponse | Promis
       calls.push(structuredClone(body));
       return handler(body);
     },
+    item: async (id) => serverItem(id, "server", 1, 1),
     versions: async () => [],
     resolve: async (id) => serverItem(id, "resolved", 9, 9),
   };

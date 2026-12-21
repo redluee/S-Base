@@ -2,13 +2,14 @@
 
 import { AlertTriangle, CheckCircle2, Link2, MoreHorizontal, Pin, Users } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { firstLine, type NotesItemOf } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { LightMarkdown } from "../todo/light-markdown";
 import { copyEntry } from "./copy-for-ai";
 import { entryToQuestion, entryToToTry } from "./entry-conversions";
 import { appendPosition, projectTasks } from "./project-helpers";
+import { useLongPress } from "./long-press";
 import { useStore } from "./store-context";
 import type { TimelineItem } from "./timeline-helpers";
 import { ContextDot, copyForAi, type ToastState } from "./ui";
@@ -17,9 +18,27 @@ type Entry = NotesItemOf<"entry">;
 
 const time = (at: number) => new Date(at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
 
-export function EntryActions({ entry, onToast, onConflict }: { entry: Entry; onToast: (t: ToastState) => void; onConflict: (id: string) => void }) {
+interface EntryActionsProps {
+  entry: Entry;
+  onToast: (t: ToastState) => void;
+  onConflict: (id: string) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function EntryActions({ entry, onToast, onConflict, open: controlled, onOpenChange }: EntryActionsProps) {
   const store = useStore();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(open) : next;
+    setOwn(value);
+    onOpenChange?.(value);
+  };
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (open) list.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
+  }, [open]);
   const homeProject = entry.data.home?.type === "project" ? entry.data.home.id : null;
   const act = (fn: () => void) => () => {
     fn();
@@ -99,7 +118,7 @@ export function EntryActions({ entry, onToast, onConflict }: { entry: Entry; onT
         <MoreHorizontal className="size-4" />
       </button>
       {open ? (
-        <ul role="menu" className="absolute top-11 right-0 z-30 min-w-44 rounded-xl border border-border bg-card py-1">
+        <ul ref={list} role="menu" onKeyDown={(e) => e.key === "Escape" && setOpen(false)} className="absolute top-11 right-0 z-30 min-w-44 rounded-xl border border-border bg-card py-1">
           {actions.map((a) => (
             <li key={a.label}>
               <button type="button" role="menuitem" onClick={act(a.run)} className="min-h-11 w-full px-4 text-left text-sm hover:bg-foreground/[0.06]">
@@ -146,7 +165,8 @@ export function EntryBody({ entry, folded = false }: { entry: Entry; folded?: bo
 
 export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineItem; onToast: (t: ToastState) => void; onConflict: (id: string) => void }) {
   const store = useStore();
-  const press = useRef<number | null>(null);
+  const [menu, setMenu] = useState(false);
+  const longPress = useLongPress(() => setMenu(true));
   if (item.type !== "entry") {
     const Icon = item.type === "task" ? CheckCircle2 : Users;
     const title = item.data.title;
@@ -162,14 +182,7 @@ export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineI
   }
   const home = item.data.home ? store.get(item.data.home.id) : undefined;
   return (
-    <article
-      className="rounded-xl bg-card p-3"
-      onPointerDown={() => {
-        press.current = window.setTimeout(() => item.conflict && onConflict(item.id), 600);
-      }}
-      onPointerUp={() => press.current !== null && window.clearTimeout(press.current)}
-      onPointerLeave={() => press.current !== null && window.clearTimeout(press.current)}
-    >
+    <article className="rounded-xl bg-card p-3 [-webkit-touch-callout:none]" {...longPress}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <EntryBody entry={item} />
@@ -195,7 +208,7 @@ export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineI
             ) : null}
           </div>
         </div>
-        <EntryActions entry={item} onToast={onToast} onConflict={onConflict} />
+        <EntryActions entry={item} onToast={onToast} onConflict={onConflict} open={menu} onOpenChange={setMenu} />
       </div>
     </article>
   );

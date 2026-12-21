@@ -5,12 +5,11 @@ import { useMemo, useState } from "react";
 import type { NotesItemOf, QuestionState } from "@backend/shared/notes";
 import { t } from "@/lib/lang";
 import { nowMs, projectQuestions } from "./action-helpers";
+import { QuestionRow } from "./question-row";
 import { useStore } from "./store-context";
 import { SectionTitle, type ToastState } from "./ui";
 
 type Question = NotesItemOf<"question">;
-
-const button = "min-h-11 rounded-lg px-3 text-xs hover:bg-foreground/[0.08]";
 
 export function ProjectQuestions({ projectId, onToast }: { projectId: string; onToast: (toast: ToastState) => void }) {
   const store = useStore();
@@ -27,17 +26,7 @@ export function ProjectQuestions({ projectId, onToast }: { projectId: string; on
     });
   };
 
-  const row = (question: Question) => (
-    <li key={question.id} className="flex flex-wrap items-center gap-x-2 rounded-xl bg-card pl-3 text-sm">
-      <span className="min-w-0 flex-1 py-2">{question.data.text}</span>
-      <button type="button" className={`${button} text-brand`} onClick={() => setState(question, "answered")}>
-        {t("notes.questions.answered")}
-      </button>
-      <button type="button" className={`${button} text-muted-foreground`} onClick={() => setState(question, "dropped")}>
-        {t("notes.questions.dropped")}
-      </button>
-    </li>
-  );
+  const row = (question: Question) => <QuestionRow key={question.id} question={question} onState={setState} />;
 
   return (
     <section>

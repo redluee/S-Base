@@ -57,4 +57,8 @@ export interface NotesStore {
   searchLocal(query: string): NotesItem[];
   setLastContext(context: NotesContext | null): void;
   syncNow(): Promise<void>;
+  /** Re-queues a rejected change on top of the current server revision. */
+  retryFailed(id: string): Promise<void>;
+  /** Drops a rejected change; the item reverts to the server state unless a newer local change is queued. */
+  discardFailed(id: string): Promise<void>;
 }
