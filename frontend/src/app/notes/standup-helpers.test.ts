@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { makeItem, project, task, toMap } from "./test-items";
-import { parseStandup, proposeStandup, renderStandup, standupMarkdown } from "./standup-helpers";
+import { parseStandup, proposeStandup, renderStandup, standupMarkdown, updateStandup } from "./standup-helpers";
 
 const headings = { did: "Gedaan", will: "Ga ik doen", stuck: "Loop vast", solve: "Oplossen" };
 const now = 10 * 86_400_000;
@@ -38,6 +38,16 @@ describe("render and parse", () => {
     const md = renderStandup(lines, headings);
     expect(md).toBe("## Gedaan\n- A\n\n## Loop vast\n- B\n- C");
     expect(parseStandup(md, headings)).toEqual(lines);
+  });
+
+  test("keeps text outside the sections when lines change", () => {
+    const summary = "Vrije notitie\n\n## Gedaan\n- A\n\n## Iets anders\n- los punt";
+    const lines = parseStandup(summary, headings);
+    const next = { ...lines, will: ["B"] };
+    const out = updateStandup(summary, next, headings);
+    expect(out).toContain("Vrije notitie");
+    expect(out).toContain("## Iets anders\n- los punt");
+    expect(parseStandup(out, headings)).toEqual(next);
   });
 
   test("markdown has a title", () => {

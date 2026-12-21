@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { t } from "@/lib/lang";
 import { nowMs } from "./action-helpers";
-import { parseStandup, proposeStandup, renderStandup, STANDUP_SECTIONS, type StandupProposal, type StandupSection, standupMarkdown } from "./standup-helpers";
+import { parseStandup, proposeStandup, STANDUP_SECTIONS, type StandupProposal, type StandupSection, standupMarkdown, updateStandup } from "./standup-helpers";
 import { useStore } from "./store-context";
 import { copyForAi, SectionTitle, type ToastState } from "./ui";
 
@@ -38,7 +38,7 @@ export function StandupPanel({
   const proposals = useMemo(() => proposeStandup(store.items.values(), now, projectId), [store.items, now, projectId]);
   const pending = proposals.filter((p) => !dropped.has(p.key) && !lines[p.section].includes(p.text));
 
-  const commit = (next: typeof lines) => onSummary(renderStandup(next, headings()));
+  const commit = (next: typeof lines) => onSummary(updateStandup(summary, next, headings()));
   const addLine = (section: StandupSection, text: string) => {
     const clean = text.trim();
     if (clean) commit({ ...lines, [section]: [...lines[section], clean] });

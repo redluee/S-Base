@@ -65,6 +65,21 @@ export function parseStandup(summary: string, headings: Record<StandupSection, s
   return lines;
 }
 
+export function standupRest(summary: string, headings: Record<StandupSection, string>): string {
+  const kept: string[] = [];
+  let inSection = false;
+  for (const raw of summary.split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("## ")) inSection = STANDUP_SECTIONS.some((s) => headings[s] === line.slice(3).trim());
+    if (!inSection) kept.push(raw);
+  }
+  return kept.join("\n").trim();
+}
+
+export function updateStandup(summary: string, lines: StandupLines, headings: Record<StandupSection, string>): string {
+  return [standupRest(summary, headings), renderStandup(lines, headings)].filter((part) => part.length > 0).join("\n\n");
+}
+
 export function standupMarkdown(title: string, summary: string): string {
   return `# ${title.trim()}\n\n${summary.trim()}\n`;
 }
