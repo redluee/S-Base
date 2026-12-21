@@ -16,6 +16,7 @@ import {
 } from "./timeline-helpers";
 import { hasOlder, initialOldest, olderOldest, visibleDays } from "./timeline-window";
 import { Chip, ContextDot, type ToastState } from "./ui";
+import { useHeaderOffset } from "./use-header-offset";
 
 function dayLabel(day: string): string {
   const now = Date.now();
@@ -33,6 +34,7 @@ interface TimelineProps {
 
 export function Timeline({ filter, onFilter, onToast, onConflict }: TimelineProps) {
   const store = useStore();
+  const headerOffset = useHeaderOffset();
   const projects = useMemo(() => pinnedProjects(store.items.values()), [store.items]);
   const chips = useMemo(() => filterChips(projects), [projects]);
   const days = useMemo(() => groupByDay(timelineRows(store.items.values(), filter)), [store.items, filter]);
@@ -101,7 +103,8 @@ export function Timeline({ filter, onFilter, onToast, onConflict }: TimelineProp
       <div
         role="group"
         aria-label={t("notes.filter.label")}
-        className="sticky top-0 z-20 -mx-4 flex gap-2 overflow-x-auto bg-background px-4 py-2"
+        style={{ top: headerOffset }}
+        className="sticky z-20 -mx-4 flex gap-2 overflow-x-auto bg-background px-4 py-2"
       >
         {chips.map((chip) => (
           <Chip key={filterKey(chip)} active={filterKey(chip) === filterKey(filter)} onClick={() => onFilter(chip)}>
@@ -130,7 +133,9 @@ export function Timeline({ filter, onFilter, onToast, onConflict }: TimelineProp
       ) : null}
       {shown.map((day) => (
         <div key={day.day} className="flex flex-col gap-2">
-          <h2 className="sticky top-[60px] z-10 self-center rounded-full bg-background/90 px-3 py-1 text-xs text-muted-foreground first-letter:uppercase">
+          <h2
+            style={{ top: headerOffset + 60 }}
+            className="sticky z-10 self-center rounded-full bg-background/90 px-3 py-1 text-xs text-muted-foreground first-letter:uppercase">
             {dayLabel(day.day)}
           </h2>
           {day.rows.map((row) => (
