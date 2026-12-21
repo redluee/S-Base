@@ -12,6 +12,7 @@ import { appendPosition, projectTasks } from "./project-helpers";
 import { useLongPress } from "./long-press";
 import { useStore } from "./store-context";
 import type { TimelineItem } from "./timeline-helpers";
+import { TopicPicker } from "./topic-picker";
 import { ContextDot, copyForAi, type ToastState } from "./ui";
 
 type Entry = NotesItemOf<"entry">;
@@ -29,6 +30,7 @@ interface EntryActionsProps {
 export function EntryActions({ entry, onToast, onConflict, open: controlled, onOpenChange }: EntryActionsProps) {
   const store = useStore();
   const [own, setOwn] = useState(false);
+  const [picking, setPicking] = useState(false);
   const open = controlled ?? own;
   const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
     const value = typeof next === "function" ? next(open) : next;
@@ -49,6 +51,7 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
       label: entry.data.pinned ? t("notes.entry.unpin") : t("notes.entry.pin"),
       run: () => store.update(entry, { data: { pinned: !entry.data.pinned } }),
     },
+    { label: t("notes.entry.topics"), run: () => setPicking(true) },
     {
       label: t("notes.entry.makeTask"),
       run: () => {
@@ -128,6 +131,7 @@ export function EntryActions({ entry, onToast, onConflict, open: controlled, onO
           ))}
         </ul>
       ) : null}
+      {picking ? <TopicPicker entry={entry} onClose={() => setPicking(false)} /> : null}
     </div>
   );
 }
@@ -194,6 +198,14 @@ export function TimelineRowView({ item, onToast, onConflict }: { item: TimelineI
                 {home.data.name}
               </Link>
             ) : null}
+            {(item.data.topics ?? []).map((id) => {
+              const topic = store.get(id);
+              return topic?.type === "topic" && !topic.deletedAt ? (
+                <span key={id} className="rounded-lg bg-foreground/[0.06] px-2 py-0.5">
+                  {topic.data.name}
+                </span>
+              ) : null;
+            })}
             {item.data.pinned ? (
               <span className="inline-flex items-center gap-1">
                 <Pin className="size-3" aria-hidden="true" />
