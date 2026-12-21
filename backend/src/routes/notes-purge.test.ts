@@ -37,6 +37,21 @@ function entry(id: string, urls: string[], baseRevision = 0): NotesChange {
   };
 }
 
+function page(id: string, body: string): NotesChange {
+  return {
+    id,
+    type: "page",
+    baseRevision: 0,
+    context: "work",
+    subcategory: null,
+    private: false,
+    archivedAt: null,
+    deletedAt: null,
+    createdAt: 1000,
+    data: { title: "Pagina", body, projectId: null, topics: [] },
+  };
+}
+
 async function sync(changes: NotesChange[], since = 0, deviceId = "laptop") {
   const res = await call(admin, "POST", "/api/notes/sync", {
     deviceId,
@@ -99,6 +114,30 @@ describe("notes purge", () => {
 
     expect(fileOnDisk(file)).toBe(true);
     expect(fileRows()).toEqual([file.url]);
+  });
+});
+
+describe("notes purge and files linked from text", () => {
+  it("keeps a file another item links from its text", async () => {
+    const file = await notes.files.upload(adminId, { file: new File(["tekst"], "e.txt") });
+    const purgedId = crypto.randomUUID();
+    await sync([entry(purgedId, [file.url]), page(crypto.randomUUID(), `Zie [bijlage](${file.url}) hier.`)]);
+
+    await call(admin, "DELETE", `/api/notes/items/${purgedId}/purge`);
+
+    expect(fileOnDisk(file)).toBe(true);
+    expect(fileRows()).toEqual([file.url]);
+  });
+
+  it("removes files linked only from a purged page", async () => {
+    const file = await notes.files.upload(adminId, { file: new File(["pagina"], "f.png") });
+    const id = crypto.randomUUID();
+    await sync([page(id, `![foto](${file.url})`)]);
+
+    await call(admin, "DELETE", `/api/notes/items/${id}/purge`);
+
+    expect(fileOnDisk(file)).toBe(false);
+    expect(fileRows()).toEqual([]);
   });
 });
 

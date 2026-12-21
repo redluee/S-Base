@@ -1,4 +1,5 @@
 import { type NotesItem, itemBody, itemTitle } from "../../shared/notes";
+import { savedUploadNameSource, UPLOAD_URL_PREFIX } from "../../utils/uploads";
 
 const GENERIC_CONTEXT = "geen-context";
 
@@ -48,10 +49,24 @@ function topicsOf(item: NotesItem): string[] {
   return item.type === "entry" || item.type === "page" ? item.data.topics : [];
 }
 
-function mediaOf(item: NotesItem): string[] {
-  if (item.type === "entry") return item.data.attachments.map((a) => a.url);
-  if (item.type === "listItem" && item.data.attachment) return [item.data.attachment.url];
+const LINKED_UPLOAD = new RegExp(`${UPLOAD_URL_PREFIX}${savedUploadNameSource("notes")}`, "g");
+
+function stringsOf(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(stringsOf);
+  if (value && typeof value === "object") return Object.values(value).flatMap(stringsOf);
   return [];
+}
+
+function linkedUploads(item: NotesItem): string[] {
+  return stringsOf(item.data).flatMap((text) => text.match(LINKED_UPLOAD) ?? []);
+}
+
+function mediaOf(item: NotesItem): string[] {
+  const linked = linkedUploads(item);
+  if (item.type === "entry") return [...item.data.attachments.map((a) => a.url), ...linked];
+  if (item.type === "listItem" && item.data.attachment) return [item.data.attachment.url, ...linked];
+  return linked;
 }
 
 export function mediaUrls(items: NotesItem[]): string[] {
