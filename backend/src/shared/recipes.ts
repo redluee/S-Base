@@ -5,6 +5,8 @@ export const DEFAULT_RECIPE_STATUS: RecipeStatus = "to try";
 export const WINE_TYPES = ["red", "white", "rose", "sparkling", "dessert"] as const;
 export type WineType = (typeof WINE_TYPES)[number];
 
+export const WINE_VINTAGE_RANGE = { min: 1900, max: 2100 } as const;
+
 export const PURCHASE_LOCATIONS = [
   "supermarket",
   "wine_shop",

@@ -91,6 +91,9 @@ export const recipeRoutes = new Elysia()
         }),
       })
       .delete("/:id", ({ params: { id } }) => recipes.wines.remove(id), { params: idParams })
+      .post("/scan", ({ body }) => recipes.wineScanner.fromUpload(body.imageUrl), {
+        body: t.Object({ imageUrl: t.String() }),
+      })
       .post(
         "/upload",
         async ({ body }) => {

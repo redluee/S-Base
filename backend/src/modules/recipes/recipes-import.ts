@@ -1,6 +1,7 @@
 import { type JsonGenerator, generateJson } from "../../lib/gemini";
 import { DEFAULT_RECIPE_UNIT, isRecipeUnit, RECIPE_IMPORT_MAX_LENGTH, RECIPE_UNITS } from "../../shared/recipes";
 import { AppError, ValidationError } from "../../utils/errors";
+import { record, text } from "./recipes-ai-output";
 
 export interface RecipeDraftIngredient {
   name: string;
@@ -69,14 +70,6 @@ const SCHEMA = {
   },
   required: ["name", "description", "cookingTime", "kitchen", "ingredients", "steps"],
 };
-
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-}
 
 function list(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.map(record) : [];

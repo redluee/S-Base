@@ -73,4 +73,11 @@ describe("recipe routes error contract", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "recipes.importTextRequired" });
   });
+
+  it("validates the wine photo before calling the AI", async () => {
+    const res = await call(cookie, "POST", "/api/wines/scan", { imageUrl: "https://example.com/wine.jpg" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "recipes.winePhotoNotUploaded" });
+    expect((await call("", "POST", "/api/wines/scan", { imageUrl: "x" })).status).toBe(401);
+  });
 });

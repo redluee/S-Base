@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,16 +8,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { t } from "@/lib/lang";
 import { api, apiErrorMessage, type Wine } from "@/lib/api";
+import { PURCHASE_LOCATIONS, WINE_TYPES, WINE_VINTAGE_RANGE } from "@backend/shared/recipes";
+import type { WineScan } from "@backend/types/recipes";
+import { WinePhotoField } from "./wine-photo-field";
+import { fillField, NOTHING_SCANNED, scannedFields } from "./wine-scan-fill";
 
-import { compressImage } from "@/lib/image";
-import { Loader2 } from "lucide-react";
-import { PURCHASE_LOCATIONS, WINE_TYPES } from "@backend/shared/recipes";
+const DEFAULT_TYPE = "red";
 
 export function WineForm({ wine }: { wine?: Wine }) {
   const router = useRouter();
 
   const [brand, setBrand] = useState(wine?.brand ?? "");
-  const [type, setType] = useState<string>(wine?.type ?? "red");
+  const [type, setType] = useState<string>(wine?.type ?? DEFAULT_TYPE);
   const [variety, setVariety] = useState(wine?.variety ?? "");
   const [vintage, setVintage] = useState<string>(wine?.vintage ? String(wine.vintage) : "");
   const [countryRegion, setCountryRegion] = useState(wine?.countryRegion ?? "");
@@ -28,47 +29,20 @@ export function WineForm({ wine }: { wine?: Wine }) {
   const [imageUrl, setImageUrl] = useState<string | null>(wine?.imageUrl ?? null);
 
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadStage, setUploadStage] = useState<"idle" | "optimizing" | "uploading">("idle");
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const scanned = useRef({ ...NOTHING_SCANNED, type: wine ? "" : DEFAULT_TYPE });
 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    let tempUrl: string | null = null;
-    try {
-      setIsUploading(true);
-      setError(null);
-      setUploadStage("optimizing");
-      setUploadProgress(0);
-
-      tempUrl = URL.createObjectURL(file);
-      setPreviewUrl(tempUrl);
-
-      const compressedBlob = await compressImage(file);
-
-      setUploadStage("uploading");
-      const res = await api.wines.uploadPhoto(compressedBlob, file.name, (pct) => {
-        setUploadProgress(pct);
-      });
-
-      setImageUrl(res.filePath);
-    } catch (err: unknown) {
-      console.error("Failed to upload photo:", err);
-      setError(apiErrorMessage(err, "Failed to upload photo"));
-    } finally {
-      if (tempUrl) {
-        URL.revokeObjectURL(tempUrl);
-      }
-      setPreviewUrl(null);
-      setIsUploading(false);
-      setUploadStage("idle");
-      setUploadProgress(0);
-    }
+  const applyScan = (scan: WineScan) => {
+    const previous = scanned.current;
+    const next = scannedFields(scan);
+    setBrand((current) => fillField(current, previous.brand, next.brand));
+    setType((current) => fillField(current, previous.type, next.type || current));
+    setVariety((current) => fillField(current, previous.variety, next.variety));
+    setVintage((current) => fillField(current, previous.vintage, next.vintage));
+    setCountryRegion((current) => fillField(current, previous.countryRegion, next.countryRegion));
+    scanned.current = { ...next, type: previous.type && (next.type || previous.type) };
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -122,6 +96,14 @@ export function WineForm({ wine }: { wine?: Wine }) {
         </div>
       )}
 
+      <WinePhotoField
+        imageUrl={imageUrl}
+        scanOnUpload={!wine}
+        onImageUrl={setImageUrl}
+        onUploading={setIsUploading}
+        onScan={applyScan}
+      />
+
       <div className="space-y-2">
         <Label htmlFor="brand" className="text-foreground font-medium">
           {t("Brand / Winery")} <span className="text-destructive">*</span>
@@ -144,7 +126,10 @@ export function WineForm({ wine }: { wine?: Wine }) {
           <select
             id="type"
             value={type}
-            onChange={(e) => setType(e.target.value)}
+            onChange={(e) => {
+              setType(e.target.value);
+              scanned.current.type = "";
+            }}
             required
             className="w-full h-10 px-3 text-sm leading-none rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
@@ -182,8 +167,8 @@ export function WineForm({ wine }: { wine?: Wine }) {
             placeholder="e.g. 2019"
             value={vintage}
             onChange={(e) => setVintage(e.target.value)}
-            min="1900"
-            max="2100"
+            min={WINE_VINTAGE_RANGE.min}
+            max={WINE_VINTAGE_RANGE.max}
             className="bg-background"
           />
         </div>
@@ -255,70 +240,6 @@ export function WineForm({ wine }: { wine?: Wine }) {
         </div>
       </div>
 
-      <div className="space-y-2">
-        <Label className="text-foreground font-medium">
-          {t("Label photo")} <span className="text-muted-foreground font-normal">({t("optional")})</span>
-        </Label>
-
-        {previewUrl || imageUrl ? (
-          <div className="relative w-full h-48 rounded-xl overflow-hidden bg-black/40 border border-border group">
-            <Image
-              src={previewUrl || imageUrl!}
-              alt="Wine label"
-              fill
-              unoptimized
-              className="object-contain p-2"
-            />
-
-            {isUploading ? (
-              <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 gap-3 z-20 animate-in fade-in duration-200">
-                <Loader2 className="size-7 text-brand animate-spin" />
-                <div className="text-center">
-                  <p className="text-xs font-semibold text-foreground">
-                    {uploadStage === "optimizing"
-                      ? t("Optimizing photo...")
-                      : `${t("Uploading photo...")} ${uploadProgress}%`}
-                  </p>
-                </div>
-                <div className="w-44 sm:w-56 h-2 bg-muted rounded-full overflow-hidden ring-1 ring-foreground/10">
-                  <div
-                    className="h-full bg-brand transition-all duration-200 ease-out"
-                    style={{
-                      width: `${uploadStage === "optimizing" ? 15 : uploadProgress}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setImageUrl(null)}
-                className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 text-white hover:bg-black transition-colors z-10"
-                title={t("Remove")}
-              >
-                <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            )}
-          </div>
-        ) : (
-          <label className="flex flex-col items-center justify-center w-full h-32 rounded-xl border-2 border-dashed border-border hover:border-brand/50 bg-background/50 hover:bg-muted/50 cursor-pointer transition-all">
-            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-              <svg className="size-8 text-muted-foreground mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0c-.693.047-1.332.443-1.736 1.039l-.821 1.316Z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z" />
-              </svg>
-              <p className="text-xs text-muted-foreground">
-                {t("Upload photo")}
-              </p>
-            </div>
-            <input type="file" accept="image/*" onChange={handlePhotoUpload} disabled={isUploading} className="hidden" />
-          </label>
-        )}
-      </div>
-
-      {/* Notes */}
       <div className="space-y-2">
         <Label htmlFor="notes" className="text-foreground font-medium">
           {t("Notes / Why you liked it")} <span className="text-muted-foreground font-normal">({t("optional")})</span>

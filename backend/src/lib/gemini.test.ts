@@ -101,6 +101,14 @@ describe("generateJson", () => {
     expect(calls[0].body.generationConfig).not.toHaveProperty("thinkingConfig");
   });
 
+  it("puts an image before the text", async () => {
+    const calls = stubFetch([answer({ ok: true })]);
+    await generateJson({ ...request, image: { mimeType: "image/jpeg", data: "Zm90bw==" } });
+    expect(calls[0].body.contents).toEqual([
+      { role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: "Zm90bw==" } }, { text: "tekst" }] },
+    ]);
+  });
+
   it("falls back to the next model and passes its thinking level", async () => {
     const calls = stubFetch([new Response("busy", { status: 503 }), answer({ ok: 2 })]);
     expect(await generateJson(request)).toEqual({ ok: 2 });

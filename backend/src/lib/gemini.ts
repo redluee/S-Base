@@ -13,6 +13,7 @@ const HOUR = 60 * MINUTE;
 export interface JsonGenerationRequest {
   instructions: string;
   input: string;
+  image?: { mimeType: string; data: string };
   schema: Record<string, unknown>;
 }
 
@@ -87,10 +88,10 @@ function availableModels(chain: ModelSpec[], now: number): ModelSpec[] {
   return ready.length ? ready : chain;
 }
 
-function requestBody({ instructions, input, schema }: JsonGenerationRequest, model: ModelSpec): string {
+function requestBody({ instructions, input, image, schema }: JsonGenerationRequest, model: ModelSpec): string {
   return JSON.stringify({
     systemInstruction: { parts: [{ text: instructions }] },
-    contents: [{ role: "user", parts: [{ text: input }] }],
+    contents: [{ role: "user", parts: [...(image ? [{ inlineData: image }] : []), { text: input }] }],
     generationConfig: {
       responseMimeType: "application/json",
       responseJsonSchema: schema,
