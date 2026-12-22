@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { pauseSession, resumeSession, sessionElapsedSeconds, type TimedSession } from "./workout-time";
+import { historyDateLabel, pauseSession, resumeSession, sessionElapsedSeconds, type TimedSession } from "./workout-time";
 
 const startedAt = "2026-01-01T10:00:00.000Z";
 const base: TimedSession = { startedAt };
@@ -49,5 +49,26 @@ describe("workout session time", () => {
     expect(pauseSession(paused, at(20))).toBe(paused);
     const running = { startedAt };
     expect(resumeSession(running, at(20))).toBe(running);
+  });
+});
+
+describe("historyDateLabel", () => {
+  const now = new Date("2026-01-11T10:00:00.000Z");
+
+  it("uses calendar days in the app time zone for today and yesterday", () => {
+    expect(historyDateLabel("2026-01-10T23:30:00.000Z", now)).toBe("Vandaag");
+    expect(historyDateLabel("2026-01-10T22:30:00.000Z", now)).toBe("Gisteren");
+  });
+
+  it("leaves out the year within the current year", () => {
+    const label = historyDateLabel("2026-01-05T10:00:00.000Z", now);
+    expect(label).toContain("5 jan");
+    expect(label).not.toContain("2026");
+  });
+
+  it("shows the year for workouts from another year", () => {
+    const label = historyDateLabel("2025-12-30T10:00:00.000Z", now);
+    expect(label).toContain("30 dec");
+    expect(label).toContain("2025");
   });
 });

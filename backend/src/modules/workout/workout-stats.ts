@@ -81,6 +81,7 @@ export class WorkoutStats {
             .get()?.icon ?? null)
         : null,
       name: session.name,
+      startedAt: session.startedAt,
       completedAt: session.completedAt,
       exerciseCount: new Set(sets.map((s) => s.sessionExerciseId)).size,
       volume,

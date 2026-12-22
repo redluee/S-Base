@@ -1,5 +1,6 @@
-import { parseDateString } from "@backend/shared/dates";
+import { APP_TIME_ZONE, daysBetween, parseDateString, today } from "@backend/shared/dates";
 import { activeSeconds } from "@backend/shared/workout";
+import { t } from "@/lib/lang";
 
 export interface TimedSession {
   startedAt: string;
@@ -41,4 +42,25 @@ export function formatSessionDuration(totalSeconds: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return minutes === 0 ? `${hours} u` : `${hours} u ${minutes} min`;
+}
+
+export function daysAgoLabel(daysAgo: number | null): string {
+  if (daysAgo === null) return "";
+  if (daysAgo <= 0) return t("Today");
+  if (daysAgo === 1) return t("Yesterday");
+  return t("{count} days ago", { count: String(daysAgo) });
+}
+
+export function historyDateLabel(startedAt: string, now: Date = new Date()): string {
+  const started = parseDateString(startedAt);
+  const daysAgo = daysBetween(today(started), today(now));
+  if (daysAgo <= 1) return daysAgoLabel(daysAgo);
+  const sameYear = today(started).slice(0, 4) === today(now).slice(0, 4);
+  return started.toLocaleDateString("nl-NL", {
+    timeZone: APP_TIME_ZONE,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
 }

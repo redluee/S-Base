@@ -35,6 +35,30 @@ describe("workout volume and PR math", () => {
       expect(last?.exerciseCount).toBe(2);
       expect(last?.templateId).toBeNull();
       expect(last?.templateIcon).toBeNull();
+      expect(Date.parse(last!.completedAt!) - Date.parse(last!.startedAt)).toBe(600_000);
+    });
+
+    it("lists each completed session with the same volume as the summary", () => {
+      const id = finishedSession(workout, adminId, [
+        {
+          exerciseName: "Squat",
+          sortOrder: 0,
+          sets: [
+            { setNumber: 1, reps: 5, weight: 100, completed: 1 },
+            { setNumber: 2, reps: 5, weight: 100, completed: 0 },
+          ],
+        },
+        {
+          exerciseName: "Assisted Dip",
+          isAssisted: 1,
+          sortOrder: 1,
+          sets: [{ setNumber: 1, reps: 8, weight: -30, completed: 1 }],
+        },
+      ]);
+      const empty = finishedSession(workout, adminId, []);
+      const volumes = new Map(workout.sessions.list(adminId, "completed").map((s) => [s.sessionId, s.volume]));
+      expect(volumes.get(id)).toBe(500);
+      expect(volumes.get(empty)).toBe(0);
     });
   });
 
