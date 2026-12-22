@@ -152,6 +152,10 @@ export function useRestTimer(exercises: SessionExercise[] | undefined) {
     setActiveRestSetIdx(setIdx);
   }
 
+  function moveRestToExercise(exIdx: number) {
+    setActiveRestExerciseIdx(exIdx);
+  }
+
   function adjustRestTimer(seconds: number) {
     unlockAudio();
     resetTimerTriggerState();
@@ -183,6 +187,7 @@ export function useRestTimer(exercises: SessionExercise[] | undefined) {
     startRestTimer,
     stopRestTimer,
     moveRestTimer,
+    moveRestToExercise,
     adjustRestTimer,
   };
 }

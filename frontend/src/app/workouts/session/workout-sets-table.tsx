@@ -9,7 +9,6 @@ import { isUntouchedDefault, type SetValueField } from "@/app/workouts/session/s
 import { cn } from "@/lib/utils";
 import { SwipeTr, useCoarsePointer } from "@/app/workouts/session/swipe-tr";
 import { AutoSaveInput } from "@/app/workouts/session/workout-auto-save-input";
-import { RestTimerRow } from "@/app/workouts/session/workout-rest-timer-row";
 import {
   formatColumnValue,
   getColumns,
@@ -30,18 +29,9 @@ type SetsTableProps = Pick<
   | "updateSet"
   | "toggleSetCompleted"
   | "removeSet"
-  | "activeRestExerciseIdx"
-  | "activeRestSetIdx"
-  | "restSecondsLeft"
-  | "restTotalSeconds"
-  | "restActive"
   | "lastCompletedSet"
-  | "stopRestTimer"
-  | "adjustRestTimer"
   | "onStartRepTimer"
   | "highlightZeroReps"
-  | "soundEnabled"
-  | "toggleSound"
 >;
 
 export function SetsTable({
@@ -51,18 +41,9 @@ export function SetsTable({
   updateSet,
   toggleSetCompleted,
   removeSet,
-  activeRestExerciseIdx,
-  activeRestSetIdx,
-  restSecondsLeft,
-  restTotalSeconds,
-  restActive,
   lastCompletedSet,
-  stopRestTimer,
-  adjustRestTimer,
   onStartRepTimer,
   highlightZeroReps,
-  soundEnabled,
-  toggleSound,
 }: SetsTableProps) {
   const cat = trackingKind(ex.category);
   const coarse = useCoarsePointer();
@@ -97,9 +78,7 @@ export function SetsTable({
   const showWeight = hasWeightEquipment || Boolean(ex.isAssisted) || hasWeightData;
   const columns = getColumns(cat, isTimed, Boolean(ex.isAssisted), perSide, showWeight);
   const hasFlexibleColumn = columns.some((col) => !(col.kind === "time" && onStartRepTimer));
-  const canDeleteSets = ex.sets.length > 1;
-  const totalCols = 1 + columns.length + 1 + (canDeleteSets ? 1 : 0);
-  const swipeMode = coarse && canDeleteSets;
+  const swipeMode = coarse;
 
 
     return (
@@ -116,27 +95,32 @@ export function SetsTable({
               <col key={col.key} className={col.kind === "time" && onStartRepTimer && hasFlexibleColumn ? "w-[8.5rem] sm:w-52" : undefined} />
             ))}
             <col className="w-11" />
-            {canDeleteSets && <col className="w-11" />}
+            <col className="w-11" />
           </colgroup>
-          <thead className="sr-only">
+          <thead>
             <tr className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
-              <th scope="col" className="text-left py-1 pl-3 sm:pl-2 pr-0 font-normal">{t("Set")}</th>
+              <th scope="col" className="p-0 font-normal">
+                <span className="sr-only">{t("Set")}</span>
+              </th>
               {columns.map((col) => (
-                <th key={col.key} scope="col" className="text-center py-1 px-0.5 sm:px-2 font-normal text-[11px] sm:text-xs leading-tight align-bottom">
-                  <span>{col.label}</span>
-                  {col.perSide && (
-                    <span className="block text-[10px] text-muted-foreground font-normal leading-tight mt-0.5">
-                      ({t("per side")})
-                    </span>
+                <th
+                  key={col.key}
+                  scope="col"
+                  className={cn(
+                    "px-1 pb-1 text-center align-bottom font-medium leading-tight sm:px-2",
+                    col.kind === "time" && onStartRepTimer && "pr-[50%] sm:pr-[50%]"
                   )}
+                >
+                  {col.label}
+                  {col.perSide && <span className="block text-[10px] font-normal normal-case tracking-normal">({t("per side")})</span>}
                 </th>
               ))}
-              <th scope="col" className="text-center py-1 px-0 font-normal text-[11px] sm:text-xs">{t("Done")}</th>
-              {canDeleteSets && (
-                <th scope="col" className="p-0">
-                  <span className="sr-only">{t("workout.Delete")}</span>
-                </th>
-              )}
+              <th scope="col" className="p-0 font-normal">
+                <span className="sr-only">{t("Done")}</span>
+              </th>
+              <th scope="col" className="p-0 font-normal">
+                <span className="sr-only">{t("workout.Delete")}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -169,7 +153,6 @@ export function SetsTable({
               }
 
               const isZero = highlightZeroReps && isSetZero(ex, set, previousSetsMap);
-              const isCurrentRest = activeRestExerciseIdx === exIdx && activeRestSetIdx === setIdx;
               const justCompleted = lastCompletedSet?.exIdx === exIdx && lastCompletedSet?.setIdx === setIdx;
 
               return (
@@ -278,45 +261,30 @@ export function SetsTable({
                         </span>
                       </button>
                     </td>
-                    {canDeleteSets && (
-                      <td
-                        className={cn(
-                          "p-0 text-center align-middle",
-                          swipeMode &&
-                            "relative bg-destructive/10 transition-colors duration-150 after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-screen after:bg-destructive/10 after:transition-colors after:duration-150 after:content-[''] group-data-[swipe-armed]/swipe:bg-destructive group-data-[swipe-armed]/swipe:after:bg-destructive"
-                        )}
-                      >
-                        {set.completed !== 1 && (
-                          <button
-                            type="button"
-                            data-swipe-action
-                            onClick={() => {
-                              setOpenSetIdx(null);
-                              removeSet(exIdx, setIdx);
-                            }}
-                            aria-label={`${t("Delete set")} ${set.setNumber}`}
-                            title={t("Delete set")}
-                            className="mx-auto size-11 inline-flex items-center justify-center rounded-md text-zinc-500 hover:text-destructive hover:bg-red-950/20 group-data-[swipe-armed]/swipe:text-white group-data-[swipe-armed]/swipe:hover:text-white group-data-[swipe-armed]/swipe:hover:bg-transparent transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                          >
-                            <Trash className="size-4 stroke-[2.5px] transition-transform duration-150 group-data-[swipe-armed]/swipe:scale-125" />
-                          </button>
-                        )}
-                      </td>
-                    )}
+                    <td
+                      className={cn(
+                        "p-0 text-center align-middle",
+                        swipeMode &&
+                          "relative bg-destructive/10 transition-colors duration-150 after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-screen after:bg-destructive/10 after:transition-colors after:duration-150 after:content-[''] group-data-[swipe-armed]/swipe:bg-destructive group-data-[swipe-armed]/swipe:after:bg-destructive"
+                      )}
+                    >
+                      {set.completed !== 1 && (
+                        <button
+                          type="button"
+                          data-swipe-action
+                          onClick={() => {
+                            setOpenSetIdx(null);
+                            removeSet(exIdx, setIdx);
+                          }}
+                          aria-label={`${t("Delete set")} ${set.setNumber}`}
+                          title={t("Delete set")}
+                          className="mx-auto size-11 inline-flex items-center justify-center rounded-md text-zinc-500 hover:text-destructive hover:bg-red-950/20 group-data-[swipe-armed]/swipe:text-white group-data-[swipe-armed]/swipe:hover:text-white group-data-[swipe-armed]/swipe:hover:bg-transparent transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                          <Trash className="size-4 stroke-[2.5px] transition-transform duration-150 group-data-[swipe-armed]/swipe:scale-125" />
+                        </button>
+                      )}
+                    </td>
                   </SwipeTr>
-                  {setIdx < ex.sets.length - 1 && set.completed === 1 && isCurrentRest && restSecondsLeft > 0 && (
-                  <RestTimerRow
-                    totalCols={totalCols}
-                    swipeMode={swipeMode}
-                    restSecondsLeft={restSecondsLeft}
-                    restTotalSeconds={restTotalSeconds}
-                    restActive={restActive}
-                    adjustRestTimer={adjustRestTimer}
-                    stopRestTimer={stopRestTimer}
-                    soundEnabled={soundEnabled}
-                    toggleSound={toggleSound}
-                  />
-                )}
                 </React.Fragment>
               );
             })}

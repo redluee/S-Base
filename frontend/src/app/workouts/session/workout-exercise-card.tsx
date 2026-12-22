@@ -59,25 +59,15 @@ export interface WorkoutExerciseCardProps {
   toggleSetCompleted: (exIdx: number, setIdx: number) => void;
   removeSet: (exIdx: number, setIdx: number) => void;
   previousSetsMap: Record<string, SessionSet[]>;
-  activeRestExerciseIdx: number | null;
-  activeRestSetIdx: number | null;
-  restSecondsLeft: number;
-  restTotalSeconds: number;
-  restActive: boolean;
   lastCompletedSet: { exIdx: number; setIdx: number } | null;
   activeMenuExerciseId: number | null;
   setActiveMenuExerciseId: (id: number | null) => void;
   activeEquipmentMenuExerciseId: number | null;
   setActiveEquipmentMenuExerciseId: (id: number | null) => void;
   setHistoryExerciseName: (name: string | null, equipment?: string | null) => void;
-  startRestTimer: (exIdx: number, setIdx: number, customTime?: number) => void;
-  stopRestTimer: () => void;
-  adjustRestTimer: (seconds: number) => void;
   onStartRepTimer?: (exIdx: number, setIdx: number, targetDurationSeconds?: number | null) => void;
   onStartEditing?: (exIdx: number) => void;
   highlightZeroReps?: boolean;
-  soundEnabled?: boolean;
-  toggleSound?: () => void;
 }
 
 export function WorkoutExerciseCard({
@@ -101,25 +91,16 @@ export function WorkoutExerciseCard({
   toggleSetCompleted,
   removeSet,
   previousSetsMap,
-  activeRestExerciseIdx,
-  activeRestSetIdx,
-  restSecondsLeft,
-  restTotalSeconds,
-  restActive,
   lastCompletedSet,
   activeMenuExerciseId,
   setActiveMenuExerciseId,
   setHistoryExerciseName,
-  stopRestTimer,
-  adjustRestTimer,
   onStartRepTimer,
   onStartEditing,
   highlightZeroReps,
-  soundEnabled,
-  toggleSound,
 }: WorkoutExerciseCardProps) {
   const allSetsDone = isExerciseFinished(ex);
-  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState<"exercise" | "lastSet" | null>(null);
   const [override, setOverride] = useState<{ forActive: boolean; open: boolean } | null>(null);
   const expanded = resolveExpanded(active, override);
   const replacing = replacingExerciseId != null && replacingExerciseId === ex.sessionExerciseId;
@@ -194,7 +175,7 @@ export function WorkoutExerciseCard({
         expanded={expanded}
         summary={!expanded && (ex.sets?.length ?? 0) > 0 ? `${doneSets}/${ex.sets.length} ${t("sets done")}` : null}
         onToggleExpanded={toggleExpanded}
-        onRequestRemove={() => setConfirmRemove(true)}
+        onRequestRemove={() => setConfirmRemove("exercise")}
         tagChip={
           expanded ? (
             <WeightTypeChip
@@ -246,19 +227,13 @@ export function WorkoutExerciseCard({
           previousSetsMap={previousSetsMap}
           updateSet={updateSet}
           toggleSetCompleted={toggleSetCompleted}
-          removeSet={removeSet}
-          activeRestExerciseIdx={activeRestExerciseIdx}
-          activeRestSetIdx={activeRestSetIdx}
-          restSecondsLeft={restSecondsLeft}
-          restTotalSeconds={restTotalSeconds}
-          restActive={restActive}
+          removeSet={(targetExIdx, setIdx) => {
+            if (ex.sets.length === 1) setConfirmRemove("lastSet");
+            else removeSet(targetExIdx, setIdx);
+          }}
           lastCompletedSet={lastCompletedSet}
-          stopRestTimer={stopRestTimer}
-          adjustRestTimer={adjustRestTimer}
           onStartRepTimer={onStartRepTimer}
           highlightZeroReps={highlightZeroReps}
-          soundEnabled={soundEnabled}
-          toggleSound={toggleSound}
         />
       )}
 
@@ -287,15 +262,19 @@ export function WorkoutExerciseCard({
       />
 
       <ConfirmDialog
-        open={confirmRemove}
+        open={confirmRemove !== null}
         title={t("Remove this exercise?")}
-        description={t("The exercise and all its sets are removed from this workout.")}
+        description={
+          confirmRemove === "lastSet"
+            ? t("This is the last set. Deleting it removes the whole exercise from this workout.")
+            : t("The exercise and all its sets are removed from this workout.")
+        }
         cancelLabel={t("Cancel")}
         confirmLabel={t("Remove")}
         tone="destructive"
-        onCancel={() => setConfirmRemove(false)}
+        onCancel={() => setConfirmRemove(null)}
         onConfirm={() => {
-          setConfirmRemove(false);
+          setConfirmRemove(null);
           removeExercise(ex.sessionExerciseId!);
         }}
       />

@@ -60,7 +60,7 @@ export function WorkoutSessionExerciseList({
 
   if (exercises.length === 0) {
     return (
-      <div className="flex-1 flex flex-col gap-6 pb-20 max-[375px]:-mx-4">
+      <div className="flex-1 flex flex-col gap-6 pb-32 max-[375px]:-mx-4">
         {unknownExerciseDraft ? (
           <div className="flex-1 flex flex-col gap-6 px-1 sm:px-0">
             <div className="flex items-center justify-between px-1 mb-2">
@@ -97,7 +97,7 @@ export function WorkoutSessionExerciseList({
   }
 
   return (
-    <div className="flex-1 flex flex-col gap-4 pb-20 max-[375px]:-mx-4">
+    <div className="flex-1 flex flex-col gap-4 pb-32 max-[375px]:-mx-4">
       <div className="flex items-center justify-between px-3 sm:px-4">
         <h2 className="text-sm font-medium text-muted-foreground">{t("Exercises")}</h2>
         <span className="text-xs font-medium px-3 py-1 rounded-full bg-white/[0.06] text-brand">

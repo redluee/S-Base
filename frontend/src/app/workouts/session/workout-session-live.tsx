@@ -24,6 +24,8 @@ import { WorkoutSessionExerciseList } from "@/app/workouts/session/workout-sessi
 import { WorkoutSessionDialogs } from "@/app/workouts/session/workout-session-dialogs";
 import { useElapsedTime } from "@/app/workouts/session/use-elapsed-time";
 import { usePreviousSets } from "@/app/workouts/session/use-previous-sets";
+import { RestTimerBar } from "@/app/workouts/session/rest-timer-bar";
+import { nextRestSetNumber, restExerciseAfterMove, restExerciseAfterRemoval } from "@/app/workouts/session/rest-timer-state";
 import { useRestTimer, useSessionWakeLock } from "@/app/workouts/session/use-rest-timer";
 import { useRepTimer } from "@/app/workouts/session/use-rep-timer";
 import { useSessionSetActions } from "@/app/workouts/session/use-session-set-actions";
@@ -178,6 +180,25 @@ export function WorkoutSessionLive({
     loadedSessionId,
     completeSet: setActions.updateSetAndComplete,
   });
+
+  function syncRestExercise(nextIdx: number | null) {
+    if (activeRestExerciseIdx === null || nextIdx === activeRestExerciseIdx) return;
+    if (nextIdx === null) restTimer.stopRestTimer();
+    else restTimer.moveRestToExercise(nextIdx);
+  }
+
+  function handleRemoveExercise(id: number) {
+    const idx = (session?.exercises ?? []).findIndex((ex) => ex.sessionExerciseId === id);
+    if (idx >= 0) syncRestExercise(restExerciseAfterRemoval(activeRestExerciseIdx, idx));
+    exerciseActions.removeExercise(id);
+  }
+
+  function handleMoveExercise(from: number, to: number) {
+    if (to < 0 || to >= (session?.exercises?.length ?? 0)) return;
+    syncRestExercise(restExerciseAfterMove(activeRestExerciseIdx, from, to));
+    if (to < from) exerciseActions.moveExerciseUpDirect(from);
+    else exerciseActions.moveExerciseDownDirect(from);
+  }
 
   function handleBackClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -341,32 +362,22 @@ export function WorkoutSessionLive({
           updateCategory: exerciseActions.updateCategory,
           updateEquipment: exerciseActions.updateEquipment,
           updateIsAssisted: exerciseActions.updateIsAssisted,
-          removeExercise: exerciseActions.removeExercise,
-          moveExerciseUpDirect: exerciseActions.moveExerciseUpDirect,
-          moveExerciseDownDirect: exerciseActions.moveExerciseDownDirect,
+          removeExercise: handleRemoveExercise,
+          moveExerciseUpDirect: (idx) => handleMoveExercise(idx, idx - 1),
+          moveExerciseDownDirect: (idx) => handleMoveExercise(idx, idx + 1),
           updateSet: setActions.updateSet,
           addSet: setActions.addSet,
           toggleSetCompleted: setActions.toggleSetCompleted,
           removeSet: setActions.removeSet,
           previousSetsMap,
-          activeRestExerciseIdx,
-          activeRestSetIdx,
-          restSecondsLeft,
-          restTotalSeconds,
-          restActive,
           lastCompletedSet: setActions.lastCompletedSet,
           activeMenuExerciseId,
           setActiveMenuExerciseId,
           activeEquipmentMenuExerciseId,
           setActiveEquipmentMenuExerciseId,
           setHistoryExerciseName: handleSetHistoryExercise,
-          startRestTimer: restTimer.startRestTimer,
-          stopRestTimer: restTimer.stopRestTimer,
-          adjustRestTimer: restTimer.adjustRestTimer,
           onStartRepTimer: handleStartRepTimer,
           highlightZeroReps: finish.highlightZeroReps,
-          soundEnabled,
-          toggleSound,
         }}
         addControls={{
           showAddExercise: exerciseActions.showAddExercise,
@@ -385,6 +396,18 @@ export function WorkoutSessionLive({
         setEditingExerciseDraft={exerciseActions.setEditingExerciseDraft}
         saveEditedExercise={exerciseActions.saveEditedExercise}
         onFinish={session.completedAt ? undefined : finish.handleFinishClick}
+      />
+
+      <RestTimerBar
+        active={restActive}
+        ended={!restActive && activeRestExerciseIdx !== null && restTotalSeconds > 0}
+        secondsLeft={restSecondsLeft}
+        totalSeconds={restTotalSeconds}
+        nextSetNumber={nextRestSetNumber(exercises[activeRestExerciseIdx ?? -1], activeRestSetIdx)}
+        onAdjust={restTimer.adjustRestTimer}
+        onSkip={restTimer.stopRestTimer}
+        soundEnabled={soundEnabled}
+        onToggleSound={toggleSound}
       />
 
       <WorkoutSessionDialogs
