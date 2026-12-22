@@ -5,6 +5,8 @@ import { Check, ChevronUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, MoreVert
 import { Menu } from "@base-ui/react/menu";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
+import { ExerciseVolumeCounter } from "@/app/workouts/session/exercise-volume-counter";
+import { exerciseVolume } from "@/app/workouts/session/workout-session-helpers";
 import type { WorkoutExerciseCardProps } from "@/app/workouts/session/workout-exercise-card";
 
 const actionButton =
@@ -87,6 +89,7 @@ export function ExerciseCardHeader({
                 <Check className="size-3 stroke-[3px]" />
               </span>
             )}
+            <ExerciseVolumeCounter volume={exerciseVolume(ex)} />
           </button>
         </h3>
 

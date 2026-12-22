@@ -22,20 +22,15 @@ export function getExerciseRestTime(ex: SessionExercise): number {
   return ex.restTime ?? ex.templateExercise?.defaultRestTime ?? DEFAULT_REST_SECONDS;
 }
 
+export function exerciseVolume(ex: SessionExercise): number {
+  return (ex.sets ?? []).reduce(
+    (total, set) => (set.completed === 1 ? total + effectiveVolume(set.weight, set.reps) : total),
+    0
+  );
+}
+
 export function calculateTotalVolume(session: FullWorkoutSession | null): number {
-  let vol = 0;
-  if (session?.exercises) {
-    for (const ex of session.exercises) {
-      if (ex.sets) {
-        for (const s of ex.sets) {
-          if (s.completed === 1 && s.weight && s.reps) {
-            vol += effectiveVolume(s.weight, s.reps);
-          }
-        }
-      }
-    }
-  }
-  return vol;
+  return (session?.exercises ?? []).reduce((total, ex) => total + exerciseVolume(ex), 0);
 }
 
 export function setsFromHistory(history: SessionSet[]): SessionSet[] {
