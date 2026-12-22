@@ -85,6 +85,8 @@ export const recipesNl: Record<string, string> = {
   "Uploading photo...": "Foto uploaden...",
   "Failed to upload photo": "Foto uploaden mislukt",
   "The AI reads the label and fills in the form.": "De AI leest het etiket en vult het formulier in.",
+  "Take photo": "Foto maken",
+  "Choose photo": "Foto kiezen",
   "Fill in from photo": "Vul in vanaf foto",
   "Reading label…": "Etiket lezen…",
   "Read again": "Opnieuw lezen",

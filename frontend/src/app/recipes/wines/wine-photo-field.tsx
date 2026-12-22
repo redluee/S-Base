@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Camera, Check, Loader2, Sparkles, X } from "lucide-react";
+import { Camera, Check, Image as ImageIcon, Loader2, Sparkles, X } from "lucide-react";
 import type { WineScan } from "@backend/types/recipes";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { api, apiErrorMessage } from "@/lib/api";
 import { compressImage } from "@/lib/image";
 import { t } from "@/lib/lang";
+import { cn } from "@/lib/utils";
 import { useWineScan } from "./use-wine-scan";
 
 interface Props {
@@ -19,6 +20,9 @@ interface Props {
   onUploading: (uploading: boolean) => void;
   onScan: (scan: WineScan) => void;
 }
+
+const photoOption =
+  "relative min-h-24 flex-1 cursor-pointer flex-col items-center justify-center gap-2 px-3 py-4 text-center text-sm text-foreground transition-colors hover:bg-muted/50 active:bg-muted/50 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-brand";
 
 type UploadStage = "idle" | "optimizing" | "uploading";
 
@@ -96,14 +100,25 @@ export function WinePhotoField({ imageUrl, scanOnUpload, onImageUrl, onUploading
           )}
         </div>
       ) : (
-        <label className="flex flex-col items-center justify-center gap-2 w-full h-32 px-4 rounded-xl border-2 border-dashed border-border hover:border-brand/50 focus-within:border-brand bg-background/50 hover:bg-muted/50 cursor-pointer transition-colors text-center">
-          <Camera className="size-7 text-muted-foreground" aria-hidden="true" />
-          <span className="text-sm text-foreground">{t("Upload photo")}</span>
+        <div className="overflow-hidden rounded-xl border-2 border-dashed border-border bg-background/50">
+          <div className="flex divide-x divide-dashed divide-border">
+            <label className={cn(photoOption, "hidden pointer-coarse:flex")}>
+              <Camera className="size-7 text-muted-foreground" aria-hidden="true" />
+              {t("Take photo")}
+              <input type="file" accept="image/*" capture="environment" onChange={upload} className="sr-only" />
+            </label>
+            <label className={cn(photoOption, "flex")}>
+              <ImageIcon className="size-7 text-muted-foreground" aria-hidden="true" />
+              {t("Choose photo")}
+              <input id="wine-photo" type="file" accept="image/*" onChange={upload} className="sr-only" />
+            </label>
+          </div>
           {scanOnUpload && (
-            <span className="text-xs text-muted-foreground">{t("The AI reads the label and fills in the form.")}</span>
+            <p className="px-4 pb-3 text-center text-xs text-muted-foreground">
+              {t("The AI reads the label and fills in the form.")}
+            </p>
           )}
-          <input id="wine-photo" type="file" accept="image/*" onChange={upload} className="sr-only" />
-        </label>
+        </div>
       )}
 
       <InlineAlert>{uploadError ?? scanError}</InlineAlert>
