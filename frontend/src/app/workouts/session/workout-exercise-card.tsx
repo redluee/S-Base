@@ -218,7 +218,7 @@ export function WorkoutExerciseCard({
           expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         )}
       >
-      <div className={cn("min-h-0", !expanded || !settled ? "overflow-hidden" : "overflow-visible")}>
+      <div className={cn("-mx-3 min-h-0 px-3 sm:-mx-5 sm:px-5", !expanded || !settled ? "overflow-hidden" : "overflow-visible")}>
       <WeightTypePanel
         ref={tagPanelRef}
         id={tagsPanelId}
