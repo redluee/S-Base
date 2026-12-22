@@ -210,6 +210,7 @@ export const workoutNl: Record<string, string> = {
   "seconds": "seconden",
   "sec": "sec",
   "Volume": "Volume",
+  "Chart metric": "Weergave van de grafiek",
   "Total reps": "Totaal herhalingen",
   "Total duration": "Totale tijdsduur",
   "Oefening": "Oefening",

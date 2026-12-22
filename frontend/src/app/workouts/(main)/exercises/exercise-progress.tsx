@@ -11,12 +11,14 @@ import { formatNumberNl } from "@/app/workouts/number-input";
 import { ExerciseMergeModal } from "@/app/workouts/(main)/exercises/exercise-merge-modal";
 import { ProgressChart } from "@/app/workouts/(main)/exercises/progress-chart";
 import {
+  availableMetrics,
   filterByRange,
   progressSummary,
   statModeFor,
+  timePositions,
   topValue,
+  type ProgressMetric,
   type ProgressRange,
-  type StatMode,
 } from "@/app/workouts/(main)/exercises/progress-stats";
 import type { ExerciseProgressData } from "@backend/types/workout";
 
@@ -24,6 +26,18 @@ const RECENT_LIMIT = 5;
 const pill =
   "shrink-0 min-h-11 px-4 rounded-full text-sm font-medium transition-colors cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 const pillActive = "bg-brand text-zinc-950";
+const METRIC_TAB: Record<ProgressMetric, string> = {
+  volume: "Volume",
+  weight: "Weight",
+  reps: "Reps",
+  time: "Duration",
+};
+const METRIC_HEADLINE: Record<ProgressMetric, string> = {
+  volume: "Total volume",
+  weight: "Top set",
+  reps: "Total reps",
+  time: "Max duration",
+};
 const pillIdle = "bg-white/[0.06] text-muted-foreground hover:text-foreground";
 
 function formatSeconds(totalSec: number) {
@@ -33,8 +47,8 @@ function formatSeconds(totalSec: number) {
   return sec > 0 ? `${min}m ${sec}s` : `${min}m`;
 }
 
-function formatValue(value: number, mode: StatMode): { value: string; unit: string } {
-  if (mode === "weight") return { value: formatNumberNl(value), unit: "kg" };
+function formatValue(value: number, mode: ProgressMetric): { value: string; unit: string } {
+  if (mode === "weight" || mode === "volume") return { value: formatNumberNl(value), unit: "kg" };
   if (mode === "reps") return { value: String(value), unit: t("reps") };
   return { value: formatSeconds(value), unit: "" };
 }
@@ -89,6 +103,7 @@ export function ExerciseProgress({ data }: { data: ExerciseProgressData }) {
 
   const [selectedEquipment, setSelectedEquipment] = useState<string>(searchParams.get("equipment") || "all");
   const [range, setRange] = useState<ProgressRange>("all");
+  const [selectedMetric, setSelectedMetric] = useState<ProgressMetric>("volume");
   const [showAll, setShowAll] = useState(false);
   const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
   const [now] = useState(() => new Date());
@@ -124,9 +139,11 @@ export function ExerciseProgress({ data }: { data: ExerciseProgressData }) {
   });
   const rangedSessions = filterByRange(equipmentSessions, range, now);
   const mode = statModeFor(equipmentSessions.flatMap((s) => s.sets));
-  const summary = progressSummary(rangedSessions, mode);
-  const headline = formatValue(summary.latest, mode);
-  const delta = formatValue(Math.abs(summary.delta), mode);
+  const metrics = availableMetrics(equipmentSessions);
+  const metric = metrics.includes(selectedMetric) ? selectedMetric : metrics[0];
+  const summary = progressSummary(rangedSessions, metric);
+  const headline = formatValue(summary.latest, metric);
+  const delta = formatValue(Math.abs(summary.delta), metric);
   const recent = [...rangedSessions].reverse();
   const visibleRecent = showAll ? recent : recent.slice(0, RECENT_LIMIT);
 
@@ -198,6 +215,22 @@ export function ExerciseProgress({ data }: { data: ExerciseProgressData }) {
       ) : (
         <>
           <div className="rounded-[2rem] bg-card ring-1 ring-white/[0.06] p-5 pb-6">
+            {metrics.length > 1 && (
+              <div className="flex gap-2 mb-5" role="group" aria-label={t("Chart metric")}>
+                {metrics.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={metric === m}
+                    onClick={() => setSelectedMetric(m)}
+                    className={cn(pill, metric === m ? "bg-white/15 text-foreground" : pillIdle)}
+                  >
+                    {t(METRIC_TAB[m])}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground mb-1">{t(METRIC_HEADLINE[metric])}</p>
             <div className="flex items-center gap-4 mb-4">
               <p className="text-4xl font-medium text-foreground tabular-nums">
                 {headline.value}
@@ -219,8 +252,9 @@ export function ExerciseProgress({ data }: { data: ExerciseProgressData }) {
             </div>
             <ProgressChart
               values={summary.values}
+              positions={timePositions(rangedSessions.map((s) => s.startedAt))}
               labels={rangedSessions.map((s, i) => {
-                const v = formatValue(summary.values[i], mode);
+                const v = formatValue(summary.values[i], metric);
                 return `${shortDate(s.startedAt)}: ${v.value} ${v.unit}`;
               })}
             />

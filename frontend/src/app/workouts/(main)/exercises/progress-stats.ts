@@ -4,6 +4,7 @@ import type { ExerciseProgressSession, ExerciseProgressSet } from "@backend/type
 
 export type ProgressRange = "1M" | "1Y" | "all";
 export type StatMode = "weight" | "reps" | "time";
+export type ProgressMetric = "volume" | StatMode;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -36,8 +37,21 @@ export function sessionVolume(session: ExerciseProgressSession): number {
   return doneSets(session).reduce((sum, s) => sum + effectiveVolume(s.weight, s.reps), 0);
 }
 
-export function progressSummary(sessions: ExerciseProgressSession[], mode: StatMode) {
-  const values = sessions.map((s) => topValue(s, mode));
+export function metricValue(session: ExerciseProgressSession, metric: ProgressMetric): number {
+  if (metric === "volume") return sessionVolume(session);
+  if (metric === "reps") return doneSets(session).reduce((sum, s) => sum + (s.reps ?? 0), 0);
+  return topValue(session, metric);
+}
+
+export function availableMetrics(sessions: ExerciseProgressSession[]): ProgressMetric[] {
+  const metrics = (["volume", "weight", "reps"] as const).filter((metric) =>
+    sessions.some((s) => metricValue(s, metric) > 0),
+  );
+  return metrics.length > 0 ? metrics : ["time"];
+}
+
+export function progressSummary(sessions: ExerciseProgressSession[], metric: ProgressMetric) {
+  const values = sessions.map((s) => metricValue(s, metric));
   const latest = values.at(-1) ?? 0;
   const delta = values.length > 1 ? latest - values[0] : 0;
 
@@ -58,22 +72,31 @@ export function progressSummary(sessions: ExerciseProgressSession[], mode: StatM
   return { values, latest, delta, peak, completedReps, totalDuration, workingWeight, avgReps };
 }
 
-export function smoothPath(points: Array<{ x: number; y: number }>): string {
+export function timePositions(startedAts: string[]): number[] {
+  const times = startedAts.map((iso) => parseDateString(iso).getTime());
+  if (times.length === 1) return [0.5];
+  const first = times[0];
+  const span = times[times.length - 1] - first;
+  return times.map((time, i) => (span > 0 ? (time - first) / span : i / (times.length - 1)));
+}
+
+export function linePath(points: Array<{ x: number; y: number }>, radius = 4): string {
   if (points.length === 0) return "";
-  if (points.length === 1) return `M${points[0].x},${points[0].y}`;
   let d = `M${points[0].x},${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i - 1] ?? points[i];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] ?? p2;
-    const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = p1.y + (p2.y - p0.y) / 6;
-    const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C${round(c1x)},${round(c1y)} ${round(c2x)},${round(c2y)} ${p2.x},${p2.y}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const corner = points[i];
+    const start = towards(corner, points[i - 1], radius);
+    const end = towards(corner, points[i + 1], radius);
+    d += ` L${start.x},${start.y} Q${corner.x},${corner.y} ${end.x},${end.y}`;
   }
-  return d;
+  const last = points[points.length - 1];
+  return points.length > 1 ? `${d} L${last.x},${last.y}` : d;
+}
+
+function towards(from: { x: number; y: number }, to: { x: number; y: number }, distance: number) {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const f = length > 0 ? Math.min(distance / length, 0.5) : 0;
+  return { x: round(from.x + (to.x - from.x) * f), y: round(from.y + (to.y - from.y) * f) };
 }
 
 function round(n: number) {

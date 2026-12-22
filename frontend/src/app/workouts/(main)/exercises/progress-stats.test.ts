@@ -1,6 +1,14 @@
 import { describe, expect, it } from "bun:test";
 import type { ExerciseProgressSession } from "@backend/types/workout";
-import { filterByRange, progressSummary, smoothPath, statModeFor, topValue } from "./progress-stats";
+import {
+  availableMetrics,
+  filterByRange,
+  linePath,
+  progressSummary,
+  statModeFor,
+  timePositions,
+  topValue,
+} from "./progress-stats";
 
 function session(id: number, startedAt: string, sets: Array<[number | null, number | null, number?]>) {
   return {
@@ -53,11 +61,27 @@ describe("progress stats", () => {
     expect(s.avgReps).toBeCloseTo(19 / 3);
   });
 
-  it("draws a smooth path through every point", () => {
-    expect(smoothPath([])).toBe("");
-    const d = smoothPath([{ x: 0, y: 10 }, { x: 10, y: 0 }, { x: 20, y: 5 }]);
-    expect(d.startsWith("M0,10")).toBe(true);
-    expect(d.endsWith("20,5")).toBe(true);
-    expect(d.match(/C/g)?.length).toBe(2);
+  it("charts volume, heaviest weight or total reps per session", () => {
+    expect(progressSummary([a, b], "volume").values).toEqual([1460, 600]);
+    expect(progressSummary([a, b], "weight").values).toEqual([110, 120]);
+    expect(progressSummary([a, b], "reps").values).toEqual([14, 5]);
+  });
+
+  it("offers only metrics the exercise has data for", () => {
+    expect(availableMetrics([a, b])).toEqual(["volume", "weight", "reps"]);
+    expect(availableMetrics([session(3, a.startedAt, [[12, null]])])).toEqual(["reps"]);
+    expect(availableMetrics([session(4, a.startedAt, [[null, null]])])).toEqual(["time"]);
+  });
+
+  it("spaces sessions by date", () => {
+    expect(timePositions(["2026-01-01T10:00:00Z", "2026-01-02T10:00:00Z", "2026-01-11T10:00:00Z"])).toEqual([0, 0.1, 1]);
+    expect(timePositions([a.startedAt])).toEqual([0.5]);
+    expect(timePositions([a.startedAt, a.startedAt])).toEqual([0, 1]);
+  });
+
+  it("draws straight segments with lightly rounded corners", () => {
+    expect(linePath([])).toBe("");
+    expect(linePath([{ x: 0, y: 10 }])).toBe("M0,10");
+    expect(linePath([{ x: 0, y: 10 }, { x: 20, y: 10 }, { x: 20, y: 0 }], 4)).toBe("M0,10 L16,10 Q20,10 20,6 L20,0");
   });
 });
