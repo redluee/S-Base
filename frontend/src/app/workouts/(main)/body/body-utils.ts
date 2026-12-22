@@ -1,5 +1,6 @@
 import type { Measurement, MeasurementPhoto } from "@/lib/api";
 import { t } from "@/lib/lang";
+import { APP_TIME_ZONE } from "@backend/shared/dates";
 import { CIRCUMFERENCE_FIELDS, type CircumferenceField } from "@backend/shared/workout";
 
 export type { Measurement };
@@ -111,6 +112,15 @@ export function calculateBMI(weight: number | null, height: number | null): numb
   if (!weight || !height) return null;
   const heightInMeters = height / 100;
   return parseFloat((weight / (heightInMeters * heightInMeters)).toFixed(1));
+}
+
+export function formatMeasurementDate(date: string, withYear = true): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("nl-NL", {
+    timeZone: APP_TIME_ZONE,
+    day: "numeric",
+    month: "short",
+    ...(withYear ? { year: "numeric" } : {}),
+  });
 }
 
 export function preventInvalidInput(e: React.KeyboardEvent<HTMLInputElement>) {

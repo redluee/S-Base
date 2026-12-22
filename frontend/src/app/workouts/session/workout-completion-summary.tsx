@@ -66,21 +66,21 @@ export function WorkoutCompletionSummary({
       </div>
 
       {/* Workout name and Notes */}
-      <div className="bg-card ring-1 ring-foreground/10 rounded-xl p-4 sm:p-5 flex flex-col gap-4">
+      <div className="bg-card ring-1 ring-white/[0.06] rounded-[1.75rem] p-4 sm:p-5 flex flex-col gap-4">
         <div className="grid gap-1.5">
-          <label htmlFor="summary-title" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <label htmlFor="summary-title" className="text-xs font-medium text-muted-foreground uppercase tracking-[0.08em]">
             {t("Workout title")}
           </label>
           <Input
             id="summary-title"
             value={sessionName}
             onChange={(e) => setSessionName(e.target.value)}
-            className="bg-white/5 border-border text-base h-11"
+            className="bg-white/5 border-transparent rounded-2xl text-base h-11"
           />
         </div>
 
         <div className="grid gap-1.5">
-          <label htmlFor="summary-notes" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <label htmlFor="summary-notes" className="text-xs font-medium text-muted-foreground uppercase tracking-[0.08em]">
             {t("Notes")}
           </label>
           <Textarea
@@ -88,13 +88,13 @@ export function WorkoutCompletionSummary({
             value={summaryNotes}
             onChange={(e) => setSummaryNotes(e.target.value)}
             placeholder={t("Write session feedback, how you felt, details...")}
-            className="bg-white/5 border-border min-h-[90px] text-sm"
+            className="bg-white/5 border-transparent rounded-2xl min-h-[90px] text-sm"
           />
         </div>
       </div>
 
-      <div className="bg-card ring-1 ring-foreground/10 rounded-xl p-4 sm:p-5">
-        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+      <div className="bg-card ring-1 ring-white/[0.06] rounded-[1.75rem] p-4 sm:p-5">
+        <h2 className="text-xs font-medium text-muted-foreground uppercase tracking-[0.08em] mb-3">
           {t("Duration Editor")}
         </h2>
         <div className="grid grid-cols-3 gap-3">
@@ -112,25 +112,25 @@ export function WorkoutCompletionSummary({
                 value={field.value}
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => field.set(sanitizeIntegerInput(e.target.value, 3))}
-                className="bg-white/5 border-border text-center text-lg h-11 tabular-nums"
+                className="bg-white/5 border-transparent rounded-2xl text-center text-lg h-11 tabular-nums"
               />
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-card ring-1 ring-foreground/10 rounded-xl p-4 sm:p-5 flex flex-col gap-4">
-        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+      <div className="bg-card ring-1 ring-white/[0.06] rounded-[1.75rem] p-4 sm:p-5 flex flex-col gap-4">
+        <h2 className="text-xs font-medium text-muted-foreground uppercase tracking-[0.08em]">
           {t("Performance Summary")}
         </h2>
 
         <div className="grid grid-cols-2 divide-x divide-border/40">
           <div className="p-4 text-center">
-            <div className="text-2xl font-bold text-brand tabular-nums">{formatNumberNl(Math.max(0, totalVolume))} kg</div>
+            <div className="text-2xl font-medium text-brand tabular-nums">{formatNumberNl(Math.max(0, totalVolume))} kg</div>
             <div className="text-xs text-muted-foreground mt-1">{t("Total volume lifted")}</div>
           </div>
           <div className="p-4 text-center flex flex-col justify-center items-center">
-            <div className="text-2xl font-bold text-foreground tabular-nums">{personalRecords.length}</div>
+            <div className="text-2xl font-medium text-foreground tabular-nums">{personalRecords.length}</div>
             <div className="text-xs text-muted-foreground mt-1">{t("PRs (Personal Records)")}</div>
           </div>
         </div>
@@ -147,7 +147,7 @@ export function WorkoutCompletionSummary({
                 return (
                   <li
                     key={idx}
-                    className="flex flex-wrap justify-between items-center gap-x-3 gap-y-0.5 px-3 py-2 rounded-lg bg-white/5 ring-1 ring-foreground/10 text-xs sm:text-sm text-foreground"
+                    className="flex flex-wrap justify-between items-center gap-x-3 gap-y-0.5 px-3 py-2 rounded-2xl bg-white/[0.06] text-xs sm:text-sm text-foreground"
                   >
                     <span className="font-medium text-left min-w-0 break-words">{label}</span>
                     <span className="font-semibold text-brand text-right tabular-nums inline-flex items-center gap-1.5">
@@ -171,7 +171,7 @@ export function WorkoutCompletionSummary({
       {savedLocally && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-lg bg-white/5 ring-1 ring-foreground/10 px-3 py-2.5 text-sm text-foreground"
+          className="flex items-start gap-2.5 rounded-2xl bg-white/[0.06] px-3 py-2.5 text-sm text-foreground"
         >
           <CloudOff className="size-4 mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="break-words">
@@ -184,7 +184,7 @@ export function WorkoutCompletionSummary({
         <Button
           onClick={onSave}
           disabled={saving}
-          className="w-full bg-brand hover:bg-brand-hover text-zinc-900 h-12 text-base font-semibold"
+          className="w-full bg-brand hover:bg-brand-hover text-zinc-900 h-12 rounded-full text-base font-semibold"
         >
           {saving ? (
             <div className="flex items-center gap-2">
@@ -204,7 +204,7 @@ export function WorkoutCompletionSummary({
               onClick={onLeave}
               disabled={saving}
               variant="outline"
-              className="w-full min-h-11 text-muted-foreground border-border hover:text-foreground"
+              className="w-full rounded-full min-h-11 text-muted-foreground border-border hover:text-foreground"
             >
               {t("Back to workouts")}
             </Button>
@@ -215,7 +215,7 @@ export function WorkoutCompletionSummary({
               onClick={onCancel}
               disabled={saving}
               variant="outline"
-              className="w-full min-h-11 text-muted-foreground border-border hover:text-foreground"
+              className="w-full rounded-full min-h-11 text-muted-foreground border-border hover:text-foreground"
             >
               {t("Return to workout")}
             </Button>
@@ -224,7 +224,7 @@ export function WorkoutCompletionSummary({
               onClick={onDiscard}
               disabled={saving}
               variant="ghost"
-              className="w-full min-h-11 text-sm text-destructive hover:bg-destructive/10"
+              className="w-full rounded-full min-h-11 text-sm text-destructive hover:bg-destructive/10"
             >
               {t("Discard Workout")}
             </Button>

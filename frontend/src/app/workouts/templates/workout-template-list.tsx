@@ -101,7 +101,7 @@ export function WorkoutTemplateList({
           </Link>
         </div>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {templates.map((template, index) => {
             const starting = startingId === template.templateId;
             return (
@@ -147,8 +147,8 @@ export function WorkoutTemplateList({
                     type="button"
                     onClick={() => start(template.templateId)}
                     disabled={startingId !== null}
-                    aria-label={`${t("Start Workout")}: ${template.name}`}
-                    title={t("Start Workout")}
+                    aria-label={`${t("Start workout")}: ${template.name}`}
+                    title={t("Start workout")}
                     className={cn(iconButton, "relative z-10 size-12 text-brand hover:bg-brand hover:text-zinc-950")}
                   >
                     {starting ? (

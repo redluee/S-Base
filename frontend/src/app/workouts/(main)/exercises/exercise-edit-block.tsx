@@ -106,7 +106,7 @@ export function ExerciseEditBlock({
     <div
       id={`template-exercise-${ex.id}`}
       data-exercise-id={ex.id}
-      className="scroll-mt-24 relative flex flex-col gap-5 p-4 sm:p-5 bg-card ring-1 ring-foreground/10 rounded-xl group"
+      className="scroll-mt-24 relative flex flex-col gap-5 p-4 sm:p-5 bg-card ring-1 ring-white/[0.06] rounded-[1.75rem] group"
     >
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

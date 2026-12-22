@@ -27,7 +27,7 @@ export function WorkoutSummaryCard({ session, dateLabel }: { session: SummarySes
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-foreground">{session.name || t("Workout Session")}</span>
         <span className="flex flex-wrap gap-x-1.5 text-sm text-muted-foreground tabular-nums">
-          <span className="whitespace-nowrap">{dateLabel}
+          <span>{dateLabel}
             {duration && <span aria-hidden="true"> ·</span>}
           </span>
           {duration && (

@@ -149,7 +149,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
             onClick={handleExport}
             title={t("Export JSON")}
             aria-label={t("Export JSON")}
-            className="min-h-11 min-w-11 flex items-center gap-1.5"
+            className="rounded-full min-h-11 min-w-11 flex items-center gap-1.5"
           >
             {copied ? (
               <Check className="size-4 text-brand" />
@@ -163,14 +163,14 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
           <Button
             render={<Link href={`/workouts/t/${template.templateId}/edit`} />}
             variant="outline"
-            className="min-h-11"
+            className="rounded-full px-4 min-h-11"
           >
             {t("Edit")}
           </Button>
           <Button
             variant="outline"
             onClick={() => setShowDeleteConfirm(true)}
-            className="min-h-11 border-destructive text-destructive hover:bg-destructive/10"
+            className="rounded-full px-4 min-h-11 border-destructive text-destructive hover:bg-destructive/10"
           >
             {t("Delete")}
           </Button>
@@ -198,7 +198,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
       <Button
         onClick={() => start(template.templateId)}
         disabled={starting}
-        className="w-full mb-8 bg-brand text-zinc-900 hover:bg-brand-hover text-base sm:text-lg min-h-14 font-semibold"
+        className="w-full mb-8 rounded-full bg-brand text-zinc-900 hover:bg-brand-hover text-base sm:text-lg min-h-14 font-semibold"
       >
         <Play className="size-5 mr-2" />
         {t("Start workout")}
@@ -207,7 +207,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
       <section>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-medium text-muted-foreground">{t("Exercises")}</h2>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-brand/10 text-brand">
+          <span className="text-xs font-medium px-3 py-1 rounded-full bg-white/[0.06] text-brand">
             {template.exercises?.length || 0} {template.exercises?.length === 1 ? t("exercise") : t("exercises")}
           </span>
         </div>
@@ -235,7 +235,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
               return (
                 <div
                   key={ex.templateExerciseId ?? i}
-                  className="rounded-xl bg-card ring-1 ring-foreground/10 p-4 space-y-2.5"
+                  className="rounded-[1.75rem] bg-card ring-1 ring-white/[0.06] p-4 space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2 flex-wrap">
                     <div className="min-w-0">
@@ -245,24 +245,24 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        <span className="px-2 py-0.5 rounded text-xs font-semibold bg-brand/20 text-brand border border-brand/40">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-white/[0.06] text-foreground">
                           {categoryLabel}
                         </span>
                         {equipmentList.map((eqItem: string, idx: number) => (
                           <span
                             key={idx}
-                            className="px-2 py-0.5 rounded text-xs font-medium bg-zinc-800 text-zinc-200 border border-zinc-700"
+                            className="px-2 py-0.5 rounded-full text-xs font-medium bg-white/[0.06] text-muted-foreground"
                           >
                             {t(eqItem) || eqItem}
                           </span>
                         ))}
                         {Boolean(ex.isAssisted) && (
-                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-zinc-800 text-zinc-200 border border-zinc-700">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-white/[0.06] text-muted-foreground">
                             {t("Assisted")}
                           </span>
                         )}
                         {Boolean(ex.perSide) && (
-                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-zinc-800 text-zinc-200 border border-zinc-700">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-white/[0.06] text-muted-foreground">
                             {t("Per side")}
                           </span>
                         )}
@@ -270,7 +270,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
                     </div>
 
                     {ex.defaultRestTime != null && (
-                      <span className="text-xs font-medium text-zinc-200 bg-zinc-800/90 px-2.5 py-1 rounded-md border border-zinc-700 shrink-0">
+                      <span className="text-xs font-medium text-zinc-200 bg-white/[0.06] px-2.5 py-1 rounded-full shrink-0">
                         {t("Rest")}: {formatClock(ex.defaultRestTime)}
                       </span>
                     )}

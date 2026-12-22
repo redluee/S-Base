@@ -39,7 +39,7 @@ export function SessionRecordsCard({ sessionId }: { sessionId: number }) {
           return (
             <li
               key={idx}
-              className="flex flex-wrap justify-between items-center gap-x-3 gap-y-0.5 px-3 py-2 rounded-lg bg-white/5 ring-1 ring-foreground/10 text-xs sm:text-sm text-foreground"
+              className="flex flex-wrap justify-between items-center gap-x-3 gap-y-0.5 px-3 py-2 rounded-2xl bg-white/[0.06] text-xs sm:text-sm text-foreground"
             >
               <span className="font-medium text-left min-w-0 break-words">{label}</span>
               <span className="font-semibold text-brand text-right tabular-nums inline-flex items-center gap-1.5">

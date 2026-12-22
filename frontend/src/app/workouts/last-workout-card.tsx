@@ -1,14 +1,13 @@
-import { cn } from "@/lib/utils";
 import { t } from "@/lib/lang";
 import type { WorkoutStatsSummary } from "@backend/types/workout";
 import { WorkoutSummaryCard } from "@/app/workouts/workout-summary-card";
 import { daysAgoLabel } from "@/app/workouts/workout-time";
 
-export function LastWorkoutCard({ stats, className }: { stats: WorkoutStatsSummary; className?: string }) {
+export function LastWorkoutCard({ stats }: { stats: WorkoutStatsSummary }) {
   const last = stats.lastWorkout;
 
   return (
-    <section aria-labelledby="last-workout-heading" className={cn("flex flex-col gap-3", className)}>
+    <section aria-labelledby="last-workout-heading" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="last-workout-heading" className="text-xl font-semibold text-foreground">
           {t("Last workout")}

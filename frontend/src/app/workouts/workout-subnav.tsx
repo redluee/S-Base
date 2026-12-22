@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { t } from "@/lib/lang";
+import { cn } from "@/lib/utils";
 import { Dumbbell, Scale, Calendar, ListChecks } from "lucide-react";
 
 export type WorkoutPageKey = "workouts" | "body" | "exercises" | "history";
@@ -12,22 +13,27 @@ export function WorkoutSubnav({ current }: { current: WorkoutPageKey }) {
     { key: "body" as const, href: "/workouts/body", label: t("Body"), icon: Scale },
     { key: "exercises" as const, href: "/workouts/exercises", label: t("Exercises"), icon: ListChecks },
     { key: "history" as const, href: "/workouts/history", label: t("History"), icon: Calendar },
-  ].filter((item) => item.key !== current);
+  ];
 
   return (
     <nav
       aria-label={t("Workouts")}
-      className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none]"
+      className="grid grid-cols-4 min-[375px]:gap-1 rounded-[1.75rem] bg-card p-1 ring-1 ring-white/[0.06] sm:flex sm:self-start md:self-auto"
     >
       {items.map((item) => {
         const Icon = item.icon;
+        const isCurrent = item.key === current;
         return (
           <Link
             key={item.key}
             href={item.href}
-            className="min-h-11 shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-4 text-sm text-foreground hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-current={isCurrent ? "page" : undefined}
+            className={cn(
+              "min-h-13 min-w-0 flex flex-col items-center justify-center gap-1 rounded-3xl text-[10px] min-[375px]:text-[11px] transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-11 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm",
+              isCurrent ? "bg-white/10 text-foreground" : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
+            )}
           >
-            <Icon className="size-4 text-brand" aria-hidden="true" />
+            <Icon className={cn("size-4 shrink-0", isCurrent && "text-brand")} aria-hidden="true" />
             <span>{item.label}</span>
           </Link>
         );

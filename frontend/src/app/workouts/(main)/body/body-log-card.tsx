@@ -3,7 +3,7 @@ import { Calendar, Camera, Loader2, Pencil, Ruler, Trash2, X } from "lucide-reac
 import { t } from "@/lib/lang";
 import { formatNumberNl } from "@/app/workouts/number-input";
 import { Button } from "@/components/ui/button";
-import { calculateBMI, circumferenceLabels, hasCircumferences, type Measurement } from "./body-utils";
+import { calculateBMI, circumferenceLabels, formatMeasurementDate, hasCircumferences, type Measurement } from "./body-utils";
 
 interface BodyLogCardProps {
   log: Measurement;
@@ -41,11 +41,11 @@ export function BodyLogCard({
 
 
   return (
-      <div key={log.measurementId} className="rounded-xl bg-card ring-1 ring-foreground/10 hover:ring-brand/30 transition-all duration-200 p-5 sm:p-6">
+      <div key={log.measurementId} className="rounded-[1.75rem] bg-card ring-1 ring-white/[0.06] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-2">
             <Calendar className="size-4 text-brand" />
-            <span className="font-display font-bold text-base text-foreground">{log.date}</span>
+            <span className="font-medium text-base text-foreground">{formatMeasurementDate(log.date)}</span>
           </div>
           
           <div className="flex items-center gap-1.5">
@@ -53,7 +53,7 @@ export function BodyLogCard({
               variant="outline" 
               size="icon"
               onClick={() => onEdit(log)}
-              className="size-11 text-muted-foreground hover:text-brand cursor-pointer"
+              className="size-11 rounded-full text-muted-foreground hover:text-brand cursor-pointer"
               title={t("workout.Edit")}
               aria-label={t("workout.Edit")}
             >
@@ -63,7 +63,7 @@ export function BodyLogCard({
               variant="outline" 
               size="icon"
               onClick={() => onDelete(log.measurementId)}
-              className="size-11 text-muted-foreground hover:text-destructive hover:border-destructive/40 cursor-pointer"
+              className="size-11 rounded-full text-muted-foreground hover:text-destructive hover:border-destructive/40 cursor-pointer"
               title={t("workout.Delete")}
               aria-label={t("workout.Delete")}
             >
@@ -74,27 +74,27 @@ export function BodyLogCard({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
           {log.height && (
-            <div className="bg-muted/30 ring-1 ring-foreground/5 rounded-lg p-2.5 text-center min-w-0">
+            <div className="bg-white/[0.06] rounded-2xl p-2.5 text-center min-w-0">
               <span className="block text-[10px] text-muted-foreground uppercase font-bold tracking-wider truncate">{t("Height")}</span>
-              <span className="font-display font-bold text-sm text-foreground block truncate">{log.height} cm</span>
+              <span className="font-medium tabular-nums text-sm text-foreground block">{formatNumberNl(log.height)} cm</span>
             </div>
           )}
           {log.weight && (
-            <div className="bg-muted/30 ring-1 ring-foreground/5 rounded-lg p-2.5 text-center min-w-0">
+            <div className="bg-white/[0.06] rounded-2xl p-2.5 text-center min-w-0">
               <span className="block text-[10px] text-muted-foreground uppercase font-bold tracking-wider truncate">{t("Weight")}</span>
-              <span className="font-display font-bold text-sm text-brand block truncate">{formatNumberNl(log.weight ?? 0)} kg</span>
+              <span className="font-medium tabular-nums text-sm text-brand block">{formatNumberNl(log.weight ?? 0)} kg</span>
             </div>
           )}
           {fatDisplay && (
-            <div className="bg-muted/30 ring-1 ring-foreground/5 rounded-lg p-2.5 text-center min-w-0">
+            <div className="bg-white/[0.06] rounded-2xl p-2.5 text-center min-w-0">
               <span className="block text-[10px] text-muted-foreground uppercase font-bold tracking-wider truncate">{t("Body Fat")}</span>
-              <span className="font-display font-bold text-sm text-foreground block truncate" title={fatDisplay}>{fatDisplay}</span>
+              <span className="font-medium tabular-nums text-sm text-foreground block" title={fatDisplay}>{fatDisplay}</span>
             </div>
           )}
           {muscleDisplay && (
-            <div className="bg-muted/30 ring-1 ring-foreground/5 rounded-lg p-2.5 text-center min-w-0">
+            <div className="bg-white/[0.06] rounded-2xl p-2.5 text-center min-w-0">
               <span className="block text-[10px] text-muted-foreground uppercase font-bold tracking-wider truncate">{t("Skeletal Muscle")}</span>
-              <span className="font-display font-bold text-sm text-amber-400 block truncate" title={muscleDisplay}>{muscleDisplay}</span>
+              <span className="font-medium tabular-nums text-sm text-foreground block" title={muscleDisplay}>{muscleDisplay}</span>
             </div>
           )}
         </div>
@@ -109,8 +109,8 @@ export function BodyLogCard({
             {circumferenceLabels().map(
               (f) =>
                 log[f.key] && (
-                  <span key={f.key} className="bg-muted/40 ring-1 ring-foreground/5 rounded-md px-2.5 py-1 text-xs font-medium text-foreground">
-                    <span className="text-muted-foreground mr-1">{f.label}:</span> {log[f.key]} cm
+                  <span key={f.key} className="bg-white/[0.06] rounded-full px-3 py-1 text-xs font-medium text-foreground">
+                    <span className="text-muted-foreground mr-1">{f.label}:</span> {formatNumberNl(log[f.key] ?? 0)} cm
                   </span>
                 )
             )}
@@ -122,7 +122,7 @@ export function BodyLogCard({
           {bmi ? (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
               <span>BMI:</span>
-              <span className="font-display font-bold text-foreground text-sm">{bmi}</span>
+              <span className="font-medium tabular-nums text-foreground text-sm">{formatNumberNl(bmi, 1)}</span>
             </div>
           ) : (
             <div className="text-xs text-muted-foreground/60">{t("BMI not available")}</div>
@@ -130,7 +130,7 @@ export function BodyLogCard({
 
           <div className="flex items-center gap-2 overflow-x-auto">
             {log.photos.map((p) => (
-              <div key={p.photoId} className="relative group/photo shrink-0 size-11 rounded-lg border border-border overflow-hidden bg-background">
+              <div key={p.photoId} className="relative group/photo shrink-0 size-11 rounded-2xl border border-border overflow-hidden bg-background">
                 <button
                   type="button"
                   onClick={() => onViewPhoto(p.filePath)}
@@ -155,7 +155,7 @@ export function BodyLogCard({
             ))}
 
             {uploadingLogId === log.measurementId && (
-              <div className="relative shrink-0 size-11 rounded-lg border border-brand/60 overflow-hidden bg-background flex flex-col items-center justify-center animate-in fade-in duration-200">
+              <div className="relative shrink-0 size-11 rounded-2xl border border-brand/60 overflow-hidden bg-background flex flex-col items-center justify-center animate-in fade-in duration-200">
                 {optimisticPhotoUrl ? (
                   <img src={optimisticPhotoUrl} alt={t("Preview")} className="w-full h-full object-cover opacity-35" />
                 ) : null}
@@ -168,7 +168,7 @@ export function BodyLogCard({
               </div>
             )}
 
-            <label className={`shrink-0 size-11 rounded-lg border border-dashed border-border flex flex-col items-center justify-center transition-all ${
+            <label className={`shrink-0 size-11 rounded-2xl border border-dashed border-border flex flex-col items-center justify-center transition-all ${
               uploadingLogId !== null
                 ? "opacity-50 cursor-not-allowed bg-muted/5 text-muted-foreground"
                 : "hover:border-brand/50 text-muted-foreground hover:text-brand bg-muted/10 hover:bg-brand/5 cursor-pointer"

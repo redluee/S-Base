@@ -197,7 +197,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
             onClick={handleExport}
             title={t("Export JSON")}
             aria-label={t("Export JSON")}
-            className="min-h-11 min-w-11 flex items-center gap-1.5"
+            className="rounded-full min-h-11 min-w-11 flex items-center gap-1.5"
           >
             {copied ? (
               <Check className="size-4 text-brand" />
@@ -214,7 +214,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
               variant="outline"
               title={t("Save as template")}
               aria-label={t("Save as template")}
-              className="min-h-11 min-w-11 flex items-center gap-1.5"
+              className="rounded-full min-h-11 min-w-11 flex items-center gap-1.5"
             >
               <CopyPlus className="size-4" />
               <span className="hidden sm:inline">{t("Template")}</span>
@@ -223,7 +223,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
           <Button
             render={<Link href={`/workouts/session/${session.sessionId}`} />}
             variant="outline"
-            className="min-h-11 border-brand/40 text-brand hover:bg-brand/10 hover:text-brand"
+            className="rounded-full px-4 min-h-11 border-brand/40 text-brand hover:bg-brand/10 hover:text-brand"
           >
             <Pencil className="size-4 mr-1.5" />
             {t("Edit")}
@@ -233,7 +233,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
             onClick={() => setShowDeleteConfirm(true)}
             aria-label={t("Delete")}
             title={t("Delete")}
-            className="min-h-11 min-w-11 border-destructive text-destructive hover:bg-destructive/10 shrink-0"
+            className="rounded-full min-h-11 min-w-11 border-destructive text-destructive hover:bg-destructive/10 shrink-0"
           >
             <Trash2 className="size-4" />
           </Button>
@@ -243,7 +243,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
       <InlineAlert className="mb-4">{actionError}</InlineAlert>
 
       {session.notes && (
-        <div className="bg-card ring-1 ring-foreground/10 rounded-xl p-4 mb-6">
+        <div className="bg-card ring-1 ring-white/[0.06] rounded-[1.75rem] p-4 mb-6">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
             <FileText className="size-3.5 text-brand" />
             <span>{t("Notes")}</span>
@@ -256,7 +256,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
         {session.exercises?.map((ex, i: number) => (
           <div
             key={ex.sessionExerciseId ?? i}
-            className="rounded-xl bg-card ring-1 ring-foreground/10 p-4"
+            className="rounded-[1.75rem] bg-card ring-1 ring-white/[0.06] p-4"
           >
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="flex items-center justify-center w-7 h-7 rounded-full bg-brand/20 text-brand text-xs font-bold shrink-0">
@@ -274,7 +274,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
                     .map((item: string) => (
                       <span
                         key={item}
-                        className="inline-flex items-center text-[10px] font-medium text-brand bg-brand/10 border border-brand/20 px-2 py-0.5 rounded-full"
+                        className="inline-flex items-center text-[10px] font-medium text-muted-foreground bg-white/[0.06] px-2 py-0.5 rounded-full"
                       >
                         {t(item)}
                       </span>

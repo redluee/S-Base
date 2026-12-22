@@ -2,9 +2,9 @@ import { serverApi } from "@/lib/server-api";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { WorkoutSubnav } from "@/app/workouts/workout-subnav";
+import { WorkoutPageHeader } from "@/app/workouts/page-header";
+import { QuickStartLink } from "@/app/workouts/quick-start-link";
 import { t } from "@/lib/lang";
-import { Calendar } from "lucide-react";
 import { WorkoutSummaryCard } from "@/app/workouts/workout-summary-card";
 import { historyDateLabel } from "@/app/workouts/workout-time";
 
@@ -18,32 +18,10 @@ export default async function WorkoutHistoryPage({
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <h1 className="font-display text-2xl sm:text-3xl text-foreground flex items-center gap-2">
-            <Calendar className="size-6 sm:size-7 text-brand" />
-            <span>{t("History")}</span>
-          </h1>
-          <WorkoutSubnav current="history" />
+        <div className="flex flex-col gap-6 mb-6">
+          <WorkoutPageHeader title={t("History")} current="history" />
+          <QuickStartLink compact />
         </div>
-
-        <Link
-          href="/workouts/session/quick"
-          className="block rounded-xl bg-brand/10 ring-1 ring-brand/30 hover:ring-brand/50 transition-all duration-200 active:scale-[0.99] mb-6"
-        >
-          <div className="px-4 sm:px-5 py-3 sm:py-4">
-            <div className="flex items-center gap-3">
-              <div className="size-10 rounded-lg bg-brand/20 flex items-center justify-center">
-                <svg className="size-5 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="font-medium text-brand text-sm sm:text-base">{t("Quick start")}</h2>
-                <p className="text-xs text-muted-foreground">{t("Start blank workout")}</p>
-              </div>
-            </div>
-          </div>
-        </Link>
 
         {q && (
           <div className="flex items-center gap-2 mb-4 text-sm text-muted-foreground">
@@ -60,7 +38,7 @@ export default async function WorkoutHistoryPage({
         )}
 
         {sessions.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 sm:py-20 text-center bg-card rounded-xl ring-1 ring-foreground/10 p-6">
+          <div className="flex flex-col items-center justify-center py-16 sm:py-20 text-center bg-card rounded-[1.75rem] ring-1 ring-white/[0.06] p-6">
             <p className="text-sm text-muted-foreground mb-4">
               {q ? t('No sessions found for "{q}".', { q }) : t("No completed sessions yet.")}
             </p>

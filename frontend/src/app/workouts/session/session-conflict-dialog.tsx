@@ -82,7 +82,7 @@ export function SessionConflictDialog({
       label={t("A workout is already running")}
       labelledBy="session-conflict-title"
     >
-      <div className="bg-popover ring-1 ring-foreground/10 rounded-xl p-5 w-full max-w-sm flex flex-col gap-4 text-center">
+      <div className="bg-popover ring-1 ring-white/[0.06] rounded-[1.75rem] p-5 w-full max-w-sm flex flex-col gap-4 text-center">
         <h3 id="session-conflict-title" className="font-semibold text-lg text-foreground">
           {t("A workout is already running")}
         </h3>

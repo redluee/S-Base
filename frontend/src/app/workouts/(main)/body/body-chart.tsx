@@ -1,7 +1,7 @@
 import { TrendingUp } from "lucide-react";
 import { t } from "@/lib/lang";
 import { formatNumberNl } from "@/app/workouts/number-input";
-import { calculateBMI, type ChartTab, type Measurement } from "./body-utils";
+import { calculateBMI, formatMeasurementDate, type ChartTab, type Measurement } from "./body-utils";
 
 export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: ChartTab }) {
     const chartData = [...logs]
@@ -16,7 +16,7 @@ export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: C
 
     if (chartData.length === 0) {
       return (
-        <div className="h-64 flex flex-col items-center justify-center rounded-xl bg-card ring-1 ring-foreground/10 text-muted-foreground text-sm">
+        <div className="h-64 flex flex-col items-center justify-center rounded-[1.75rem] bg-card ring-1 ring-white/[0.06] text-muted-foreground text-sm">
           <TrendingUp className="size-8 mb-2 opacity-30 text-brand" />
           <span>{t("Not enough data to draw chart")}</span>
         </div>
@@ -74,8 +74,8 @@ export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: C
     const pathD2 = points2.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
 
     return (
-      <div className="rounded-xl bg-card ring-1 ring-foreground/10 p-5 relative overflow-hidden">
-        <div className="flex justify-between items-center mb-4">
+      <div className="rounded-[1.75rem] bg-card ring-1 ring-white/[0.06] p-5 relative overflow-hidden">
+        <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-1 mb-4">
           <div className="flex gap-4">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-brand">
               <span className="size-2 rounded-full bg-brand" />
@@ -89,7 +89,7 @@ export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: C
             )}
           </div>
           <span className="text-xs text-muted-foreground font-medium">
-            {chartData[0].date} {t("up to and including")} {chartData[chartData.length - 1].date}
+            {formatMeasurementDate(chartData[0].date)} {t("up to and including")} {formatMeasurementDate(chartData[chartData.length - 1].date)}
           </span>
         </div>
 
@@ -118,7 +118,7 @@ export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: C
               <g className="opacity-0 group-hover/dot:opacity-100 transition-opacity duration-200 pointer-events-none">
                 <rect x={p.x - 55} y={p.y - 42} width={110} height={30} rx={6} fill="var(--color-card)" stroke="rgba(255,255,255,0.15)" strokeWidth={1} />
                 <text x={p.x} y={p.y - 22} fill="var(--color-foreground)" fontSize={12} fontWeight="700" textAnchor="middle">
-                  {formatNumberNl(p.val, 1)} ({p.date.split("-").slice(1).join("-")})
+                  {formatNumberNl(p.val, 1)} ({formatMeasurementDate(p.date, false)})
                 </text>
               </g>
             </g>
@@ -130,7 +130,7 @@ export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: C
               <g className="opacity-0 group-hover/dot:opacity-100 transition-opacity duration-200 pointer-events-none">
                 <rect x={p.x - 55} y={p.y - 42} width={110} height={30} rx={6} fill="var(--color-card)" stroke="rgba(255,255,255,0.15)" strokeWidth={1} />
                 <text x={p.x} y={p.y - 22} fill="var(--color-foreground)" fontSize={12} fontWeight="700" textAnchor="middle">
-                  {formatNumberNl(p.val, 1)} ({p.date.split("-").slice(1).join("-")})
+                  {formatNumberNl(p.val, 1)} ({formatMeasurementDate(p.date, false)})
                 </text>
               </g>
             </g>

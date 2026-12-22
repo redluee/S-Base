@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { circumferenceLabels, preventInvalidInput, type FormValues } from "./body-utils";
 
 const mainInputClass =
-  "w-full bg-background border border-border rounded-md px-2 min-h-11 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-brand transition-colors";
-const mainBoxClass = "bg-muted/30 border border-border/50 rounded-lg p-2.5";
+  "w-full bg-background border border-border rounded-xl px-2 min-h-11 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-brand transition-colors";
+const mainBoxClass = "bg-white/[0.06] rounded-2xl p-2.5";
 const mainLabelClass = "block text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1";
 
 interface BodyEditCardProps {
@@ -41,7 +41,7 @@ export function BodyEditCard({
   ];
 
   return (
-    <div className="rounded-xl bg-card ring-1 ring-brand/50 p-5 sm:p-6 transition-all relative overflow-hidden">
+    <div className="rounded-[1.75rem] bg-card ring-1 ring-brand/50 p-5 sm:p-6 transition-all relative overflow-hidden">
       <div className="absolute inset-0 bg-brand/5 pointer-events-none" />
       <form onSubmit={onSubmit} className="space-y-4 relative z-10">
         <div className="flex items-center justify-between gap-4">
@@ -52,7 +52,7 @@ export function BodyEditCard({
               required
               value={formDate}
               onChange={(e) => onDateChange(e.target.value)}
-              className="bg-background border border-border rounded-lg px-3 min-h-11 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand transition-colors"
+              className="bg-background border border-border rounded-2xl px-3 min-h-11 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand transition-colors"
             />
           </div>
         </div>
@@ -81,7 +81,7 @@ export function BodyEditCard({
               disabled
               placeholder="Auto"
               value={form.fatMass}
-              className="w-full bg-background/30 border border-border/40 rounded-md px-2 min-h-11 text-sm text-muted-foreground cursor-not-allowed opacity-75"
+              className="w-full bg-background/30 border border-border/40 rounded-xl px-2 min-h-11 text-sm text-muted-foreground cursor-not-allowed opacity-75"
             />
           </div>
         </div>
@@ -99,13 +99,13 @@ export function BodyEditCard({
           </button>
 
           {showBodyCircumferences && (
-            <div className="mt-3 p-3.5 rounded-lg bg-muted/20 border border-border/60 space-y-2.5 animate-in fade-in duration-200">
+            <div className="mt-3 p-3.5 rounded-2xl bg-muted/20 border border-border/60 space-y-2.5 animate-in fade-in duration-200">
               <span className="block text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
                 {t("Lichaamsmetingen")} (cm)
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {circumferenceLabels().map((f) => (
-                  <div key={f.key} className="bg-background border border-border/60 rounded-md p-2">
+                  <div key={f.key} className="bg-background border border-border/60 rounded-xl p-2">
                     <label className="block text-[10px] text-muted-foreground uppercase font-bold mb-1">{f.label}</label>
                     <input
                       type="number"
@@ -134,7 +134,7 @@ export function BodyEditCard({
             onClick={onCancel} 
             variant="outline"
             size="sm"
-            className="text-sm min-h-11 cursor-pointer"
+            className="rounded-full px-4 text-sm min-h-11 cursor-pointer"
           >
             {t("Cancel")}
           </Button>
@@ -142,7 +142,7 @@ export function BodyEditCard({
             type="submit" 
             disabled={isSaving}
             size="sm"
-            className="bg-brand text-zinc-900 hover:bg-brand-hover font-medium text-sm min-h-11 px-4 cursor-pointer"
+            className="bg-brand text-zinc-900 hover:bg-brand-hover font-medium rounded-full text-sm min-h-11 px-5 cursor-pointer"
           >
             {isSaving ? t("Saving...") : t("Save")}
           </Button>

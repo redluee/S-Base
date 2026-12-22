@@ -5,7 +5,7 @@ import { today as todayDate } from "@backend/shared/dates";
 import { useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { WorkoutSubnav } from "@/app/workouts/workout-subnav";
+import { WorkoutPageHeader } from "@/app/workouts/page-header";
 import { Scale, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
@@ -180,14 +180,9 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
 
   return (
     <>
-      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <h1 className="font-display text-2xl sm:text-3xl text-foreground flex items-center gap-2.5">
-            <Scale className="size-6 sm:size-7 text-brand" />
-            <span>{t("Body")}</span>
-          </h1>
-
-          <WorkoutSubnav current="body" />
+      <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6">
+        <div className="mb-6">
+          <WorkoutPageHeader title={t("Body")} current="body" />
         </div>
 
 
@@ -202,7 +197,7 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
               <Button 
                 onClick={handleNewEntry} 
                 disabled={editingId === 0}
-                className="bg-brand text-zinc-900 hover:bg-brand-hover font-medium text-sm min-h-11 px-4 flex items-center gap-1.5 cursor-pointer"
+                className="bg-brand text-zinc-900 hover:bg-brand-hover font-medium text-sm rounded-full min-h-11 px-5 flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="size-3.5" />
                 {t("Meting")}
@@ -216,7 +211,7 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
             )}
 
             {displayLogs.length === 0 ? (
-              <div className="rounded-xl bg-card ring-1 ring-foreground/10 p-12 text-center text-muted-foreground">
+              <div className="rounded-[1.75rem] bg-card ring-1 ring-white/[0.06] p-12 text-center text-muted-foreground">
                 <Scale className="size-12 mx-auto mb-3 opacity-20 text-brand" />
                 <p className="font-medium text-sm">{t("No measurements logged yet.")}</p>
               </div>
@@ -277,10 +272,10 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
                   <button 
                     key={tab.id}
                     onClick={() => setChartTab(tab.id as "weight" | "fat" | "muscle" | "bmi")}
-                    className={`m-[2px] inline-flex items-center gap-1 rounded-lg px-3 min-h-11 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                    className={`m-[2px] inline-flex items-center gap-1 rounded-full px-4 min-h-11 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
                       isActive 
-                        ? "bg-brand/15 text-brand ring-1 ring-brand/30" 
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                        ? "bg-white/10 text-foreground" 
+                        : "text-muted-foreground hover:text-foreground hover:bg-white/[0.06]"
                     }`}
                   >
                     {tab.label}

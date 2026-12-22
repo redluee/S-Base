@@ -144,7 +144,7 @@ export function ExerciseList({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 bg-card p-4 rounded-xl ring-1 ring-foreground/10 shadow-sm">
+      <div className="flex flex-col gap-3 bg-card p-4 rounded-[1.75rem] ring-1 ring-white/[0.06]">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <input
@@ -153,7 +153,7 @@ export function ExerciseList({
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("Filter exercises...")}
             aria-label={t("Filter exercises")}
-            className="w-full pl-10 pr-11 h-11 bg-background text-foreground text-sm rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-brand/50 focus:border-brand transition-all"
+            className="w-full pl-10 pr-11 h-12 bg-white/[0.06] text-foreground text-base sm:text-sm rounded-full border border-transparent focus:outline-none focus:ring-2 focus:ring-brand/50 focus:border-brand transition-all"
           />
           {q && (
             <button
@@ -167,17 +167,17 @@ export function ExerciseList({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-border/40">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:flex-initial min-w-[140px]">
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className={cn(
-                  "w-full appearance-none px-3 min-h-11 pr-8 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-background text-foreground",
+                  "w-full appearance-none pl-3.5 min-h-11 pr-8 rounded-full text-xs font-medium truncate border transition-all cursor-pointer bg-[oklch(0.26_0_0)] text-foreground",
                   selectedCategory
                     ? "border-brand bg-brand/10 text-brand"
-                    : "border-border hover:bg-foreground/5"
+                    : "border-transparent hover:bg-white/10"
                 )}
               >
                 <option value="">{t("All categories")}</option>
@@ -187,7 +187,7 @@ export function ExerciseList({
                   </option>
                 ))}
               </select>
-              <Folder className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+              <Folder className="absolute right-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             </div>
 
             <div className="relative flex-1 sm:flex-initial min-w-[140px]">
@@ -195,10 +195,10 @@ export function ExerciseList({
                 value={selectedEquipment}
                 onChange={(e) => setSelectedEquipment(e.target.value)}
                 className={cn(
-                  "w-full appearance-none px-3 min-h-11 pr-8 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-background text-foreground",
+                  "w-full appearance-none pl-3.5 min-h-11 pr-8 rounded-full text-xs font-medium truncate border transition-all cursor-pointer bg-[oklch(0.26_0_0)] text-foreground",
                   selectedEquipment
                     ? "border-brand bg-brand/10 text-brand"
-                    : "border-border hover:bg-foreground/5"
+                    : "border-transparent hover:bg-white/10"
                 )}
               >
                 <option value="">{t("All equipment")}</option>
@@ -208,7 +208,7 @@ export function ExerciseList({
                   </option>
                 ))}
               </select>
-              <Dumbbell className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+              <Dumbbell className="absolute right-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             </div>
 
             {hasActiveFilters && (
@@ -233,7 +233,7 @@ export function ExerciseList({
       </div>
 
       {filteredExercises.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center bg-card rounded-xl ring-1 ring-foreground/10 p-6">
+        <div className="flex flex-col items-center justify-center py-16 text-center bg-card rounded-[1.75rem] ring-1 ring-white/[0.06] p-6">
           <Filter className="size-8 text-muted-foreground/50 mb-3" />
           <p className="text-sm font-medium text-foreground mb-1">
             {t("No exercises found matching your filters.")}
@@ -267,7 +267,7 @@ export function ExerciseList({
               <Link
                 key={ex.name}
                 href={`/workouts/exercises/${encodeURIComponent(ex.name)}`}
-                className="block rounded-xl bg-card ring-1 ring-foreground/10 hover:ring-brand/35 transition-all duration-200 active:scale-[0.99] hover:-translate-y-[1px]"
+                className="block rounded-[1.75rem] bg-card ring-1 ring-white/[0.06] transition-colors hover:bg-white/[0.09] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <div className="px-4 sm:px-5 py-3.5">
                   <div className="flex items-center justify-between gap-4">
@@ -278,7 +278,7 @@ export function ExerciseList({
                       
                       <div className="flex flex-wrap items-center gap-1.5">
                         {category && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand/10 text-brand font-medium border border-brand/20">
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/[0.06] text-foreground font-medium">
                             {t(category)}
                           </span>
                         )}
@@ -286,7 +286,7 @@ export function ExerciseList({
                         {equipments.map((eq) => (
                           <span
                             key={eq}
-                            className="text-[11px] px-2 py-0.5 rounded-full bg-foreground/5 text-muted-foreground font-medium ring-1 ring-foreground/10"
+                            className="text-[11px] px-2 py-0.5 rounded-full bg-white/[0.06] text-muted-foreground font-medium"
                           >
                             {t(eq)}
                           </span>
