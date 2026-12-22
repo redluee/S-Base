@@ -182,10 +182,7 @@ function BlockCard({ task, origin, onClose }: { task: TodoTask; origin: DOMRect 
 
             <SubtaskList task={task} color={color} />
 
-            <section aria-label={t("todo.block.notes")}>
-              <h3 className="px-1 pb-1 text-xs text-muted-foreground">{t("todo.block.notes")}</h3>
-              <NotesField value={task.notes} onSave={(notes) => patch({ notes })} />
-            </section>
+            <NotesField value={task.notes} onSave={(notes) => patch({ notes })} />
 
             {href && task.link && (
               <Link

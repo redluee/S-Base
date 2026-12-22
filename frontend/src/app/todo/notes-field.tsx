@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { TODO_NOTES_MAX } from "@backend/shared/todo";
 import { t } from "@/lib/lang";
 import { createDebouncedSaver } from "./block-motion";
+import { CopyButton } from "./copy-button";
 import { LightMarkdown } from "./light-markdown";
+import { useCopy } from "./use-copy";
 
 interface Props {
   value: string;
@@ -14,6 +16,7 @@ interface Props {
 export function NotesField({ value, onSave }: Props) {
   const [draft, setDraft] = useState(value);
   const [editing, setEditing] = useState(false);
+  const { state: copyState, copy } = useCopy();
   const area = useRef<HTMLTextAreaElement>(null);
   const saveRef = useRef(onSave);
   const lastSaved = useRef(value);
@@ -58,46 +61,60 @@ export function NotesField({ value, onSave }: Props) {
     el.style.height = `${el.scrollHeight}px`;
   }, [editing, draft]);
 
-  if (editing) {
-    return (
-      <textarea
-        ref={area}
-        value={draft}
-        maxLength={TODO_NOTES_MAX}
-        aria-label={t("todo.block.notes")}
-        placeholder={t("todo.block.notesPlaceholder")}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          saver.current?.schedule(e.target.value);
-        }}
-        onBlur={() => {
-          saver.current?.flush();
-          setEditing(false);
-        }}
-        className="min-h-24 w-full resize-none rounded-lg p-3 text-sm leading-relaxed bg-foreground/[0.06] text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand"
-      />
-    );
-  }
-
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => setEditing(true)}
-      onKeyDown={(e) => {
-        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          setEditing(true);
-        }
-      }}
-      aria-label={t("todo.block.notes")}
-      className="block min-h-11 w-full cursor-text rounded-lg p-3 text-left transition-colors hover:bg-foreground/[0.04] focus-visible:outline-2 focus-visible:outline-brand"
-    >
-      {draft.trim() ? (
-        <LightMarkdown source={draft} />
+    <section aria-label={t("todo.block.notes")}>
+      <div className="flex min-h-11 items-center">
+        <h3 className="min-w-0 flex-1 px-1 text-xs text-muted-foreground">{t("todo.block.notes")}</h3>
+        {draft.trim() && (
+          <CopyButton
+            state={copyState}
+            label={t("todo.copy.copy")}
+            description={t("todo.copy.copyNotes")}
+            keepFocus
+            onCopy={() => void copy(draft)}
+          />
+        )}
+      </div>
+      {editing ? (
+        <textarea
+          ref={area}
+          value={draft}
+          maxLength={TODO_NOTES_MAX}
+          aria-label={t("todo.block.notes")}
+          placeholder={t("todo.block.notesPlaceholder")}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            saver.current?.schedule(e.target.value);
+          }}
+          onBlur={() => {
+            saver.current?.flush();
+            setEditing(false);
+          }}
+          className="min-h-24 w-full resize-none rounded-lg p-3 text-sm leading-relaxed bg-foreground/[0.06] text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand"
+        />
       ) : (
-        <span className="text-sm text-muted-foreground">{t("todo.block.notesPlaceholder")}</span>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            if (window.getSelection()?.isCollapsed !== false) setEditing(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              setEditing(true);
+            }
+          }}
+          aria-label={t("todo.block.notes")}
+          className="block min-h-11 w-full cursor-text rounded-lg p-3 text-left transition-colors hover:bg-foreground/[0.04] focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          {draft.trim() ? (
+            <LightMarkdown source={draft} />
+          ) : (
+            <span className="text-sm text-muted-foreground">{t("todo.block.notesPlaceholder")}</span>
+          )}
+        </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -7,10 +7,14 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { TODO_SUBTASK_MAX } from "@backend/shared/todo";
 import { arrayMove } from "./block-motion";
+import { CopyButton, headerButton } from "./copy-button";
 import { RowEnter } from "./row-enter";
 import { SubtaskRow } from "./subtask-row";
+import { SubtaskSelect } from "./subtask-select";
+import { subtasksToText } from "./subtask-selection";
 import { useTodoUi } from "./todo-ui";
 import { SubtaskCounter } from "./subtask-counter";
+import { useCopy } from "./use-copy";
 import { useListFlip } from "./use-list-flip";
 import { useReorder } from "./use-reorder";
 
@@ -31,13 +35,15 @@ export function SubtaskList({ task, color }: Props) {
   const actions = store.actions.subtasks;
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
+  const [selecting, setSelecting] = useState(false);
+  const { state: copyState, copy } = useCopy();
   const [order, setOrder] = useState<number[] | null>(null);
   const readyRef = useRef(false);
   const addInput = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    readyRef.current = true;
-  }, []);
+    readyRef.current = !selecting;
+  }, [selecting]);
 
   const byId = new Map(task.subtasks.map((s) => [s.id, s]));
   const [settled, setSettled] = useState<Record<number, boolean>>(() =>
@@ -81,12 +87,29 @@ export function SubtaskList({ task, color }: Props) {
 
   const canSave = draft.trim() !== "";
 
+  if (selecting && shown.length > 0) {
+    return <SubtaskSelect subtasks={shown} onClose={() => setSelecting(false)} />;
+  }
+
   return (
     <section aria-label={t("todo.block.subtasks")}>
       {task.subtasks.length > 0 && (
-        <p className="px-1 pb-1 text-xs text-muted-foreground tabular-nums">
-          {t("todo.block.subtasks")} · {done}/{task.subtasks.length}
-        </p>
+        <div className="flex min-h-11 items-center">
+          <p className="min-w-0 flex-1 px-1 text-xs text-muted-foreground tabular-nums">
+            {t("todo.block.subtasks")} · {done}/{task.subtasks.length}
+          </p>
+          {task.subtasks.length > 1 && (
+            <button type="button" onClick={() => setSelecting(true)} className={headerButton}>
+              {t("todo.copy.select")}
+            </button>
+          )}
+          <CopyButton
+            state={copyState}
+            label={t("todo.copy.copy")}
+            description={t("todo.copy.copyAllSubtasks")}
+            onCopy={() => void copy(subtasksToText(shown))}
+          />
+        </div>
       )}
       <div ref={containerRef} className="relative flex flex-col">
         {shown.map((subtask, index) => {

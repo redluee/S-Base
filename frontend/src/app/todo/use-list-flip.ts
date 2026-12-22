@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { flipDeltas, prefersReducedMotion, sameOrder } from "./block-motion";
 import { EASE_OUT } from "./completion/choreography";
 
@@ -38,16 +38,6 @@ export function useListFlip(ids: number[]) {
     order.current = ids;
   });
 
-  useEffect(() => {
-    const el = container.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => {
-      tops.current = measure();
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [measure]);
-
   const captureVisual = useCallback(() => {
     const box = container.current?.getBoundingClientRect();
     if (!box) return;
@@ -61,9 +51,21 @@ export function useListFlip(ids: number[]) {
     else rows.current.delete(id);
   }, []);
 
-  const containerRef = useCallback((el: HTMLDivElement | null) => {
-    container.current = el;
-  }, []);
+  const containerRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      container.current = el;
+      if (!el) return;
+      const observer = new ResizeObserver(() => {
+        tops.current = measure();
+      });
+      observer.observe(el);
+      return () => {
+        observer.disconnect();
+        container.current = null;
+      };
+    },
+    [measure],
+  );
 
   return { containerRef, trackRow, captureVisual };
 }

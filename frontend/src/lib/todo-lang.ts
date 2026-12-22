@@ -58,6 +58,20 @@ export const todoNl: Record<string, string> = {
   "todo.block.source": "Bekijk in {module}",
   "todo.block.locked": "Titel en datum volgen de bron",
 
+  "todo.copy.copy": "Kopieer",
+  "todo.copy.copied": "Gekopieerd",
+  "todo.copy.failed": "Kopiëren mislukt",
+  "todo.copy.copyNotes": "Notities kopiëren",
+  "todo.copy.copyAllSubtasks": "Alle subtaken kopiëren",
+  "todo.copy.copySelected": "Geselecteerde subtaken kopiëren",
+  "todo.copy.select": "Selecteer",
+  "todo.copy.selectSubtasks": "Subtaken selecteren om te kopiëren",
+  "todo.copy.selectedCount": "{count} geselecteerd",
+  "todo.copy.selectAll": "Alles",
+  "todo.copy.selectNone": "Niets",
+  "todo.copy.hint": "Kies de subtaken die je wilt kopiëren",
+  "todo.copy.cancel": "Annuleer",
+
   "todo.swipe.delete": "Verwijderen",
   "todo.swipe.complete": "Voltooien",
 
