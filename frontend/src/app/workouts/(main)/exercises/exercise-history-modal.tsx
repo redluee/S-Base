@@ -8,12 +8,18 @@ import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { formatNumberNl } from "@/app/workouts/number-input";
 import { formatMinutesSeconds } from "@/app/workouts/duration";
-import { effectiveVolume } from "@backend/shared/workout";
-import type {
-  ExerciseProgressData as ProgressData,
-  ExerciseProgressSession as ProgressSession,
-  ExerciseProgressSet as ProgressSet,
-} from "@backend/types/workout";
+import { ProgressChart } from "@/app/workouts/(main)/exercises/progress-chart";
+import {
+  bestSet,
+  doneSets,
+  formatSet,
+  statModeFor,
+  timePositions,
+  topValue,
+  type StatMode,
+} from "@/app/workouts/(main)/exercises/progress-stats";
+import { parseDateString } from "@backend/shared/dates";
+import type { ExerciseProgressData, ExerciseProgressSession } from "@backend/types/workout";
 
 interface ExerciseHistoryModalProps {
   exerciseName: string;
@@ -21,24 +27,41 @@ interface ExerciseHistoryModalProps {
   onClose: () => void;
 }
 
+const EARLIER_LIMIT = 4;
+
+function formatDate(iso: string, options: Intl.DateTimeFormatOptions) {
+  return parseDateString(iso).toLocaleDateString("nl-NL", options);
+}
+
+function daysAgo(iso: string) {
+  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const days = Math.round((day(new Date()) - day(parseDateString(iso))) / 86_400_000);
+  if (days <= 0) return t("Today");
+  if (days === 1) return t("Yesterday");
+  return t("{count} days ago", { count: String(days) });
+}
+
+function formatTop(value: number, mode: StatMode) {
+  if (mode === "weight") return `${formatNumberNl(value)} kg`;
+  if (mode === "reps") return `${value} ${t("reps")}`;
+  return formatMinutesSeconds(value);
+}
+
 export function ExerciseHistoryModal({ exerciseName, equipment, onClose }: ExerciseHistoryModalProps) {
-  const [loading, setLoading] = useState(true);
-  const [historyData, setHistoryData] = useState<ProgressData | null>(null);
+  const [data, setData] = useState<ExerciseProgressData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     async function loadHistory() {
-      setLoading(true);
+      setData(null);
       setLoadError(null);
       try {
-        const data = await api.workouts.exercises.progress(exerciseName, equipment);
-        if (active) setHistoryData(data);
+        const result = await api.workouts.exercises.progress(exerciseName, equipment);
+        if (active) setData(result);
       } catch (err) {
         console.error("Failed to load history for exercise", err);
         if (active) setLoadError(t("Loading history failed. Try again."));
-      } finally {
-        if (active) setLoading(false);
       }
     }
     loadHistory();
@@ -48,247 +71,154 @@ export function ExerciseHistoryModal({ exerciseName, equipment, onClose }: Exerc
   }, [exerciseName, equipment]);
 
   return (
-    <ModalOverlay open onClose={onClose} label={t("History for {name}", { name: exerciseName })}>
-      <div className="bg-popover ring-1 ring-foreground/10 rounded-2xl w-full max-w-lg p-5 max-h-[85vh] overflow-y-auto flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="text-lg font-bold text-foreground break-words min-w-0">
-            {t("History for {name}", { name: exerciseName })}
-          </h2>
+    <ModalOverlay
+      open
+      onClose={onClose}
+      label={t("History for {name}", { name: exerciseName })}
+      className="items-end p-0 sm:items-center sm:p-4"
+      popupClassName="w-full max-w-lg"
+    >
+      <div className="flex max-h-[88dvh] flex-col rounded-t-[2rem] bg-card ring-1 ring-foreground/10 sm:max-h-[85vh] sm:rounded-[2rem]">
+        <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+          <div className="min-w-0">
+            <h2 className="break-words text-xl font-semibold text-foreground">{exerciseName}</h2>
+            <p className="text-sm text-muted-foreground">
+              {equipment && equipment !== "none" ? `${t(equipment)} · ` : ""}
+              {t("History")}
+            </p>
+          </div>
           <button
             onClick={onClose}
             type="button"
-            className="min-h-11 min-w-11 -mt-2 -mr-2 shrink-0 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-white/5"
+            className="-mt-1 -mr-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             aria-label={t("Sluiten")}
           >
             <X className="size-5" />
           </button>
-        </div>
+        </header>
 
-        {loading ? (
-          <div className="py-12 flex justify-center items-center">
-            <div className="animate-spin size-6 border-2 border-brand border-t-transparent rounded-full" />
-          </div>
-        ) : historyData?.sessions && historyData.sessions.length > 0 ? (
-          <div className="flex flex-col gap-4">
-            {(() => {
-              const allSets = historyData.sessions.flatMap((s: ProgressSession) => s.sets);
-              const weightVals = allSets.filter((s: ProgressSet) => s.weight != null).map((s: ProgressSet) => s.weight as number);
-              const hasWeightData = weightVals.length > 0;
-              const maxWeight = hasWeightData ? Math.max(...weightVals) : 0;
-              const totalVolume = allSets.reduce((sum: number, s: ProgressSet) => sum + effectiveVolume(s.weight, s.reps), 0);
-              const totalReps = allSets.reduce((sum: number, s: ProgressSet) => sum + (s.reps ?? 0), 0);
-              const maxReps = allSets.reduce((max: number, s: ProgressSet) => Math.max(max, s.reps ?? 0), 0);
-              const totalDuration = allSets.reduce((sum: number, s: ProgressSet) => sum + (s.duration ?? 0), 0);
-              const maxDuration = allSets.reduce((max: number, s: ProgressSet) => Math.max(max, s.duration ?? 0), 0);
-
-              const statMode: "weight" | "reps" | "time" =
-                hasWeightData ? "weight" : maxReps > 0 ? "reps" : "time";
-
-              const topValueText =
-                statMode === "weight"
-                  ? `${formatNumberNl(maxWeight)} kg`
-                  : statMode === "reps"
-                  ? `${maxReps} ${t("reps")}`
-                  : maxDuration > 0
-                  ? formatMinutesSeconds(maxDuration)
-                  : "-";
-
-              const topLabel =
-                statMode === "weight"
-                  ? t("Best set")
-                  : statMode === "reps"
-                  ? t("Max reps")
-                  : t("Max duration");
-
-              const totalValueText =
-                statMode === "weight"
-                  ? `${formatNumberNl(totalVolume)} kg`
-                  : statMode === "reps"
-                  ? `${totalReps} ${t("reps")}`
-                  : totalDuration > 0
-                  ? formatMinutesSeconds(totalDuration)
-                  : "-";
-
-              const totalLabel =
-                statMode === "weight"
-                  ? t("Total volume")
-                  : statMode === "reps"
-                  ? t("Total reps")
-                  : t("Total duration");
-
-              return (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-white/[0.04] p-3 rounded-xl text-center">
-                    <div className="text-xl font-bold text-brand">{topValueText}</div>
-                    <div className="text-[10px] text-muted-foreground uppercase">{topLabel}</div>
-                  </div>
-                  <div className="bg-white/[0.04] p-3 rounded-xl text-center">
-                    <div className="text-xl font-bold text-foreground tabular-nums">{totalValueText}</div>
-                    <div className="text-[10px] text-muted-foreground uppercase">{totalLabel}</div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {historyData.sessions.length > 0 && (
-              <div className="bg-white/[0.04] rounded-xl p-3.5">
-                {(() => {
-                  const allSets = historyData.sessions.flatMap((s: ProgressSession) => s.sets);
-                  const hasWeightData = allSets.some((s: ProgressSet) => s.weight != null);
-                  const maxReps = allSets.reduce((max: number, s: ProgressSet) => Math.max(max, s.reps ?? 0), 0);
-                  const statMode: "weight" | "reps" | "time" =
-                    hasWeightData ? "weight" : maxReps > 0 ? "reps" : "time";
-
-                  const chartLabel =
-                    statMode === "weight"
-                      ? t("Volume (kg)")
-                      : statMode === "reps"
-                      ? t("Reps")
-                      : t("Time (min/sec)");
-
-                  return <div className="text-[10px] text-muted-foreground mb-2 uppercase">{chartLabel}</div>;
-                })()}
-                <svg viewBox="0 0 300 100" className="w-full h-auto" preserveAspectRatio="none">
-                  <line x1="0" y1="90" x2="300" y2="90" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-                  {(() => {
-                    const allSets = historyData.sessions.flatMap((s: ProgressSession) => s.sets);
-                    const hasWeightData = allSets.some((s: ProgressSet) => s.weight != null);
-                    const maxReps = allSets.reduce((max: number, s: ProgressSet) => Math.max(max, s.reps ?? 0), 0);
-                    const statMode: "weight" | "reps" | "time" =
-                      hasWeightData ? "weight" : maxReps > 0 ? "reps" : "time";
-
-                    const values = historyData.sessions.map((s: ProgressSession) =>
-                      statMode === "weight"
-                        ? s.sets.reduce((sum: number, set: ProgressSet) => sum + effectiveVolume(set.weight, set.reps), 0)
-                        : statMode === "reps"
-                        ? s.sets.reduce((sum: number, set: ProgressSet) => sum + (set.reps ?? 0), 0)
-                        : s.sets.reduce((sum: number, set: ProgressSet) => sum + (set.duration ?? 0), 0)
-                    );
-                    const dataMin = Math.min(...values, 0);
-                    const dataMax = Math.max(...values, 0, 1);
-                    const range = dataMax - dataMin || 1;
-                    const points = values.map((v: number, i: number) => {
-                      const x = historyData.sessions.length > 1 ? (i / (historyData.sessions.length - 1)) * 280 + 10 : 150;
-                      const y = 90 - ((v - dataMin) / range) * 80;
-                      return `${x},${y}`;
-                    });
-
-                    return (
-                      <>
-                        <polyline
-                          fill="none"
-                          stroke="var(--color-brand)"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          points={points.join(" ")}
-                        />
-                        {values.map((v: number, i: number) => {
-                          const x = historyData.sessions.length > 1 ? (i / (historyData.sessions.length - 1)) * 280 + 10 : 150;
-                          const y = 90 - ((v - dataMin) / range) * 80;
-                          return (
-                            <circle key={i} cx={x} cy={y} r="3" fill="var(--color-brand)" />
-                          );
-                        })}
-                      </>
-                    );
-                  })()}
-                </svg>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-3 max-h-[45vh] overflow-y-auto pr-1">
-              {[...historyData.sessions].reverse().map((sessionItem: ProgressSession, idx: number) => {
-                const date = new Date(sessionItem.startedAt);
-                const allSets = historyData.sessions.flatMap((s: ProgressSession) => s.sets);
-                const hasWeightData = allSets.some((s: ProgressSet) => s.weight != null);
-                const maxReps = allSets.reduce((max: number, s: ProgressSet) => Math.max(max, s.reps ?? 0), 0);
-                const statMode: "weight" | "reps" | "time" =
-                  hasWeightData ? "weight" : maxReps > 0 ? "reps" : "time";
-
-                const vol = sessionItem.sets.reduce((sum: number, s: ProgressSet) => sum + effectiveVolume(s.weight, s.reps), 0);
-                const reps = sessionItem.sets.reduce((sum: number, s: ProgressSet) => sum + (s.reps ?? 0), 0);
-                const dur = sessionItem.sets.reduce((sum: number, s: ProgressSet) => sum + (s.duration ?? 0), 0);
-                const sessionHasWeightTracking = sessionItem.sets.some((s: ProgressSet) => s.weight != null);
-
-                const sessionBadgeText =
-                  statMode === "weight" && sessionHasWeightTracking
-                    ? `${formatNumberNl(vol)} kg ${t("volume")}`
-                    : statMode === "reps" && reps > 0
-                    ? `${reps} ${t("reps")}`
-                    : statMode === "time" && dur > 0
-                    ? formatMinutesSeconds(dur)
-                    : null;
-
-                return (
-                  <div
-                    key={idx}
-                    className="border-b border-white/5 pb-2.5 last:border-0 last:pb-0 flex flex-col gap-1.5"
-                  >
-                    <div className="flex justify-between items-center w-full text-xs">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-zinc-300">
-                          {date.toLocaleDateString("nl-NL", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">
-                          ({sessionItem.sets.length} {t("sets")})
-                        </span>
-                      </div>
-                      {sessionBadgeText && (
-                        <span className="font-medium text-brand/90 tabular-nums text-[11px]">{sessionBadgeText}</span>
-                      )}
-                    </div>
-                    
-                    <div className="flex flex-wrap gap-1">
-                      {sessionItem.sets.map((s: ProgressSet, sIdx: number) => {
-                        let detail = "";
-                        if (s.reps && s.weight) {
-                          detail = `${s.reps}x${formatNumberNl(s.weight)}kg`;
-                          if (s.rpe) detail += `@${s.rpe}`;
-                        } else if (s.reps) {
-                          detail = `${s.reps} ${t("reps")}`;
-                        } else if (s.duration) {
-                          const min = Math.floor(s.duration / 60);
-                          const sec = s.duration % 60;
-                          const durStr = `${min}:${String(sec).padStart(2, "0")}`;
-                          detail = durStr;
-                          if (s.weight) detail += ` +${formatNumberNl(s.weight)}kg`;
-                        } else if (s.distance) {
-                          detail = `${formatNumberNl(s.distance)}km`;
-                          if (s.duration) {
-                            const min = Math.floor(s.duration / 60);
-                            const sec = s.duration % 60;
-                            detail += ` (${min}:${String(sec).padStart(2, "0")})`;
-                          }
-                        }
-                        return (
-                          <span
-                            key={sIdx}
-                            className="bg-white/[0.04] border border-white/5 rounded px-1.5 py-0.5 text-[11px] tabular-nums text-zinc-300"
-                          >
-                            {detail || "—"}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+          {loadError ? (
+            <InlineAlert>{loadError}</InlineAlert>
+          ) : !data ? (
+            <div className="flex justify-center py-16" role="status" aria-label={t("Loading...")}>
+              <div className="size-6 animate-spin rounded-full border-2 border-brand border-t-transparent motion-reduce:animate-none" />
             </div>
-          </div>
-        ) : loadError ? (
-          <InlineAlert>{loadError}</InlineAlert>
-        ) : (
-          <div className="py-12 text-center text-sm text-muted-foreground">
-            {t("No data yet for this exercise.")}
-          </div>
-        )}
-
+          ) : data.sessions.length === 0 ? (
+            <p className="py-16 text-center text-sm text-muted-foreground">{t("No data yet for this exercise.")}</p>
+          ) : (
+            <History sessions={data.sessions} />
+          )}
+        </div>
       </div>
     </ModalOverlay>
+  );
+}
+
+function History({ sessions }: { sessions: ExerciseProgressSession[] }) {
+  const [showAll, setShowAll] = useState(false);
+  const mode = statModeFor(sessions.flatMap((s) => s.sets));
+  const newestFirst = [...sessions].reverse();
+  const [last, ...earlier] = newestFirst;
+  const record = bestSet(sessions, mode);
+  const values = sessions.map((s) => topValue(s, mode));
+  const showTrend = sessions.length > 1 && values.some((v) => v > 0);
+  const visibleEarlier = showAll ? earlier : earlier.slice(0, EARLIER_LIMIT);
+  const trendLabel = mode === "weight" ? t("Top set") : mode === "reps" ? t("Max reps") : t("Max duration");
+
+  return (
+    <div className="flex flex-col divide-y divide-white/[0.08]">
+      <section aria-labelledby="history-last" className="pb-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 id="history-last" className="text-sm font-semibold text-brand">
+            {t("Last time")}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {formatDate(last.startedAt, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
+            {daysAgo(last.startedAt)}
+          </p>
+        </div>
+        <ol className="mt-2 flex flex-col gap-1">
+          {doneSets(last).map((set, i) => (
+            <li key={set.setNumber} className="flex items-center gap-3 rounded-xl bg-white/[0.05] px-3 py-2.5">
+              <span className="w-5 text-sm tabular-nums text-muted-foreground">{i + 1}</span>
+              <span className="flex-1 text-lg font-medium tabular-nums text-foreground">
+                {formatSet(set, t("reps"))}
+              </span>
+              {set.rpe ? <span className="text-xs tabular-nums text-muted-foreground">RPE {set.rpe}</span> : null}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {record && (
+        <section className="flex items-center justify-between gap-3 py-4">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">{t("Personal record")}</h3>
+            <p className="text-xs text-muted-foreground">
+              {formatDate(record.startedAt, { day: "numeric", month: "short", year: "numeric" })}
+            </p>
+          </div>
+          <p className="text-right text-2xl font-medium tabular-nums text-foreground">
+            {formatSet(record.set, t("reps"))}
+          </p>
+        </section>
+      )}
+
+      {showTrend && (
+        <section className="py-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-sm font-semibold text-foreground">{trendLabel}</h3>
+            <p className="text-xs tabular-nums text-muted-foreground">
+              {formatTop(values[0], mode)} → {formatTop(values.at(-1)!, mode)}
+            </p>
+          </div>
+          <ProgressChart
+            values={values}
+            positions={timePositions(sessions.map((s) => s.startedAt))}
+            labels={sessions.map(
+              (s, i) => `${formatDate(s.startedAt, { day: "numeric", month: "short" })}: ${formatTop(values[i], mode)}`
+            )}
+          />
+          <div className="flex justify-between text-[11px] tabular-nums text-muted-foreground">
+            <span>{formatDate(sessions[0].startedAt, { day: "numeric", month: "short", year: "2-digit" })}</span>
+            <span>{formatDate(last.startedAt, { day: "numeric", month: "short", year: "2-digit" })}</span>
+          </div>
+        </section>
+      )}
+
+      {earlier.length > 0 && (
+        <section aria-labelledby="history-earlier" className="pt-4">
+          <h3 id="history-earlier" className="text-sm font-semibold text-foreground">
+            {t("Earlier workouts")}
+          </h3>
+          <ul className="mt-1 flex flex-col">
+            {visibleEarlier.map((session) => (
+              <li key={session.sessionId} className="flex gap-3 py-2">
+                <span className="w-20 shrink-0 text-xs leading-5 text-muted-foreground">
+                  {formatDate(session.startedAt, { day: "numeric", month: "short", year: "2-digit" })}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-wrap gap-x-4 text-sm tabular-nums text-foreground">
+                  {doneSets(session).map((set) => (
+                    <span key={set.setNumber} className="whitespace-nowrap">
+                      {formatSet(set, t("reps"))}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {earlier.length > EARLIER_LIMIT && (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="min-h-11 w-full cursor-pointer rounded-full text-sm font-medium text-brand outline-none hover:text-brand-hover focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {showAll ? t("Show less") : t("All sessions ({count})", { count: String(sessions.length) })}
+            </button>
+          )}
+        </section>
+      )}
+    </div>
   );
 }

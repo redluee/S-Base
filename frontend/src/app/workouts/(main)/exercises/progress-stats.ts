@@ -1,5 +1,7 @@
 import { effectiveVolume } from "@backend/shared/workout";
 import { parseDateString } from "@backend/shared/dates";
+import { formatNumberNl } from "@/app/workouts/number-input";
+import { formatMinutesSeconds } from "@/app/workouts/duration";
 import type { ExerciseProgressSession, ExerciseProgressSet } from "@backend/types/workout";
 
 export type ProgressRange = "1M" | "1Y" | "all";
@@ -21,7 +23,7 @@ export function statModeFor(sets: ExerciseProgressSet[]): StatMode {
   return "time";
 }
 
-function doneSets(session: ExerciseProgressSession) {
+export function doneSets(session: ExerciseProgressSession) {
   const completed = session.sets.filter((s) => s.completed === 1);
   return completed.length > 0 ? completed : session.sets;
 }
@@ -31,6 +33,35 @@ export function topValue(session: ExerciseProgressSession, mode: StatMode): numb
   if (mode === "weight") return Math.max(0, ...sets.map((s) => s.weight ?? 0));
   if (mode === "reps") return Math.max(0, ...sets.map((s) => s.reps ?? 0));
   return Math.max(0, ...sets.map((s) => s.duration ?? 0));
+}
+
+export function formatSet(set: ExerciseProgressSet, repsUnit: string): string {
+  const weight = set.weight ? `${formatNumberNl(set.weight)} kg` : null;
+  if (set.distance) {
+    const distance = `${formatNumberNl(set.distance)} km`;
+    return set.duration ? `${distance} in ${formatMinutesSeconds(set.duration)}` : distance;
+  }
+  if (set.reps) return weight ? `${weight} × ${set.reps}` : `${set.reps} ${repsUnit}`;
+  if (set.duration) {
+    const duration = formatMinutesSeconds(set.duration);
+    return weight ? `${duration} + ${weight}` : duration;
+  }
+  return weight ?? "—";
+}
+
+export function bestSet(sessions: ExerciseProgressSession[], mode: StatMode) {
+  const score = (s: ExerciseProgressSet) =>
+    mode === "weight" ? [s.weight ?? 0, s.reps ?? 0] : mode === "reps" ? [s.reps ?? 0, 0] : [s.duration ?? 0, 0];
+  let best: { set: ExerciseProgressSet; startedAt: string } | null = null;
+  for (const session of sessions) {
+    for (const set of doneSets(session)) {
+      const [main, tie] = score(set);
+      if (main <= 0) continue;
+      const [bestMain, bestTie] = best ? score(best.set) : [0, 0];
+      if (main > bestMain || (main === bestMain && tie > bestTie)) best = { set, startedAt: session.startedAt };
+    }
+  }
+  return best;
 }
 
 export function sessionVolume(session: ExerciseProgressSession): number {

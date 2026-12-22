@@ -2,7 +2,9 @@ import { describe, expect, it } from "bun:test";
 import type { ExerciseProgressSession } from "@backend/types/workout";
 import {
   availableMetrics,
+  bestSet,
   filterByRange,
+  formatSet,
   linePath,
   progressSummary,
   statModeFor,
@@ -83,5 +85,35 @@ describe("progress stats", () => {
     expect(linePath([])).toBe("");
     expect(linePath([{ x: 0, y: 10 }])).toBe("M0,10");
     expect(linePath([{ x: 0, y: 10 }, { x: 20, y: 10 }, { x: 20, y: 0 }], 4)).toBe("M0,10 L16,10 Q20,10 20,6 L20,0");
+  });
+});
+
+describe("formatSet", () => {
+  const set = session(1, "2026-01-01", [[8, 60]]).sets[0];
+
+  it("shows weight and reps", () => {
+    expect(formatSet(set, "herh.")).toBe("60 kg × 8");
+  });
+
+  it("shows reps only without weight", () => {
+    expect(formatSet({ ...set, weight: null }, "herh.")).toBe("8 herh.");
+  });
+
+  it("keeps the distance when a duration is logged too", () => {
+    expect(formatSet({ ...set, reps: null, weight: null, distance: 5, duration: 90 }, "herh.")).toStartWith("5 km in ");
+  });
+});
+
+describe("bestSet", () => {
+  it("picks the heaviest set and breaks ties on reps", () => {
+    const best = bestSet(
+      [session(1, "2026-01-01", [[5, 80]]), session(2, "2026-02-01", [[8, 80], [10, 70]])],
+      "weight"
+    );
+    expect([best?.set.weight, best?.set.reps, best?.startedAt]).toEqual([80, 8, "2026-02-01"]);
+  });
+
+  it("returns null when nothing was recorded", () => {
+    expect(bestSet([session(1, "2026-01-01", [[null, null]])], "time")).toBeNull();
   });
 });
