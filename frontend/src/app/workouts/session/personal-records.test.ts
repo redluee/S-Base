@@ -48,7 +48,7 @@ describe("formatPersonalRecord", () => {
 
   it("uses a plain label for session records", () => {
     expect(formatPersonalRecord(pr({ type: "session_duration", exerciseName: undefined, newValue: 3600, prevValue: 1800, unit: "sec" }))).toEqual({
-      label: "Langste workout duur",
+      label: "Langste workoutduur",
       value: "1:00:00 (was 30:00)",
     });
   });

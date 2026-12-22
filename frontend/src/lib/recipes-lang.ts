@@ -72,7 +72,7 @@ export const recipesNl: Record<string, string> = {
   "Step": "Stap",
   "Search recipes…": "Zoek recepten…",
   "No recipes found for \"{q}\".": "Geen recepten gevonden met \"{q}\".",
-  "Search workouts…": "Zoek trainingen…",
+  "Search workouts…": "Zoek workouts…",
   "Template": "Sjabloon",
   "Recipe": "Recept",
   "Recipes": "Recepten",
