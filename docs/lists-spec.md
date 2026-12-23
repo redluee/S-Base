@@ -47,7 +47,7 @@ Only http(s) on ports 80/443. Resolve the host and refuse when any address is pr
 ## Wishlist
 
 - Person tabs (groups) as chips with "Alles"; the header shows the total for the selection as a rolling number, with the count of unpriced wishes.
-- Wish row: photo or icon, title, domain, price (range), "3 opties" when it has options. Swipe right = gekregen/gekocht (done, with the completion animation), swipe left = delete.
+- Wish row: photo when there is one (no placeholder icon), title, domain, price (range), "3 opties" when it has options. Swipe right = gekregen/gekocht (done, with the completion animation), swipe left = delete.
 - Wish card (morphs open): photo, title, price or range, link, person, notes (light markdown; holds the requirements), and options. Options sit side by side in a horizontally scrolling comparison: photo, title, price, note, link, verdict. Choosing one lifts it and dims the rest; rejected ones are struck through and sink to the end.
 - Done wishes collapse under "Gekregen" at the bottom.
 

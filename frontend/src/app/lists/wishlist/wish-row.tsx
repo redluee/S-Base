@@ -1,6 +1,5 @@
 "use client";
 
-import { Gift } from "lucide-react";
 import { wishPrice } from "@backend/shared/lists";
 import type { ListGroup, ListItem } from "@backend/types/lists";
 import { t } from "@/lib/lang";
@@ -43,17 +42,7 @@ export function WishRow({ item, color, group, showPerson, done = false }: Props)
       onDelete={() => actions.remove("items", item.id)}
     >
       <span className="flex min-w-0 items-center gap-3">
-        {item.imageUrl ? (
-          <Photo url={item.imageUrl} className="size-11 shrink-0 rounded-lg" />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.05]"
-            style={{ color }}
-          >
-            <Gift className="size-5" />
-          </span>
-        )}
+        {item.imageUrl && <Photo url={item.imageUrl} className="size-11 shrink-0 rounded-lg" />}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] leading-snug text-foreground">{title}</span>
           {meta.length > 0 && <span className="truncate text-xs text-muted-foreground">{meta.join(" · ")}</span>}
