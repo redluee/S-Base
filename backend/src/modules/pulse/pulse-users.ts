@@ -1,6 +1,6 @@
 import { hashPassword } from "../../auth";
-import { moduleNamesByUser, setUserModules } from "../../auth/modules";
-import { and, eq, ne, type SQL, sql } from "drizzle-orm";
+import { DEFAULT_MODULES, moduleNamesByUser, setUserModules } from "../../auth/modules";
+import { and, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { ConflictError, NotFoundError, ValidationError, orNotFound } from "../../utils/errors";
 import { users, modules } from "../../db/schema";
@@ -102,6 +102,12 @@ export class PulseUsers {
         description: modules.description,
       })
       .from(modules)
+      .where(
+        inArray(
+          modules.moduleName,
+          DEFAULT_MODULES.map((m) => m.name),
+        ),
+      )
       .all();
   }
 

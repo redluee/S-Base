@@ -1,6 +1,8 @@
 import { call, login } from "../test-http";
 import { beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { pulse } from "../context";
+import db from "../db/client";
+import { modules } from "../db/schema";
 import { setupTestDb } from "../test-utils";
 
 describe("pulse routes error contract", () => {
@@ -92,6 +94,14 @@ describe("pulse routes error contract", () => {
     } finally {
       running.mockRestore();
     }
+  });
+
+  it("lists only registered modules", async () => {
+    db.insert(modules).values({ moduleName: "retired", moduleAlias: "Retired" }).run();
+    const listed = (await (await call(cookie, "GET", "/api/pulse/modules")).json()) as { moduleName: string }[];
+    const names = listed.map((m) => m.moduleName);
+    expect(names).toContain("recipes");
+    expect(names).not.toContain("retired");
   });
 
   it("refuses anonymous requests", async () => {
