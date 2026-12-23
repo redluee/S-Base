@@ -3,6 +3,11 @@ import { displayTitle, domainOf, parseQuoteInput, parseWishInput, splitLines, ti
 import { formatPrice, formatRange, parseAmount, parsePriceInput, priceInputValue, priceLabel } from "./price";
 
 describe("parseWishInput", () => {
+  it("reads a trailing 150,- without a euro sign", () => {
+    expect(parseWishInput("Tent 150,-")).toMatchObject({ title: "Tent", priceCents: 15000 });
+    expect(parseWishInput("Fiets 28")).toMatchObject({ title: "Fiets 28", priceCents: null });
+  });
+
   it("turns a bare URL into a link whose title is the URL itself", () => {
     expect(parseWishInput("https://www.winkel.nl/p/gouden-broodrooster")).toEqual({
       title: "https://www.winkel.nl/p/gouden-broodrooster",

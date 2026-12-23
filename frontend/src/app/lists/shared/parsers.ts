@@ -55,6 +55,7 @@ const NUM = String.raw`(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)`;
 const SUFFIX = String.raw`(?:,-|\.-|-)?`;
 const RANGE = new RegExp(String.raw`(?:€\s*)?${NUM}\s*${SUFFIX}\s*[-–—]\s*(?:€\s*)?${NUM}\s*${SUFFIX}\s*(?:euro|eur)?\s*$`, "i");
 const EURO = new RegExp(String.raw`(?:€\s*${NUM}|${NUM}\s*€|${NUM}\s*(?:euro|eur))\s*${SUFFIX}\s*$`, "i");
+const DASHED = new RegExp(String.raw`\s${NUM}\s*[,.]-$`);
 const BARE = new RegExp(String.raw`\s${NUM.replace("\\d+(?:[.,]\\d{1,2})?", "\\d+[.,]\\d{2}")}$`);
 
 interface Priced {
@@ -75,7 +76,7 @@ function trailingPrice(text: string): Priced | null {
     const cents = parseAmount(euro[1] ?? euro[2] ?? euro[3]);
     if (cents !== null) return { rest: text.slice(0, euro.index), min: cents, max: null };
   }
-  const bare = BARE.exec(text);
+  const bare = DASHED.exec(text) ?? BARE.exec(text);
   const cents = bare ? parseAmount(bare[1]) : null;
   return bare && cents !== null ? { rest: text.slice(0, bare.index), min: cents, max: null } : null;
 }

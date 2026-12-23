@@ -1,52 +1,56 @@
 "use client";
 
+import { useState } from "react";
 import type { SList } from "@backend/types/lists";
 import { t } from "@/lib/lang";
 import { useLists } from "../lists-context";
 import { useListsUi } from "../lists-ui";
 import { AddFab } from "../shared/add-fab";
 import { FabBar } from "../shared/fab-bar";
-import { ItemRow } from "../shared/item-row";
 import { listColor, surface } from "../shared/list-theme";
 import { PageHeader } from "../shared/page-header";
-import { displayTitle, domainOf } from "../shared/parsers";
-import { priceLabel } from "../shared/price";
+import { ReorderList } from "../shared/reorder-list";
+import { DoneSection } from "./done-section";
+import { WishRow } from "./wish-row";
+import { WishlistTabs } from "./wishlist-tabs";
+import { WishlistTotal } from "./wishlist-total";
+import { effectiveFilter, FILTER_ALL, FILTER_NONE, splitWishes, totalOf } from "./wishlist-state";
 
 export function WishlistView({ list }: { list: SList }) {
   const { index, actions } = useLists();
   const ui = useListsUi();
   const color = listColor(list);
   const items = index.itemsOf(list.id);
+  const groups = index.groupsOf(list.id);
+  const [chosen, setFilter] = useState(FILTER_ALL);
+  const filter = effectiveFilter(chosen, groups);
+  const { open, done } = splitWishes(items, filter);
+  const showPerson = filter === FILTER_ALL && groups.length > 0;
+  const groupId = filter === FILTER_ALL || filter === FILTER_NONE ? undefined : filter;
+  const empty = items.length === 0 ? t("lists.view.empty") : t("lists.wishlist.emptyFilter");
 
   return (
     <>
       <PageHeader list={list} />
-      <div className={`mt-5 divide-y divide-foreground/[0.06] overflow-hidden ${surface}`}>
-        {items.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">{t("lists.view.empty")}</p>}
-        {items.map((item) => {
-          const title = displayTitle(item);
-          const price = priceLabel(item.priceCents, item.priceMaxCents);
-          return (
-            <ItemRow
-              key={item.id}
-              title={title}
-              color={color}
-              checked={item.status === "done"}
-              onOpen={(origin) => ui.openItem(item.id, origin)}
-              onComplete={() => actions.complete(item.id)}
-              onDelete={() => actions.remove("items", item.id)}
-            >
-              <span className="truncate text-[15px] leading-snug text-foreground">{title}</span>
-              <span className="flex gap-3 text-xs text-muted-foreground">
-                {domainOf(item.url) && <span className="truncate">{domainOf(item.url)}</span>}
-                {price && <span className="tabular-nums">{price}</span>}
-              </span>
-            </ItemRow>
-          );
-        })}
-      </div>
+      <WishlistTotal total={totalOf(open)} count={open.length} />
+      <WishlistTabs groups={groups} items={items} filter={filter} onFilter={setFilter} onManage={() => ui.openGroups(list.id)} />
+      {open.length === 0 && done.length === 0 && (
+        <p className={`mt-2 p-6 text-center text-sm text-muted-foreground ${surface}`}>{empty}</p>
+      )}
+      {open.length > 0 && (
+        <ReorderList
+          rows={open}
+          label={t("lists.wishlist.openLabel")}
+          className={`mt-2 divide-y divide-foreground/[0.06] overflow-hidden ${surface}`}
+          onMove={(id, move) => actions.move("items", id, move)}
+          render={(item) => (
+            <WishRow item={item} color={color} group={groups.find((g) => g.id === item.groupId)} showPerson={showPerson} />
+          )}
+        />
+      )}
+      <DoneSection items={done} groups={groups} color={color} showPerson={showPerson} />
       <FabBar>
-        <AddFab list={list} />
+        <AddFab list={list} request={groupId ? { groupId } : undefined} />
       </FabBar>
     </>
   );
