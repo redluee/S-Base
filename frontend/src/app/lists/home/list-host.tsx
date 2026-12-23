@@ -96,7 +96,7 @@ export function ListHost({ routeId, origin, onMissing }: Props) {
 
   if (!shown || !list) return null;
   return (
-    <div ref={page} role="region" aria-label={list.name} className="fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-background">
+    <div ref={page} role="region" aria-label={list.name} className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-background">
       <div ref={content} className="mx-auto w-full max-w-[640px] px-4 pt-4 pb-32 lg:max-w-[880px]">
         <ListView key={list.id} list={list} />
       </div>
