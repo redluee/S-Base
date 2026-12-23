@@ -137,6 +137,7 @@ export const todoNl: Record<string, string> = {
   "todo.icon.heart": "Hart",
   "todo.icon.dumbbell": "Sport",
   "todo.icon.book": "Boek",
+  "todo.icon.quote": "Citaat",
   "todo.icon.code": "Code",
   "todo.icon.cart": "Winkelwagen",
   "todo.icon.gift": "Cadeau",
