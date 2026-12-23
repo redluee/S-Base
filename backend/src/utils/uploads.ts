@@ -5,6 +5,7 @@ import { ValidationError } from "./errors";
 
 export const UPLOAD_PREFIXES = {
   cashflow: "cashflow_",
+  lists: "list_",
   minor: "minor_",
   recipes: "wine_",
   resume: "resume_",

@@ -10,6 +10,7 @@ import { FinanceService } from "./modules/finance";
 import { ResumeService } from "./modules/resume";
 import { TodoService } from "./modules/todo";
 import { MoviesService } from "./modules/movies";
+import { ListsService } from "./modules/lists";
 import { ForbiddenError } from "./utils/errors";
 import { readSessionId } from "./auth/session-cookie";
 import type { ModuleName } from "./auth/modules";
@@ -31,12 +32,14 @@ export const resume = new ResumeService();
 export const finance = new FinanceService();
 export const todo = new TodoService();
 export const movies = new MoviesService();
+export const lists = new ListsService();
 
 const ownMeasurementPhoto = (userId: number, filename: string) =>
   !workout.measurements.isForeignPhoto(userId, filename);
 registerUploadReadPolicy("workout", ownMeasurementPhoto);
 registerUploadReadPolicy(LEGACY_UPLOADS, ownMeasurementPhoto);
 registerUploadReadPolicy("resume", () => false);
+registerUploadReadPolicy("lists", (userId, filename) => lists.images.isOwnedBy(userId, filename));
 
 function sessionUserFrom(cookie: Parameters<typeof readSessionId>[0], request: Request) {
   const user = auth.sessionUser(readSessionId(cookie, request));
@@ -69,3 +72,4 @@ export const resumeAuth = createAuthPlugin("resume");
 export const financeAuth = createAuthPlugin("finance");
 export const todoAuth = createAuthPlugin("todo");
 export const moviesAuth = createAuthPlugin("movies");
+export const listsAuth = createAuthPlugin("lists");

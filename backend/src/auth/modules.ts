@@ -36,6 +36,7 @@ export const DEFAULT_MODULES = [
     description: "Persoonlijke takenlijst met categorieën, projecten en automatische taken",
   },
   { name: "movies", alias: "Filmavond", description: "Bijhouden welke films je zag, watchlist en aanbevelingen" },
+  { name: "lists", alias: "Lijstjes", description: "Lijstjes voor wensen, checklists en verzamelingen" },
 ] as const;
 
 export type ModuleName = (typeof DEFAULT_MODULES)[number]["name"];

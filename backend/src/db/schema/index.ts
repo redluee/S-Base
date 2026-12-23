@@ -11,3 +11,4 @@ export * from "./resume";
 export * from "./finance";
 export * from "./todo";
 export * from "./movies";
+export * from "./lists";
