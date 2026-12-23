@@ -78,7 +78,7 @@ export const SectionBlock = forwardRef<HTMLSpanElement, Props>(function SectionB
         edit ? (
           <GripVertical className="ml-2 size-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
         ) : interactive ? undefined : (
-          <span className="w-3 shrink-0" aria-hidden="true" />
+          <span className="w-5 shrink-0" aria-hidden="true" />
         )
       }
       onOpen={(origin) => ui.openItem(r.item.id, origin)}

@@ -50,10 +50,12 @@ export function QuickAdd({ open, request, origin, onClose }: Props) {
   const [added, setAdded] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
   const input = useRef<HTMLTextAreaElement>(null);
+  const confirm = useRef<HTMLButtonElement>(null);
   const openRef = useRef(open);
 
   if (open !== wasOpen) {
     setWasOpen(open);
+    if (!open) setPasted(null);
     if (open && request) {
       setGroupId(request.groupId ?? null);
       setStatus(request.status ?? "open");
@@ -72,6 +74,12 @@ export function QuickAdd({ open, request, origin, onClose }: Props) {
     if (quickAddReturn?.isConnected) quickAddReturn.focus({ preventScroll: true });
     quickAddReturn = null;
   }, [open]);
+
+  const confirming = pasted !== null;
+  useEffect(() => {
+    if (!openRef.current) return;
+    (confirming ? confirm.current : input.current)?.focus({ preventScroll: true });
+  }, [confirming]);
 
   useLayoutEffect(() => {
     const field = input.current;
@@ -103,10 +111,7 @@ export function QuickAdd({ open, request, origin, onClose }: Props) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (pasted) {
-      add(pasted);
-      setPasted(null);
-    } else if (text.trim()) {
+    if (text.trim()) {
       add([text]);
       setText("");
     }
@@ -172,12 +177,12 @@ export function QuickAdd({ open, request, origin, onClose }: Props) {
                 {t("lists.add.pasteCancel")}
               </button>
               <button
+                ref={confirm}
                 type="button"
                 data-keep-focus="false"
                 onClick={() => {
                   add(pasted);
                   setPasted(null);
-                  keepTyping();
                 }}
                 className="min-h-11 flex-1 rounded-full px-4 text-sm font-medium text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 style={{ backgroundColor: color }}
