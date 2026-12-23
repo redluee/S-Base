@@ -2,7 +2,7 @@ import type { ModuleName } from "@backend/auth/modules";
 
 export type ModuleId = Extract<
   ModuleName,
-  "workout" | "todo" | "finance" | "movies" | "cashflow" | "recipes" | "minecraft" | "minor" | "resume" | "lyric_quotes" | "you" | "pulse"
+  "workout" | "todo" | "lists" | "finance" | "movies" | "cashflow" | "recipes" | "minecraft" | "minor" | "resume" | "lyric_quotes" | "you" | "pulse"
 >;
 
 export interface AppModule {
@@ -34,6 +34,15 @@ export const MODULES: AppModule[] = [
     accentColor: "#00e3a4",
     href: "/todo",
     tile: "wide",
+  },
+  {
+    id: "lists",
+    title: "Lijstjes",
+    subtitle: "lists.dashboardSubtitle",
+    permissions: ["lists"],
+    accentColor: "#FF6E40",
+    href: "/lists",
+    tile: "regular",
   },
   {
     id: "finance",

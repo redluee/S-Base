@@ -13,6 +13,7 @@ import { financeApi } from "./finance";
 import { minorApi } from "./minor";
 import { todoApi } from "./todo";
 import { moviesApi } from "./movies";
+import { listsApi } from "./lists";
 
 export const api = {
   login: (username: string, password: string) =>
@@ -44,6 +45,7 @@ export const api = {
   finance: financeApi,
   todo: todoApi,
   movies: moviesApi,
+  lists: listsApi,
 };
 
 export { ApiError, apiErrorMessage } from "./core";

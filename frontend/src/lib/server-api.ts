@@ -13,6 +13,7 @@ import { createWinesApi } from "@/lib/api/wines";
 import { createWorkoutsApi } from "@/lib/api/workouts";
 import { createTodoApi } from "@/lib/api/todo";
 import { createMoviesApi } from "@/lib/api/movies";
+import { createListsApi } from "@/lib/api/lists";
 import type { AuthUser } from "@/lib/api";
 import { loginPath, RETURN_TO_HEADER } from "@/lib/login-redirect";
 
@@ -97,4 +98,5 @@ export const serverApi = {
   minor: createMinorApi(serverFetch),
   todo: createTodoApi(serverFetch),
   movies: createMoviesApi(serverFetch),
+  lists: createListsApi(serverFetch),
 };

@@ -14,6 +14,10 @@ import { recipesNl } from "./recipes-lang";
 import { resumeNl } from "./resume-lang";
 import { todoNl } from "./todo-lang";
 import { moviesNl } from "./movies-lang";
+import { listsNl } from "./lists-lang";
+import { listsWishlistNl } from "./lists-wishlist-lang";
+import { listsChecklistNl } from "./lists-checklist-lang";
+import { listsCollectionNl } from "./lists-collection-lang";
 import { workoutNl } from "./workout-lang";
 
 const nl: Record<string, string> = {
@@ -34,6 +38,10 @@ const nl: Record<string, string> = {
   ...financeSettingsNl,
   ...todoNl,
   ...moviesNl,
+  ...listsNl,
+  ...listsWishlistNl,
+  ...listsChecklistNl,
+  ...listsCollectionNl,
 };
 
 export function t(key: string, params?: Record<string, string>): string {
