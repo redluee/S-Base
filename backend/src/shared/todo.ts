@@ -24,6 +24,7 @@ export const TODO_ICONS = [
   "book",
   "code",
   "cart",
+  "gift",
   "wallet",
   "plane",
   "car",
