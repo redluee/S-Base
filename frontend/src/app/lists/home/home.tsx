@@ -49,7 +49,7 @@ export function Home() {
         {status === "ready" && (index.lists.length === 0 ? <EmptyState /> : <Wall />)}
       </div>
 
-      <FabBar>
+      <FabBar className="max-w-[640px] lg:max-w-[880px] xl:max-w-[1100px]">
         {status === "ready" && (
           <button
             type="button"
