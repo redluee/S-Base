@@ -17,8 +17,8 @@ describe("proxy", () => {
   });
 
   it("keeps the original path and query on the way to the login page", () => {
-    const location = new URL(visit("/notes/capture?text=hi%20there").headers.get("location")!);
-    expect(location.searchParams.get("next")).toBe("/notes/capture?text=hi%20there");
+    const location = new URL(visit("/recipes/new?text=hi%20there").headers.get("location")!);
+    expect(location.searchParams.get("next")).toBe("/recipes/new?text=hi%20there");
   });
 
   it("starts the Cloudflare exchange for anonymous visitors with a Cloudflare identity", () => {

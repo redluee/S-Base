@@ -13,7 +13,6 @@ import { cashflowNl } from "./cashflow-lang";
 import { recipesNl } from "./recipes-lang";
 import { resumeNl } from "./resume-lang";
 import { todoNl } from "./todo-lang";
-import { notesNl } from "./notes-lang";
 import { moviesNl } from "./movies-lang";
 import { workoutNl } from "./workout-lang";
 
@@ -34,7 +33,6 @@ const nl: Record<string, string> = {
   ...financeAccountsNl,
   ...financeSettingsNl,
   ...todoNl,
-  ...notesNl,
   ...moviesNl,
 };
 

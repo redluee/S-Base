@@ -6,7 +6,6 @@ import { ValidationError } from "./errors";
 export const UPLOAD_PREFIXES = {
   cashflow: "cashflow_",
   minor: "minor_",
-  notes: "notes_",
   recipes: "wine_",
   resume: "resume_",
   workout: "measurement_",
@@ -59,22 +58,6 @@ const INLINE_TYPES: Record<string, string> = {
   avif: "image/avif",
   bmp: "image/bmp",
   pdf: "application/pdf",
-};
-
-const MEDIA_TYPES: Record<string, string> = {
-  mp4: "video/mp4",
-  m4v: "video/mp4",
-  mov: "video/quicktime",
-  webm: "video/webm",
-  "3gp": "video/3gpp",
-  mp3: "audio/mpeg",
-  m4a: "audio/mp4",
-  aac: "audio/aac",
-  ogg: "audio/ogg",
-  oga: "audio/ogg",
-  opus: "audio/ogg",
-  wav: "audio/wav",
-  flac: "audio/flac",
 };
 
 export const UPLOAD_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,100}\.[A-Za-z0-9]{1,5}$/;
@@ -138,7 +121,7 @@ export function resolveUploadExtension(
 
 export function uploadResponseHeaders(filename: string): Record<string, string> {
   const ext = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
-  const inlineType = INLINE_TYPES[ext] ?? (uploadOwnerOf(filename) === "notes" ? MEDIA_TYPES[ext] : undefined);
+  const inlineType = INLINE_TYPES[ext];
   const headers: Record<string, string> = {
     "Accept-Ranges": "bytes",
     "X-Content-Type-Options": "nosniff",

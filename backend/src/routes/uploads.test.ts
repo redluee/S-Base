@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import { hashPassword } from "../auth";
 import db from "../db/client";
-import { notesFiles } from "../db/schema/notes";
 import { modules, usermodulepermissions, users } from "../db/schema";
 import { app } from "../index";
 import { call, login, upload } from "../test-http";
@@ -166,24 +165,13 @@ describe("upload type policy", () => {
 });
 
 describe("GET /api/uploads/:filename ranges", () => {
-  const videoFile = `notes_${crypto.randomUUID()}.mp4`;
+  const videoFile = `minor_${crypto.randomUUID()}.mp4`;
   let admin: string;
 
   beforeAll(async () => {
-    const { adminId } = await setupTestDb();
+    await setupTestDb();
     await Bun.write(uploadPath(videoFile), "0123456789");
     admin = await login("admin");
-    db.insert(notesFiles)
-      .values({
-        userId: adminId,
-        hash: "h".repeat(64),
-        url: `/api/uploads/${videoFile}`,
-        name: "v.mp4",
-        mime: "video/mp4",
-        size: 10,
-        createdAt: 1,
-      })
-      .run();
   });
 
   afterAll(async () => {
@@ -197,12 +185,12 @@ describe("GET /api/uploads/:filename ranges", () => {
       }),
     );
 
-  it("serves media inline with range support", async () => {
+  it("serves media as a download with range support", async () => {
     const full = await get();
     expect(full.status).toBe(200);
-    expect(full.headers.get("content-type")).toBe("video/mp4");
+    expect(full.headers.get("content-type")).toBe("application/octet-stream");
     expect(full.headers.get("accept-ranges")).toBe("bytes");
-    expect(full.headers.get("content-disposition")).toBeNull();
+    expect(full.headers.get("content-disposition")).toBe("attachment");
   });
 
   it("answers partial, suffix and unsatisfiable ranges", async () => {
