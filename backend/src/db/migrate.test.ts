@@ -1,7 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { Database } from "bun:sqlite";
+import { cp, mkdtemp, readdir, rm } from "fs/promises";
+import { tmpdir } from "os";
+import { join } from "path";
 import { untrackedLegacyDatabase } from "./legacy-fixture";
-import { LEGACY_BASELINE_END, runMigrations } from "./migrate";
+import { LEGACY_BASELINE_END, MIGRATIONS_DIR, runMigrations } from "./migrate";
 
 const recorded = (sqlite: Database) =>
   sqlite
@@ -30,5 +33,41 @@ describe("runMigrations", () => {
     expect(recorded(sqlite)).toHaveLength(result.total);
     expect(sqlite.query("SELECT * FROM users").all()).toEqual(usersBefore);
     sqlite.close();
+  });
+
+  it("drops the notes tables, module and permissions while keeping everything else", async () => {
+    const before = await mkdtemp(join(tmpdir(), "sbase-migrations-"));
+    const sqlite = new Database(":memory:");
+    try {
+      const files = (await readdir(MIGRATIONS_DIR)).filter((file) => file.endsWith(".sql") && file < "0062");
+      for (const file of files) await cp(join(MIGRATIONS_DIR, file), join(before, file));
+      await runMigrations(sqlite, before);
+      sqlite.exec(`
+        PRAGMA foreign_keys = ON;
+        INSERT INTO users (user_id, username, pswd_hash) VALUES (1, 'sample', 'hash');
+        INSERT OR IGNORE INTO modules (module_name, module_alias) VALUES ('notes', 'Sample notes'), ('todo', 'Sample todo');
+        INSERT INTO usermodulepermissions (user_id, module_id)
+          SELECT 1, module_id FROM modules WHERE module_name IN ('notes', 'todo');
+        INSERT INTO notes_items (id, user_id, type, revision, seq, created_at, updated_at, data)
+          VALUES ('n1', 1, 'entry', 1, 1, 0, 0, '{}');
+        INSERT INTO notes_versions (item_id, user_id, revision, base_revision, device_id, snapshot, created_at)
+          VALUES ('n1', 1, 1, 0, 'd1', '{}', 0);
+        INSERT INTO notes_fts (item_id, user_id, title, body) VALUES ('n1', 1, 'title', 'body');
+      `);
+
+      await runMigrations(sqlite);
+
+      expect(sqlite.query("SELECT name FROM sqlite_master WHERE name LIKE 'notes%'").all()).toEqual([]);
+      const granted = sqlite
+        .query("SELECT module_name AS name FROM usermodulepermissions JOIN modules USING (module_id) WHERE user_id = 1")
+        .all();
+      expect(granted).toEqual([{ name: "todo" }]);
+      expect(sqlite.query("SELECT module_name FROM modules WHERE module_name = 'notes'").all()).toEqual([]);
+      expect(sqlite.query("SELECT username FROM users WHERE user_id = 1").all()).toEqual([{ username: "sample" }]);
+      expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
+    } finally {
+      sqlite.close();
+      await rm(before, { recursive: true, force: true });
+    }
   });
 });
