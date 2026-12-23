@@ -5,9 +5,9 @@ import { Check } from "lucide-react";
 import type { TodoSubtask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { CopyButton, headerButton } from "./copy-button";
+import { CopyButton, headerButton } from "@/components/motion/copy-button";
 import { selectRange, subtasksToText, toggleSelected } from "./subtask-selection";
-import { useCopy } from "./use-copy";
+import { useCopy } from "@/components/motion/use-copy";
 
 interface Props {
   subtasks: TodoSubtask[];

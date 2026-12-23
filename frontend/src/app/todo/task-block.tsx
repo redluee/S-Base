@@ -6,7 +6,7 @@ import { Flag, Lock, X } from "lucide-react";
 import type { TodoTask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { createDebouncedSaver } from "./block-motion";
+import { createDebouncedSaver } from "@/components/motion/block-motion";
 import { CategoryChips } from "./category-chips";
 import { DuePicker } from "./due-picker";
 import { taskColor } from "./due-label";
@@ -14,7 +14,7 @@ import { NotesField } from "./notes-field";
 import { sourceHref } from "./source-link";
 import { SubtaskList } from "./subtask-list";
 import { useTodoUi } from "./todo-ui";
-import { useBlockMorph } from "./use-block-morph";
+import { useBlockMorph } from "@/components/motion/use-block-morph";
 
 interface Props {
   taskId: number | null;

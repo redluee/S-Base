@@ -5,8 +5,8 @@ import { ChevronRight } from "lucide-react";
 import { todoColorHex } from "@backend/shared/todo";
 import type { TodoCategory, TodoProject } from "@backend/types/todo";
 import { cn } from "@/lib/utils";
-import { CategoryIcon } from "./category-icon";
-import { Chip, ChipCount } from "./chip";
+import { CategoryIcon } from "@/components/motion/category-icon";
+import { Chip, ChipCount } from "@/components/motion/chip";
 
 const PROJECT_DELAY_MS = 90;
 const PROJECT_STAGGER_MS = 35;

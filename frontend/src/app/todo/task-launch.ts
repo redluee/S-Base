@@ -1,7 +1,7 @@
 "use client";
 
-import { EASE_OUT } from "./completion/choreography";
-import { MORPH_EASING, morphFrames, originFrom, type SheetOrigin } from "./sheet-morph";
+import { EASE_OUT } from "@/components/motion/choreography";
+import { MORPH_EASING, morphFrames, originFrom, type SheetOrigin } from "@/components/motion/sheet-morph";
 
 export const LAUNCH_MS = 520;
 const ROW_RADIUS = "12px";

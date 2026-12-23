@@ -8,11 +8,11 @@ import { useCompletion } from "./completion/completion-provider";
 import { RowEnter } from "./row-enter";
 import { listSummary, taskColor } from "./due-label";
 import { focusQuickAdd } from "./quick-add";
-import { originFrom } from "./sheet-morph";
+import { originFrom } from "@/components/motion/sheet-morph";
 import { TaskCheck } from "./task-check";
 import { TaskRow } from "./task-row";
 import { useTodoUi, type TodoUi } from "./todo-ui";
-import { useReorder } from "./use-reorder";
+import { useReorder } from "@/components/motion/use-reorder";
 
 const FILTER_STAGGER_MS = 28;
 const FILTER_STAGGER_MAX = 10;

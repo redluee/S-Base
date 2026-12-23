@@ -4,13 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Keyb
 import { ArrowUp } from "lucide-react";
 import { normalizeTodoTitle, TODO_TITLE_MAX } from "@backend/shared/todo";
 import { t } from "@/lib/lang";
-import { BottomSheet } from "./bottom-sheet";
+import { BottomSheet } from "@/components/motion/bottom-sheet";
 import { CategoryChips } from "./category-chips";
 import { NO_SELECTION, quickAddPreselection, type ChipSelection } from "./chip-state";
 import { DuePicker } from "./due-picker";
-import { haptic } from "./haptics";
+import { haptic } from "@/components/motion/haptics";
 import { armLaunch } from "./task-launch";
-import type { SheetOrigin } from "./sheet-morph";
+import type { SheetOrigin } from "@/components/motion/sheet-morph";
 import { useTodoUi } from "./todo-ui";
 
 let quickAddInput: HTMLTextAreaElement | null = null;

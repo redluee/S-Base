@@ -3,11 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TodoTask } from "@backend/types/todo";
 import { useTodoUi } from "../todo-ui";
-import { haptic } from "../haptics";
-import { DUST_MS, RETURN_WINDOW_MS } from "./choreography";
-import { DustLayer, type DustBurstData } from "./dust";
-import { dustParticles, type DustRect } from "./dust-particles";
-import { useUndoStack } from "./use-undo-stack";
+import { haptic } from "@/components/motion/haptics";
+import { DUST_MS, RETURN_WINDOW_MS } from "@/components/motion/choreography";
+import { DustLayer, type DustBurstData } from "@/components/motion/dust";
+import { dustParticles, type DustRect } from "@/components/motion/dust-particles";
+import { useUndoStack } from "@/components/motion/use-undo-stack";
 
 export interface CompletionApi {
   scheduleCompletion: (task: TodoTask, delayMs: number) => void;
@@ -17,6 +17,13 @@ export interface CompletionApi {
   consumeReturning: (id: number) => void;
   burst: (rect: DustRect, color: string) => void;
 }
+
+export interface TodoUndoEntry {
+  kind: "complete" | "delete";
+  task: TodoTask;
+}
+
+const undoKey = (entry: TodoUndoEntry) => entry.task.id;
 
 export interface UndoApi {
   visible: boolean;
@@ -44,7 +51,7 @@ export function CompletionProvider({ children }: { children: ReactNode }) {
   const returning = useRef(new Map<number, number>());
   const burstId = useRef(0);
   const [bursts, setBursts] = useState<DustBurstData[]>([]);
-  const undoStack = useUndoStack();
+  const undoStack = useUndoStack<TodoUndoEntry>(undoKey);
   const { push, pop } = undoStack;
 
   useEffect(() => {

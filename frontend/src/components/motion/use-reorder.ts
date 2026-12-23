@@ -1,32 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import type { TodoMove } from "@backend/types/todo";
 import { haptic } from "./haptics";
+import { prefersReducedMotion } from "./use-reduced-motion";
 import {
   blocksReorder,
   edgeScrollSpeed,
   exceedsThreshold,
   isHorizontalCancel,
   LONG_PRESS_CANCEL_PX,
+  type Move,
   moveFromSlot,
   MOUSE_DRAG_THRESHOLD_PX,
   shiftFor,
   targetIndex,
   type SlotRect,
-} from "./task-list-helpers";
-import { claimGesture, LONG_PRESS_MS, releaseGesture } from "./todo-gestures";
+} from "./reorder-helpers";
+import { claimGesture, LONG_PRESS_MS, releaseGesture } from "./gestures";
 
-interface DragView {
-  id: number;
+interface DragView<Id> {
+  id: Id;
   dy: number;
   from: number;
   to: number;
   height: number;
 }
 
-interface Press {
-  id: number;
+interface Press<Id> {
+  id: Id;
   pointerId: number;
   pointerType: string;
   startX: number;
@@ -42,15 +43,12 @@ interface Press {
   timer: number | null;
 }
 
-const reducedMotion = () =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-export function useReorder(ids: number[], onMove: (id: number, move: TodoMove) => void) {
-  const [drag, setDrag] = useState<DragView | null>(null);
-  const elements = useRef(new Map<number, HTMLElement>());
+export function useReorder<Id extends string | number = number>(ids: Id[], onMove: (id: Id, move: Move<Id>) => void) {
+  const [drag, setDrag] = useState<DragView<Id> | null>(null);
+  const elements = useRef(new Map<Id, HTMLElement>());
   const idsRef = useRef(ids);
   const onMoveRef = useRef(onMove);
-  const press = useRef<Press | null>(null);
+  const press = useRef<Press<Id> | null>(null);
   const frame = useRef<number | null>(null);
   const suppressClick = useRef(false);
   const cleanup = useRef<() => void>(() => {});
@@ -157,11 +155,11 @@ export function useReorder(ids: number[], onMove: (id: number, move: TodoMove) =
   }, [finish, refresh]);
 
   const onPointerDown = useCallback(
-    (event: PointerEvent<HTMLElement>, id: number) => {
+    (event: PointerEvent<HTMLElement>, id: Id) => {
       if (press.current || !event.isPrimary) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if (blocksReorder(event.target instanceof Element ? event.target : null)) return;
-      const p: Press = {
+      const p: Press<Id> = {
         id,
         pointerId: event.pointerId,
         pointerType: event.pointerType,
@@ -212,8 +210,8 @@ export function useReorder(ids: number[], onMove: (id: number, move: TodoMove) =
     [activate, finish, refresh],
   );
 
-  const rowProps = (id: number, index: number) => {
-    const calm = reducedMotion();
+  const rowProps = (id: Id, index: number) => {
+    const calm = prefersReducedMotion();
     let style: CSSProperties | undefined;
     if (drag) {
       if (drag.id === id) {

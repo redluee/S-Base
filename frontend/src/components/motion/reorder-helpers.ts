@@ -1,4 +1,7 @@
-import type { TodoMove } from "@backend/types/todo";
+export interface Move<Id extends string | number = number> {
+  afterId: Id | null;
+  beforeId: Id | null;
+}
 
 export const REORDER_EDGE_PX = 80;
 export const REORDER_MAX_SCROLL = 18;
@@ -26,7 +29,7 @@ export function shiftFor(index: number, from: number, to: number, height: number
   return 0;
 }
 
-export function moveFromSlot(ids: number[], from: number, to: number): TodoMove | null {
+export function moveFromSlot<Id extends string | number>(ids: Id[], from: number, to: number): Move<Id> | null {
   if (from === to || from < 0 || from >= ids.length) return null;
   const rest = ids.filter((_, i) => i !== from);
   const above = rest[to - 1] ?? null;

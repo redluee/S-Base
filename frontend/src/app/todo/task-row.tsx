@@ -8,7 +8,7 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { useCompletionRow } from "./completion/completion-row";
 import { dueBadge, taskColor, type DueTone } from "./due-label";
-import { CategoryIcon } from "./category-icon";
+import { CategoryIcon } from "@/components/motion/category-icon";
 import { TaskCheck } from "./task-check";
 import { useTodoUi } from "./todo-ui";
 

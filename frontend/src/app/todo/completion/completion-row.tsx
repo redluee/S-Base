@@ -5,14 +5,13 @@ import { Check, Trash2 } from "lucide-react";
 import type { TodoTask } from "@backend/types/todo";
 import { useTodoUi } from "../todo-ui";
 import { taskColor } from "../due-label";
-import { haptic } from "../haptics";
-import { completionSteps, deletionDuration, FILL_MS, returningDuration, stepsEnd } from "./choreography";
+import { haptic } from "@/components/motion/haptics";
+import { type CompletionPhase, completionSteps, deletionDuration, FILL_MS, returningDuration, stepsEnd } from "@/components/motion/choreography";
 import { useCompletion } from "./completion-provider";
-import { collapse, paintSwipe, playReturn, type RowParts, springBack, squash, sweepWave, swipeOut } from "./row-animations";
-import { prefersReducedMotion } from "./use-reduced-motion";
-import { useRowSwipe } from "./use-row-swipe";
+import { collapse, paintSwipe, playReturn, type RowParts, springBack, squash, sweepWave, swipeOut } from "@/components/motion/row-animations";
+import { prefersReducedMotion } from "@/components/motion/use-reduced-motion";
+import { useRowSwipe } from "@/components/motion/use-row-swipe";
 
-export type CompletionPhase = "idle" | "filling" | "waving" | "squashing" | "dusting" | "returning";
 
 export interface CompletionRowApi {
   complete: () => void;

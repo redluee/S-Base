@@ -1,4 +1,4 @@
-import type { CompletionPhase } from "./completion-row";
+export type CompletionPhase = "idle" | "filling" | "waving" | "squashing" | "dusting" | "returning";
 
 export const FILL_MS = 120;
 export const WAVE_MS = 300;

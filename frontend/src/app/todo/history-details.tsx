@@ -4,7 +4,7 @@ import { todoColorHex } from "@backend/shared/todo";
 import type { TodoHistoryTask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { formatCompletedDate } from "./history-helpers";
-import { LightMarkdown } from "./light-markdown";
+import { LightMarkdown } from "@/components/motion/light-markdown";
 
 export function HistoryDetails({ item, onClose }: { item: TodoHistoryTask; onClose: () => void }) {
   const color = todoColorHex(item.categoryColor);

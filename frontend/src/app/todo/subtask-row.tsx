@@ -7,8 +7,9 @@ import { TODO_SUBTASK_MAX } from "@backend/shared/todo";
 import type { TodoSubtask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { prefersReducedMotion, createDebouncedSaver } from "./block-motion";
-import { haptic } from "./haptics";
+import { createDebouncedSaver } from "@/components/motion/block-motion";
+import { prefersReducedMotion } from "@/components/motion/use-reduced-motion";
+import { haptic } from "@/components/motion/haptics";
 import { SubtaskCounter } from "./subtask-counter";
 import {
   clampSwipeOffset,

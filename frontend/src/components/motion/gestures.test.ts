@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { claimGesture, gestureOwner, releaseGesture } from "./todo-gestures";
+import { claimGesture, gestureOwner, releaseGesture } from "./gestures";
 
 describe("gesture ownership", () => {
   it("lets the first claimant keep a pointer until it is released", () => {

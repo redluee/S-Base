@@ -7,14 +7,14 @@ import type { TodoCategory, TodoProject } from "@backend/types/todo";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { BottomSheet } from "./bottom-sheet";
-import { CategoryTile } from "./category-icon";
+import { BottomSheet } from "@/components/motion/bottom-sheet";
+import { CategoryTile } from "@/components/motion/category-icon";
 import { CategoryCreator, CategoryEditor } from "./manage-category";
 import { iconButtonClass } from "./manage-fields";
 import { applyMove, nextFreeColor, openTaskCount } from "./manage-helpers";
 import { projectsOf } from "./todo-state";
 import { useTodoUi } from "./todo-ui";
-import { useReorder } from "./use-reorder";
+import { useReorder } from "@/components/motion/use-reorder";
 
 type View = { kind: "list" } | { kind: "edit"; id: number } | { kind: "new" };
 

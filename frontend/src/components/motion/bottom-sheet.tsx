@@ -2,8 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
-import { EASE_OUT } from "./completion/choreography";
-import { prefersReducedMotion } from "./completion/use-reduced-motion";
+import { EASE_OUT } from "./choreography";
+import { prefersReducedMotion } from "./use-reduced-motion";
 import { keyboardInset, sheetDragOffset, shouldCloseSheet } from "./sheet-drag";
 import { MORPH_EASING, MORPH_MS, morphFrames, type SheetOrigin } from "./sheet-morph";
 

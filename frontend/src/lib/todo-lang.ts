@@ -59,8 +59,6 @@ export const todoNl: Record<string, string> = {
   "todo.block.locked": "Titel en datum volgen de bron",
 
   "todo.copy.copy": "Kopieer",
-  "todo.copy.copied": "Gekopieerd",
-  "todo.copy.failed": "Kopiëren mislukt",
   "todo.copy.copyNotes": "Notities kopiëren",
   "todo.copy.copyAllSubtasks": "Alle subtaken kopiëren",
   "todo.copy.copySelected": "Geselecteerde subtaken kopiëren",

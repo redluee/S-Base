@@ -1,23 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { emptyUndo, expireUndo, popUndo, pushUndo, secondsLeft, type UndoEntry, type UndoState, undoVisible } from "./undo-stack";
+import { emptyUndo, expireUndo, popUndo, pushUndo, secondsLeft, type UndoState, undoVisible } from "./undo-stack";
 
 const TICK_MS = 200;
 
-export interface UndoStackApi {
+export interface UndoStackApi<E> {
   visible: boolean;
   seconds: number;
-  push: (entry: UndoEntry) => void;
-  pop: () => UndoEntry | null;
+  push: (entry: E) => void;
+  pop: () => E | null;
 }
 
-export function useUndoStack(): UndoStackApi {
-  const [state, setState] = useState<UndoState>(emptyUndo);
+export function useUndoStack<E>(keyOf: (entry: E) => string | number): UndoStackApi<E> {
+  const [state, setState] = useState<UndoState<E>>(emptyUndo);
   const [now, setNow] = useState(0);
-  const stateRef = useRef<UndoState>(emptyUndo);
+  const stateRef = useRef<UndoState<E>>(emptyUndo);
+  const keyOfRef = useRef(keyOf);
 
-  const commit = useCallback((next: UndoState, at: number) => {
+  useEffect(() => {
+    keyOfRef.current = keyOf;
+  });
+
+  const commit = useCallback((next: UndoState<E>, at: number) => {
     stateRef.current = next;
     setState(next);
     setNow(at);
@@ -33,9 +38,9 @@ export function useUndoStack(): UndoStackApi {
   }, [state.deadline, commit]);
 
   const push = useCallback(
-    (entry: UndoEntry) => {
+    (entry: E) => {
       const at = Date.now();
-      commit(pushUndo(stateRef.current, entry, at), at);
+      commit(pushUndo(stateRef.current, entry, at, keyOfRef.current), at);
     },
     [commit],
   );

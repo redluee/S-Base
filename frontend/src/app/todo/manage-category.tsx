@@ -6,12 +6,12 @@ import { DEFAULT_TODO_ICON, TODO_NAME_MAX, todoColorHex, type TodoColor, type To
 import type { TodoCategory, TodoProject } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { CategoryTile } from "./category-icon";
+import { CategoryTile } from "@/components/motion/category-icon";
 import { AddField, iconButtonClass, NameField, SectionLabel } from "./manage-fields";
 import { applyMove, cleanName } from "./manage-helpers";
 import { IconPicker, PalettePicker } from "./palette-picker";
 import { useTodoUi } from "./todo-ui";
-import { useReorder } from "./use-reorder";
+import { useReorder } from "@/components/motion/use-reorder";
 
 const section = "flex flex-col";
 

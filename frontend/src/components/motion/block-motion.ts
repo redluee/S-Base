@@ -1,4 +1,4 @@
-import type { TodoMove } from "@backend/types/todo";
+import type { Move } from "./reorder-helpers";
 
 export const DISMISS_DISTANCE_PX = 96;
 export const DISMISS_VELOCITY = 0.6;
@@ -53,11 +53,7 @@ export function reorderIndex(centers: number[], pointerY: number): number {
   return index;
 }
 
-export function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-export function moveForReorder(ids: number[], from: number, to: number): TodoMove | null {
+export function moveForReorder<Id extends string | number>(ids: Id[], from: number, to: number): Move<Id> | null {
   if (from === to || from < 0 || to < 0 || from >= ids.length || to >= ids.length) return null;
   const rest = ids.filter((_, i) => i !== from);
   return { afterId: rest[to - 1] ?? null, beforeId: rest[to] ?? null };
@@ -65,8 +61,8 @@ export function moveForReorder(ids: number[], from: number, to: number): TodoMov
 
 const FLIP_MIN_PX = 1;
 
-export function flipDeltas(before: Map<number, number>, after: Map<number, number>): [number, number][] {
-  const deltas: [number, number][] = [];
+export function flipDeltas<Id extends string | number>(before: Map<Id, number>, after: Map<Id, number>): [Id, number][] {
+  const deltas: [Id, number][] = [];
   for (const [id, top] of after) {
     const from = before.get(id);
     if (from === undefined) continue;
@@ -76,7 +72,7 @@ export function flipDeltas(before: Map<number, number>, after: Map<number, numbe
   return deltas;
 }
 
-export function sameOrder(a: readonly number[], b: readonly number[]): boolean {
+export function sameOrder<Id extends string | number>(a: readonly Id[], b: readonly Id[]): boolean {
   return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 

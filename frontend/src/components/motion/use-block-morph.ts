@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { EASE_OUT } from "./completion/choreography";
-import { prefersReducedMotion, shouldDismissDrag } from "./block-motion";
+import { EASE_OUT } from "./choreography";
+import { shouldDismissDrag } from "./block-motion";
+import { prefersReducedMotion } from "./use-reduced-motion";
 import { MORPH_EASING, morphFrames } from "./sheet-morph";
 
 const OPEN_MS = 400;

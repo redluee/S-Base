@@ -3,7 +3,7 @@
 import { Flag } from "lucide-react";
 import { t } from "@/lib/lang";
 import { CategoryStrip } from "./category-strip";
-import { Chip } from "./chip";
+import { Chip } from "@/components/motion/chip";
 import { manualCategories } from "./todo-state";
 import { useTodoUi } from "./todo-ui";
 

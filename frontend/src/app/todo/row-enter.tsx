@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
-import { EASE_OUT, SPRING_EASING } from "./completion/choreography";
-import { prefersReducedMotion } from "./completion/use-reduced-motion";
+import { EASE_OUT, SPRING_EASING } from "@/components/motion/choreography";
+import { prefersReducedMotion } from "@/components/motion/use-reduced-motion";
 import { flyIntoRow, LAUNCH_MS, takeLaunch } from "./task-launch";
 
 const OPEN_MS = 340;

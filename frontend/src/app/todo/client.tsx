@@ -17,7 +17,7 @@ import { ManageSheet } from "./manage-sheet";
 import { UndoButton } from "./undo-button";
 import { CompletionProvider } from "./completion/completion-provider";
 import { useTodoKeys } from "./use-todo-keys";
-import { originFrom, type SheetOrigin } from "./sheet-morph";
+import { originFrom, type SheetOrigin } from "@/components/motion/sheet-morph";
 import { cn } from "@/lib/utils";
 
 type Overlay =

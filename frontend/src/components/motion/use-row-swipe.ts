@@ -2,8 +2,8 @@
 
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { shouldEngageSwipe } from "@/app/workouts/session/swipe-gesture";
-import { claimGesture, gestureOwner, releaseGesture } from "../todo-gestures";
-import { haptic } from "../haptics";
+import { claimGesture, gestureOwner, releaseGesture } from "./gestures";
+import { haptic } from "./haptics";
 import { clampSwipe, resolveSwipe, swipeThreshold, swipeVisual, type SwipeAction } from "./swipe-progress";
 
 interface Drag {

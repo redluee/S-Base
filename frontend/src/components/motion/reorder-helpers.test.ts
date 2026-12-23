@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { blocksReorder, edgeScrollSpeed, moveFromSlot, shiftFor, targetIndex } from "./task-list-helpers";
+import { blocksReorder, edgeScrollSpeed, moveFromSlot, shiftFor, targetIndex } from "./reorder-helpers";
 
 const rects = [0, 1, 2, 3].map((i) => ({ top: i * 50, height: 50 }));
 

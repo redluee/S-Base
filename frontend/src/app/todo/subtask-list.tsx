@@ -6,17 +6,17 @@ import type { TodoMove, TodoTask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { TODO_SUBTASK_MAX } from "@backend/shared/todo";
-import { arrayMove } from "./block-motion";
-import { CopyButton, headerButton } from "./copy-button";
+import { arrayMove } from "@/components/motion/block-motion";
+import { CopyButton, headerButton } from "@/components/motion/copy-button";
 import { RowEnter } from "./row-enter";
 import { SubtaskRow } from "./subtask-row";
 import { SubtaskSelect } from "./subtask-select";
 import { subtasksToText } from "./subtask-selection";
 import { useTodoUi } from "./todo-ui";
 import { SubtaskCounter } from "./subtask-counter";
-import { useCopy } from "./use-copy";
-import { useListFlip } from "./use-list-flip";
-import { useReorder } from "./use-reorder";
+import { useCopy } from "@/components/motion/use-copy";
+import { useListFlip } from "@/components/motion/use-list-flip";
+import { useReorder } from "@/components/motion/use-reorder";
 
 interface Props {
   task: TodoTask;

@@ -36,7 +36,7 @@ export function CopyButton({ state, label, description, disabled, keepFocus, onC
     >
       <Icon className="size-4" aria-hidden="true" />
       <span aria-live="polite">
-        {state === "copied" ? t("todo.copy.copied") : state === "failed" ? t("todo.copy.failed") : label}
+        {state === "copied" ? t("common.copy.copied") : state === "failed" ? t("common.copy.failed") : label}
       </span>
     </button>
   );

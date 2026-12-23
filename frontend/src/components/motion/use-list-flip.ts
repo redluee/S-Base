@@ -1,20 +1,21 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef } from "react";
-import { flipDeltas, prefersReducedMotion, sameOrder } from "./block-motion";
-import { EASE_OUT } from "./completion/choreography";
+import { flipDeltas, sameOrder } from "./block-motion";
+import { EASE_OUT } from "./choreography";
+import { prefersReducedMotion } from "./use-reduced-motion";
 
 const SLIDE_MS = 360;
 
-export function useListFlip(ids: number[]) {
+export function useListFlip<Id extends string | number = number>(ids: Id[]) {
   const container = useRef<HTMLDivElement>(null);
-  const rows = useRef(new Map<number, HTMLElement>());
-  const tops = useRef(new Map<number, number>());
-  const order = useRef<number[] | null>(null);
-  const visual = useRef<Map<number, number> | null>(null);
+  const rows = useRef(new Map<Id, HTMLElement>());
+  const tops = useRef(new Map<Id, number>());
+  const order = useRef<Id[] | null>(null);
+  const visual = useRef<Map<Id, number> | null>(null);
 
   const measure = useCallback(() => {
-    const next = new Map<number, number>();
+    const next = new Map<Id, number>();
     for (const [id, el] of rows.current) next.set(id, el.offsetTop);
     return next;
   }, []);
@@ -41,12 +42,12 @@ export function useListFlip(ids: number[]) {
   const captureVisual = useCallback(() => {
     const box = container.current?.getBoundingClientRect();
     if (!box) return;
-    const next = new Map<number, number>();
+    const next = new Map<Id, number>();
     for (const [id, el] of rows.current) next.set(id, el.getBoundingClientRect().top - box.top);
     visual.current = next;
   }, []);
 
-  const trackRow = useCallback((id: number, el: HTMLElement | null) => {
+  const trackRow = useCallback((id: Id, el: HTMLElement | null) => {
     if (el) rows.current.set(id, el);
     else rows.current.delete(id);
   }, []);

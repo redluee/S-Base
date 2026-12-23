@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { TODO_NOTES_MAX } from "@backend/shared/todo";
 import { t } from "@/lib/lang";
-import { createDebouncedSaver } from "./block-motion";
-import { CopyButton } from "./copy-button";
-import { LightMarkdown } from "./light-markdown";
-import { useCopy } from "./use-copy";
+import { createDebouncedSaver } from "@/components/motion/block-motion";
+import { CopyButton } from "@/components/motion/copy-button";
+import { LightMarkdown } from "@/components/motion/light-markdown";
+import { useCopy } from "@/components/motion/use-copy";
 
 interface Props {
   value: string;

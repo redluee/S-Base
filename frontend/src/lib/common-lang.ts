@@ -120,4 +120,6 @@ export const commonNl: Record<string, string> = {
   "Bezig...": "Bezig...",
   "Loading...": "Laden...",
   "Bijgewerkt": "Bijgewerkt",
+  "common.copy.copied": "Gekopieerd",
+  "common.copy.failed": "Kopiëren mislukt",
 };
