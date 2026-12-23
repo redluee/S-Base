@@ -37,7 +37,7 @@ Only http(s) on ports 80/443. Resolve the host and refuse when any address is pr
 
 - Two columns on mobile, three or four on desktop; tiles with varying height by content (masonry feel), drag to reorder (long press).
 - A tile is Dark Slate with the list's icon in its colour, the name, and a live preview by kind:
-  - wishlist: total price range, number of open wishes, up to three product photos.
+  - wishlist: number of open wishes only (no prices or photos).
   - checklist: progress ring for the open run (or today's due items) and the next unchecked item.
   - collection: `quotes` a rotating quote (one per day), `stages` the busy items, `links`/`plain` the count and first items.
 - Tapping morphs the tile into the list page; back morphs into the tile. URL is `/lists?list=<id>` through the history API, so the back button works and everything opens offline.

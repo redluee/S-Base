@@ -1,13 +1,11 @@
-import { checkDay, isDueOn, runProgress, wishTotal, type Progress, type WishTotal } from "@backend/shared/lists";
+import { checkDay, isDueOn, runProgress, type Progress } from "@backend/shared/lists";
 import { today } from "@backend/shared/dates";
 import type { ListItem, SList } from "@backend/types/lists";
 import type { ListsIndex } from "./selectors";
 
 export interface WishlistPreview {
   kind: "wishlist";
-  total: WishTotal;
   open: number;
-  images: string[];
 }
 
 export interface ChecklistPreview {
@@ -39,13 +37,7 @@ export function quoteOfTheDay(items: ListItem[], now: Date = new Date()): ListIt
 
 function wishlistPreview(index: ListsIndex, list: SList): WishlistPreview {
   const open = index.itemsOf(list.id).filter((item) => item.status !== "done");
-  const priced = open.map((item) => ({ ...item, options: index.optionsOf(item.id) }));
-  const images = priced.flatMap((item) => {
-    const chosen = item.options.find((option) => option.verdict === "chosen")?.imageUrl;
-    const url = chosen ?? item.imageUrl ?? item.options.find((option) => option.imageUrl)?.imageUrl;
-    return url ? [url] : [];
-  });
-  return { kind: "wishlist", total: wishTotal(priced), open: open.length, images: images.slice(0, 3) };
+  return { kind: "wishlist", open: open.length };
 }
 
 function checklistPreview(index: ListsIndex, list: SList, now: Date): ChecklistPreview {

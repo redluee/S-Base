@@ -2,34 +2,16 @@ import { Check } from "lucide-react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import type { ChecklistPreview, CollectionPreview, TilePreview, WishlistPreview } from "../engine/previews";
-import { Photo } from "../shared/fields/photo";
 import { displayTitle } from "../shared/parsers";
-import { formatRange } from "../shared/price";
 
 const muted = "text-xs text-muted-foreground";
 
 function Wishes({ preview, color }: { preview: WishlistPreview; color: string }) {
   if (preview.open === 0) return <p className={muted}>{t("lists.tile.wishes.empty")}</p>;
-  const priced = preview.total.min > 0 || preview.total.max > 0;
   return (
-    <div className="flex flex-col gap-2">
-      {preview.images.length > 0 && (
-        <div className="flex gap-1.5" aria-hidden="true">
-          {preview.images.map((url) => (
-            <Photo key={url} url={url} className="size-12 flex-1 rounded-lg" />
-          ))}
-        </div>
-      )}
-      {priced && (
-        <p className="text-lg leading-tight font-medium text-foreground tabular-nums" style={{ color }}>
-          {formatRange(preview.total)}
-        </p>
-      )}
-      <p className={muted}>
-        {t("lists.tile.wishes.open", { count: String(preview.open) })}
-        {preview.total.unpriced > 0 && ` · ${t("lists.tile.wishes.unpriced", { count: String(preview.total.unpriced) })}`}
-      </p>
-    </div>
+    <p className="text-lg leading-tight font-medium tabular-nums" style={{ color }}>
+      {t("lists.tile.wishes.open", { count: String(preview.open) })}
+    </p>
   );
 }
 

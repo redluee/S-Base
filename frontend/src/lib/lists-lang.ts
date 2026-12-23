@@ -138,7 +138,6 @@ export const listsNl: Record<string, string> = {
 
   "lists.tile.wishes.empty": "Nog geen wensen",
   "lists.tile.wishes.open": "{count} open",
-  "lists.tile.wishes.unpriced": "{count} zonder prijs",
   "lists.tile.progress": "{done} van {total} afgevinkt",
   "lists.tile.check.empty": "Nog geen punten",
   "lists.tile.check.next": "Volgende",

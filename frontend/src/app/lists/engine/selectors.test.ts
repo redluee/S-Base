@@ -53,16 +53,15 @@ describe("searchAll", () => {
 describe("tilePreview", () => {
   const now = new Date("2026-03-02T10:00:00+01:00");
 
-  it("sums open wishes and takes up to three photos", () => {
+  it("counts only open wishes, without prices or photos", () => {
     const list = makeList();
-    const items = [1, 2, 3, 4].map((n) =>
-      makeItem(list.id, { title: `w${n}`, position: n, priceCents: n * 1000, imageUrl: `/img/${n}.jpg` }),
-    );
-    items.push(makeItem(list.id, { status: "done", priceCents: 9999 }));
-    items.push(makeItem(list.id, { title: "zonder prijs", position: 9 }));
+    const items = [
+      makeItem(list.id, { title: "w1", position: 1, priceCents: 1000, imageUrl: "/img/1.jpg" }),
+      makeItem(list.id, { title: "w2", position: 2 }),
+      makeItem(list.id, { status: "done", priceCents: 9999 }),
+    ];
     const preview = tilePreview(buildIndex(makeData({ lists: [list], items })), list, now);
-    expect(preview).toMatchObject({ kind: "wishlist", open: 5, total: { min: 10000, max: 10000, unpriced: 1 } });
-    expect(preview.kind === "wishlist" && preview.images).toEqual(["/img/1.jpg", "/img/2.jpg", "/img/3.jpg"]);
+    expect(preview).toEqual({ kind: "wishlist", open: 2 });
   });
 
   it("shows checklist progress and the next due item", () => {
