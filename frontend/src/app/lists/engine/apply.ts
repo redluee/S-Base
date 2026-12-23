@@ -1,9 +1,9 @@
+import { buildRunSnapshot } from "@backend/shared/lists";
 import { DEFAULT_TODO_ICON, TODO_COLORS } from "@backend/shared/todo";
 import type { ListEntity, ListGroup, ListItem, ListOption, ListRun, SList } from "@backend/types/lists";
 import type { CheckBody } from "@/lib/api/lists";
 import type { ListsData } from "./data";
 import { type Bundle, type PutBody, type QueuedOp } from "./ops";
-import { buildRunSnapshot } from "./run-snapshot";
 
 const maxPosition = (rows: { position: number }[]) => rows.reduce((max, row) => Math.max(max, row.position), -1);
 
@@ -117,7 +117,7 @@ function putRun(data: ListsData, id: string, body: PutBody, now: string): ListsD
     const groups = data.groups.filter((group) => group.listId === base.listId);
     const items = data.items.filter((item) => item.listId === base.listId);
     next.finishedAt = now;
-    next.snapshot = buildRunSnapshot(base, groups, items);
+    next.snapshot = buildRunSnapshot(groups, items, base.checks, new Date(now));
   } else if (body.finished === false) {
     next.finishedAt = null;
     next.snapshot = null;

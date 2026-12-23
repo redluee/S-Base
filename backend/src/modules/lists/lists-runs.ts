@@ -2,9 +2,9 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import db from "../../db/client";
 import { listChecks, listGroups, listItems, listRuns } from "../../db/schema";
 import { isCalendarDate } from "../../shared/dates";
-import type { ListCheck, ListRun, RunPatch, RunSnapshotGroup } from "../../types/lists";
+import { buildRunSnapshot, type RunSnapshotGroup } from "../../shared/lists";
+import type { ListCheck, ListRun, RunPatch } from "../../types/lists";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/errors";
-import { buildRunSnapshot } from "./lists-snapshots";
 import { cleanNote, cleanTitle, nowIso } from "./lists-validation";
 import { activeItem, activeList, exists, findRun, ownedRun, type RunRow } from "./lists-records";
 
@@ -70,15 +70,8 @@ export function snapshotFor(listId: string, runId: string): RunSnapshotGroup[] {
     .from(listItems)
     .where(and(eq(listItems.listId, listId), isNull(listItems.deletedAt)))
     .all();
-  const checked = new Set(
-    db
-      .select({ itemId: listChecks.itemId })
-      .from(listChecks)
-      .where(eq(listChecks.runId, runId))
-      .all()
-      .map((row) => row.itemId),
-  );
-  return buildRunSnapshot(groups, items, checked);
+  const checks = db.select({ itemId: listChecks.itemId }).from(listChecks).where(eq(listChecks.runId, runId)).all();
+  return buildRunSnapshot(groups, items, checks);
 }
 
 export class ListsRuns {

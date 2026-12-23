@@ -1,4 +1,7 @@
 import type { listChecks, listGroups, listItems, listOptions, listRuns, lists } from "../db/schema/lists";
+import type { RunSnapshotGroup } from "../shared/lists";
+
+export type { RunSnapshotGroup };
 
 type ListRow = typeof lists.$inferSelect;
 type GroupRow = typeof listGroups.$inferSelect;
@@ -29,10 +32,6 @@ export type ListItem = Pick<
   | "createdAt"
 > & { imageUrl: string | null; options: ListOption[] };
 export type ListCheck = Pick<typeof listChecks.$inferSelect, "itemId" | "day">;
-export interface RunSnapshotGroup {
-  name: string | null;
-  items: { title: string; checked: boolean }[];
-}
 export type ListRun = Pick<RunRow, "id" | "listId" | "title" | "note" | "startedAt" | "finishedAt"> & {
   checks: ListCheck[];
   snapshot: RunSnapshotGroup[] | null;

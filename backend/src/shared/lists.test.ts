@@ -1,5 +1,16 @@
 import { describe, expect, it } from "bun:test";
-import { checkDay, isDueOn, normalizeLine, normalizeUrl, runProgress, weekdayOf, wishPrice, wishTotal } from "./lists";
+import {
+  buildRunSnapshot,
+  checkDay,
+  type GroupSchedule,
+  isDueOn,
+  normalizeLine,
+  normalizeUrl,
+  runProgress,
+  weekdayOf,
+  wishPrice,
+  wishTotal,
+} from "./lists";
 
 describe("normalizeLine", () => {
   it("collapses whitespace", () => {
@@ -84,5 +95,27 @@ describe("schedules", () => {
       done: 2,
       total: 2,
     });
+  });
+});
+
+describe("buildRunSnapshot", () => {
+  const group = (id: string, schedule: GroupSchedule, position: number) => ({ id, name: id, schedule, position });
+  const item = (id: string, groupId: string | null, position: number) => ({ id, groupId, title: id, position });
+  const wednesday = new Date("2026-01-07T12:00:00Z");
+
+  it("leaves out unchecked items that were not due, and keeps checked ones", () => {
+    const groups = [group("fri", "fri", 2), group("wed", "wed", 1)];
+    const items = [item("a", "wed", 1), item("b", "fri", 1), item("c", "fri", 2), item("d", null, 1)];
+    expect(buildRunSnapshot(groups, items, [{ itemId: "a" }, { itemId: "c" }], wednesday)).toEqual([
+      { name: null, items: [{ title: "d", checked: false }] },
+      { name: "wed", items: [{ title: "a", checked: true }] },
+      { name: "fri", items: [{ title: "c", checked: true }] },
+    ]);
+  });
+
+  it("puts items of a removed group with the loose ones", () => {
+    expect(buildRunSnapshot([], [item("a", "gone", 1)], [], wednesday)).toEqual([
+      { name: null, items: [{ title: "a", checked: false }] },
+    ]);
   });
 });

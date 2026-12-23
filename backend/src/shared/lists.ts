@@ -120,3 +120,55 @@ export function runProgress(
   });
   return { done: due.filter((key) => checked.has(key)).length, total: due.length };
 }
+
+export interface RunSnapshotGroup {
+  name: string | null;
+  items: { title: string; checked: boolean }[];
+}
+
+interface SnapshotGroupSource {
+  id: string;
+  name: string;
+  schedule: GroupSchedule;
+  position: number;
+}
+
+interface SnapshotItemSource {
+  id: string;
+  groupId: string | null;
+  title: string;
+  position: number;
+}
+
+export function buildRunSnapshot(
+  groups: SnapshotGroupSource[],
+  items: SnapshotItemSource[],
+  checks: { itemId: string }[],
+  now: Date = new Date(),
+): RunSnapshotGroup[] {
+  const day = today(now);
+  const checked = new Set(checks.map((check) => check.itemId));
+  const known = new Set(groups.map((group) => group.id));
+  const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+  const section = (name: string | null, rows: SnapshotItemSource[], due: boolean): RunSnapshotGroup => ({
+    name,
+    items: rows
+      .filter((item) => due || checked.has(item.id))
+      .sort(byPosition)
+      .map((item) => ({ title: item.title, checked: checked.has(item.id) })),
+  });
+  return [
+    section(
+      null,
+      items.filter((item) => !item.groupId || !known.has(item.groupId)),
+      true,
+    ),
+    ...[...groups].sort(byPosition).map((group) =>
+      section(
+        group.name,
+        items.filter((item) => item.groupId === group.id),
+        isDueOn(group.schedule, day),
+      ),
+    ),
+  ].filter((entry) => entry.items.length > 0);
+}
