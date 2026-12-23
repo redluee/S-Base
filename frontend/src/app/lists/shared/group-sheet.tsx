@@ -87,7 +87,7 @@ function Body({ list }: { list: SList }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-5">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-5">
       <h2 className="px-1 font-display text-xl text-foreground">{t(`lists.groups.title.${list.kind}`)}</h2>
       <p className="px-1 text-sm text-pretty text-muted-foreground">{t(`lists.groups.hint.${list.kind}`)}</p>
       <form onSubmit={add} className="flex flex-col gap-1">
@@ -116,7 +116,7 @@ function Body({ list }: { list: SList }) {
           rows={groups}
           label={t(`lists.groups.title.${list.kind}`)}
           onMove={(id, move) => actions.move("groups", id, move)}
-          className="overflow-hidden rounded-xl bg-foreground/[0.03] ring-1 ring-foreground/[0.06]"
+          className="shrink-0 overflow-hidden rounded-xl bg-foreground/[0.03] ring-1 ring-foreground/[0.06]"
           rowClassName="before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-foreground/[0.06] first:before:hidden"
           render={(group) => <GroupRow group={group} list={list} />}
         />

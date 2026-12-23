@@ -60,7 +60,7 @@ function Body({ list, run, color, onClose }: Omit<Props, "open">) {
   };
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-5">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-5">
       <h2 className="px-1 font-display text-xl text-foreground">{t(run ? "lists.checklist.run.title" : "lists.checklist.run.new")}</h2>
       <label className="flex flex-col gap-1.5">
         <span className="px-1 text-xs text-muted-foreground">{t("lists.checklist.run.name")}</span>

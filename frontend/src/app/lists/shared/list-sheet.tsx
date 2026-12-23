@@ -61,7 +61,7 @@ function SheetBody({ existing, initialKind, onClose, onCreated, onDeleted }: Pro
 
   if (!kind) {
     return (
-      <div className="flex flex-col gap-3 px-4 pb-5">
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-5">
         <h2 className="px-1 font-display text-xl text-foreground">{t("lists.sheet.kindTitle")}</h2>
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t("lists.sheet.kindTitle")}>
           {KINDS.map((value) => (
@@ -93,83 +93,85 @@ function SheetBody({ existing, initialKind, onClose, onCreated, onDeleted }: Pro
 
   return (
     <form
-      className="flex flex-col gap-4 px-4 pb-5"
+      className="flex min-h-0 flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault();
         if (!existing) save();
         else onClose();
       }}
     >
-      <div className="flex items-center gap-1">
-        {!existing && (
-          <button
-            type="button"
-            onClick={() => setKind(null)}
-            aria-label={t("lists.sheet.back")}
-            className="-ml-2 flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
-          >
-            <ArrowLeft className="size-5" aria-hidden="true" />
-          </button>
-        )}
-        <h2 className="min-w-0 flex-1 font-display text-xl text-foreground">{t(existing ? "lists.sheet.edit" : "lists.sheet.new")}</h2>
-        <span className="flex items-center gap-2 text-xs text-muted-foreground" style={{ color: hex }}>
-          <KindArt kind={kind} />
-        </span>
-      </div>
-      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-        {t("lists.sheet.name")}
-        <input
-          value={name}
-          maxLength={LIST_NAME_MAX}
-          autoFocus={!existing}
-          placeholder={t(`lists.sheet.namePlaceholder.${kind}`)}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => cleanName && cleanName !== existing?.name && patch({ name: cleanName })}
-          className="min-h-12 rounded-xl bg-foreground/[0.06] px-3 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand"
-        />
-      </label>
-      {kind === "collection" && (
-        <div role="radiogroup" aria-label={t("lists.sheet.style")} className="grid grid-cols-2 gap-2">
-          {COLLECTION_STYLES.map((value) => (
+      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-1">
+        <div className="flex items-center gap-1">
+          {!existing && (
             <button
-              key={value}
               type="button"
-              role="radio"
-              aria-checked={style === value}
-              disabled={existing !== undefined}
-              onClick={() => setStyle(value)}
-              className={cn(
-                "flex min-h-11 flex-col items-start rounded-xl p-3 text-left ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60",
-                style === value ? "ring-2" : "bg-foreground/[0.04] ring-foreground/[0.08] hover:bg-foreground/[0.08]",
-              )}
-              style={style === value ? { backgroundColor: tint(hex, 14), ["--tw-ring-color" as string]: hex } : undefined}
+              onClick={() => setKind(null)}
+              aria-label={t("lists.sheet.back")}
+              className="-ml-2 flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
             >
-              <span className="text-sm font-medium text-foreground">{t(`lists.style.${value}`)}</span>
-              <span className="text-xs text-muted-foreground">{t(`lists.style.${value}.hint`)}</span>
+              <ArrowLeft className="size-5" aria-hidden="true" />
             </button>
-          ))}
+          )}
+          <h2 className="min-w-0 flex-1 font-display text-xl text-foreground">{t(existing ? "lists.sheet.edit" : "lists.sheet.new")}</h2>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground" style={{ color: hex }}>
+            <KindArt kind={kind} />
+          </span>
         </div>
-      )}
-      <PalettePicker
-        value={color}
-        label={t("lists.sheet.color")}
-        colorLabel={(value) => t(`todo.color.${value}`)}
-        onChange={(value) => {
-          setColor(value);
-          patch({ color: value });
-        }}
-      />
-      <IconPicker
-        value={icon}
-        color={hex}
-        label={t("lists.sheet.icon")}
-        iconLabel={(value) => t(`todo.icon.${value}`)}
-        onChange={(value) => {
-          setIcon(value);
-          patch({ icon: value });
-        }}
-      />
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          {t("lists.sheet.name")}
+          <input
+            value={name}
+            maxLength={LIST_NAME_MAX}
+            autoFocus={!existing}
+            placeholder={t(`lists.sheet.namePlaceholder.${kind}`)}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => cleanName && cleanName !== existing?.name && patch({ name: cleanName })}
+            className="min-h-12 rounded-xl bg-foreground/[0.06] px-3 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-brand"
+          />
+        </label>
+        {kind === "collection" && (
+          <div role="radiogroup" aria-label={t("lists.sheet.style")} className="grid grid-cols-2 gap-2">
+            {COLLECTION_STYLES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={style === value}
+                disabled={existing !== undefined}
+                onClick={() => setStyle(value)}
+                className={cn(
+                  "flex min-h-11 flex-col items-start rounded-xl p-3 text-left ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60",
+                  style === value ? "ring-2" : "bg-foreground/[0.04] ring-foreground/[0.08] hover:bg-foreground/[0.08]",
+                )}
+                style={style === value ? { backgroundColor: tint(hex, 14), ["--tw-ring-color" as string]: hex } : undefined}
+              >
+                <span className="text-sm font-medium text-foreground">{t(`lists.style.${value}`)}</span>
+                <span className="text-xs text-muted-foreground">{t(`lists.style.${value}.hint`)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <PalettePicker
+          value={color}
+          label={t("lists.sheet.color")}
+          colorLabel={(value) => t(`todo.color.${value}`)}
+          onChange={(value) => {
+            setColor(value);
+            patch({ color: value });
+          }}
+        />
+        <IconPicker
+          value={icon}
+          color={hex}
+          label={t("lists.sheet.icon")}
+          iconLabel={(value) => t(`todo.icon.${value}`)}
+          onChange={(value) => {
+            setIcon(value);
+            patch({ icon: value });
+          }}
+        />
+      </div>
+      <div className="flex shrink-0 flex-col-reverse gap-2 px-4 pt-3 sm:flex-row sm:justify-between">
         {existing ? (
           <button type="button" onClick={() => setConfirming(true)} className={cn(pillButton, "justify-center text-red-400")}>
             {t("lists.sheet.delete")}

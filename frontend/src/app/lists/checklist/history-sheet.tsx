@@ -23,12 +23,12 @@ export function HistorySheet({ open, listId, color, onClose }: Props) {
   const runs = index.finishedRuns(listId);
   return (
     <BottomSheet open={open} onClose={onClose} label={t("lists.checklist.history")} centered>
-      <div className="flex flex-col gap-3 px-4 pb-5">
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-5">
         <h2 className="px-1 font-display text-xl text-foreground">{t("lists.checklist.history")}</h2>
         {runs.length === 0 ? (
           <p className="px-1 py-3 text-sm text-muted-foreground">{t("lists.checklist.history.empty")}</p>
         ) : (
-          <ul className="overflow-hidden rounded-xl bg-foreground/[0.03] ring-1 ring-foreground/[0.06]">
+          <ul className="shrink-0 overflow-hidden rounded-xl bg-foreground/[0.03] ring-1 ring-foreground/[0.06]">
             {runs.map((run) => (
               <li key={run.id} className="border-t border-foreground/[0.06] first:border-t-0">
                 <HistoryRun run={run} color={color} />
