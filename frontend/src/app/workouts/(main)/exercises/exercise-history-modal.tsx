@@ -185,9 +185,9 @@ function History({ sessions }: { sessions: ExerciseProgressSession[] }) {
           <ProgressChart
             values={values}
             positions={timePositions(sessions.map((s) => s.startedAt))}
-            labels={sessions.map(
-              (s, i) => `${formatDate(s.startedAt, { day: "numeric", month: "short" })}: ${formatTop(values[i], mode)}`
-            )}
+            label={trendLabel}
+            dates={sessions.map((s) => formatDate(s.startedAt, { day: "numeric", month: "short", year: "numeric" }))}
+            formattedValues={values.map((value) => formatTop(value, mode))}
           />
           <div className="flex justify-between text-[11px] tabular-nums text-muted-foreground">
             <span>{formatDate(sessions[0].startedAt, { day: "numeric", month: "short", year: "2-digit" })}</span>
