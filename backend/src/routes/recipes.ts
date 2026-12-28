@@ -12,7 +12,7 @@ const sortQuery = {
 
 const ingredientInput = t.Object({
   name: t.String(),
-  quantity: t.Number(),
+  quantity: t.Nullable(t.Number()),
   unit: t.Optional(t.String()),
   sortOrder: t.Optional(t.Number()),
   isOptional: t.Optional(t.Boolean()),

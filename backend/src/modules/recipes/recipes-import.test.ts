@@ -11,6 +11,7 @@ const sample = {
   ingredients: [
     { name: "Penne", quantity: 400, unit: "g", isOptional: false },
     { name: "Basilicum", quantity: 0, unit: "bunch", isOptional: true },
+    { name: "Zout", quantity: null, unit: "pcs", isOptional: false },
     { name: "Boter", quantity: 78.87, unit: "g", isOptional: false },
     { name: "Gist", quantity: 7.5, unit: "g", isOptional: false },
     { name: "  ", quantity: 1, unit: "g", isOptional: false },
@@ -27,7 +28,8 @@ describe("toRecipeDraft", () => {
       kitchen: "Italiaans",
       ingredients: [
         { name: "Penne", quantity: 400, unit: "g", isOptional: false },
-        { name: "Basilicum", quantity: 1, unit: "pcs", isOptional: true },
+        { name: "Basilicum", quantity: null, unit: "pcs", isOptional: true },
+        { name: "Zout", quantity: null, unit: "pcs", isOptional: false },
         { name: "Boter", quantity: 80, unit: "g", isOptional: false },
         { name: "Gist", quantity: 7.5, unit: "g", isOptional: false },
       ],

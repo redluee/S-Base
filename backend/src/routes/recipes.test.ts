@@ -57,6 +57,24 @@ describe("recipe routes error contract", () => {
     expect(await (await call(cookie, "DELETE", `/api/wines/${created.wineId}`)).json()).toEqual({ success: true });
   });
 
+  it("stores an ingredient without an amount as null, without a unit", async () => {
+    const body = {
+      name: "Zalmbonbon",
+      ingredients: [
+        { name: "Zalm", quantity: 200, unit: "g" },
+        { name: "Zout", quantity: null, unit: "pcs" },
+      ],
+    };
+    const created = (await (await call(cookie, "POST", "/api/recipes", body)).json()) as { recipeId: number };
+    const recipe = await (await call(cookie, "GET", `/api/recipes/${created.recipeId}`)).json();
+    expect(recipe).toMatchObject({
+      ingredients: [
+        { name: "Zalm", quantity: 200, unit: "g" },
+        { name: "Zout", quantity: null, unit: null },
+      ],
+    });
+  });
+
   it("checks authentication before validating the body", async () => {
     for (const [method, path] of [
       ["POST", "/api/wines"],

@@ -7,7 +7,7 @@ import { sqlNormalize } from "../../utils/search";
 
 export interface IngredientInput {
   name: string;
-  quantity: number;
+  quantity: number | null;
   unit?: string;
   sortOrder?: number;
   isOptional?: boolean;
@@ -29,7 +29,9 @@ export class RecipeIngredients {
   }
 
   assertValid(list: IngredientInput[] | undefined) {
-    if (list?.some((ing) => !(ing.quantity > 0))) throw new ValidationError("recipes.ingredientQuantityPositive");
+    if (list?.some((ing) => ing.quantity !== null && !(ing.quantity > 0))) {
+      throw new ValidationError("recipes.ingredientQuantityPositive");
+    }
   }
 
   replaceIngredients(recipeId: number, list: IngredientInput[]) {
@@ -41,7 +43,7 @@ export class RecipeIngredients {
           recipeId,
           ingredientId: ingredient.ingredientId,
           quantity: ing.quantity,
-          unit: ing.unit,
+          unit: ing.quantity === null ? null : ing.unit,
           sortOrder: ing.sortOrder ?? i,
           isOptional: ing.isOptional ?? false,
         })

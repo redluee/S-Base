@@ -240,7 +240,7 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 											{ing.quantity}
 										</td>
 										<td className="p-3 text-right text-muted-foreground">
-											{(ing.unit && unitLabels[ing.unit]) ?? ing.unit}
+											{ing.quantity !== null && ((ing.unit && unitLabels[ing.unit]) ?? ing.unit)}
 										</td>
 									</tr>
 								))}

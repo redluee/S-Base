@@ -35,6 +35,36 @@ describe("runMigrations", () => {
     sqlite.close();
   });
 
+  it("keeps recipe ingredients when their quantity becomes nullable", async () => {
+    const before = await mkdtemp(join(tmpdir(), "sbase-migrations-"));
+    const sqlite = new Database(":memory:");
+    try {
+      const files = (await readdir(MIGRATIONS_DIR)).filter((file) => file.endsWith(".sql") && file < "0065");
+      for (const file of files) await cp(join(MIGRATIONS_DIR, file), join(before, file));
+      await runMigrations(sqlite, before);
+      sqlite.exec(`
+        PRAGMA foreign_keys = ON;
+        INSERT INTO recipes (recipe_id, name) VALUES (1, 'Sample');
+        INSERT INTO ingredients (ingredient_id, name) VALUES (1, 'Zout'), (2, 'Bloem');
+        INSERT INTO recipe_ingredients (recipe_id, ingredient_id, quantity, unit, sort_order, is_optional)
+          VALUES (1, 1, 1, 'pinch', 1, 1), (1, 2, 250, 'g', 0, 0);
+      `);
+      const rows = () => sqlite.query("SELECT * FROM recipe_ingredients ORDER BY ingredient_id").all();
+      const existing = rows();
+
+      await runMigrations(sqlite);
+
+      expect(existing).toHaveLength(2);
+      expect(rows()).toEqual(existing);
+      sqlite.run("UPDATE recipe_ingredients SET quantity = NULL WHERE ingredient_id = 1");
+      sqlite.run("DELETE FROM recipes WHERE recipe_id = 1");
+      expect(rows()).toEqual([]);
+    } finally {
+      sqlite.close();
+      await rm(before, { recursive: true, force: true });
+    }
+  });
+
   it("drops the notes tables, module and permissions while keeping everything else", async () => {
     const before = await mkdtemp(join(tmpdir(), "sbase-migrations-"));
     const sqlite = new Database(":memory:");

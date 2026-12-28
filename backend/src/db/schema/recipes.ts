@@ -35,7 +35,7 @@ export const recipeIngredients = sqliteTable(
     ingredientId: integer("ingredient_id")
       .notNull()
       .references(() => ingredients.ingredientId, { onDelete: "cascade" }),
-    quantity: real("quantity").notNull(),
+    quantity: real("quantity"),
     unit: text("unit"),
     sortOrder: integer("sort_order").notNull().default(0),
     isOptional: integer("is_optional", { mode: "boolean" }).notNull().default(false),

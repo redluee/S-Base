@@ -37,7 +37,7 @@ export function RecipeForm({
     source?.ingredients?.map((i, idx: number) => ({
       id: `ing-${idx}`,
       name: i.name,
-      quantity: i.quantity.toString(),
+      quantity: i.quantity?.toString() ?? "",
       unit: i.unit ?? DEFAULT_RECIPE_UNIT,
       isOptional: i.isOptional ?? false,
     })) ?? [],
@@ -75,7 +75,7 @@ export function RecipeForm({
     ingredients.forEach((ing) => {
       const isNameEmpty = !ing.name.trim();
       const isQtyEmpty = !ing.quantity.trim();
-      const isQtyInvalid = isQtyEmpty || isNaN(Number(ing.quantity)) || Number(ing.quantity) <= 0;
+      const isQtyInvalid = !isQtyEmpty && !(Number(ing.quantity) > 0);
 
       const isActive = !isNameEmpty || !isQtyEmpty;
 
@@ -128,7 +128,7 @@ export function RecipeForm({
         .filter((ing) => ing.name.trim() || ing.quantity.trim())
         .map((ing, i) => ({
           name: ing.name.trim(),
-          quantity: Number(ing.quantity),
+          quantity: ing.quantity.trim() ? Number(ing.quantity) : null,
           unit: ing.unit,
           sortOrder: i,
           isOptional: ing.isOptional,
