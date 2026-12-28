@@ -4,7 +4,6 @@ export const todoNl: Record<string, string> = {
   "todo.loading": "Taken laden…",
   "todo.loadFailed": "Taken konden niet worden geladen.",
   "todo.saveFailed": "Opslaan mislukt.",
-  "todo.dashboardOpenCount": "{count} open taken",
 
   "todo.header.counter": "{count} taken afgerond",
   "todo.header.history": "Geschiedenis",

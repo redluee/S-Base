@@ -14,6 +14,7 @@ import { minorApi } from "./minor";
 import { todoApi } from "./todo";
 import { moviesApi } from "./movies";
 import { listsApi } from "./lists";
+import { dashboardApi } from "./dashboard";
 
 export const api = {
   login: (username: string, password: string) =>
@@ -46,6 +47,7 @@ export const api = {
   todo: todoApi,
   movies: moviesApi,
   lists: listsApi,
+  dashboard: dashboardApi,
 };
 
 export { ApiError, apiErrorMessage } from "./core";

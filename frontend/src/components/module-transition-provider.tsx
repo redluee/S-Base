@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 type ModuleEntrance = {
   title: string;
   subtitle: string;
-  color: string;
   icon: ReactNode;
   rect: DOMRect;
 };
@@ -104,9 +103,7 @@ function ModuleEntranceOverlay({ entrance, pathname, dismiss }: {
     <div ref={overlay} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center">
       <div ref={surface} className="absolute inset-0 origin-top-left bg-zinc-950" />
       <div ref={identity} className="relative flex max-w-[85vw] flex-col items-center gap-4 text-center">
-        <div className="relative flex size-16 items-center justify-center squircle-icon border border-white/10 bg-zinc-900 [&>svg]:size-8" style={{ color: entrance.color }}>
-          {entrance.icon}
-        </div>
+        {entrance.icon}
         <div>
           <p className="text-xl font-semibold tracking-tight text-white sm:text-2xl">{entrance.title}</p>
           <p className="mt-2 text-sm text-zinc-400">{entrance.subtitle}</p>
