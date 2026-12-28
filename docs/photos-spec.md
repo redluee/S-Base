@@ -13,7 +13,7 @@ only loads derived twins. Photos are grouped into nameable events on a timeline.
 - Trash keeps 30 days, then originals and derived files are removed and a tombstone stops the phone from uploading it again.
 - Guests open a link behind Cloudflare Access (the owner adds them there) and need no S-Base account. The page always asks
   their name before they can add photos.
-- The Android app only backs up. iPhone formats (HEIC, HEVC, Live Photos) work through the web upload.
+- The Android app backs up chosen folders, uploads hand-picked or shared photos, and never sends the same content twice. It does not browse the library. iPhone formats (HEIC, HEVC, Live Photos) work through the web upload.
 - No burst selection, no yearbook, no generative editing, no public feeds.
 - InsightFace is the face model (private use); model code sits behind one Python interface so it can be replaced.
 
@@ -50,7 +50,7 @@ JSON unless stated. Types are in `types/photos.ts`. Session cookie with `photos`
 
 ### Upload (session cookie, or device token as `Authorization: Bearer`)
 - `POST /api/photos/uploads/check` `{ hashes: string[] (max 1000) }` → `{ known: string[] }` (assets, trashed ones and tombstones)
-- `POST /api/photos/uploads` `{ name, size, sha256?, modifiedAt?, folder?, eventId? }` → `PhotoUploadStart`. Calling again with the same user, name, size and sha256 resumes.
+- `POST /api/photos/uploads` `{ name, size, sha256?, modifiedAt?, folder?, eventId?, manual? }` → `PhotoUploadStart`. `manual: true` (hand-picked in the app) accepts a file again that was deleted on the server; automatic backup never does. Calling again with the same user, name, size and sha256 resumes.
 - `PUT /api/photos/uploads/:id?offset=N` raw bytes (max `PHOTO_CHUNK_BYTES`) → `{ offset }`. A wrong offset answers 409 with the right `offset`.
 - `GET /api/photos/uploads/:id` → `{ offset }`
 - `POST /api/photos/uploads/:id/finish` → `PhotoUploadDone`. The server hashes the file; a mismatch with `sha256` answers 409 and drops the upload.

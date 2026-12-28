@@ -23,7 +23,8 @@ import { pulseRoutes } from "./routes/pulse";
 import { minecraftRoutes } from "./routes/minecraft";
 import { dashboardRoutes } from "./routes/dashboard";
 import { uploadRoutes } from "./routes/uploads";
-import { PORT, HOST, auth, minecraft, pulse } from "./context";
+import { PORT, HOST, auth, minecraft, photos, pulse } from "./context";
+import { startPhotosMaintenance } from "./modules/photos/photos-maintenance";
 import { ensureDefaultModules } from "./auth/modules";
 import { AppError, errorResponse, NotFoundError, ValidationError } from "./utils/errors";
 
@@ -106,10 +107,12 @@ if (process.env.NODE_ENV !== "test") {
   minecraft.idle.start();
   pulse.shutdown.startScheduler();
   const discordBot = createDiscordBot(minecraft);
+  const photosMaintenance = startPhotosMaintenance(photos);
 
   const shutdown = () => {
     minecraft.idle.stop();
     discordBot?.stop();
+    photosMaintenance.stop();
     closeDatabase();
     process.exit(0);
   };

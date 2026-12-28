@@ -88,3 +88,15 @@ export const todoAuth = createAuthPlugin("todo");
 export const moviesAuth = createAuthPlugin("movies");
 export const listsAuth = createAuthPlugin("lists");
 export const photosAuth = createAuthPlugin("photos");
+
+export const photosUploadAuth = new Elysia({ name: "auth-photos-upload" }).derive(
+  { as: "scoped" },
+  ({ cookie: { session_id }, request }) => {
+    const token = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
+    const identity = token
+      ? { ...photos.devices.authenticate(token), source: "android" as const }
+      : { ...sessionUserFrom(session_id, request), deviceId: null, source: "web" as const };
+    if (!auth.moduleAccessCheck(identity.userId, "photos")) throw new ForbiddenError();
+    return identity;
+  },
+);

@@ -12,6 +12,7 @@ import type { WorkoutService } from "../workout";
 import { DashboardLayouts } from "./dashboard-layout";
 import { DashboardLibrary } from "./dashboard-library";
 import { DashboardMoney } from "./dashboard-money";
+import { DashboardPhotoLibrary } from "./dashboard-photos";
 import { DashboardPlanning } from "./dashboard-planning";
 import { DashboardSystem } from "./dashboard-system";
 
@@ -32,6 +33,7 @@ export class DashboardService {
   readonly money: DashboardMoney;
   readonly library: DashboardLibrary;
   readonly system: DashboardSystem;
+  readonly photos = new DashboardPhotoLibrary();
   readonly layouts = new DashboardLayouts();
 
   constructor(sources: DashboardSources) {
@@ -66,6 +68,7 @@ export class DashboardService {
         this.system.minecraft(userId, has("minecraft")),
       ),
       pulse: read(has("pulse"), "pulse", () => this.system.pulse()),
+      photos: read(has("photos"), "photos", () => this.photos.glance(userId)),
     };
   }
 }

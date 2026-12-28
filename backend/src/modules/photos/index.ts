@@ -30,7 +30,7 @@ export class PhotosService {
   readonly people = new PhotosPeople(this.faces);
   readonly search = new PhotosSearch(this.index);
   readonly shares = new PhotosShares();
-  readonly assets = new PhotosAssets(this.storage);
+  readonly assets = new PhotosAssets(this.storage, (assetId) => this.events.schedule(assetId));
   readonly trash = new PhotosTrash(this.storage, this.index);
   readonly uploads = new PhotosUploads(this.storage, this.jobs);
   readonly worker = new PhotosWorker(this.storage, this.jobs, {
