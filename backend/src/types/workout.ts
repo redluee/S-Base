@@ -17,4 +17,4 @@ export type ExerciseProgressSet = ExerciseProgressSession["sets"][number];
 export type ExerciseSuggestion = ReturnType<WorkoutSuggestions["exercises"]>[number];
 export type SearchSuggestion = ReturnType<WorkoutSuggestions["search"]>[number];
 export type WorkoutStatsSummary = ReturnType<WorkoutStats["summary"]>;
-export type { ExerciseRecord } from "../modules/workout/workout-records";
+export type { WorkoutRecord } from "../modules/workout/workout-records";

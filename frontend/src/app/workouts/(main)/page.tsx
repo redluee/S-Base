@@ -8,7 +8,7 @@ import { RunningWorkoutCard } from "@/app/workouts/running-workout-card";
 import { WorkoutImportModal } from "@/app/workouts/templates/workout-import-modal";
 import { WorkoutTemplateList } from "@/app/workouts/templates/workout-template-list";
 import { LastWorkoutCard } from "@/app/workouts/last-workout-card";
-import { TopRecords } from "@/app/workouts/top-records";
+import { WorkoutRecords } from "@/app/workouts/workout-records";
 
 export default async function WorkoutsPage() {
   const [templates, stats, activeSessions, records] = await Promise.all([
@@ -60,7 +60,7 @@ export default async function WorkoutsPage() {
 
       <LastWorkoutCard stats={stats} />
 
-      <TopRecords records={records} />
+      <WorkoutRecords records={records} />
     </div>
   );
 }
