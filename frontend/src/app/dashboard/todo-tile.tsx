@@ -27,7 +27,7 @@ function dueLabel(dueDate: string): { text: string; overdue: boolean } {
 }
 
 /** The next tasks, to be checked off right here. A checked task stays visible until the next refresh, so it can be undone. */
-export function TodoTile({ todo, size, header, onChanged }: { todo: DashboardTodo; size: TileSize; header: ReactNode; onChanged: () => void }) {
+export function TodoTile({ todo, size, header, action, onChanged }: { todo: DashboardTodo; size: TileSize; header: ReactNode; action: ReactNode; onChanged: () => void }) {
   const [done, setDone] = useState<ReadonlySet<number>>(new Set());
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
   const { error, report, clear } = useActionError();
@@ -57,11 +57,14 @@ export function TodoTile({ todo, size, header, onChanged }: { todo: DashboardTod
     }
   }
 
-  const open = Math.max(0, todo.open - done.size);
+  const open = Math.max(0, todo.open - todo.tasks.filter((task) => done.has(task.id)).length);
   if (size === "small" || size === "compact") {
     return (
       <>
-        {header}
+        <div className="flex items-center gap-1">
+          <div className="min-w-0 flex-1">{header}</div>
+          {action}
+        </div>
         <div className="mt-auto min-w-0">
           <p className="text-lg leading-tight font-medium tracking-tight tabular-nums lg:text-2xl">
             {todo.open === 0 ? t("dashboard.todo.empty") : plural("dashboard.todo.count", todo.open)}
@@ -81,6 +84,7 @@ export function TodoTile({ todo, size, header, onChanged }: { todo: DashboardTod
             {t("dashboard.todo.open", { count: String(open) })}
           </span>
         )}
+        {action}
       </div>
       {error && <InlineAlert className="mt-2">{error}</InlineAlert>}
       {todo.tasks.length === 0 ? (

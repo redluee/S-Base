@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CloudOff, Settings } from "lucide-react";
+import { CloudOff, Plus, Settings } from "lucide-react";
 import type { TodoSnapshot } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -10,15 +10,15 @@ import { TodoUiContext, type TodoUi } from "./todo-ui";
 import { Counter } from "./counter";
 import { FilterChips } from "./filter-chips";
 import { TaskList } from "./task-list";
-import { QuickAdd } from "./quick-add";
+import { focusQuickAdd, QuickAdd } from "./quick-add";
 import { TaskBlock } from "./task-block";
 import { HistoryOverlay } from "./history-overlay";
 import { ManageSheet } from "./manage-sheet";
 import { UndoButton } from "./undo-button";
-import { AddTaskButton } from "./add-task-button";
 import { CompletionProvider } from "./completion/completion-provider";
 import { useTodoKeys } from "./use-todo-keys";
-import type { SheetOrigin } from "@/components/motion/sheet-morph";
+import { originFrom, type SheetOrigin } from "@/components/motion/sheet-morph";
+import { cn } from "@/lib/utils";
 
 type Overlay =
   | { kind: "none" }
@@ -94,10 +94,22 @@ export function TodoClient({ initial, userId }: { initial: TodoSnapshot | null; 
             <div className="pointer-events-auto">
               <UndoButton />
             </div>
-            <AddTaskButton
-              open={overlay.kind === "quickAdd"}
-              onOpen={ui.openQuickAdd}
-            />
+            <button
+              type="button"
+              onClick={(e) => {
+                focusQuickAdd();
+                ui.openQuickAdd(originFrom(e.currentTarget, getComputedStyle(e.currentTarget).backgroundColor));
+              }}
+              aria-label={t("todo.add")}
+              className={cn(
+                "pointer-events-auto flex size-14 items-center justify-center rounded-full bg-brand text-zinc-900 shadow-[0_0_2rem_#00e3a440] transition-[scale,opacity,box-shadow] ease-[cubic-bezier(0.23,1,0.32,1)] hover:shadow-[0_0_2rem_#00e3a480] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                overlay.kind === "quickAdd"
+                  ? "pointer-events-none scale-75 opacity-0 duration-0"
+                  : "scale-100 opacity-100 delay-150 duration-300",
+              )}
+            >
+              <Plus className="size-6" />
+            </button>
           </div>
         </div>
 

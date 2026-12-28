@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AddTaskButton } from "@/app/todo/add-task-button";
+import { useMemo } from "react";
 import { QuickAdd } from "@/app/todo/quick-add";
 import { TodoUiContext, type TodoUi } from "@/app/todo/todo-ui";
 import { useTodoStore } from "@/app/todo/use-todo-store";
@@ -11,9 +10,14 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 const noop = () => {};
 
 /** Adds a task without leaving the dashboard, with the same sheet and offline queue as the todo page. */
-export function DashboardQuickAdd({ userId, onAdded }: { userId: number; onAdded: () => void }) {
+export function DashboardQuickAdd({ userId, origin, onOpen, onClose, onAdded }: {
+  userId: number;
+  origin: SheetOrigin | "instant" | null;
+  onOpen: (origin: SheetOrigin | "instant") => void;
+  onClose: () => void;
+  onAdded: () => void;
+}) {
   const store = useTodoStore(null, userId);
-  const [origin, setOrigin] = useState<SheetOrigin | "instant" | null>(null);
   const open = origin !== null;
 
   const ui = useMemo<TodoUi>(
@@ -30,13 +34,13 @@ export function DashboardQuickAdd({ userId, onAdded }: { userId: number; onAdded
         },
       },
       openTask: noop,
-      openQuickAdd: setOrigin,
+      openQuickAdd: onOpen,
       openHistory: noop,
       openManage: noop,
-      closeOverlays: () => setOrigin(null),
+      closeOverlays: onClose,
       overlayOpen: open,
     }),
-    [store, open, onAdded],
+    [store, open, onOpen, onClose, onAdded],
   );
 
   return (
@@ -46,10 +50,7 @@ export function DashboardQuickAdd({ userId, onAdded }: { userId: number; onAdded
           <InlineAlert>{store.error}</InlineAlert>
         </button>
       )}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-[82rem] justify-end px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-10">
-        <AddTaskButton open={open} onOpen={setOrigin} />
-      </div>
-      <QuickAdd open={open} origin={origin} onClose={() => setOrigin(null)} />
+      <QuickAdd open={open} origin={origin} onClose={onClose} />
     </TodoUiContext.Provider>
   );
 }

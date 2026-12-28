@@ -6,6 +6,7 @@ import { LayoutDashboard } from "lucide-react";
 import Image from "next/image";
 import { type CSSProperties, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RunningWorkoutCard } from "@/app/workouts/running-workout-card";
+import type { SheetOrigin } from "@/components/motion/sheet-morph";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { UserMenu } from "@/components/user-menu";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -47,6 +48,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   const [announcement, setAnnouncement] = useState("");
   const { layout, change, error: layoutError } = useTileLayout(initialLayout);
   const { cover, update: updateCover, saved: coverSaved } = useCover(username);
+  const [addOrigin, setAddOrigin] = useState<SheetOrigin | "instant" | null>(null);
   const latestRequest = useRef(0);
 
   const { tiles, mobileRows, desktopRows } = useMemo(
@@ -56,7 +58,6 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   const { grid, capture, grab, draggedId } = useTileMotion(tiles, (id, target) => update(moveTile(layout, tiles, id, target)));
   const signals = signalsFrom(glances);
   const activeWorkout = glances.workout?.active;
-  const canAddTask = canOpen(moduleById("todo"), userModules);
 
   const refresh = useCallback(async (merge?: typeof keepTasks) => {
     const request = ++latestRequest.current;
@@ -70,7 +71,8 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
     }
   }, []);
 
-  const refreshAll = useCallback(() => void refresh(), [refresh]);
+  const closeAdd = useCallback(() => setAddOrigin(null), []);
+  const showAdded = useCallback(() => void refresh((_, next) => next), [refresh]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -114,6 +116,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
     onResize: (id, size) => update(size === "reopen" ? reopenTile(layout, id) : resizeTile(layout, id, size)),
     onStep: step,
     onGrab: grab,
+    onAddTask: setAddOrigin,
   };
 
   const trackPointer = (event: PointerEvent) => {
@@ -144,7 +147,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
         <div className="absolute inset-0 bg-linear-to-b from-black/45 via-black/35 via-40% to-black to-95%" />
       </div>
 
-      <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing || canAddTask ? "pb-28" : "pb-12")}>
+      <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing ? "pb-28" : "pb-12")}>
         <header className="relative z-20 flex h-20 items-center justify-between">
           <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
             <Image src="/logo.svg" alt="" width={48} height={18} priority />
@@ -215,7 +218,9 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
           <p role="status" className="sr-only">{announcement}</p>
         </main>
       </div>
-      {canAddTask && !editing && <DashboardQuickAdd userId={user.id} onAdded={refreshAll} />}
+      {canOpen(moduleById("todo"), userModules) && (
+        <DashboardQuickAdd userId={user.id} origin={addOrigin} onOpen={setAddOrigin} onClose={closeAdd} onAdded={showAdded} />
+      )}
       {editing && <EditBar onReset={() => update(resetTiles(layout))} onDone={() => setEditing(false)} />}
     </div>
   );
