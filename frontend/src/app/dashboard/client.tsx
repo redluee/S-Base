@@ -15,6 +15,7 @@ import { canOpen, moduleById, MODULES, type ModuleId } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import { CommandMenu } from "./command-menu";
 import { CoverMenu } from "./cover-menu";
+import { DashboardQuickAdd } from "./dashboard-quick-add";
 import { NO_COVER_IMAGE } from "./cover-settings";
 import { headerControl } from "./header-control";
 import { ModuleTile, type TileActions } from "./module-tile";
@@ -55,6 +56,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   const { grid, capture, grab, draggedId } = useTileMotion(tiles, (id, target) => update(moveTile(layout, tiles, id, target)));
   const signals = signalsFrom(glances);
   const activeWorkout = glances.workout?.active;
+  const canAddTask = canOpen(moduleById("todo"), userModules);
 
   const refresh = useCallback(async (merge?: typeof keepTasks) => {
     const request = ++latestRequest.current;
@@ -67,6 +69,8 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
       console.error("Could not refresh the dashboard", error);
     }
   }, []);
+
+  const refreshAll = useCallback(() => void refresh(), [refresh]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -140,7 +144,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
         <div className="absolute inset-0 bg-linear-to-b from-black/45 via-black/35 via-40% to-black to-95%" />
       </div>
 
-      <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing ? "pb-28" : "pb-12")}>
+      <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing || canAddTask ? "pb-28" : "pb-12")}>
         <header className="relative z-20 flex h-20 items-center justify-between">
           <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
             <Image src="/logo.svg" alt="" width={48} height={18} priority />
@@ -211,6 +215,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
           <p role="status" className="sr-only">{announcement}</p>
         </main>
       </div>
+      {canAddTask && !editing && <DashboardQuickAdd userId={user.id} onAdded={refreshAll} />}
       {editing && <EditBar onReset={() => update(resetTiles(layout))} onDone={() => setEditing(false)} />}
     </div>
   );
