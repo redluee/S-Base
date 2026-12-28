@@ -6,6 +6,7 @@ import {
   filterByRange,
   formatSet,
   linePath,
+  nearestIndex,
   progressSummary,
   statModeFor,
   timePositions,
@@ -79,6 +80,16 @@ describe("progress stats", () => {
     expect(timePositions(["2026-01-01T10:00:00Z", "2026-01-02T10:00:00Z", "2026-01-11T10:00:00Z"])).toEqual([0, 0.1, 1]);
     expect(timePositions([a.startedAt])).toEqual([0.5]);
     expect(timePositions([a.startedAt, a.startedAt])).toEqual([0, 1]);
+  });
+
+  it("finds the session closest to the pointer", () => {
+    expect(nearestIndex([0, 0.1, 1], 0.04)).toBe(0);
+    expect(nearestIndex([0, 0.1, 1], 0.5)).toBe(1);
+    expect(nearestIndex([0, 0.1, 1], 0.6)).toBe(2);
+    expect(nearestIndex([0, 0.1, 1], -0.2)).toBe(0);
+    expect(nearestIndex([0, 0.1, 1], 1.3)).toBe(2);
+    expect(nearestIndex([0.5], 0)).toBe(0);
+    expect(nearestIndex([0, 1, 1], 0.9)).toBe(2);
   });
 
   it("draws straight segments with lightly rounded corners", () => {

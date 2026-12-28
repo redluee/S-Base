@@ -57,6 +57,10 @@ function shortDate(iso: string) {
   return parseDateString(iso).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
 }
 
+function chartDate(iso: string) {
+  return parseDateString(iso).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" });
+}
+
 function longDate(iso: string) {
   const label = parseDateString(iso).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "short" });
   return label.charAt(0).toUpperCase() + label.slice(1);
@@ -253,9 +257,11 @@ export function ExerciseProgress({ data }: { data: ExerciseProgressData }) {
             <ProgressChart
               values={summary.values}
               positions={timePositions(rangedSessions.map((s) => s.startedAt))}
-              labels={rangedSessions.map((s, i) => {
-                const v = formatValue(summary.values[i], metric);
-                return `${shortDate(s.startedAt)}: ${v.value} ${v.unit}`;
+              label={t(METRIC_HEADLINE[metric])}
+              dates={rangedSessions.map((s) => chartDate(s.startedAt))}
+              formattedValues={summary.values.map((v) => {
+                const { value, unit } = formatValue(v, metric);
+                return unit ? `${value} ${unit}` : value;
               })}
             />
             <div className="mt-2 flex justify-between text-[11px] text-muted-foreground tabular-nums">

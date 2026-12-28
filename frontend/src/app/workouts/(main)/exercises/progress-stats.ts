@@ -111,6 +111,13 @@ export function timePositions(startedAts: string[]): number[] {
   return times.map((time, i) => (span > 0 ? (time - first) / span : i / (times.length - 1)));
 }
 
+export function nearestIndex(positions: number[], target: number): number {
+  return positions.reduce(
+    (best, position, i) => (Math.abs(position - target) <= Math.abs(positions[best] - target) ? i : best),
+    0
+  );
+}
+
 export function linePath(points: Array<{ x: number; y: number }>, radius = 4): string {
   if (points.length === 0) return "";
   let d = `M${points[0].x},${points[0].y}`;
