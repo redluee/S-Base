@@ -1,7 +1,7 @@
 import { type Coordinates, coordinatesOf, distanceKm, wallClockMs } from "./photos-geo";
 
 export const TRIP_DISTANCE_KM = 60;
-export const TRIP_GAP_HOURS = 48;
+export const TRIP_GAP_HOURS = 120;
 export const TRIP_MIN_PHOTOS = 5;
 export const OCCASION_MIN_PHOTOS = 12;
 export const OCCASION_WINDOW_HOURS = 10;

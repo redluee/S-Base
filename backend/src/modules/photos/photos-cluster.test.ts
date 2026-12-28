@@ -62,9 +62,16 @@ describe("trips", () => {
     expect(clusters[0].ids).toEqual(trip.map((point) => point.id));
   });
 
-  it("splits on a gap over 48 hours and needs five photos", () => {
+  it("keeps a trip together over quiet days away from home", () => {
     const first = series("2024-07-01T10:00:00", 5, 30, ROME);
     const second = series("2024-07-05T10:00:00", 4, 30, ROME);
+    const clusters = clusterPhotos([...daily(), ...first, ...second]);
+    expect(clusters.map((cluster) => cluster.ids.length)).toEqual([9]);
+  });
+
+  it("splits on a gap over five days and needs five photos", () => {
+    const first = series("2024-07-01T10:00:00", 5, 30, ROME);
+    const second = series("2024-07-08T10:00:00", 4, 30, ROME);
     const clusters = clusterPhotos([...daily(), ...first, ...second]);
     expect(clusters.map((cluster) => cluster.ids.length)).toEqual([5]);
   });

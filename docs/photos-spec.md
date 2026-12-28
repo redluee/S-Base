@@ -90,7 +90,7 @@ JSON unless stated. Types are in `types/photos.ts`. Session cookie with `photos`
 ## Behaviour
 
 **Events.** Clustering runs after `derive` jobs settle, over assets without `eventByUser` and outside confirmed events. "Home" is the most common area
-(about 25 km) over the last 2 years of photos. Trip: consecutive photos more than 60 km from home, joined over gaps up to 48 hours and at least 5 photos.
+(about 25 km) over the last 2 years of photos. Trip: consecutive photos more than 60 km from home, joined over gaps up to 5 days as long as no photo near home lies in between, and at least 5 photos.
 Occasion: at least 12 photos within a 10 hour run with gaps up to 3 hours, near home. Titles come from place and date ("Rome", "Avond in Utrecht" is composed on the
 frontend from data, the backend stores the place name or an empty title). Suggestions change until the user confirms, dismisses or edits one; confirmed events are never changed
 automatically, except that new photos inside their period and area join. Dismissed events do not come back.
