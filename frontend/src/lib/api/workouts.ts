@@ -3,6 +3,7 @@ import type { FullWorkoutSession, PersonalRecord } from "@backend/types/shared";
 import type {
   ExerciseListItem,
   ExerciseProgressData,
+  ExerciseRecord,
   ExerciseSuggestion,
   FullWorkoutTemplate,
   SearchSuggestion,
@@ -96,6 +97,7 @@ export const createWorkoutsApi = (request: Fetcher) => ({
     ),
   stats: () =>
     request<WorkoutStatsSummary>("/workouts/stats"),
+  records: () => request<ExerciseRecord[]>("/workouts/records"),
 });
 
 export const workoutsApi = createWorkoutsApi(clientRequest);

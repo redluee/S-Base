@@ -502,5 +502,6 @@ export const workoutNl: Record<string, string> = {
   "workout.setUpNamed": "„{name}” als nieuwe oefening instellen",
   "Last time": "Vorige keer",
   "Personal record": "Persoonlijk record",
+  "workout.recordAssistance": "assistentie",
   "Earlier workouts": "Eerdere workouts",
 };

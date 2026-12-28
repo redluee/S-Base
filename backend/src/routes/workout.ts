@@ -61,6 +61,7 @@ export const workoutRoutes = new Elysia()
       })
       .get("/exercises", ({ userId }) => workout.exercises.list(userId))
       .get("/stats", ({ userId }) => workout.stats.summary(userId))
+      .get("/records", ({ userId }) => workout.records.top(userId))
       .get("/exercises/suggest", ({ query: { q }, userId }) => (q ? workout.suggestions.exercises(userId, q) : []), {
         query: searchQuery,
       })
