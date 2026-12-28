@@ -13,6 +13,7 @@ import {
   bestSet,
   doneSets,
   formatSet,
+  sessionVolume,
   statModeFor,
   timePositions,
   topValue,
@@ -124,6 +125,8 @@ function History({ sessions }: { sessions: ExerciseProgressSession[] }) {
   const values = sessions.map((s) => topValue(s, mode));
   const showTrend = sessions.length > 1 && values.some((v) => v > 0);
   const visibleEarlier = showAll ? earlier : earlier.slice(0, EARLIER_LIMIT);
+  const lastVolume = sessionVolume(last);
+  const showEarlierVolume = visibleEarlier.some((s) => sessionVolume(s) > 0);
   const trendLabel = mode === "weight" ? t("Top set") : mode === "reps" ? t("Max reps") : t("Max duration");
 
   return (
@@ -149,6 +152,12 @@ function History({ sessions }: { sessions: ExerciseProgressSession[] }) {
             </li>
           ))}
         </ol>
+        {lastVolume > 0 && (
+          <p className="mt-3 flex items-baseline justify-between gap-3 px-3 text-sm text-muted-foreground">
+            {t("Total volume")}
+            <span className="text-lg font-medium tabular-nums text-foreground">{formatNumberNl(lastVolume)} kg</span>
+          </p>
+        )}
       </section>
 
       {record && (
@@ -189,9 +198,12 @@ function History({ sessions }: { sessions: ExerciseProgressSession[] }) {
 
       {earlier.length > 0 && (
         <section aria-labelledby="history-earlier" className="pt-4">
-          <h3 id="history-earlier" className="text-sm font-semibold text-foreground">
-            {t("Earlier workouts")}
-          </h3>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="history-earlier" className="text-sm font-semibold text-foreground">
+              {t("Earlier workouts")}
+            </h3>
+            {showEarlierVolume && <p className="text-xs text-muted-foreground">{t("Total volume")}</p>}
+          </div>
           <ul className="mt-1 flex flex-col">
             {visibleEarlier.map((session) => (
               <li key={session.sessionId} className="flex gap-3 py-2">
@@ -205,6 +217,12 @@ function History({ sessions }: { sessions: ExerciseProgressSession[] }) {
                     </span>
                   ))}
                 </span>
+                {sessionVolume(session) > 0 && (
+                  <span className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-foreground">
+                    <span className="sr-only">{t("Total volume")}: </span>
+                    {formatNumberNl(sessionVolume(session))} kg
+                  </span>
+                )}
               </li>
             ))}
           </ul>
