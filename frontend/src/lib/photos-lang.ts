@@ -91,6 +91,7 @@ export const photosNl: Record<string, string> = {
   "photos.trashedOne": "Naar de prullenbak verplaatst",
   "photos.trashedMany": "{count} items naar de prullenbak verplaatst",
   "photos.live": "Live",
+  "photos.fromGuest": "Van {name}",
   "photos.photo": "Foto",
   "photos.details": "Details",
   "photos.editDate": "Datum wijzigen",

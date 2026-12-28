@@ -138,6 +138,11 @@ export const GridTile = memo(function GridTile(props: GridTileProps) {
       {!props.onToggleFavorite && asset.favorite && (
         <Star className="pointer-events-none absolute top-2 right-2 size-4 text-brand" fill="currentColor" />
       )}
+      {asset.guestName && !asset.hasLive && asset.kind === "image" && (
+        <span className="pointer-events-none absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-md bg-black/70 px-1.5 py-0.5 text-xs text-white">
+          {t("photos.fromGuest", { name: asset.guestName })}
+        </span>
+      )}
       {(asset.kind === "video" || asset.hasLive) && (
         <span className="pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs text-white">
           {asset.kind === "video" ? (

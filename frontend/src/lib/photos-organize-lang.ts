@@ -34,7 +34,7 @@ export const photosOrganizeNl: Record<string, string> = {
   "photos.people.gone": "Deze persoon bestaat niet meer.",
   "photos.people.back": "Alle mensen",
   "photos.people.processing": "De server verwerkt nog foto's ({count} taken te gaan).",
-  "photos.people.empty": "Nog geen gezichten gevonden. Zodra er mensen op je foto's staan, verschijnen ze hier.",
+  "photos.people.empty": "Nog niemand herkend. Iemand verschijnt hier zodra diegene op minstens drie foto's staat.",
   "photos.people.emptyBusy": "De server is nog bezig. Gezichten verschijnen hier vanzelf.",
   "photos.people.emptyNoWorker": "Gezichtsherkenning draait nog niet op de server.",
   "photos.people.serverLink": "Status van de server",

@@ -134,11 +134,11 @@ function reconcile(userId: number, events: EventRow[], rows: Row[]): void {
   );
   const places = new Map(
     db
-      .select({ id: photoPlaces.id, name: photoPlaces.name })
+      .select({ id: photoPlaces.id, name: photoPlaces.name, country: photoPlaces.country })
       .from(photoPlaces)
       .where(eq(photoPlaces.userId, userId))
       .all()
-      .map((place) => [place.id, place.name]),
+      .map((place) => [place.id, place]),
   );
   const placeOf = (assetId: string) => places.get(byId.get(assetId)?.placeId ?? "");
 
