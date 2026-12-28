@@ -111,6 +111,23 @@ A restrained palette. Black background, white text, one accent color. No seconda
 
 **The Signal Rarity Rule.** The brand green appears on ≤10% of any screen. Its scarcity is what gives it meaning. Active filters, selected ratings, and the primary CTA earn the green; everything else earns layered neutrals.
 
+### Module identity
+
+Every module has one identity colour (`accentColor` in `frontend/src/lib/modules.ts`) and one Lucide glyph (`frontend/src/components/module-icon.tsx`). They appear wherever a module is named: dashboard tiles, the command menu, the module header and the opening transition.
+
+- All identity colours share the same lightness (oklch L ≈ 0.79) and differ only in hue, so no module looks more important than another. Todo keeps Signal Green; Pulse is neutral because it is about the system. A new module takes a free hue at that same lightness.
+- `ModuleBadge` is the only filled form: identity colour, dark glyph, squircle. Do not draw other module icons or give one module its own animation.
+- Text never takes the identity colour. Values and labels stay in the foreground and muted inks; the badge and the chart beside them carry the identity.
+
+### Dashboard
+
+- The grid is a bento of tiles arranged by `arrangeTiles()` (`frontend/src/app/dashboard/tile-layout.ts`). It closes every row for any set of permissions and any order and sizes a user picks; its tests cover both. Never place tiles by hand.
+- Users order, resize and contract tiles in the layout mode (grip and − / + on every tile). Sizes are small, wide and large; a contracted tile keeps only its header and moves below the open tiles. The layout is stored per user (`dashboard_layouts`, `PUT /api/dashboard/layout`).
+- Every tile must look finished at all four sizes, on a phone and on a desktop.
+- Finance and Cashflow have three steps: everything, only the chart (no figure anywhere on the tile), or nothing (contracted). Figures appear only by an explicit choice.
+- Tiles are the one place where a card carries a faint identity tint at rest and an edge light that follows the pointer. Keep both out of the modules themselves.
+- Tiles show live data from `GET /api/dashboard`, which only answers for modules the user may open. A module without data falls back to its title and subtitle.
+
 ## 3. Typography
 
 **Display Font:** Space Grotesk (self-hosted, sans-serif fallback)

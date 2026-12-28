@@ -119,6 +119,17 @@ export class LibraryLists {
     };
   }
 
+  latestWatchlist(userId: number, limit: number): MovieSummary[] {
+    const rows = db
+      .select({ tconst: movieEntries.tconst, title: movieEntries.title, year: movieEntries.year })
+      .from(movieEntries)
+      .where(and(eq(movieEntries.userId, userId), eq(movieEntries.onWatchlist, true)))
+      .orderBy(desc(sql`coalesce(${movieEntries.watchlistAddedAt}, ${movieEntries.createdAt})`), desc(movieEntries.id))
+      .limit(limit)
+      .all();
+    return this.summarize(rows);
+  }
+
   watched(userId: number, query: MovieWatchedQuery): MovieWatchedPage {
     const limit = Math.min(Math.max(1, Math.floor(query.limit ?? WATCHED_PAGE_SIZE)), WATCHED_PAGE_SIZE_MAX);
     const offset = Math.max(0, Math.floor(query.offset ?? 0));

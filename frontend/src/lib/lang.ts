@@ -6,6 +6,7 @@ import { financeActivityNl } from "./finance-activity-lang";
 import { financeOverviewNl } from "./finance-overview-lang";
 import { financeSettingsNl } from "./finance-settings-lang";
 import { financeSubscriptionsNl } from "./finance-subscriptions-lang";
+import { dashboardNl } from "./dashboard-lang";
 import { minecraftNl } from "./minecraft-lang";
 import { minorNl } from "./minor-lang";
 import { pulseNl } from "./pulse-lang";
@@ -23,6 +24,7 @@ import { workoutNl } from "./workout-lang";
 const nl: Record<string, string> = {
   ...commonNl,
   ...cashflowNl,
+  ...dashboardNl,
   ...minecraftNl,
   ...minorNl,
   ...pulseNl,

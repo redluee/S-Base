@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS dashboard_layouts (
+  user_id INTEGER PRIMARY KEY NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  layout TEXT NOT NULL
+);

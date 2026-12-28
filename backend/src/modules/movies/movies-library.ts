@@ -153,6 +153,10 @@ export class MoviesLibrary {
     return this.lists.watchlist(userId, sort);
   }
 
+  latestWatchlist(userId: number, limit: number): MovieSummary[] {
+    return this.lists.latestWatchlist(userId, limit);
+  }
+
   watched(userId: number, query: MovieWatchedQuery): MovieWatchedPage {
     return this.lists.watched(userId, query);
   }

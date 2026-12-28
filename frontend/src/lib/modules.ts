@@ -1,31 +1,20 @@
 import type { ModuleName } from "@backend/auth/modules";
+import type { DashboardModule } from "@backend/shared/dashboard";
 
-export type ModuleId = Extract<
-  ModuleName,
-  "workout" | "todo" | "lists" | "finance" | "movies" | "cashflow" | "recipes" | "minecraft" | "minor" | "resume" | "lyric_quotes" | "you" | "pulse"
->;
+export type ModuleId = DashboardModule;
 
 export interface AppModule {
   id: ModuleId;
   title: string;
   subtitle: string;
   permissions: ModuleName[];
+  /** Identity colour: one hue per module at equal lightness (oklch L 0.79), so no module outshines another. */
   accentColor: string;
   href: string;
   external?: boolean;
-  tile: "wide" | "regular" | "compact";
 }
 
 export const MODULES: AppModule[] = [
-  {
-    id: "workout",
-    title: "Workout Studio",
-    subtitle: "Kracht & conditie",
-    permissions: ["workout"],
-    accentColor: "#00E676",
-    href: "/workouts",
-    tile: "wide",
-  },
   {
     id: "todo",
     title: "Get Shit Done",
@@ -33,108 +22,104 @@ export const MODULES: AppModule[] = [
     permissions: ["todo"],
     accentColor: "#00e3a4",
     href: "/todo",
-    tile: "wide",
-  },
-  {
-    id: "lists",
-    title: "Lijstjes",
-    subtitle: "lists.dashboardSubtitle",
-    permissions: ["lists"],
-    accentColor: "#FF6E40",
-    href: "/lists",
-    tile: "regular",
   },
   {
     id: "finance",
     title: "finance.title",
     subtitle: "finance.dashboardSubtitle",
     permissions: ["finance"],
-    accentColor: "#a1a1aa",
+    accentColor: "#1dcef8",
     href: "/finance",
-    tile: "regular",
+  },
+  {
+    id: "workout",
+    title: "Workout Studio",
+    subtitle: "Kracht & conditie",
+    permissions: ["workout"],
+    accentColor: "#fea06e",
+    href: "/workouts",
+  },
+  {
+    id: "lists",
+    title: "Lijstjes",
+    subtitle: "lists.dashboardSubtitle",
+    permissions: ["lists"],
+    accentColor: "#d6ba14",
+    href: "/lists",
   },
   {
     id: "movies",
     title: "Filmavond",
     subtitle: "movies.dashboardSubtitle",
     permissions: ["movies"],
-    accentColor: "#00e3a4",
+    accentColor: "#fe9b92",
     href: "/movies",
-    tile: "regular",
   },
   {
     id: "cashflow",
     title: "Cashflow",
     subtitle: "Facturatie & financieel overzicht",
     permissions: ["cashflow"],
-    accentColor: "#00B0FF",
+    accentColor: "#88bffc",
     href: "/cashflow",
-    tile: "regular",
   },
   {
     id: "recipes",
     title: "Taste Tracker",
     subtitle: "Recipes & Wines",
     permissions: ["recipes"],
-    accentColor: "#FFB300",
+    accentColor: "#f7a921",
     href: "/recipes",
-    tile: "regular",
-  },
-  {
-    id: "minecraft",
-    title: "Lobby Control",
-    subtitle: "Game servers",
-    permissions: ["minecraft", "minecraft:monitor"],
-    accentColor: "#76FF03",
-    href: "/games/minecraft",
-    tile: "regular",
   },
   {
     id: "minor",
     title: "Minor Tracker",
     subtitle: "Sprints & Log",
     permissions: ["minor"],
-    accentColor: "#FF9100",
+    accentColor: "#b3b1ff",
     href: "/minor",
-    tile: "regular",
+  },
+  {
+    id: "minecraft",
+    title: "Lobby Control",
+    subtitle: "Game servers",
+    permissions: ["minecraft", "minecraft:monitor"],
+    accentColor: "#85d269",
+    href: "/games/minecraft",
   },
   {
     id: "resume",
     title: "CV Builder",
     subtitle: "Resume & PDF",
     permissions: ["resume"],
-    accentColor: "#E040FB",
+    accentColor: "#fb8fde",
     href: "/resume",
-    tile: "regular",
-  },
-  {
-    id: "lyric_quotes",
-    title: "Lyric Quotes",
-    subtitle: "Quotes",
-    permissions: ["lyric_quotes"],
-    accentColor: "#7C4DFF",
-    href: "https://stevenheijn.nl/lyric_quotes/",
-    external: true,
-    tile: "compact",
-  },
-  {
-    id: "you",
-    title: "You",
-    subtitle: "Persoonlijk",
-    permissions: ["you"],
-    accentColor: "#FF4081",
-    href: "https://stevenheijn.nl/you",
-    external: true,
-    tile: "compact",
   },
   {
     id: "pulse",
     title: "Pulse",
     subtitle: "Monitoring & beheer",
     permissions: ["pulse"],
-    accentColor: "#FF1744",
+    accentColor: "#c4c8cf",
     href: "/pulse",
-    tile: "wide",
+  },
+  {
+    id: "lyric_quotes",
+    title: "Lyric Quotes",
+    subtitle: "Quotes",
+    permissions: ["lyric_quotes"],
+    accentColor: "#da9efe",
+    href: "https://stevenheijn.nl/lyric_quotes/",
+    external: true,
+  },
+  {
+    id: "you",
+    title: "You",
+    subtitle: "Persoonlijk",
+    permissions: ["you"],
+    accentColor: "#fe97b0",
+    href: "https://stevenheijn.nl/you",
+    external: true,
   },
 ];
 
