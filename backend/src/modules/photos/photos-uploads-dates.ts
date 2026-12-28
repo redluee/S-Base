@@ -26,3 +26,8 @@ export function takenAtFromName(name: string): string | null {
   }
   return null;
 }
+
+export function within(takenAt: string, period: { startAt: string; endAt: string }): string {
+  if (takenAt < period.startAt) return period.startAt;
+  return takenAt > period.endAt ? period.endAt : takenAt;
+}

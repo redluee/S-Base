@@ -124,6 +124,7 @@ describe("guest access", () => {
     const done = await json<{ assetId: string }>(guest(token, `/uploads/${started.uploadId}/finish`, "POST"));
     const stored = db.select().from(photoAssets).where(eq(photoAssets.id, done.assetId)).get();
     expect(stored).toMatchObject({ userId, eventId: event.id, source: "guest", guestName: "Sam" });
+    expect(stored?.takenAt).toBe(event.endAt);
   });
 
   it("refuses uploads when not allowed or over the daily limit", async () => {

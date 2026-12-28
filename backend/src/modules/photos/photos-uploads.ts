@@ -9,7 +9,7 @@ import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
 import type { PhotosJobs } from "./photos-jobs";
 import { nowIso, refreshEvents, withLivePartners } from "./photos-records";
 import type { PhotosStorage } from "./photos-storage";
-import { localDateTime, takenAtFromName } from "./photos-uploads-dates";
+import { localDateTime, takenAtFromName, within } from "./photos-uploads-dates";
 import { PhotoUploadFiles } from "./photos-uploads-files";
 
 export interface PhotoUploadContext {
@@ -209,13 +209,15 @@ export class PhotosUploads {
     const fromName = takenAtFromName(upload.name);
     const modified = upload.modifiedAt ? new Date(upload.modifiedAt) : null;
     const fromFile = modified && !Number.isNaN(modified.getTime()) ? localDateTime(modified) : null;
-    const takenAt = fromName ?? fromFile ?? localDateTime(new Date());
+    const event = upload.eventId ? this.findEvent(upload.userId, upload.eventId) : undefined;
+    const uploaded = fromFile ?? localDateTime(new Date());
+    const takenAt = fromName ?? (event && upload.source === "guest" ? within(uploaded, event) : uploaded);
     const path = this.storage.relativePath(upload.userId, takenAt, id, ext);
     const target = this.storage.originalPath({ path });
     this.storage.prepareParent(target);
     const source = this.storage.uploadPath(upload.id);
     renameSync(source, target);
-    const eventId = upload.eventId && this.findEvent(upload.userId, upload.eventId) ? upload.eventId : null;
+    const eventId = event?.id ?? null;
     try {
       db.transaction(() => {
         db.insert(photoAssets)
@@ -284,7 +286,7 @@ export class PhotosUploads {
 
   private findEvent(userId: number, eventId: string) {
     return db
-      .select({ id: photoEvents.id })
+      .select({ id: photoEvents.id, startAt: photoEvents.startAt, endAt: photoEvents.endAt })
       .from(photoEvents)
       .where(and(eq(photoEvents.id, eventId), eq(photoEvents.userId, userId)))
       .get();
