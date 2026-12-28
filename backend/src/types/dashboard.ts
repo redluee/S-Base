@@ -2,7 +2,7 @@ import type { ListKind } from "../shared/lists";
 import type { TodoColor, TodoIcon } from "../shared/todo";
 import type { MovieSummary } from "./movies";
 import type { TodoTask } from "./todo";
-import type { WorkoutSession } from "./workout";
+import type { WorkoutSession, WorkoutTemplate } from "./workout";
 
 export type DashboardTask = Pick<TodoTask, "id" | "title" | "dueDate" | "flagged"> & { color: TodoColor | null };
 
@@ -16,8 +16,7 @@ export interface DashboardTodo {
 export interface DashboardWorkout {
   active: WorkoutSession | null;
   week: { date: string; count: number }[];
-  weekCounts: number[];
-  daysAgo: number | null;
+  templates: Pick<WorkoutTemplate, "templateId" | "name" | "icon" | "targetMuscleGroups">[];
 }
 
 export interface DashboardFinance {

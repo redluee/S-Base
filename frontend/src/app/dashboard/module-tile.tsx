@@ -1,77 +1,125 @@
 "use client";
 
+import type { DashboardLayout, DashboardMoneyModule } from "@backend/shared/dashboard";
 import type { DashboardGlances } from "@backend/types/dashboard";
-import { ArrowUpRight, Eye, EyeOff } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { ModuleBadge } from "@/components/module-icon";
 import { t } from "@/lib/lang";
-import { type AppModule, moduleById } from "@/lib/modules";
+import { type AppModule, type ModuleId, moduleById } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import { ModuleLink } from "./module-link";
 import { tileContent, Watermark } from "./tile-content";
-import type { PlacedTile, TileSize } from "./tile-layout";
+import { ReopenButton, TileEditControls, VisibilityMenu } from "./tile-controls";
+import { type PlacedTile, type TileSize, type Visibility, visibilityOf } from "./tile-layout";
 import { TodoTile } from "./todo-tile";
+import { WorkoutTile } from "./workout-tile";
 
 const SPANS: Record<TileSize, string> = {
-  full: "col-span-2 row-span-2 lg:col-span-4",
-  hero: "col-span-2 row-span-2",
+  large: "col-span-2 row-span-2",
   wide: "col-span-2",
   small: "",
+  compact: "",
 };
+const DESKTOP_COLUMNS = { 2: "lg:col-span-2", 4: "lg:col-span-4" };
+const DESKTOP_ROWS = { 2: "lg:row-span-2", 3: "lg:row-span-3" };
+
+export interface TileActions {
+  onChanged: () => void;
+  onVisibility: (id: DashboardMoneyModule, visibility: Visibility) => void;
+  onResize: (id: ModuleId, size: TileSize | "reopen") => void;
+  onStep: (id: ModuleId, step: -1 | 1) => void;
+  onGrab: (event: PointerEvent<HTMLElement>, id: ModuleId) => void;
+}
+
+/** The money module of a tile that has figures to hide. */
+function moneyModule(id: ModuleId, glances: DashboardGlances): DashboardMoneyModule | null {
+  if (id === "finance" && glances.finance?.totalCents != null) return id;
+  return id === "cashflow" && glances.cashflow ? id : null;
+}
+
+function hasChart(id: ModuleId, glances: DashboardGlances): boolean {
+  return id !== "finance" || (glances.finance?.history.length ?? 0) > 1;
+}
 
 /** One tile: a stretched link to the module with its live content on top. Buttons inside opt back into pointer events. */
-export function ModuleTile({ tile, index, glances, hideAmounts, onToggleAmounts, onChanged }: {
+export function ModuleTile({ tile, index, glances, layout, editing, dragging, actions }: {
   tile: PlacedTile;
   index: number;
   glances: DashboardGlances;
-  hideAmounts: boolean;
-  onToggleAmounts: () => void;
-  onChanged: () => void;
+  layout: DashboardLayout;
+  editing: boolean;
+  dragging: boolean;
+  actions: TileActions;
 }) {
   const appModule = moduleById(tile.id);
-  const showsAmounts = tile.id === "finance" ? glances.finance?.totalCents != null : tile.id === "cashflow" && Boolean(glances.cashflow);
+  const title = t(appModule.title);
+  const compact = tile.size === "compact";
+  const money = moneyModule(tile.id, glances);
+  const visibility = money ? visibilityOf(layout, money) : "all";
+  const button = money ? (
+    <VisibilityMenu module={appModule} value={visibility} onChange={(next) => actions.onVisibility(money, next)} />
+  ) : (
+    compact && <ReopenButton title={title} onClick={() => actions.onResize(tile.id, "reopen")} />
+  );
   return (
     <article
       data-tile={tile.id}
+      data-size={tile.size}
+      data-dragging={dragging || undefined}
+      onPointerDown={editing ? (event) => actions.onGrab(event, tile.id) : undefined}
       style={{ "--module-color": appModule.accentColor, "--index": index } as CSSProperties}
-      className={cn("dash-tile group squircle-card", SPANS[tile.size])}
+      className={cn(
+        "dash-tile group squircle-card",
+        SPANS[tile.size],
+        tile.desktopColumns && DESKTOP_COLUMNS[tile.desktopColumns],
+        tile.desktopRows && DESKTOP_ROWS[tile.desktopRows],
+        editing && "cursor-grab select-none",
+      )}
     >
-      <ModuleLink
-        module={appModule}
-        label={t(appModule.external ? "dashboard.openExternal" : "dashboard.openModule", { module: t(appModule.title) })}
-        className="dash-link absolute inset-0 rounded-[inherit] outline-none"
-      />
-      <div className="pointer-events-none relative flex size-full flex-col p-3.5 lg:p-5">
-        {tile.id === "todo" && glances.todo ? (
-          <TodoTile todo={glances.todo} header={<TileHeader module={appModule} size={tile.size} />} onChanged={onChanged} />
+      {!editing && (
+        <ModuleLink
+          module={appModule}
+          label={t(appModule.external ? "dashboard.openExternal" : "dashboard.openModule", { module: title })}
+          className="dash-link absolute inset-0 rounded-[inherit] outline-none"
+        />
+      )}
+      <div
+        inert={editing}
+        className={cn(
+          "pointer-events-none relative flex size-full flex-col transition-opacity duration-300",
+          compact ? "justify-center px-3.5 lg:px-5" : "p-3.5 lg:p-5",
+          editing && "opacity-55",
+        )}
+      >
+        {compact ? (
+          <TileHeader module={appModule} size="compact">{button}</TileHeader>
+        ) : tile.id === "todo" && glances.todo ? (
+          <TodoTile todo={glances.todo} size={tile.size} header={<TileHeader module={appModule} size={tile.size} />} onChanged={actions.onChanged} />
+        ) : tile.id === "workout" && glances.workout ? (
+          <WorkoutTile workout={glances.workout} size={tile.size} header={(extra) => <TileHeader module={appModule} size={tile.size}>{extra}</TileHeader>} />
         ) : (
-          <TileBody module={appModule} size={tile.size} glances={glances} hideAmounts={hideAmounts}>
-            {showsAmounts && <AmountToggle hidden={hideAmounts} onToggle={onToggleAmounts} />}
+          <TileBody module={appModule} size={tile.size} glances={glances} chartOnly={visibility === "chart"}>
+            {button}
           </TileBody>
         )}
       </div>
+      {editing && (
+        <TileEditControls
+          tile={tile}
+          title={title}
+          onResize={(size) => actions.onResize(tile.id, size)}
+          onStep={(step) => actions.onStep(tile.id, step)}
+        />
+      )}
     </article>
-  );
-}
-
-function AmountToggle({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
-  const Icon = hidden ? EyeOff : Eye;
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={t(hidden ? "dashboard.amounts.show" : "dashboard.amounts.hide")}
-      className="pointer-events-auto -m-3 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-(--module-color) lg:-m-2"
-    >
-      <Icon className="size-4" aria-hidden="true" />
-    </button>
   );
 }
 
 function TileHeader({ module, size, children }: { module: AppModule; size: TileSize; children?: ReactNode }) {
   return (
-    <header className={cn("flex items-center lg:gap-3", size === "small" ? "gap-2" : "gap-2.5")}>
-      <ModuleBadge id={module.id} size={size === "small" ? "sm" : "md"} className="dash-badge" />
+    <header className={cn("flex items-center lg:gap-3", size === "small" || size === "compact" ? "gap-2" : "gap-2.5")}>
+      <ModuleBadge id={module.id} size={size === "small" || size === "compact" ? "sm" : "md"} className="dash-badge" />
       <h2 className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold tracking-tight sm:text-sm lg:text-[0.9375rem]">{t(module.title)}</h2>
       {children}
       {!children && module.external && <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -79,15 +127,25 @@ function TileHeader({ module, size, children }: { module: AppModule; size: TileS
   );
 }
 
-function TileBody({ module, size, glances, hideAmounts, children }: {
+function TileBody({ module, size, glances, chartOnly, children }: {
   module: AppModule;
   size: TileSize;
   glances: DashboardGlances;
-  hideAmounts: boolean;
+  chartOnly: boolean;
   children?: ReactNode;
 }) {
-  const content = tileContent(module.id, glances, { size, hideAmounts });
+  const content = tileContent(module.id, glances, { size });
   const header = <TileHeader module={module} size={size}>{children}</TileHeader>;
+  if (chartOnly) {
+    return (
+      <>
+        {header}
+        <div className={cn("flex min-h-0 flex-1 items-center", size === "large" ? "mt-5" : "mt-3")}>
+          {hasChart(module.id, glances) ? content?.visual : <p className="text-xs text-muted-foreground">{t("dashboard.visibility.noChart")}</p>}
+        </div>
+      </>
+    );
+  }
   const text = (
     <div className="min-w-0">
       {content?.value && (
@@ -108,11 +166,12 @@ function TileBody({ module, size, glances, hideAmounts, children }: {
     return (
       <>
         {header}
+        {moneyModule(module.id, glances) && hasChart(module.id, glances) && <div className="mt-2.5 mb-1.5 min-h-0 flex-1">{content?.visual}</div>}
         <div className="mt-auto flex items-end justify-between gap-2">
           {text}
           {size === "small" && content?.mini}
         </div>
-        {!content?.visual && !content?.mini && <Watermark id={module.id} large={size === "hero" || size === "full"} />}
+        {!content?.visual && !content?.mini && <Watermark id={module.id} large={size === "large"} />}
       </>
     );
   }

@@ -1,9 +1,7 @@
 import type { ModuleName } from "@backend/auth/modules";
+import type { DashboardModule } from "@backend/shared/dashboard";
 
-export type ModuleId = Extract<
-  ModuleName,
-  "workout" | "todo" | "lists" | "finance" | "movies" | "cashflow" | "recipes" | "minecraft" | "minor" | "resume" | "lyric_quotes" | "you" | "pulse"
->;
+export type ModuleId = DashboardModule;
 
 export interface AppModule {
   id: ModuleId;

@@ -50,35 +50,11 @@ export function Bars({ values, label }: { values: number[]; label: string }) {
         <span
           key={index}
           className={cn(
-            "dash-bar min-h-1 max-w-6 flex-1 rounded-t-[4px]",
+            "dash-bar min-h-1 flex-1 rounded-t-[4px]",
             value <= 0 ? "bg-white/10" : index === values.length - 1 ? "bg-(--module-color)" : "bg-(--module-color)/45",
           )}
           style={{ height: `${Math.max(0, value / max) * 100}%`, "--bar": index } as CSSProperties}
         />
-      ))}
-    </div>
-  );
-}
-
-const WEEKDAY_LETTERS = ["M", "D", "W", "D", "V", "Z", "Z"];
-
-/** Monday to Sunday; trained days are filled, today is marked by its letter and, until trained, a ring. */
-export function WeekDots({ counts, todayIndex, label }: { counts: number[]; todayIndex: number; label: string }) {
-  return (
-    <div role="img" aria-label={label} className="flex w-full justify-between gap-1.5">
-      {counts.map((count, index) => (
-        <span key={index} className="flex max-w-7 flex-1 flex-col items-center gap-2">
-          <span
-            className={cn(
-              "aspect-square w-full rounded-full",
-              count > 0 ? "bg-(--module-color)" : "bg-white/10",
-              index === todayIndex && count === 0 && "ring-1 ring-(--module-color)/70",
-            )}
-          />
-          <span className={cn("text-[11px] leading-none", index === todayIndex ? "font-semibold text-foreground" : "text-muted-foreground")}>
-            {WEEKDAY_LETTERS[index]}
-          </span>
-        </span>
       ))}
     </div>
   );

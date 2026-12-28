@@ -1,8 +1,7 @@
+import { type DashboardLayout, EMPTY_DASHBOARD_LAYOUT } from "@backend/shared/dashboard";
 import type { DashboardGlances } from "@backend/types/dashboard";
-import { cookies } from "next/headers";
 import { t } from "@/lib/lang";
 import { requireUser, serverApi } from "@/lib/server-api";
-import { HIDE_AMOUNTS_COOKIE } from "./amounts-cookie";
 import { DashboardClient } from "./client";
 import { displayName, greetingKey, longDate } from "./greeting";
 
@@ -16,9 +15,18 @@ async function loadGlances(): Promise<DashboardGlances> {
   }
 }
 
+async function loadLayout(): Promise<DashboardLayout> {
+  try {
+    return await serverApi.dashboard.layout();
+  } catch (error) {
+    console.error("[Dashboard] Could not load the layout:", error);
+    return EMPTY_DASHBOARD_LAYOUT;
+  }
+}
+
 export default async function DashboardPage() {
   const user = await requireUser();
-  const [glances, cookieStore] = await Promise.all([loadGlances(), cookies()]);
+  const [glances, layout] = await Promise.all([loadGlances(), loadLayout()]);
   const now = new Date();
   return (
     <DashboardClient
@@ -26,7 +34,7 @@ export default async function DashboardPage() {
       initialGlances={glances}
       greeting={t(greetingKey(now), { name: displayName(user.username) })}
       date={longDate(now)}
-      initialHideAmounts={cookieStore.get(HIDE_AMOUNTS_COOKIE)?.value === "1"}
+      initialLayout={layout}
     />
   );
 }

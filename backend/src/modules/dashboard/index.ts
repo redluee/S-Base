@@ -9,6 +9,7 @@ import type { PulseService } from "../pulse";
 import type { ResumeService } from "../resume";
 import type { TodoService } from "../todo";
 import type { WorkoutService } from "../workout";
+import { DashboardLayouts } from "./dashboard-layout";
 import { DashboardLibrary } from "./dashboard-library";
 import { DashboardMoney } from "./dashboard-money";
 import { DashboardPlanning } from "./dashboard-planning";
@@ -31,6 +32,7 @@ export class DashboardService {
   readonly money: DashboardMoney;
   readonly library: DashboardLibrary;
   readonly system: DashboardSystem;
+  readonly layouts = new DashboardLayouts();
 
   constructor(sources: DashboardSources) {
     this.planning = new DashboardPlanning(sources.todo, sources.workout, sources.minor);

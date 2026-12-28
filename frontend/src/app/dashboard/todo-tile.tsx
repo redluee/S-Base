@@ -11,9 +11,11 @@ import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
 import { cn } from "@/lib/utils";
+import { plural } from "./signals";
+import type { TileSize } from "./tile-layout";
 
-const MOBILE_TASKS = 4;
-const DESKTOP_TASKS = 5;
+/** Tasks that fit per tile size, on a phone and on a wider screen. */
+const TASK_LIMITS = { large: [4, 5], wide: [1, 2] } as const;
 
 const dueFormat = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -25,7 +27,7 @@ function dueLabel(dueDate: string): { text: string; overdue: boolean } {
 }
 
 /** The next tasks, to be checked off right here. A checked task stays visible until the next refresh, so it can be undone. */
-export function TodoTile({ todo, header, onChanged }: { todo: DashboardTodo; header: ReactNode; onChanged: () => void }) {
+export function TodoTile({ todo, size, header, onChanged }: { todo: DashboardTodo; size: TileSize; header: ReactNode; onChanged: () => void }) {
   const [done, setDone] = useState<ReadonlySet<number>>(new Set());
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
   const { error, report, clear } = useActionError();
@@ -56,6 +58,20 @@ export function TodoTile({ todo, header, onChanged }: { todo: DashboardTodo; hea
   }
 
   const open = Math.max(0, todo.open - done.size);
+  if (size === "small" || size === "compact") {
+    return (
+      <>
+        {header}
+        <div className="mt-auto min-w-0">
+          <p className="text-lg leading-tight font-medium tracking-tight tabular-nums lg:text-2xl">
+            {todo.open === 0 ? t("dashboard.todo.empty") : plural("dashboard.todo.count", todo.open)}
+          </p>
+          {todo.tasks[0] && <p className="mt-1 truncate text-xs text-muted-foreground lg:text-[0.8125rem]">{todo.tasks[0].title}</p>}
+        </div>
+      </>
+    );
+  }
+  const [mobileLimit, desktopLimit] = TASK_LIMITS[size];
   return (
     <>
       <div className="flex items-center gap-3">
@@ -69,13 +85,13 @@ export function TodoTile({ todo, header, onChanged }: { todo: DashboardTodo; hea
       {error && <InlineAlert className="mt-2">{error}</InlineAlert>}
       {todo.tasks.length === 0 ? (
         <div className="mt-auto">
-          <p className="text-3xl leading-tight font-medium tracking-tight">{t("dashboard.todo.empty")}</p>
+          <p className="text-2xl leading-tight lg:text-3xl font-medium tracking-tight">{t("dashboard.todo.empty")}</p>
           <p className="mt-1.5 text-[0.8125rem] text-muted-foreground">{t("dashboard.todo.emptyHint")}</p>
         </div>
       ) : (
         <ul className="mt-2 flex min-h-0 flex-1 flex-col justify-evenly lg:mt-3">
-          {todo.tasks.slice(0, DESKTOP_TASKS).map((task, index) => (
-            <TaskRow key={task.id} task={task} done={done.has(task.id)} onToggle={() => toggle(task)} className={index >= MOBILE_TASKS ? "hidden sm:flex" : "flex"} />
+          {todo.tasks.slice(0, desktopLimit).map((task, index) => (
+            <TaskRow key={task.id} task={task} done={done.has(task.id)} onToggle={() => toggle(task)} className={index >= mobileLimit ? "hidden lg:flex" : "flex"} />
           ))}
         </ul>
       )}

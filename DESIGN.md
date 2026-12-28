@@ -121,7 +121,10 @@ Every module has one identity colour (`accentColor` in `frontend/src/lib/modules
 
 ### Dashboard
 
-- The grid is a bento of tiles sized by `layoutTiles()` (`frontend/src/app/dashboard/tile-layout.ts`). It closes every row for any set of permissions; its test covers all combinations. Never place tiles by hand.
+- The grid is a bento of tiles arranged by `arrangeTiles()` (`frontend/src/app/dashboard/tile-layout.ts`). It closes every row for any set of permissions and any order and sizes a user picks; its tests cover both. Never place tiles by hand.
+- Users order, resize and contract tiles in the layout mode (grip and − / + on every tile). Sizes are small, wide and large; a contracted tile keeps only its header and moves below the open tiles. The layout is stored per user (`dashboard_layouts`, `PUT /api/dashboard/layout`).
+- Every tile must look finished at all four sizes, on a phone and on a desktop.
+- Finance and Cashflow have three steps: everything, only the chart (no figure anywhere on the tile), or nothing (contracted). Figures appear only by an explicit choice.
 - Tiles are the one place where a card carries a faint identity tint at rest and an edge light that follows the pointer. Keep both out of the modules themselves.
 - Tiles show live data from `GET /api/dashboard`, which only answers for modules the user may open. A module without data falls back to its title and subtitle.
 

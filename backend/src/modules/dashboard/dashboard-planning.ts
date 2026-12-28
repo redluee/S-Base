@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import db from "../../db/client";
 import { workoutSessions } from "../../db/schema";
 import { daysBetween, parseDateString, today } from "../../shared/dates";
@@ -10,7 +10,7 @@ import type { WorkoutService } from "../workout";
 import { addDays, startOfWeek } from "./dashboard-dates";
 
 export const DASHBOARD_TASK_LIMIT = 6;
-export const DASHBOARD_WORKOUT_WEEKS = 12;
+export const DASHBOARD_TEMPLATE_LIMIT = 2;
 
 function urgency(task: Pick<TodoTask, "dueDate" | "flagged">, day: string): number {
   if (task.dueDate && task.dueDate <= day) return 0;
@@ -52,29 +52,23 @@ export class DashboardPlanning {
   }
 
   workout(userId: number, now: Date): DashboardWorkout {
-    const day = today(now);
-    const monday = startOfWeek(day);
-    const firstMonday = addDays(monday, -7 * (DASHBOARD_WORKOUT_WEEKS - 1));
+    const monday = startOfWeek(today(now));
     const completedDays = db
       .select({ completedAt: workoutSessions.completedAt })
       .from(workoutSessions)
       .where(and(eq(workoutSessions.userId, userId), isNotNull(workoutSessions.completedAt)))
-      .orderBy(desc(workoutSessions.completedAt))
       .all()
       .flatMap(({ completedAt }) => (completedAt ? [today(parseDateString(completedAt))] : []));
-    const weekCounts = Array.from({ length: DASHBOARD_WORKOUT_WEEKS }, () => 0);
-    for (const date of completedDays) {
-      const week = Math.floor(daysBetween(firstMonday, date) / 7);
-      if (week >= 0 && week < DASHBOARD_WORKOUT_WEEKS) weekCounts[week] += 1;
-    }
     return {
       active: this.workoutService.sessions.list(userId, "active")[0] ?? null,
       week: Array.from({ length: 7 }, (_, index) => {
         const date = addDays(monday, index);
         return { date, count: completedDays.filter((completed) => completed === date).length };
       }),
-      weekCounts,
-      daysAgo: completedDays.length > 0 ? daysBetween(completedDays[0], day) : null,
+      templates: this.workoutService.templates
+        .list(userId)
+        .slice(0, DASHBOARD_TEMPLATE_LIMIT)
+        .map(({ templateId, name, icon, targetMuscleGroups }) => ({ templateId, name, icon, targetMuscleGroups })),
     };
   }
 

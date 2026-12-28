@@ -1,4 +1,4 @@
-import { parseDateString, today } from "@backend/shared/dates";
+import { parseDateString } from "@backend/shared/dates";
 import { todoColorHex } from "@backend/shared/todo";
 import type { DashboardGlances, DashboardLists, DashboardMinecraft, DashboardMinor } from "@backend/types/dashboard";
 import type { ReactNode } from "react";
@@ -10,7 +10,7 @@ import type { ModuleId } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import { plural } from "./signals";
 import type { TileSize } from "./tile-layout";
-import { Bars, Meter, PagePeek, PosterFan, Ring, Sparkline, WeekDots } from "./tile-visuals";
+import { Bars, Meter, PagePeek, PosterFan, Ring, Sparkline } from "./tile-visuals";
 
 export interface TileContent {
   value?: ReactNode;
@@ -22,20 +22,11 @@ export interface TileContent {
 }
 
 interface TileContext {
-  hideAmounts: boolean;
   size: TileSize;
 }
 
 /** Money with the cents set smaller, so the figure reads at a glance and still shows every cent. */
-function Amount({ cents, hidden }: { cents: number; hidden: boolean }) {
-  if (hidden) {
-    return (
-      <span>
-        <span className="sr-only">{t("dashboard.amounts.hidden")}</span>
-        <span aria-hidden="true" className="tracking-widest text-muted-foreground">••••••</span>
-      </span>
-    );
-  }
+function Amount({ cents }: { cents: number }) {
   const [whole, fraction] = formatMoney(cents).split(",");
   return (
     <span className="whitespace-nowrap">
@@ -43,12 +34,6 @@ function Amount({ cents, hidden }: { cents: number; hidden: boolean }) {
       <span className="text-[0.65em] text-muted-foreground">,{fraction}</span>
     </span>
   );
-}
-
-function agoText(days: number | null): string {
-  if (days === null) return t("dashboard.ago.never");
-  if (days <= 0) return t("dashboard.ago.today");
-  return days === 1 ? t("dashboard.ago.yesterday") : t("dashboard.ago.days", { count: String(days) });
 }
 
 function ListRows({ lists, limit }: { lists: DashboardLists["lists"]; limit: number }) {
@@ -125,49 +110,19 @@ function minorContent({ sprint, progress, daysUntilShowAndGrow: days }: Dashboar
 
 /** What a tile says for its module, or null when there is nothing beyond its title. */
 export function tileContent(id: ModuleId, glances: DashboardGlances, context: TileContext): TileContent | null {
-  const { size, hideAmounts } = context;
+  const { size } = context;
   switch (id) {
     case "finance": {
       const data = glances.finance;
       if (!data) return null;
       if (data.totalCents === null) return { value: t("dashboard.finance.empty"), caption: t("dashboard.finance.emptyHint") };
       return {
-        value: <Amount cents={data.totalCents} hidden={hideAmounts} />,
+        value: <Amount cents={data.totalCents} />,
         caption:
-          data.changeCents === null || hideAmounts
+          data.changeCents === null
             ? t("dashboard.finance.total")
             : t("dashboard.finance.change", { amount: formatSignedMoney(data.changeCents) }),
         visual: <Sparkline points={data.history} label={t("dashboard.finance.chart")} />,
-      };
-    }
-    case "workout": {
-      const data = glances.workout;
-      if (!data) return null;
-      const counts = data.week.map((day) => day.count);
-      const total = counts.reduce((sum, count) => sum + count, 0);
-      const trainedDays = counts.filter((count) => count > 0).length;
-      const todayIndex = data.week.findIndex((day) => day.date === today());
-      const label = t("dashboard.workout.weekLabel", { count: String(trainedDays) });
-      const dots = <WeekDots counts={counts} todayIndex={todayIndex} label={label} />;
-      return {
-        value: (
-          <>
-            {plural("dashboard.workout.week", total)}
-            <span className="sr-only"> {t("dashboard.workout.thisWeek")}</span>
-          </>
-        ),
-        caption: size === "small" ? t("dashboard.workout.thisWeek") : agoText(data.daysAgo),
-        visual:
-          size === "wide" ? (
-            dots
-          ) : (
-            <div className="flex size-full flex-col gap-6">
-              <div className="min-h-0 flex-1">
-                <Bars values={data.weekCounts} label={t("dashboard.workout.weeksLabel")} />
-              </div>
-              {dots}
-            </div>
-          ),
       };
     }
     case "lists": {
@@ -196,7 +151,7 @@ export function tileContent(id: ModuleId, glances: DashboardGlances, context: Ti
       if (!data) return null;
       const settled = data.openCount === 0;
       return {
-        value: <Amount cents={Math.round((settled ? data.paidTotal : data.openTotal) * 100)} hidden={hideAmounts} />,
+        value: <Amount cents={Math.round((settled ? data.paidTotal : data.openTotal) * 100)} />,
         caption: settled ? (
           t("dashboard.cashflow.chartCaption")
         ) : (
@@ -208,11 +163,6 @@ export function tileContent(id: ModuleId, glances: DashboardGlances, context: Ti
           </>
         ),
         visual: <Bars values={data.months.map((month) => month.paid)} label={t("dashboard.cashflow.chart")} />,
-        mini: (
-          <div className="hidden h-12 w-20 shrink-0 sm:block lg:hidden xl:block">
-            <Bars values={data.months.slice(-6).map((month) => month.paid)} label={t("dashboard.cashflow.chartHalfYear")} />
-          </div>
-        ),
       };
     }
     case "recipes": {

@@ -1,23 +1,30 @@
 "use client";
 
+import type { DashboardLayout } from "@backend/shared/dashboard";
 import type { DashboardGlances } from "@backend/types/dashboard";
+import { LayoutDashboard } from "lucide-react";
 import Image from "next/image";
-import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RunningWorkoutCard } from "@/app/workouts/running-workout-card";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { UserMenu } from "@/components/user-menu";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { api, type AuthUser } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { canOpen, MODULES } from "@/lib/modules";
-import { rememberHideAmounts } from "./amounts-cookie";
+import { canOpen, moduleById, MODULES, type ModuleId } from "@/lib/modules";
+import { cn } from "@/lib/utils";
 import { CommandMenu } from "./command-menu";
 import { CoverMenu } from "./cover-menu";
 import { NO_COVER_IMAGE } from "./cover-settings";
-import { ModuleTile } from "./module-tile";
+import { headerControl } from "./header-control";
+import { ModuleTile, type TileActions } from "./module-tile";
 import { SignalLinks } from "./signal-links";
 import { signalsFrom } from "./signals";
-import { layoutTiles } from "./tile-layout";
+import { EditBar } from "./tile-controls";
+import { arrangeTiles, moveTile, neighbour, reopenTile, resetTiles, resizeTile, setVisibility } from "./tile-layout";
 import { useCover } from "./use-cover";
+import { useTileLayout } from "./use-tile-layout";
+import { useTileMotion } from "./use-tile-motion";
 
 /** Keeps the shown tasks (so a checked one can be undone) while everything around them updates. */
 function keepTasks(current: DashboardGlances, next: DashboardGlances): DashboardGlances {
@@ -25,25 +32,27 @@ function keepTasks(current: DashboardGlances, next: DashboardGlances): Dashboard
   return { ...next, todo: { ...next.todo, open: current.todo.open, tasks: current.todo.tasks } };
 }
 
-export function DashboardClient({ user, initialGlances, greeting, date, initialHideAmounts }: {
+export function DashboardClient({ user, initialGlances, greeting, date, initialLayout }: {
   user: AuthUser;
   initialGlances: DashboardGlances;
   greeting: string;
   date: string;
-  initialHideAmounts: boolean;
+  initialLayout: DashboardLayout;
 }) {
   const { username, modules: userModules, isImpersonated, impersonatedBy } = user;
   const [glances, setGlances] = useState(initialGlances);
   const [revision, setRevision] = useState(0);
-  const [hideAmounts, setHideAmounts] = useState(initialHideAmounts);
+  const [editing, setEditing] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const { layout, change, error: layoutError } = useTileLayout(initialLayout);
   const { cover, update: updateCover, saved: coverSaved } = useCover(username);
-  const grid = useRef<HTMLElement>(null);
   const latestRequest = useRef(0);
 
-  const tiles = useMemo(
-    () => layoutTiles(MODULES.filter((module) => canOpen(module, userModules)).map((module) => module.id)),
-    [userModules],
+  const { tiles, mobileRows, desktopRows } = useMemo(
+    () => arrangeTiles(MODULES.filter((module) => canOpen(module, userModules)).map((module) => module.id), layout),
+    [userModules, layout],
   );
+  const { grid, capture, grab, draggedId } = useTileMotion(tiles, (id, target) => update(moveTile(layout, tiles, id, target)));
   const signals = signalsFrom(glances);
   const activeWorkout = glances.workout?.active;
 
@@ -67,9 +76,40 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialH
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refresh]);
 
-  const toggleAmounts = () => {
-    rememberHideAmounts(!hideAmounts);
-    setHideAmounts(!hideAmounts);
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setEditing(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing]);
+
+  function update(next: DashboardLayout) {
+    capture();
+    change(next);
+  }
+
+  const step = (id: ModuleId, direction: -1 | 1) => {
+    const target = neighbour(tiles, id, direction);
+    if (!target) return;
+    const next = moveTile(layout, tiles, id, target);
+    update(next);
+    setAnnouncement(
+      t("dashboard.layout.moved", {
+        module: t(moduleById(id).title),
+        position: String(next.order.indexOf(id) + 1),
+        total: String(tiles.length),
+      }),
+    );
+  };
+
+  const actions: TileActions = {
+    onChanged: () => void refresh(keepTasks),
+    onVisibility: (id, visibility) => update(setVisibility(layout, id, visibility)),
+    onResize: (id, size) => update(size === "reopen" ? reopenTile(layout, id) : resizeTile(layout, id, size)),
+    onStep: step,
+    onGrab: grab,
   };
 
   const trackPointer = (event: PointerEvent) => {
@@ -100,14 +140,25 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialH
         <div className="absolute inset-0 bg-linear-to-b from-black/45 via-black/35 via-40% to-black to-95%" />
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-[82rem] flex-col px-4 pb-12 sm:px-6 lg:px-10">
+      <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing ? "pb-28" : "pb-12")}>
         <header className="relative z-20 flex h-20 items-center justify-between">
           <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
             <Image src="/logo.svg" alt="" width={48} height={18} priority />
-            S-Base
+            <span className="max-[22rem]:sr-only">S-Base</span>
           </span>
           <div className="flex items-center gap-2">
             {tiles.length > 0 && <CommandMenu userModules={userModules} />}
+            {tiles.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setEditing(!editing)}
+                aria-pressed={editing}
+                aria-label={t("dashboard.layout.edit")}
+                className={cn(headerControl, "w-11 justify-center", editing && "border-brand text-brand hover:text-brand")}
+              >
+                <LayoutDashboard className="size-4.5" aria-hidden="true" />
+              </button>
+            )}
             {cover && <CoverMenu cover={cover} saved={coverSaved} onChange={updateCover} />}
             <UserMenu user={user} />
           </div>
@@ -132,6 +183,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialH
             </div>
           )}
 
+          {layoutError && <InlineAlert className="mb-3">{layoutError}</InlineAlert>}
           {tiles.length === 0 ? (
             <p className="squircle-card bg-card p-6 text-sm text-muted-foreground">{t("dashboard.noModules")}</p>
           ) : (
@@ -139,7 +191,8 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialH
               ref={grid}
               aria-label={t("dashboard.modules")}
               onPointerMove={trackPointer}
-              className="dash-grid grid auto-rows-[9.5rem] grid-cols-2 gap-3 lg:auto-rows-[11rem] lg:grid-cols-4 lg:gap-4"
+              style={{ "--mobile-rows": mobileRows, "--desktop-rows": desktopRows } as CSSProperties}
+              className="dash-grid relative grid grid-flow-dense grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
             >
               {tiles.map((tile, index) => (
                 <ModuleTile
@@ -147,15 +200,18 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialH
                   tile={tile}
                   index={index}
                   glances={glances}
-                  hideAmounts={hideAmounts}
-                  onToggleAmounts={toggleAmounts}
-                  onChanged={() => void refresh(keepTasks)}
+                  layout={layout}
+                  editing={editing}
+                  dragging={tile.id === draggedId}
+                  actions={actions}
                 />
               ))}
             </section>
           )}
+          <p role="status" className="sr-only">{announcement}</p>
         </main>
       </div>
+      {editing && <EditBar onReset={() => update(resetTiles(layout))} onDone={() => setEditing(false)} />}
     </div>
   );
 }

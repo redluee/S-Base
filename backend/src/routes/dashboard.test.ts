@@ -4,11 +4,12 @@ import { hashPassword } from "../auth";
 import { type ModuleName, setUserModules } from "../auth/modules";
 import { dashboard } from "../context";
 import db from "../db/client";
-import { listItems, lists, movieEntries, todoTasks, users, workoutSessions } from "../db/schema";
+import { listItems, lists, movieEntries, todoTasks, users, workoutSessions, workoutTemplates } from "../db/schema";
 import { DASHBOARD_TASK_LIMIT, sortByUrgency } from "../modules/dashboard/dashboard-planning";
 import { addDays, lastMonths, startOfWeek } from "../modules/dashboard/dashboard-dates";
 import { call, login } from "../test-http";
 import { setupTestDb } from "../test-utils";
+import { type DashboardLayout, EMPTY_DASHBOARD_LAYOUT } from "../shared/dashboard";
 import type { DashboardGlances } from "../types/dashboard";
 
 const USERNAME = "dashboard-user";
@@ -30,6 +31,8 @@ function addTask(title: string, dueDate: string | null, position: number, flagge
 describe("dashboard", () => {
   beforeEach(async () => {
     await setupTestDb();
+    const previous = db.select().from(users).where(eq(users.username, USERNAME)).get();
+    if (previous) db.delete(workoutTemplates).where(eq(workoutTemplates.userId, previous.userId)).run();
     db.delete(users)
       .where(inArray(users.username, [USERNAME]))
       .run();
@@ -67,7 +70,7 @@ describe("dashboard", () => {
     ]);
     expect(Object.keys(result)).toHaveLength(11);
     expect(result.finance).toEqual({ totalCents: null, changeCents: null, history: [], budget: null });
-    expect(result.workout).toMatchObject({ active: null, daysAgo: null });
+    expect(result.workout).toMatchObject({ active: null, templates: [] });
     expect(result.minor).toEqual({ sprint: null, progress: 0, daysUntilShowAndGrow: null });
     expect(result.resume).toEqual({ count: 0, latest: null });
   });
@@ -85,7 +88,7 @@ describe("dashboard", () => {
     expect(sortByUrgency([], "2026-03-18")).toEqual([]);
   });
 
-  it("counts workouts per weekday and per week", () => {
+  it("counts workouts per weekday", () => {
     for (const day of ["2026-03-16", "2026-03-16", "2026-03-17", "2026-03-09", "2025-01-01"]) {
       const at = `${day} 12:00:00`;
       db.insert(workoutSessions).values({ userId, startedAt: at, completedAt: at }).run();
@@ -93,9 +96,16 @@ describe("dashboard", () => {
     const workout = dashboard.planning.workout(userId, NOW);
     expect(workout.week.map((entry) => entry.count)).toEqual([2, 1, 0, 0, 0, 0, 0]);
     expect(workout.week[0].date).toBe("2026-03-16");
-    expect(workout.weekCounts.slice(-2)).toEqual([1, 3]);
-    expect(workout.weekCounts.reduce((sum, count) => sum + count, 0)).toBe(4);
-    expect(workout.daysAgo).toBe(1);
+  });
+
+  it("offers the first two workout templates in the user's own order", () => {
+    for (const [index, name] of ["Third", "First", "Second"].entries()) {
+      db.insert(workoutTemplates)
+        .values({ userId, name, sortOrder: [2, 0, 1][index] })
+        .run();
+    }
+    const { templates } = dashboard.planning.workout(userId, NOW);
+    expect(templates.map((template) => template.name)).toEqual(["First", "Second"]);
   });
 
   it("counts open wishes, skips deleted items and hides lists of others", async () => {
@@ -141,6 +151,47 @@ describe("dashboard", () => {
     expect(startOfWeek("2026-03-22")).toBe("2026-03-16");
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
     expect(lastMonths("2026-02-10", 3)).toEqual(["2025-12", "2026-01", "2026-02"]);
+  });
+
+  it("remembers the layout per user", async () => {
+    const cookie = await login(USERNAME);
+    const read = async (session: string) =>
+      (await (await call(session, "GET", "/api/dashboard/layout")).json()) as DashboardLayout;
+    expect(await read(cookie)).toEqual(EMPTY_DASHBOARD_LAYOUT);
+    const layout: DashboardLayout = {
+      order: ["finance", "todo"],
+      sizes: { finance: "large" },
+      collapsed: ["todo"],
+      chartOnly: ["finance"],
+    };
+    for (const next of [EMPTY_DASHBOARD_LAYOUT, layout]) {
+      const res = await call(cookie, "PUT", "/api/dashboard/layout", next);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(next);
+    }
+    expect(await read(cookie)).toEqual(layout);
+    expect(await read(await login("tester"))).toEqual(EMPTY_DASHBOARD_LAYOUT);
+  });
+
+  it("rejects an invalid layout and visitors without a login", async () => {
+    const cookie = await login(USERNAME);
+    for (const change of [
+      { order: ["unknown"] },
+      { order: ["todo", "todo"] },
+      { sizes: { todo: "huge" } },
+      { chartOnly: ["todo"] },
+      { collapsed: undefined },
+    ]) {
+      const res = await call(cookie, "PUT", "/api/dashboard/layout", { ...EMPTY_DASHBOARD_LAYOUT, ...change });
+      expect(res.status).toBe(400);
+    }
+    const stripped = await call(cookie, "PUT", "/api/dashboard/layout", {
+      ...EMPTY_DASHBOARD_LAYOUT,
+      sizes: { unknown: "small", todo: "wide" },
+    });
+    expect(await stripped.json()).toEqual({ ...EMPTY_DASHBOARD_LAYOUT, sizes: { todo: "wide" } });
+    expect((await call("", "GET", "/api/dashboard/layout")).status).toBe(401);
+    expect((await call("", "PUT", "/api/dashboard/layout", EMPTY_DASHBOARD_LAYOUT)).status).toBe(401);
   });
 
   it("keeps the other modules when one of them fails", () => {
