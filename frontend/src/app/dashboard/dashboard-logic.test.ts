@@ -66,3 +66,11 @@ describe("command menu", () => {
     expect(t("dashboard.search.empty", { query: "x" })).toContain("x");
   });
 });
+
+describe("photos on the dashboard", () => {
+  it("mentions moments that wait for the user, and only then", () => {
+    const photos = (suggestions: number) => signalsFrom({ photos: { assets: 3, suggestions, latest: null } });
+    expect(photos(0)).toEqual([]);
+    expect(photos(2).map((signal) => signal.text)).toEqual(["2 momenten wachten op jou"]);
+  });
+});

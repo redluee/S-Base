@@ -36,6 +36,7 @@ const STEPS: TileSize[] = ["compact", ...DASHBOARD_TILE_SIZES];
 const WIDE_FIRST: ModuleId[] = [
   "finance",
   "movies",
+  "photos",
   "workout",
   "lists",
   "cashflow",

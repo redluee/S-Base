@@ -26,6 +26,9 @@ const SHORTCUTS: { module: ModuleId; key: string; href: string }[] = [
   { module: "minor", key: "stories", href: "/minor/stories" },
   { module: "minor", key: "sprints", href: "/minor/sprints" },
   { module: "minor", key: "peerHelp", href: "/minor/peer-help" },
+  { module: "photos", key: "photosPeople", href: "/photos/people" },
+  { module: "photos", key: "photosMap", href: "/photos/map" },
+  { module: "photos", key: "photosDevices", href: "/photos/devices" },
   { module: "resume", key: "profile", href: "/resume/profile" },
   { module: "resume", key: "experience", href: "/resume/experience" },
 ];

@@ -16,7 +16,7 @@ export function plural(key: string, count: number): string {
 }
 
 /** The few things worth mentioning under the greeting; urgent ones first. */
-export function signalsFrom({ todo, cashflow, finance, minor, minecraft }: DashboardGlances): Signal[] {
+export function signalsFrom({ todo, cashflow, finance, minor, minecraft, photos }: DashboardGlances): Signal[] {
   const signals: Signal[] = [];
   const add = (module: ModuleId, text: string, urgent: boolean) => signals.push({ module, text, urgent });
 
@@ -33,5 +33,6 @@ export function signalsFrom({ todo, cashflow, finance, minor, minecraft }: Dashb
   }
   const players = minecraft?.servers.reduce((sum, server) => sum + server.players, 0) ?? 0;
   if (players > 0) add("minecraft", plural("dashboard.signal.players", players), false);
+  if (photos && photos.suggestions > 0) add("photos", plural("dashboard.signal.moments", photos.suggestions), false);
   return signals;
 }
