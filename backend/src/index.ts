@@ -17,6 +17,7 @@ import { listsRoutes } from "./routes/lists";
 import { resumeRoutes } from "./routes/resume";
 import { pulseRoutes } from "./routes/pulse";
 import { minecraftRoutes } from "./routes/minecraft";
+import { dashboardRoutes } from "./routes/dashboard";
 import { uploadRoutes } from "./routes/uploads";
 import { PORT, HOST, auth, minecraft, pulse } from "./context";
 import { ensureDefaultModules } from "./auth/modules";
@@ -76,6 +77,7 @@ export const app = new Elysia()
   .use(listsRoutes)
   .use(pulseRoutes)
   .use(minecraftRoutes)
+  .use(dashboardRoutes)
   .use(uploadRoutes);
 
 if (process.env.NODE_ENV !== "test") {

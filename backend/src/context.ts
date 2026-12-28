@@ -11,6 +11,7 @@ import { ResumeService } from "./modules/resume";
 import { TodoService } from "./modules/todo";
 import { MoviesService } from "./modules/movies";
 import { ListsService } from "./modules/lists";
+import { DashboardService } from "./modules/dashboard";
 import { ForbiddenError } from "./utils/errors";
 import { readSessionId } from "./auth/session-cookie";
 import type { ModuleName } from "./auth/modules";
@@ -33,6 +34,17 @@ export const finance = new FinanceService();
 export const todo = new TodoService();
 export const movies = new MoviesService();
 export const lists = new ListsService();
+export const dashboard = new DashboardService({
+  todo,
+  workout,
+  minor,
+  finance,
+  cashflow,
+  movies,
+  resume,
+  minecraft,
+  pulse,
+});
 
 const ownMeasurementPhoto = (userId: number, filename: string) =>
   !workout.measurements.isForeignPhoto(userId, filename);
