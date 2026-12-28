@@ -11,6 +11,7 @@ import { ResumeService } from "./modules/resume";
 import { TodoService } from "./modules/todo";
 import { MoviesService } from "./modules/movies";
 import { ListsService } from "./modules/lists";
+import { PhotosService } from "./modules/photos";
 import { DashboardService } from "./modules/dashboard";
 import { ForbiddenError } from "./utils/errors";
 import { readSessionId } from "./auth/session-cookie";
@@ -34,6 +35,7 @@ export const finance = new FinanceService();
 export const todo = new TodoService();
 export const movies = new MoviesService();
 export const lists = new ListsService();
+export const photos = new PhotosService();
 export const dashboard = new DashboardService({
   todo,
   workout,
@@ -85,3 +87,4 @@ export const financeAuth = createAuthPlugin("finance");
 export const todoAuth = createAuthPlugin("todo");
 export const moviesAuth = createAuthPlugin("movies");
 export const listsAuth = createAuthPlugin("lists");
+export const photosAuth = createAuthPlugin("photos");

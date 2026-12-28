@@ -13,6 +13,7 @@ import { createWinesApi } from "@/lib/api/wines";
 import { createWorkoutsApi } from "@/lib/api/workouts";
 import { createTodoApi } from "@/lib/api/todo";
 import { createMoviesApi } from "@/lib/api/movies";
+import { createPhotosApi } from "@/lib/api/photos";
 import { createListsApi } from "@/lib/api/lists";
 import { createDashboardApi } from "@/lib/api/dashboard";
 import type { AuthUser } from "@/lib/api";
@@ -100,5 +101,6 @@ export const serverApi = {
   todo: createTodoApi(serverFetch),
   movies: createMoviesApi(serverFetch),
   lists: createListsApi(serverFetch),
+  photos: createPhotosApi(serverFetch),
   dashboard: createDashboardApi(serverFetch),
 };

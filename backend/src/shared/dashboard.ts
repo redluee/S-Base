@@ -3,6 +3,7 @@ export const DASHBOARD_MODULES = [
   "finance",
   "workout",
   "lists",
+  "photos",
   "movies",
   "cashflow",
   "recipes",

@@ -14,6 +14,10 @@ import { financeRoutes } from "./routes/finance";
 import { todoRoutes } from "./routes/todo";
 import { movieRoutes } from "./routes/movies";
 import { listsRoutes } from "./routes/lists";
+import { photosRoutes } from "./routes/photos";
+import { photosOrganizeRoutes } from "./routes/photos-organize";
+import { photosWorkerRoutes } from "./routes/photos-worker";
+import { photosGuestRoutes } from "./routes/photos-guest";
 import { resumeRoutes } from "./routes/resume";
 import { pulseRoutes } from "./routes/pulse";
 import { minecraftRoutes } from "./routes/minecraft";
@@ -75,6 +79,10 @@ export const app = new Elysia()
   .use(todoRoutes)
   .use(movieRoutes)
   .use(listsRoutes)
+  .use(photosRoutes)
+  .use(photosOrganizeRoutes)
+  .use(photosWorkerRoutes)
+  .use(photosGuestRoutes)
   .use(pulseRoutes)
   .use(minecraftRoutes)
   .use(dashboardRoutes)

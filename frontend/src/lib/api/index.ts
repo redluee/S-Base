@@ -13,6 +13,7 @@ import { financeApi } from "./finance";
 import { minorApi } from "./minor";
 import { todoApi } from "./todo";
 import { moviesApi } from "./movies";
+import { photosApi } from "./photos";
 import { listsApi } from "./lists";
 import { dashboardApi } from "./dashboard";
 
@@ -47,6 +48,7 @@ export const api = {
   todo: todoApi,
   movies: moviesApi,
   lists: listsApi,
+  photos: photosApi,
   dashboard: dashboardApi,
 };
 

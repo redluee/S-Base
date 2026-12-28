@@ -60,3 +60,17 @@ backend/uploads/*
 
 
 backups/
+
+# photos
+backend/photos/
+backend/photos-cache/
+photos-worker/.venv/
+photos-worker/models/
+__pycache__/
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.kotlin/
+*.jks
+*.keystore
+
