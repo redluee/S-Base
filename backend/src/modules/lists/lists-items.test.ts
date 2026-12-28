@@ -86,6 +86,18 @@ describe("items and options", () => {
     expect([cleared.priceCents, cleared.priceMaxCents]).toEqual([null, null]);
   });
 
+  it("stores, keeps and clears the page", () => {
+    const id = newId();
+    expect(service.items.upsertItem(adminId, id, { listId, title: "x", status: "busy" }).page).toBeNull();
+    expect(service.items.upsertItem(adminId, id, { page: 123 }).page).toBe(123);
+    expect(service.items.upsertItem(adminId, id, { title: "y" }).page).toBe(123);
+    expect(service.overview.snapshot(adminId).items[0].page).toBe(123);
+    for (const page of [0, -1, 1.5, 100_000]) {
+      expectError(() => service.items.upsertItem(adminId, id, { page }), "lists.invalidPage");
+    }
+    expect(service.items.upsertItem(adminId, id, { page: null }).page).toBeNull();
+  });
+
   it("sets doneAt when done and clears it for any other status", () => {
     const id = newId();
     service.items.upsertItem(adminId, id, { listId, title: "x" });

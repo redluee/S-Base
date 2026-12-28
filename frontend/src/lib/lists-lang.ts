@@ -156,6 +156,7 @@ export const listsNl: Record<string, string> = {
   "lists.noteTooLong": "Die notitie is te lang.",
   "lists.invalidUrl": "Dit is geen geldige link.",
   "lists.invalidPrice": "Dit is geen geldige prijs.",
+  "lists.invalidPage": "Dit is geen geldig paginanummer.",
   "lists.invalidPosition": "Die plek is niet geldig.",
   "lists.invalidDay": "Die dag is niet geldig.",
   "lists.createIncomplete": "Er ontbreken gegevens om dit aan te maken.",

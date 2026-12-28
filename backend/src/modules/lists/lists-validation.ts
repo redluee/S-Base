@@ -3,6 +3,7 @@ import {
   LIST_ITEM_TITLE_MAX,
   LIST_NAME_MAX,
   LIST_NOTE_MAX,
+  LIST_PAGE_MAX,
   LIST_PRICE_MAX_CENTS,
   normalizeLine,
   normalizeUrl,
@@ -54,6 +55,14 @@ export function checkPriceRange(priceCents: number | null, priceMaxCents: number
   if (priceMaxCents !== null && (priceCents === null || priceMaxCents < priceCents)) {
     throw new ValidationError("lists.invalidPrice");
   }
+}
+
+export function cleanPage(value: number | null): number | null {
+  if (value === null) return null;
+  if (!Number.isInteger(value) || value < 1 || value > LIST_PAGE_MAX) {
+    throw new ValidationError("lists.invalidPage", { max: LIST_PAGE_MAX });
+  }
+  return value;
 }
 
 export function cleanPosition(value: number): number {

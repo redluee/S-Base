@@ -52,6 +52,7 @@ const itemBody = t.Object(
     url: t.Optional(t.Nullable(line)),
     priceCents: t.Optional(price),
     priceMaxCents: t.Optional(price),
+    page: t.Optional(t.Nullable(t.Integer())),
     status: t.Optional(literals(ITEM_STATUSES)),
     position: t.Optional(position),
   },

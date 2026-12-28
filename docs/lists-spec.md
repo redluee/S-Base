@@ -62,7 +62,7 @@ Only http(s) on ports 80/443. Resolve the host and refuse when any address is pr
 ## Collection
 
 - `plain`: items under group headings; tick to mark done (bucket list).
-- `stages`: three segments, open / busy / done ("Wil ik", "Bezig", "Klaar"); swipe moves to the next stage; author shown.
+- `stages`: three segments, open / busy / done ("Wil ik", "Bezig", "Klaar"); swipe moves to the next stage; author shown. A busy item has an optional page number ("Gebleven op pagina") in its card, shown in the row; the value is kept but hidden in the other stages.
 - `links`: favicon-free rows with domain; tap opens in a new tab, long press reorders, a chevron opens the card.
 - `quotes`: typographic cards; tapping opens the reader: full screen on black, one quote at a time with large text scaled to length, author below, swipe or arrow keys to move, shuffle, copy.
 

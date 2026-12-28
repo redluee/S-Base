@@ -15,7 +15,7 @@ import { listColor, surface } from "../shared/list-theme";
 import { PageHeader } from "../shared/page-header";
 import { displayTitle, parseQuoteInput } from "../shared/parsers";
 import { ReorderList } from "../shared/reorder-list";
-import { nextStage, stageCounts } from "./collection-logic";
+import { nextStage, pageOf, stageCounts } from "./collection-logic";
 import { EmptyNote } from "./empty-note";
 
 const move =
@@ -77,6 +77,8 @@ export function StagesView({ list }: { list: SList }) {
             onMove={(id, m) => actions.move("items", id, m)}
             render={(item) => {
               const title = displayTitle(item);
+              const page = pageOf(item);
+              const details = [item.author, page !== null && t("lists.collection.stages.page", { page: String(page) })].filter(Boolean).join(" · ");
               const label = t("lists.collection.stages.moveTo", { title, stage: t(`lists.status.${target}`) });
               return (
                 <ItemRow
@@ -95,7 +97,7 @@ export function StagesView({ list }: { list: SList }) {
                   }
                 >
                   <span className={cn("truncate text-[15px] leading-snug", stage === "done" && "text-muted-foreground")}>{title}</span>
-                  {item.author && <span className="truncate text-xs text-muted-foreground">{item.author}</span>}
+                  {details && <span className="truncate text-xs text-muted-foreground">{details}</span>}
                 </ItemRow>
               );
             }}

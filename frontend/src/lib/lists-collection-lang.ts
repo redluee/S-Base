@@ -7,6 +7,7 @@ export const listsCollectionNl: Record<string, string> = {
   "lists.collection.plain.done": "Klaar ({count})",
   "lists.collection.stages.label": "Fase",
   "lists.collection.stages.moveTo": "Verplaats {title} naar {stage}",
+  "lists.collection.stages.page": "p. {page}",
   "lists.collection.stages.emptyAll": "Nog niets in dit lijstje. Voeg iets toe met de plus.",
   "lists.collection.stages.empty.open": "Niets meer in Wil ik.",
   "lists.collection.stages.empty.busy": "Niets in Bezig. Veeg een item naar rechts om te beginnen.",
@@ -36,6 +37,8 @@ export const listsCollectionNl: Record<string, string> = {
   "lists.collection.reader.edit": "Bewerken",
   "lists.collection.card.author": "Auteur",
   "lists.collection.card.authorPlaceholder": "Wie zei dit of schreef dit?",
+  "lists.collection.card.page": "Gebleven op pagina",
+  "lists.collection.card.pagePlaceholder": "Paginanummer",
   "lists.collection.card.status": "Fase",
   "lists.collection.card.group": "Groep",
 };

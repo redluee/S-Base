@@ -1,4 +1,4 @@
-import type { ItemStatus } from "@backend/shared/lists";
+import { type ItemStatus, LIST_PAGE_MAX } from "@backend/shared/lists";
 
 export type Tier = 0 | 1 | 2 | 3 | 4;
 
@@ -12,6 +12,15 @@ export function stageCounts(items: { status: ItemStatus }[]): Record<ItemStatus,
   const counts: Record<ItemStatus, number> = { open: 0, busy: 0, done: 0 };
   for (const item of items) counts[item.status] += 1;
   return counts;
+}
+
+export function parsePage(text: string): number | null {
+  const page = Number(text.replace(/\D/g, ""));
+  return page >= 1 ? Math.min(page, LIST_PAGE_MAX) : null;
+}
+
+export function pageOf(item: { status: ItemStatus; page?: number | null }): number | null {
+  return item.status === "busy" ? (item.page ?? null) : null;
 }
 
 export interface AuthorCount {

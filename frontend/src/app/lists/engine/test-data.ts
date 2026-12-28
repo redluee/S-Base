@@ -37,6 +37,7 @@ export const makeItem = (listId: string, over: Partial<ListItem> = {}): ListItem
   url: null,
   priceCents: null,
   priceMaxCents: null,
+  page: null,
   status: "open",
   position: 0,
   doneAt: null,

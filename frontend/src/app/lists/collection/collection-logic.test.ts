@@ -3,6 +3,8 @@ import {
   authorsOf,
   byAuthor,
   nextStage,
+  pageOf,
+  parsePage,
   quoteCopyText,
   quoteTier,
   shuffled,
@@ -19,6 +21,22 @@ describe("stages", () => {
   });
   test("counts per stage", () => {
     expect(stageCounts([{ status: "open" }, { status: "done" }, { status: "open" }])).toEqual({ open: 2, busy: 0, done: 1 });
+  });
+});
+
+describe("page", () => {
+  test("parses digits, empty and zero clear, too high is capped", () => {
+    expect(parsePage(" 123 ")).toBe(123);
+    expect(parsePage("p. 45")).toBe(45);
+    expect(parsePage("")).toBeNull();
+    expect(parsePage("0")).toBeNull();
+    expect(parsePage("1234567")).toBe(99_999);
+  });
+  test("only counts while busy and survives cached items without a page", () => {
+    expect(pageOf({ status: "busy", page: 12 })).toBe(12);
+    expect(pageOf({ status: "done", page: 12 })).toBeNull();
+    expect(pageOf({ status: "open", page: 12 })).toBeNull();
+    expect(pageOf({ status: "busy" })).toBeNull();
   });
 });
 

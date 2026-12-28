@@ -66,6 +66,7 @@ function putItem(data: ListsData, id: string, body: PutBody, now: string): Lists
     url: body.url ?? null,
     priceCents: body.priceCents ?? null,
     priceMaxCents: body.priceMaxCents ?? null,
+    page: body.page ?? null,
     status,
     position: body.position ?? maxPosition(data.items.filter((row) => row.listId === body.listId)) + 1,
     doneAt: status === "done" ? now : null,

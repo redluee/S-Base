@@ -26,6 +26,7 @@ export type ListItem = Pick<
   | "url"
   | "priceCents"
   | "priceMaxCents"
+  | "page"
   | "status"
   | "position"
   | "doneAt"

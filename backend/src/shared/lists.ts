@@ -24,6 +24,7 @@ export const LIST_AUTHOR_MAX = 120;
 export const LIST_NOTE_MAX = 20_000;
 export const LIST_URL_MAX = 4000;
 export const LIST_PRICE_MAX_CENTS = 100_000_000;
+export const LIST_PAGE_MAX = 99_999;
 export const LIST_ID_PATTERN = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
 
 export function normalizeLine(value: string): string {

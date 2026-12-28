@@ -5,6 +5,7 @@ import {
   GROUP_SCHEDULES,
   ITEM_STATUSES,
   LIST_KINDS,
+  LIST_PAGE_MAX,
   LIST_PRICE_MAX_CENTS,
   OPTION_VERDICTS,
 } from "../../shared/lists";
@@ -71,6 +72,7 @@ export const listItems = sqliteTable(
     url: text("url"),
     priceCents: integer("price_cents"),
     priceMaxCents: integer("price_max_cents"),
+    page: integer("page"),
     status: text("status", { enum: ITEM_STATUSES }).notNull().default("open"),
     position: real("position").notNull(),
     imageFile: text("image_file"),
@@ -82,6 +84,10 @@ export const listItems = sqliteTable(
     index("list_items_list").on(table.listId, table.deletedAt, table.position),
     index("list_items_group").on(table.groupId),
     check("list_items_status", sql`${table.status} IN (${inList(ITEM_STATUSES)})`),
+    check(
+      "list_items_page",
+      sql`${table.page} IS NULL OR (${table.page} >= 1 AND ${table.page} <= ${sql.raw(String(LIST_PAGE_MAX))})`,
+    ),
     check(
       "list_items_price",
       sql`(${table.priceCents} IS NULL OR (${table.priceCents} >= 0 AND ${table.priceCents} <= ${sql.raw(String(LIST_PRICE_MAX_CENTS))})) AND (${table.priceMaxCents} IS NULL OR (${table.priceCents} IS NOT NULL AND ${table.priceMaxCents} >= ${table.priceCents} AND ${table.priceMaxCents} <= ${sql.raw(String(LIST_PRICE_MAX_CENTS))}))`,
