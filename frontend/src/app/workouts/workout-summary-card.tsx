@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { t } from "@/lib/lang";
-import { formatNumberNl } from "@/app/workouts/number-input";
+import { formatVolumeNl } from "@/app/workouts/number-input";
 import { WorkoutIcon } from "@/app/workouts/templates/workout-icon";
 import { sessionIcon } from "@/app/workouts/templates/template-meta";
 import { formatSessionDuration, sessionElapsedSeconds } from "@/app/workouts/workout-time";
@@ -40,7 +40,7 @@ export function WorkoutSummaryCard({ session, dateLabel }: { session: SummarySes
       </span>
       <span className="shrink-0 text-right">
         <span className="block text-2xl font-medium text-brand tabular-nums leading-tight">
-          {formatNumberNl(session.volume)}
+          {formatVolumeNl(session.volume)}
           <span className="ml-1 text-xs font-semibold text-muted-foreground">KG</span>
         </span>
         <span className="block text-xs text-muted-foreground whitespace-nowrap">{t("Total volume")}</span>

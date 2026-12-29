@@ -7,7 +7,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, BadgeCheck, Dumbbell, GitMerge, History,
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { parseDateString } from "@backend/shared/dates";
-import { formatNumberNl } from "@/app/workouts/number-input";
+import { formatNumberNl, formatVolumeNl } from "@/app/workouts/number-input";
 import { ExerciseMergeModal } from "@/app/workouts/(main)/exercises/exercise-merge-modal";
 import { ProgressChart } from "@/app/workouts/(main)/exercises/progress-chart";
 import {
@@ -48,7 +48,8 @@ function formatSeconds(totalSec: number) {
 }
 
 function formatValue(value: number, mode: ProgressMetric): { value: string; unit: string } {
-  if (mode === "weight" || mode === "volume") return { value: formatNumberNl(value), unit: "kg" };
+  if (mode === "volume") return { value: formatVolumeNl(value), unit: "kg" };
+  if (mode === "weight") return { value: formatNumberNl(value), unit: "kg" };
   if (mode === "reps") return { value: String(value), unit: t("reps") };
   return { value: formatSeconds(value), unit: "" };
 }
@@ -276,7 +277,7 @@ export function ExerciseProgress({ data }: { data: ExerciseProgressData }) {
                 <StatCard
                   label={t("Max session vol.")}
                   icon={Dumbbell}
-                  value={summary.peak ? formatNumberNl(summary.peak.value) : "-"}
+                  value={summary.peak ? formatVolumeNl(summary.peak.value) : "-"}
                   unit="kg"
                   hint={summary.peak ? t("{date} peak", { date: shortDate(summary.peak.startedAt) }) : undefined}
                   hintBrand

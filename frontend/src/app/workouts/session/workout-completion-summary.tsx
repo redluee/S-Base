@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, Trophy, CloudOff } from "lucide-react";
 import { t } from "@/lib/lang";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { formatNumberNl, sanitizeIntegerInput } from "@/app/workouts/number-input";
+import { formatVolumeNl, sanitizeIntegerInput } from "@/app/workouts/number-input";
 import { formatPersonalRecord } from "@/app/workouts/session/personal-records";
 
 import type { PersonalRecord } from "@backend/types/shared";
@@ -126,7 +126,7 @@ export function WorkoutCompletionSummary({
 
         <div className="grid grid-cols-2 divide-x divide-border/40">
           <div className="p-4 text-center">
-            <div className="text-2xl font-medium text-brand tabular-nums">{formatNumberNl(Math.max(0, totalVolume))} kg</div>
+            <div className="text-2xl font-medium text-brand tabular-nums">{formatVolumeNl(Math.max(0, totalVolume))} kg</div>
             <div className="text-xs text-muted-foreground mt-1">{t("Total volume lifted")}</div>
           </div>
           <div className="p-4 text-center flex flex-col justify-center items-center">

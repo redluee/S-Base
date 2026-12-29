@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { formatNumberNl } from "@/app/workouts/number-input";
+import { formatNumberNl, formatVolumeNl } from "@/app/workouts/number-input";
 import { formatMinutesSeconds } from "@/app/workouts/duration";
 import { ProgressChart } from "@/app/workouts/(main)/exercises/progress-chart";
 import {
@@ -155,7 +155,7 @@ function History({ sessions }: { sessions: ExerciseProgressSession[] }) {
         {lastVolume > 0 && (
           <p className="mt-3 flex items-baseline justify-between gap-3 px-3 text-sm text-muted-foreground">
             {t("Total volume")}
-            <span className="text-lg font-medium tabular-nums text-foreground">{formatNumberNl(lastVolume)} kg</span>
+            <span className="text-lg font-medium tabular-nums text-foreground">{formatVolumeNl(lastVolume)} kg</span>
           </p>
         )}
       </section>
@@ -220,7 +220,7 @@ function History({ sessions }: { sessions: ExerciseProgressSession[] }) {
                 {sessionVolume(session) > 0 && (
                   <span className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-foreground">
                     <span className="sr-only">{t("Total volume")}: </span>
-                    {formatNumberNl(sessionVolume(session))} kg
+                    {formatVolumeNl(sessionVolume(session))} kg
                   </span>
                 )}
               </li>

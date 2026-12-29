@@ -53,6 +53,10 @@ describe("formatPersonalRecord", () => {
     });
   });
 
+  it("shows volume in whole kilos", () => {
+    expect(formatPersonalRecord(pr({ type: "volume", newValue: 512.5, prevValue: 480.2 })).value).toBe("513 kg (was 481 kg)");
+  });
+
   it("only treats weight records as assisted", () => {
     expect(isAssistedRecord(pr({ type: "reps", newValue: 5, unit: "reps", assisted: true }))).toBe(false);
   });
