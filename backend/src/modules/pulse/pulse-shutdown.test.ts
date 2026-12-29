@@ -4,7 +4,7 @@ import db from "../../db/client";
 import { systemSettings } from "../../db/schema/system";
 import { setupTestDb } from "../../test-utils";
 import { ValidationError } from "../../utils/errors";
-import type { PowerControl } from "./pulse-power";
+import { type PowerControl, runFirstSuccessful } from "./pulse-power";
 import { PulseShutdown, type ShutdownTarget } from "./pulse-shutdown";
 
 function localTime(day: number, hours: number, minutes: number, seconds = 0) {
@@ -139,5 +139,20 @@ describe("PulseShutdown", () => {
     host.calls.length = 0;
     await failing.powerOff();
     expect(host.calls).toEqual(["powerOff"]);
+  });
+
+  it("reports a reboot or power off that the system refused", async () => {
+    expect(shutdown.getStatus().powerRequest).toBeNull();
+    await shutdown.reboot();
+    expect(shutdown.getStatus().powerRequest).toEqual({ action: "reboot", failed: false });
+
+    const refused = new PulseShutdown({ reboot: () => runFirstSuccessful([["false"]]), powerOff: async () => {} });
+    await expect(refused.reboot()).rejects.toThrow();
+    expect(refused.getStatus().powerRequest).toEqual({ action: "reboot", failed: true });
+  });
+
+  it("tries the next power command when one fails", async () => {
+    await runFirstSuccessful([["false"], ["/no/such/command"], ["true"]]);
+    await expect(runFirstSuccessful([["/no/such/command"]])).rejects.toThrow();
   });
 });

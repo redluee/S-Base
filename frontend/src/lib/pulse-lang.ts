@@ -21,6 +21,8 @@ export const pulseNl: Record<string, string> = {
   "pulse.shutdownFailed": "Afsluiten starten mislukt",
   "pulse.updateStartFailed": "Bijwerken starten mislukt",
   "pulse.rebootFailed": "Herstarten mislukt",
+  "pulse.rebootRefused": "Het systeem weigerde te herstarten. De Minecraft-servers zijn wel gestopt.",
+  "pulse.shutdownRefused": "Het systeem weigerde af te sluiten. De Minecraft-servers zijn wel gestopt.",
   "Active": "Actief",
   "User Management & Monitoring": "Gebruikersbeheer & Monitoring",
   "Pause Account": "Account pauzeren",

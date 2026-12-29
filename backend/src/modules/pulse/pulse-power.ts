@@ -1,13 +1,11 @@
 import { existsSync } from "fs";
 
-export interface PowerControl {
-  reboot(): Promise<void>;
-  powerOff(): Promise<void>;
-}
+export type PowerAction = "reboot" | "powerOff";
+export type PowerControl = Record<PowerAction, () => Promise<void>>;
 
 const SHUTDOWN_SCRIPT = "/home/gsd/shutdown_server.sh";
 
-async function runFirstSuccessful(commands: string[][]) {
+export async function runFirstSuccessful(commands: string[][]) {
   for (const cmd of commands) {
     try {
       const proc = Bun.spawn(cmd, { stdout: "ignore", stderr: "pipe" });
@@ -19,6 +17,7 @@ async function runFirstSuccessful(commands: string[][]) {
       console.error(`[Pulse] Failed to execute "${cmd.join(" ")}":`, err);
     }
   }
+  throw new Error("None of the power commands succeeded");
 }
 
 export const systemPower: PowerControl = {

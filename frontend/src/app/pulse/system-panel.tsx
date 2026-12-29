@@ -33,7 +33,7 @@ import { useServerState } from "@/lib/use-server-state";
 const POLL_INTERVAL_MS = 1500;
 const LOG_LINES_SHOWN = 200;
 
-
+type PowerAction = NonNullable<ShutdownSchedule["powerRequest"]>["action"];
 
 function StatItem({ label, value }: { label: string; value: number }) {
   return (
@@ -69,7 +69,7 @@ export function SystemPanel({
 
   const [isRebootOpen, setIsRebootOpen] = useState(false);
   const [isRebooting, setIsRebooting] = useState(false);
-  const [rebootRequested, setRebootRequested] = useState(false);
+  const [powerRequested, setPowerRequested] = useState<PowerAction | null>(null);
 
   const updateRunning = update?.status === "running";
 
@@ -89,6 +89,26 @@ export function SystemPanel({
       clearInterval(id);
     };
   }, [updateRunning, setUpdate]);
+
+  // The commands run after the answer: only the server can tell that they were refused, or that it is back
+  useEffect(() => {
+    if (!powerRequested) return;
+    let cancelled = false;
+    const id = setInterval(async () => {
+      try {
+        const { powerRequest } = await api.pulse.getShutdownSchedule();
+        if (cancelled || (powerRequest && !powerRequest.failed)) return;
+        setPowerRequested(null);
+        if (powerRequest) notify(t(powerRequested === "reboot" ? "pulse.rebootRefused" : "pulse.shutdownRefused"), "error");
+      } catch {
+        // the server is on its way down
+      }
+    }, POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [powerRequested, notify]);
 
   const logLength = update?.log.length ?? 0;
   useEffect(() => {
@@ -144,6 +164,7 @@ export function SystemPanel({
     setIsShuttingDownNow(true);
     try {
       await api.pulse.shutdownNow();
+      setPowerRequested("powerOff");
       notify(t("Shutdown initiated"));
       setIsShutdownNowOpen(false);
     } catch (err) {
@@ -174,7 +195,7 @@ export function SystemPanel({
     setIsRebooting(true);
     try {
       await api.pulse.reboot();
-      setRebootRequested(true);
+      setPowerRequested("reboot");
       setIsRebootOpen(false);
     } catch (err) {
       notify(apiErrorMessage(err, "pulse.rebootFailed"), "error");
@@ -235,7 +256,7 @@ export function SystemPanel({
             <Button
               variant="outline"
               onClick={() => setIsRebootOpen(true)}
-              disabled={updateRunning || isRebooting || rebootRequested}
+              disabled={updateRunning || isRebooting || powerRequested !== null}
               title={updateRunning ? t("Herstarten kan niet tijdens een update") : undefined}
               className={BTN_OUTLINE}
             >
@@ -245,7 +266,7 @@ export function SystemPanel({
             <Button
               variant="outline"
               onClick={() => setIsShutdownNowOpen(true)}
-              disabled={isShuttingDownNow}
+              disabled={isShuttingDownNow || powerRequested !== null}
               className={BTN_DESTRUCTIVE}
             >
               <PowerOff aria-hidden="true" />
@@ -253,7 +274,7 @@ export function SystemPanel({
             </Button>
           </div>
 
-          {rebootRequested && (
+          {powerRequested === "reboot" && (
             <p role="status" className="flex items-start gap-2 text-sm text-foreground">
               <RotateCw className="mt-0.5 size-4 shrink-0 motion-safe:animate-spin text-muted-foreground" aria-hidden="true" />
               {t("De server wordt herstart. Minecraft-servers zijn gestopt; deze pagina is zo weer bereikbaar.")}
