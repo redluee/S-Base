@@ -9,7 +9,7 @@ interface StoryTypeDetails {
 
 /** A chosen colour, moved towards the text colour until it can be read on its own tint. */
 export function readableTypeColor(color: string): string {
-  return `color-mix(in oklab, ${color} 78%, var(--sb-foreground))`;
+  return `color-mix(in oklab, ${color} var(--sb-type-text, 78%), var(--sb-foreground))`;
 }
 
 const UNKNOWN_TYPE_COLOR = "#71717a";
@@ -66,7 +66,7 @@ export function StoryTypeBadge({
           <span className="tracking-wider">{details.code}</span>
           {showName && details.name && (
             <span
-              className={`font-sans font-medium text-[11px] opacity-90 border-l border-current/20 pl-1.5 ${
+              className={`font-sans font-medium text-[11px] border-l border-current/20 pl-1.5 ${
                 hideNameOnMobile ? "hidden sm:inline" : ""
               }`}
             >

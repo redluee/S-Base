@@ -292,8 +292,11 @@ a[data-navigating] {
 
   --sb-background: oklch(0.99 0 0);
   --sb-foreground: oklch(0.145 0 0);
-  --sb-brand: oklch(0.52 0.12 166);
-  --sb-brand-hover: oklch(0.47 0.11 166);
+  --sb-brand: oklch(0.45 0.105 166);
+  --sb-brand-hover: oklch(0.4 0.095 166);
+  /* How much of a free accent colour (module, story type) stays in its text. */
+  --sb-accent-text: 45%;
+  --sb-type-text: 60%;
   --sb-brand-active: #005f4e;
   --sb-muted: oklch(0.44 0.017 286);
   --sb-border: oklch(0 0 0 / 12%);
@@ -313,8 +316,8 @@ a[data-navigating] {
   --color-zinc-950: oklch(97.5% 0.001 286.375);
 
   --color-emerald-200: oklch(43.2% 0.095 166.913);
-  --color-emerald-300: oklch(50.8% 0.118 165.612);
-  --color-emerald-400: oklch(50.8% 0.118 165.612);
+  --color-emerald-300: oklch(47% 0.11 165.612);
+  --color-emerald-400: oklch(47% 0.11 165.612);
   --color-emerald-950: oklch(97.9% 0.021 166.113);
   --color-amber-200: oklch(47.3% 0.137 46.201);
   --color-amber-300: oklch(55.5% 0.163 48.998);
@@ -358,6 +361,8 @@ a[data-navigating] {
   --sb-brand: #00e3a4;
   --sb-brand-hover: #03f5b0;
   --sb-brand-active: #005f4e;
+  --sb-accent-text: 100%;
+  --sb-type-text: 78%;
   --sb-muted: #a1a1aa;
   --sb-border: rgba(255, 255, 255, 0.2);
 
