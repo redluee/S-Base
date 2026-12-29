@@ -1,7 +1,7 @@
 "use client";
 
 import { today } from "@backend/shared/dates";
-import { FileText, Plus, Receipt } from "lucide-react";
+import { Plus, Receipt } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import { ActionErrorScope } from "@/components/ui/action-error";
@@ -11,8 +11,8 @@ import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
 import { useServerState } from "@/lib/use-server-state";
 import { cn } from "@/lib/utils";
-import { EmptyState } from "./empty-state";
 import { useInvoiceActions } from "./invoices/use-invoice-actions";
+import { FirstSteps } from "./overview/first-steps";
 import { MonthChart } from "./overview/month-chart";
 import { monthFigures } from "./overview/month-figures";
 import { ToReceive } from "./overview/to-receive";
@@ -21,10 +21,12 @@ import { YearStepper } from "./overview/year-stepper";
 import { PageHeader } from "./page-header";
 import { PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
 
-export function OverviewClient({ year, stats, invoices: initialInvoices }: {
+export function OverviewClient({ year, stats, invoices: initialInvoices, hasTradeName, hasClient }: {
   year: number;
   stats: CashflowDashboardStats;
   invoices: CashflowInvoiceSummary[];
+  hasTradeName: boolean;
+  hasClient: boolean;
 }) {
   const router = useRouter();
   const actionError = useActionError();
@@ -34,14 +36,15 @@ export function OverviewClient({ year, stats, invoices: initialInvoices }: {
   const [chosenYear, setChosenYear] = useOptimistic(year);
   const { actions, windows } = useInvoiceActions({
     report: actionError.report,
-    onChange: ({ id, status, datePaid }) =>
-      setInvoices((current) => current.map((inv) => (inv.id === id ? { ...inv, status, datePaid } : inv))),
+    onChange: ({ id, status, datePaid, mailedAt, remindedAt }) =>
+      setInvoices((current) => current.map((inv) => (inv.id === id ? { ...inv, status, datePaid, mailedAt, remindedAt } : inv))),
     onRemoved: (id) => setInvoices((current) => current.filter((inv) => inv.id !== id)),
   });
 
   const currentMonth = today().slice(0, 7);
   const currentYear = Number(currentMonth.slice(0, 4));
-  const nothingYet = invoices.length === 0 && stats.totalExpenses12m === 0 && stats.firstRecordYear >= currentYear;
+  const nothingYet =
+    year === currentYear && invoices.length === 0 && stats.totalExpenses12m === 0 && stats.firstRecordYear >= currentYear;
 
   function showYear(next: number) {
     startLoading(() => {
@@ -65,14 +68,7 @@ export function OverviewClient({ year, stats, invoices: initialInvoices }: {
       </PageHeader>
 
       {nothingYet ? (
-        <EmptyState icon={FileText} title={t("cashflow.welcomeTitle")} text={t("cashflow.welcomeText")}>
-          <ButtonLink href="/cashflow/trade-names?new=1" variant="outline" className={SECONDARY_BUTTON}>
-            {t("Nieuwe handelsnaam")}
-          </ButtonLink>
-          <ButtonLink href="/cashflow/clients?new=1" variant="outline" className={SECONDARY_BUTTON}>
-            {t("Nieuwe klant")}
-          </ButtonLink>
-        </EmptyState>
+        <FirstSteps hasTradeName={hasTradeName} hasClient={hasClient} />
       ) : (
         <>
           <ToReceive invoices={invoices} actions={actions} />

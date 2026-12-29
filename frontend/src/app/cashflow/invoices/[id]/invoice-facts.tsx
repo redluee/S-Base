@@ -65,12 +65,19 @@ export function InvoiceFacts({ invoice }: { invoice: CashflowInvoiceFull }) {
   return (
     <div className={cn(CARD, "divide-y divide-border")}>
       <Facts title={t("cashflow.payment")}>
-        {invoice.tradeNameDisplay && <Fact label={t("cashflow.toAccountOf")}>{invoice.tradeNameDisplay}</Fact>}
         {invoice.tradeNameIban && <CopyFact label={t("IBAN")} value={invoice.tradeNameIban} />}
         <CopyFact label={t("Betalingsreferentie")} value={invoice.invoiceNumber} />
-        <Fact label={t("Te betalen vóór")}>{formatDate(invoice.paymentDueDate, "long")}</Fact>
+        <Fact label={t("cashflow.dueDate")}>{formatDate(invoice.paymentDueDate, "long")}</Fact>
         {invoice.datePaid && <Fact label={t("Datum van betaling")}>{formatDate(invoice.datePaid, "long")}</Fact>}
       </Facts>
+      {invoice.tradeNameDisplay && (
+        <Facts title={t("cashflow.sender")}>
+          <Fact label={t("cashflow.name")}>{invoice.tradeNameDisplay}</Fact>
+          {invoice.tradeNameAddress && <Fact label={t("Adres")}>{invoice.tradeNameAddress}</Fact>}
+          {invoice.tradeNameKvk && <Fact label={t("KVK-nummer")}>{invoice.tradeNameKvk}</Fact>}
+          {invoice.tradeNameVat && <Fact label={t("BTW-nummer")}>{invoice.tradeNameVat}</Fact>}
+        </Facts>
+      )}
       <Facts title={t("Klant")}>
         <Fact label={t("cashflow.name")}>{invoice.clientName}</Fact>
         {invoice.clientAddress && <Fact label={t("Adres")}>{invoice.clientAddress}</Fact>}
@@ -86,6 +93,8 @@ export function InvoiceFacts({ invoice }: { invoice: CashflowInvoiceFull }) {
       <Facts title={t("Factuurdetails")}>
         <Fact label={t("Factuurdatum")}>{formatDate(invoice.dateCreated, "long")}</Fact>
         <Fact label={t(isPeriod ? "Periode van dienstverlening" : "Datum van dienstverlening")}>{formatServicePeriod(period)}</Fact>
+        {invoice.mailedAt && <Fact label={t("cashflow.mailedOn")}>{formatDate(invoice.mailedAt, "long")}</Fact>}
+        {invoice.remindedAt && <Fact label={t("cashflow.reminderMailedOn")}>{formatDate(invoice.remindedAt, "long")}</Fact>}
         <Fact label={t("KOR (Kleineondernemersregeling)")}>{t(invoice.isKor ? "Van toepassing" : "Niet van toepassing")}</Fact>
       </Facts>
     </div>

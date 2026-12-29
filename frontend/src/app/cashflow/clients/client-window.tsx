@@ -5,7 +5,8 @@ import { useState } from "react";
 import { api, type CashflowClient } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { AmountInput, Field, TextInput } from "../field";
-import { FormWindow, focusFirstInvalid } from "../form-window";
+import { FormWindow } from "../form-window";
+import { readRecipients } from "../recipients";
 import { UploadField, type UploadedFile } from "../upload-field";
 import { useSaving } from "../use-saving";
 
@@ -34,11 +35,12 @@ export function ClientWindow({ client, name = "", onClose, onSaved }: {
   const change = (part: Partial<typeof values>) => setValues((typed) => ({ ...typed, ...part }));
 
   const wrongName = !values.name.trim();
+  const wrongEmail = values.email.trim() !== "" && readRecipients(values.email) === null;
   const wrongTerm = values.term === "" || !isValidPaymentTerm(values.term);
 
   function save() {
     setChecked(true);
-    if (wrongName || values.term === "" || wrongTerm) return focusFirstInvalid();
+    if (wrongName || wrongEmail || values.term === "" || wrongTerm) return;
     const paymentTermDays = values.term;
     const input = {
       name: values.name.trim(),
@@ -74,9 +76,17 @@ export function ClientWindow({ client, name = "", onClose, onSaved }: {
             onChange={(event) => change({ name: event.target.value })}
           />
         </Field>
-        <Field label={t("cashflow.email")} optional hint={t("cashflow.emailHint")} className="sm:col-span-2">
+        <Field
+          label={t("cashflow.email")}
+          optional
+          hint={t("cashflow.emailHint")}
+          error={checked && wrongEmail ? t("Vul een geldig e-mailadres in") : undefined}
+          className="sm:col-span-2"
+        >
           <TextInput
-            type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             autoComplete="off"
             placeholder={t("naam@bedrijf.nl")}
             value={values.email}

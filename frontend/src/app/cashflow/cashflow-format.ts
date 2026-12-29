@@ -8,6 +8,13 @@ export function formatEuro(amount: number): string {
   return euro.format(amount);
 }
 
+const price = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 4 });
+
+/** A price per hour, kilometre or piece, which can be finer than a cent: "€ 0,225". */
+export function formatPrice(amount: number): string {
+  return price.format(amount);
+}
+
 /** For the scale of a chart, where cents are noise: "2.000". */
 export function formatWhole(amount: number): string {
   return wholeNumber.format(amount);
@@ -44,9 +51,14 @@ export function formatMonth(month: string): string {
 /**
  * Reads a typed amount the Dutch way: "1.234,56", "24,20" and "24.20" all work. Null when it is not a number.
  * A single dot followed by three digits groups thousands ("1.250"), unless the number starts with a zero.
+ * A minus in front is fine: a credit line is below zero.
  */
 export function parseAmount(text: string): number | null {
-  const typed = text.replace(/[\s€]/g, "");
+  const typed = text.replace(/[\s€]/g, "").replace("−", "-");
+  if (typed.startsWith("-")) {
+    const amount = typed[1] === "-" ? null : parseAmount(typed.slice(1));
+    return amount === null ? null : 0 - amount;
+  }
   if (!/^\d*(?:[.,]\d+)*[.,]?$/.test(typed) || !/\d/.test(typed)) return null;
   const decimalAt = Math.max(typed.lastIndexOf(","), typed.lastIndexOf("."));
   if (decimalAt === -1) return Number(typed);
@@ -57,8 +69,10 @@ export function parseAmount(text: string): number | null {
   return Number(`${whole.replace(/[.,]/g, "") || "0"}.${typed.slice(decimalAt + 1) || "0"}`);
 }
 
-/** The text of an amount in a field: "82,50", "75" or, for a quantity, "7,5". */
+/** The text of an amount in a field: "82,50", "75", "0,225" or, for a quantity, "7,5". */
 export function amountText(value: number | "" | null | undefined, kind: "money" | "quantity" = "money"): string {
   if (value === "" || value === null || value === undefined) return "";
-  return (kind === "money" && !Number.isInteger(value) ? value.toFixed(2) : String(value)).replace(".", ",");
+  const cents = value.toFixed(2);
+  const showsCents = kind === "money" && !Number.isInteger(value) && Number(cents) === value;
+  return (showsCents ? cents : String(value)).replace(".", ",");
 }

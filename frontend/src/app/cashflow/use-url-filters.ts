@@ -1,8 +1,9 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { filterQuery, readFilters } from "./filter-query";
+import { rememberQuery } from "./way-back";
 
 const TYPING_MS = 300;
 
@@ -11,17 +12,23 @@ const TYPING_MS = 300;
  * The page answers at once; the address follows, for typed text once the typing stops.
  */
 export function useUrlFilters<T extends Record<string, string>>(defaults: T) {
+  const pathname = usePathname();
   const query = useSearchParams().toString();
   const [filters, setFilters] = useState(() => readFilters(query, defaults));
   const [seen, setSeen] = useState(query);
   const [written, setWritten] = useState(query);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // A link to this same page changes the address without a new page.
+  // A link to this same page, or the back button, changes the address without a new page.
   if (query !== seen) {
     setSeen(query);
-    if (query !== written) setFilters(readFilters(query, defaults));
+    if (query !== written) {
+      setWritten(query);
+      setFilters(readFilters(query, defaults));
+    }
   }
+
+  useEffect(() => rememberQuery(pathname, query), [pathname, query]);
 
   useEffect(
     () => () => {

@@ -1,34 +1,46 @@
 import type { CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { getServicePeriod } from "../cashflow-service-period";
 
-function lineWarnings(line: CashflowInvoiceFull["lines"][number]): string[] {
+export interface InvoiceWarning {
+  text: string;
+  /** Where the gap can be filled: on the invoice itself, or with the trade name or the client. */
+  where: "invoice" | "sender" | "client";
+}
+
+function lineWarnings(line: CashflowInvoiceFull["lines"][number], needsDate: boolean): string[] {
   const missing: string[] = [];
   if (!line.taskDescription?.trim()) missing.push("cashflow.missing.lineDescription");
   if (line.type === "discount") {
     if (!line.discountValue || line.discountValue <= 0) missing.push("cashflow.missing.lineDiscount");
     return missing;
   }
-  if (!line.quantity || line.quantity <= 0) missing.push("cashflow.missing.lineQuantity");
-  if (line.unitPrice === null || line.unitPrice < 0) missing.push("cashflow.missing.linePrice");
+  if (needsDate && !line.date) missing.push("cashflow.missing.lineDate");
+  if (!line.quantity) missing.push("cashflow.missing.lineQuantity");
   return missing;
 }
 
+/** The app itself calculates no btw, so without the KOR it has to be a line of its own. */
+const hasVatLine = (invoice: CashflowInvoiceFull) => invoice.lines.some((line) => /\bbtw\b/i.test(line.taskDescription ?? ""));
+
 /** What a client would miss on this invoice. An empty list means that it is ready to be sent. */
-export function invoiceWarnings(invoice: CashflowInvoiceFull): string[] {
-  const missing: string[] = [];
-  if (!invoice.invoiceNumber.trim()) missing.push("cashflow.missing.number");
-  if (!invoice.tradeNameDisplay) missing.push("cashflow.missing.sender");
-  else if (!invoice.tradeNameIban) missing.push("cashflow.missing.iban");
-  if (!invoice.projectName?.trim() && !invoice.name?.trim()) missing.push("cashflow.missing.subject");
-  if (!invoice.dateCreated) missing.push("cashflow.missing.date");
-  if (!getServicePeriod(invoice)) missing.push("cashflow.missing.servicePeriod");
-  if (!invoice.paymentDueDate) missing.push("cashflow.missing.dueDate");
-  if (invoice.lines.length === 0) missing.push("cashflow.missing.lines");
+export function invoiceWarnings(invoice: CashflowInvoiceFull): InvoiceWarning[] {
+  const missing: [boolean, InvoiceWarning["where"], string][] = [
+    [!invoice.invoiceNumber.trim(), "invoice", "cashflow.missing.number"],
+    [!invoice.tradeNameDisplay, "invoice", "cashflow.missing.sender"],
+    [!!invoice.tradeNameDisplay && !invoice.tradeNameAddress?.trim(), "sender", "cashflow.missing.senderAddress"],
+    [!!invoice.tradeNameDisplay && !invoice.tradeNameIban?.trim(), "sender", "cashflow.missing.iban"],
+    [!invoice.clientAddress?.trim(), "client", "cashflow.missing.clientAddress"],
+    [!invoice.dateCreated, "invoice", "cashflow.missing.date"],
+    [!invoice.isKor && !hasVatLine(invoice), "invoice", "cashflow.missing.vat"],
+    [invoice.lines.length === 0, "invoice", "cashflow.missing.lines"],
+  ];
   return [
-    ...missing.map((key) => t(key)),
+    ...missing.filter(([applies]) => applies).map(([, where, key]) => ({ where, text: t(key) })),
     ...invoice.lines.flatMap((line, index) =>
-      lineWarnings(line).map((key) => t("cashflow.missing.onLine", { position: String(index + 1), text: t(key) })),
+      lineWarnings(line, !invoice.dateService).map((key) => ({
+        where: "invoice" as const,
+        text: t("cashflow.missing.onLine", { position: String(index + 1), text: t(key) }),
+      })),
     ),
   ];
 }

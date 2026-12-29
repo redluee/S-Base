@@ -1,9 +1,11 @@
+import { sumAmounts } from "@backend/shared/cashflow";
 import { getServicePeriod, formatServicePeriod } from "./cashflow-service-period";
 import { t } from "@/lib/lang";
 import type { CashflowInvoiceFull } from "@/lib/api";
-import { formatEuro, formatDate } from "./cashflow-format";
+import { amountText, formatDate, formatEuro, formatPrice } from "./cashflow-format";
+import { describeLine } from "./invoices/invoice-utils";
 
-
+const UNITS = { hours: " uur", travel_costs: " km", service: "", discount: "" };
 
 // Lazy-loads @react-pdf/renderer only on click to avoid SSR issues
 export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise<Blob> {
@@ -245,20 +247,23 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
     },
   });
 
-  const total = invoice.lines.reduce((s, l) => s + l.totalCost, 0);
+  const { total } = invoice;
+  const discounts = invoice.lines.filter((line) => line.type === "discount");
+  const discount = sumAmounts(discounts.map((line) => line.totalCost));
+  const totalLabel = invoice.status === "paid" ? "Totaal, betaald" : total < 0 ? "Totaal, u krijgt terug" : "Totaal te betalen";
 
   const doc = (
-    <Document title={`Factuur ${invoice.invoiceNumber}`} author={invoice.tradeNameDisplay ?? "Onbekend"}>
+    <Document title={`Factuur ${invoice.invoiceNumber}`} author={invoice.tradeNameDisplay ?? undefined}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.tradeName}>{invoice.tradeNameDisplay ?? "Mijn Bedrijf"}</Text>
+            {invoice.tradeNameDisplay ? <Text style={styles.tradeName}>{invoice.tradeNameDisplay}</Text> : null}
             {invoice.tradeNameAddress ? <Text style={styles.tradeSub}>{invoice.tradeNameAddress}</Text> : null}
           </View>
           <View style={styles.invoiceLabel}>
             <Text style={styles.docType}>Factuur</Text>
             <Text style={styles.referenceText}>
-              Referentie: <Text style={styles.referenceValue}>{invoice.invoiceNumber}</Text>
+              Factuurnummer <Text style={styles.referenceValue}>{invoice.invoiceNumber}</Text>
             </Text>
           </View>
         </View>
@@ -271,13 +276,15 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
             {invoice.clientEmail ? <Text style={styles.infoText}>{invoice.clientEmail}</Text> : null}
             {invoice.clientKvk ? <Text style={styles.infoText}>KvK: {invoice.clientKvk}</Text> : null}
           </View>
-          <View style={styles.infoBlock}>
-            <Text style={styles.infoTitle}>Van</Text>
-            <Text style={styles.infoText}>{invoice.tradeNameDisplay ?? "Mijn Bedrijf"}</Text>
-            {invoice.tradeNameKvk ? <Text style={styles.infoText}>KvK: {invoice.tradeNameKvk}</Text> : null}
-            {invoice.tradeNameIban ? <Text style={styles.infoText}>IBAN: {invoice.tradeNameIban}</Text> : null}
-            {invoice.tradeNameVat ? <Text style={styles.infoText}>BTW: {invoice.tradeNameVat}</Text> : null}
-          </View>
+          {invoice.tradeNameDisplay ? (
+            <View style={styles.infoBlock}>
+              <Text style={styles.infoTitle}>Van</Text>
+              <Text style={styles.infoText}>{invoice.tradeNameDisplay}</Text>
+              {invoice.tradeNameKvk ? <Text style={styles.infoText}>KvK: {invoice.tradeNameKvk}</Text> : null}
+              {invoice.tradeNameIban ? <Text style={styles.infoText}>IBAN: {invoice.tradeNameIban}</Text> : null}
+              {invoice.tradeNameVat ? <Text style={styles.infoText}>BTW: {invoice.tradeNameVat}</Text> : null}
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.itemsTable}>
@@ -295,15 +302,15 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
                 {line.type === "travel_costs" ? <Text style={styles.tdMuted}>Reiskosten</Text> : null}
                 {line.type === "discount" ? (
                   <Text style={[styles.tdMuted, { color: accentColor }]}>
-                    Korting ({line.discountType === "percentage" ? `${line.discountValue}%` : formatEuro(line.discountValue ?? 0)})
+                    {describeLine(line)}
                   </Text>
                 ) : null}
               </View>
               <Text style={[styles.td, styles.colQty]}>
-                {line.type === "discount" ? "-" : line.type === "hours" ? `${line.quantity} uur` : line.type === "travel_costs" ? `${line.quantity} km` : `${line.quantity}`}
+                {line.type === "discount" ? "" : `${amountText(line.quantity, "quantity")}${UNITS[line.type]}`}
               </Text>
               <Text style={[styles.td, styles.colPrice]}>
-                {line.type === "discount" ? "-" : formatEuro(line.unitPrice)}
+                {line.type === "discount" ? "" : formatPrice(line.unitPrice)}
               </Text>
               <Text style={[styles.td, styles.colAmount, { fontFamily: "Helvetica-Bold" }]}>
                 {formatEuro(line.totalCost)}
@@ -314,22 +321,26 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
 
         <View style={styles.totalsSection}>
           <View style={styles.totalsTable}>
-            <View style={styles.totalsRow}>
-              <Text style={styles.totalsLabel}>Subtotaal</Text>
-              <Text style={styles.totalsValue}>{formatEuro(total)}</Text>
-            </View>
+            {discounts.length > 0 ? (
+              <>
+                <View style={styles.totalsRow}>
+                  <Text style={styles.totalsLabel}>Subtotaal</Text>
+                  <Text style={styles.totalsValue}>{formatEuro(total - discount)}</Text>
+                </View>
+                <View style={styles.totalsRow}>
+                  <Text style={styles.totalsLabel}>Korting</Text>
+                  <Text style={styles.totalsValue}>{formatEuro(discount)}</Text>
+                </View>
+              </>
+            ) : null}
             <View style={styles.totalsGrandRow}>
-              <Text style={styles.totalsGrandLabel}>Totaal te betalen</Text>
+              <Text style={styles.totalsGrandLabel}>{totalLabel}</Text>
               <Text style={styles.totalsGrandValue}>{formatEuro(total)}</Text>
             </View>
           </View>
         </View>
 
         <View style={styles.metaTable}>
-          <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>Factuurreferentie</Text>
-            <Text style={styles.metaValue}>{invoice.invoiceNumber}</Text>
-          </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Factuurdatum</Text>
             <Text style={styles.metaValue}>{formatDate(invoice.dateCreated, "long", "")}</Text>
@@ -340,9 +351,14 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
               <Text style={styles.metaValue}>{formatServicePeriod(servicePeriod)}</Text>
             </View>
           ) : null}
-          {invoice.paymentDueDate ? (
+          {invoice.status === "paid" && invoice.datePaid ? (
             <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Te betalen vóór</Text>
+              <Text style={styles.metaLabel}>Betaald op</Text>
+              <Text style={styles.metaValue}>{formatDate(invoice.datePaid, "long", "")}</Text>
+            </View>
+          ) : invoice.paymentDueDate && total > 0 ? (
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>Uiterste betaaldatum</Text>
               <Text style={styles.metaValue}>{formatDate(invoice.paymentDueDate, "long", "")}</Text>
             </View>
           ) : null}
@@ -358,7 +374,7 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
         )}
 
         <View style={styles.footer} fixed>
-          <Text style={styles.footerText}>Bedankt voor uw vertrouwen aan mij bij deze opdracht</Text>
+          <Text style={styles.footerText}>Bedankt voor de opdracht en uw vertrouwen.</Text>
           <Text style={styles.footerText} render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>

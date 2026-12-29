@@ -2,14 +2,17 @@ import { describe, expect, it } from "bun:test";
 import type { CashflowInvoiceSummary } from "@/lib/api";
 import {
   describeLine,
+  earlyPaymentHint,
   filterInvoices,
-  getInvoiceYear,
   INVOICE_FILTERS,
   invoiceHref,
+  mailLabel,
   matchesStatus,
   openInvoices,
+  paidIn,
   sortInvoices,
   statusDetail,
+  yearOptions,
 } from "./invoice-utils";
 
 const day = (month: number, date: number, year = 2026) => Date.UTC(year, month - 1, date);
@@ -26,6 +29,8 @@ function invoice(id: number, over: Partial<CashflowInvoiceSummary> = {}): Cashfl
     paymentDueDate: day(2, id),
     datePaid: null,
     isKor: true,
+    mailedAt: null,
+    remindedAt: null,
     projectId: null,
     projectName: null,
     clientId: 1,
@@ -64,14 +69,19 @@ describe("filterInvoices", () => {
     expect(find({ q: "bestaat niet" })).toEqual([]);
   });
 
-  it("combines client, project and year", () => {
+  it("combines client and project", () => {
     expect(find({ clientId: "1" })).toEqual([1, 3]);
     expect(find({ clientId: "1", projectId: "4" })).toEqual([1]);
-    expect(find({ year: "2027" })).toEqual([3]);
   });
 
-  it("counts a paid invoice in the year it was paid", () => {
-    expect(getInvoiceYear({ bookedAt: day(1, 3, 2027) })).toBe(2027);
+  it("finds an invoice in the year on it, and a payment in the year it came in", () => {
+    expect(find({ year: "2026" })).toEqual([1, 2, 3]);
+    expect(find({ year: "2027" })).toEqual([]);
+    expect(find({ year: paidIn(2027) })).toEqual([3]);
+    expect(find({ year: paidIn(2026) })).toEqual([]);
+    expect(yearOptions(list, "")).toEqual({ dated: [2026], paid: [2027] });
+    expect(yearOptions(list, paidIn(2024))).toEqual({ dated: [2026], paid: [2027, 2024] });
+    expect(yearOptions(list, "2023")).toEqual({ dated: [2026, 2023], paid: [2027] });
   });
 });
 
@@ -83,6 +93,28 @@ describe("matchesStatus", () => {
     expect(matchesStatus("sent", "overdue")).toBe(false);
     expect(matchesStatus("paid", "open")).toBe(false);
     expect(matchesStatus("draft", "")).toBe(true);
+  });
+});
+
+describe("mailLabel", () => {
+  it("tells a first mail, another one and a reminder apart", () => {
+    const labels = [
+      invoice(1, { status: "draft" }),
+      invoice(1),
+      invoice(1, { mailedAt: day(1, 1) }),
+      invoice(1, { status: "overdue", mailedAt: day(1, 1) }),
+    ].map(mailLabel);
+    expect(new Set(labels).size).toBe(4);
+    expect(mailLabel(invoice(1, { status: "overdue", total: -10 }))).toBe(labels[1]);
+  });
+});
+
+describe("earlyPaymentHint", () => {
+  it("only speaks up for a payment before the date on the invoice", () => {
+    expect(earlyPaymentHint("2026-01-09", day(1, 10))).toContain("10 januari 2026");
+    expect(earlyPaymentHint("2026-01-10", day(1, 10))).toBe("");
+    expect(earlyPaymentHint("", day(1, 10))).toBe("");
+    expect(earlyPaymentHint("2026-01-09", null)).toBe("");
   });
 });
 

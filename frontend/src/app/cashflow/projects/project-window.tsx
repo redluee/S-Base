@@ -6,7 +6,7 @@ import { t } from "@/lib/lang";
 import { ClientAutocomplete } from "../client-autocomplete";
 import { ClientWindow } from "../clients/client-window";
 import { Field, SelectInput, TextArea, TextInput } from "../field";
-import { FormWindow, focusFirstInvalid } from "../form-window";
+import { FormWindow } from "../form-window";
 import { useSaving } from "../use-saving";
 
 export function ProjectWindow({ project, clientId, clients, tradeNames, onClose, onSaved, onClientCreated }: {
@@ -34,7 +34,7 @@ export function ProjectWindow({ project, clientId, clients, tradeNames, onClose,
 
   function save() {
     setChecked(true);
-    if (wrongName || !values.clientId) return focusFirstInvalid();
+    if (wrongName || !values.clientId) return;
     const input = {
       name: values.name.trim(),
       clientId: values.clientId,

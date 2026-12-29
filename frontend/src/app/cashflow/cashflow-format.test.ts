@@ -1,5 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { amountText, formatDate, formatMonth, parseAmount } from "./cashflow-format";
+import { amountText, formatDate, formatMonth, formatPrice, parseAmount } from "./cashflow-format";
+
+describe("formatPrice", () => {
+  it("shows cents, and what a price has beyond them", () => {
+    expect([75, 0.23, 0.225].map((amount) => formatPrice(amount).replace(/\s/g, " "))).toEqual(["€ 75,00", "€ 0,23", "€ 0,225"]);
+  });
+});
 
 describe("parseAmount", () => {
   it("reads a decimal comma and a decimal point", () => {
@@ -22,8 +28,13 @@ describe("parseAmount", () => {
     expect(parseAmount("7")).toBe(7);
   });
 
+  it("reads an amount below zero, for a credit line", () => {
+    expect(parseAmount("-50")).toBe(-50);
+    expect(parseAmount("\u2212 1.250,50")).toBe(-1250.5);
+  });
+
   it("refuses text that is not an amount", () => {
-    for (const text of ["", " ", "abc", "12a", "-5", ",", "1,2,3", "1.2.3"]) expect(parseAmount(text)).toBeNull();
+    for (const text of ["", " ", "abc", "12a", "5-", "--5", "-", ",", "1,2,3", "1.2.3"]) expect(parseAmount(text)).toBeNull();
   });
 });
 
@@ -37,7 +48,7 @@ describe("amountText", () => {
   });
 
   it("is read back as the same number", () => {
-    for (const value of [0.23, 82.5, 1234.56, 19]) expect(parseAmount(amountText(value))).toBe(value);
+    for (const value of [0.23, 0.225, 82.5, 1234.56, 1234.567, 19, -50, -0.5]) expect(parseAmount(amountText(value))).toBe(value);
   });
 });
 

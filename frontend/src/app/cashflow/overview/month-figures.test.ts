@@ -17,8 +17,8 @@ describe("monthFigures", () => {
   it("gives all twelve months, also the empty ones", () => {
     const months = monthFigures(2026, stats);
     expect(months).toHaveLength(12);
-    expect(months[2]).toEqual({ month: "2026-03", income: 1200, expected: 400, expenses: 0 });
-    expect(months[4]).toEqual({ month: "2026-05", income: 0, expected: 0, expenses: 80 });
+    expect(months[2]).toEqual({ month: "2026-03", income: 1200, open: 300, expenses: 0 });
+    expect(months[4]).toEqual({ month: "2026-05", income: 0, open: 0, expenses: 80 });
   });
 });
 
@@ -29,8 +29,12 @@ describe("axisTicks", () => {
     expect(axisTicks(0)).toEqual([0]);
   });
 
+  it("uses whole steps for small amounts, because the axis shows no cents", () => {
+    for (const highest of [0.4, 1, 3, 9, 11]) expect(axisTicks(highest).every(Number.isInteger)).toBe(true);
+  });
+
   it("never leaves a value above the axis", () => {
-    for (const highest of [1, 7, 99, 101, 2500, 12_345, 987_654]) {
+    for (const highest of [0.4, 1, 7, 9, 99, 101, 2500, 12_345, 987_654]) {
       const ticks = axisTicks(highest);
       expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(highest);
       expect(ticks.length).toBeLessThanOrEqual(6);

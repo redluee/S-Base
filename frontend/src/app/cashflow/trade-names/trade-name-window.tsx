@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, type CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Field, TextInput } from "../field";
-import { FormWindow, focusFirstInvalid } from "../form-window";
+import { FormWindow } from "../form-window";
 import { useSaving } from "../use-saving";
 
 export function TradeNameWindow({ tradeName, onClose, onSaved }: {
@@ -26,7 +26,7 @@ export function TradeNameWindow({ tradeName, onClose, onSaved }: {
 
   function save() {
     setChecked(true);
-    if (wrongName) return focusFirstInvalid();
+    if (wrongName) return;
     const input = {
       displayName: values.displayName.trim(),
       address: values.address.trim() || null,

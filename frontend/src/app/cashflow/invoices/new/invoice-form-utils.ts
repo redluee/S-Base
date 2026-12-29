@@ -1,7 +1,7 @@
-import { type DiscountType, type InvoiceLineType, type InvoiceStatus, lineTotals } from "@backend/shared/cashflow";
+import { type DiscountType, effectiveQuantity, effectiveUnitPrice, type InvoiceLineType, type InvoiceStatus, lineTotals, sumAmounts } from "@backend/shared/cashflow";
 import { today } from "@backend/shared/dates";
 import type { InvoiceInput, InvoiceLineInput } from "@backend/types/cashflow";
-import type { CashflowInvoiceFull } from "@/lib/api";
+import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
 import { newId } from "@/lib/ids";
 
 export interface InvoiceLine {
@@ -10,6 +10,8 @@ export interface InvoiceLine {
   taskDescription: string;
   quantity: number | "";
   unitPrice: number | "";
+  /** Typed by hand. Any other price is the rate of the client, which follows when another client is chosen. */
+  typedPrice: boolean;
   type: InvoiceLineType;
   discountType: DiscountType;
   discountValue: number | "";
@@ -46,19 +48,21 @@ export function newLine(rate: number | null | undefined, localId = newId()): Inv
     taskDescription: "",
     quantity: "",
     unitPrice: rate ?? "",
+    typedPrice: false,
     type: "hours",
     discountType: "percentage",
     discountValue: "",
   };
 }
 
-export function linesOf(invoice: CashflowInvoiceFull): InvoiceLine[] {
-  return invoice.lines.map((line) => ({
+export function linesOf(lines: CashflowInvoiceFull["lines"], rate: number | null | undefined): InvoiceLine[] {
+  return lines.map((line) => ({
     localId: `saved-${line.id}`,
     date: toDate(line.date),
     taskDescription: line.taskDescription,
     quantity: line.quantity,
     unitPrice: line.unitPrice,
+    typedPrice: line.type !== "hours" || line.unitPrice !== rate,
     type: line.type,
     discountType: line.discountType ?? "percentage",
     discountValue: line.discountValue ?? "",
@@ -82,11 +86,11 @@ export function valuesOf(invoice: CashflowInvoiceFull): InvoiceValues {
   };
 }
 
-/** A line nobody has filled in yet. The price of the client may already stand there. */
+/** A line nobody has filled in yet. The rate of the client may already stand there. */
 export function isBlankLine(line: InvoiceLine): boolean {
   if (line.taskDescription.trim() || line.date) return false;
   if (line.type === "discount") return !line.discountValue;
-  return line.quantity === "" && (line.type === "hours" || !line.unitPrice);
+  return line.quantity === "" && !(line.typedPrice && line.unitPrice);
 }
 
 const numberOrNull = (value: number | "") => (value === "" ? null : value);
@@ -127,25 +131,72 @@ export function toInvoiceInput(values: InvoiceValues, lines: InvoiceLine[]): Inv
   };
 }
 
-/**
- * The hourly rate of a newly chosen client, on the lines where no other price was typed: those without a price
- * and those that still have the rate of the client before.
- */
-export function withClientRate(
+/** The invoice as it would be saved, to show its PDF before that. */
+export function invoiceOf(
+  values: InvoiceValues,
   lines: InvoiceLine[],
-  before: number | null | undefined,
-  after: number | null | undefined,
-): InvoiceLine[] {
-  return lines.map((line) => {
-    const untouched = !line.unitPrice || line.unitPrice === before;
-    return line.type === "hours" && untouched ? { ...line, unitPrice: after ?? "" } : line;
-  });
+  { id, client, project, tradeName, paymentDueDate }: {
+    id: number;
+    client?: CashflowClient;
+    project?: CashflowProject;
+    tradeName?: CashflowTradeName;
+    paymentDueDate: number | null;
+  },
+): CashflowInvoiceFull {
+  const { lines: input = [], ...saved } = toInvoiceInput(values, lines);
+  const totals = lineTotals(input);
+  return {
+    id,
+    invoiceNumber: saved.invoiceNumber ?? "",
+    name: saved.name ?? null,
+    status: values.status,
+    dateCreated: saved.dateCreated ?? null,
+    dateService: saved.dateService ?? null,
+    paymentDueDate,
+    datePaid: saved.datePaid ?? null,
+    isKor: values.isKor,
+    createdAt: "",
+    mailedAt: null,
+    remindedAt: null,
+    projectId: project?.id ?? null,
+    projectName: project?.name ?? null,
+    projectLocation: project?.location ?? null,
+    clientId: client?.id ?? 0,
+    clientName: client?.name ?? "",
+    clientAddress: client?.address ?? null,
+    clientEmail: client?.email ?? null,
+    clientKvk: client?.kvkNumber ?? null,
+    tradeNameId: tradeName?.id ?? null,
+    tradeNameDisplay: tradeName?.displayName ?? null,
+    tradeNameAddress: tradeName?.address ?? null,
+    tradeNameIban: tradeName?.iban ?? null,
+    tradeNameKvk: tradeName?.kvkNumber ?? null,
+    tradeNameVat: tradeName?.vatNumber ?? null,
+    lines: input.map((line, index) => ({
+      id: index,
+      invoiceId: id,
+      date: line.date ?? null,
+      taskDescription: line.taskDescription,
+      quantity: effectiveQuantity(line),
+      unitPrice: effectiveUnitPrice(line),
+      totalCost: totals[index],
+      type: line.type,
+      discountType: line.discountType ?? null,
+      discountValue: line.discountValue ?? null,
+    })),
+    total: sumAmounts(totals),
+  };
+}
+
+/** The hourly rate of a newly chosen client, on the lines where no other price was typed. */
+export function withClientRate(lines: InvoiceLine[], rate: number | null | undefined): InvoiceLine[] {
+  return lines.map((line) => (line.type === "hours" && !line.typedPrice ? { ...line, unitPrice: rate ?? "" } : line));
 }
 
 /** An hourly rate says nothing about a kilometre or a fixed price, so it goes and comes back with the type. */
 export function withLineType(line: InvoiceLine, type: InvoiceLineType, rate: number | null | undefined): InvoiceLine {
-  if (type === "hours") return { ...line, type, unitPrice: line.unitPrice || (rate ?? "") };
-  return { ...line, type, unitPrice: line.unitPrice === rate ? "" : line.unitPrice };
+  if (line.typedPrice) return { ...line, type };
+  return { ...line, type, unitPrice: type === "hours" ? (rate ?? "") : "" };
 }
 
 /** The same text for the same input, to see whether anything was changed since the last save. */

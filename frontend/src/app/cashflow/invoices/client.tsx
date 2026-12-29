@@ -1,7 +1,6 @@
 "use client";
 
 import { sumAmounts } from "@backend/shared/cashflow";
-import { today } from "@backend/shared/dates";
 import { FileText, Plus, SearchX } from "lucide-react";
 import { useState } from "react";
 import { ActionErrorScope } from "@/components/ui/action-error";
@@ -21,11 +20,12 @@ import { useUrlFilters } from "../use-url-filters";
 import { InvoiceRows } from "./invoice-rows";
 import {
   filterInvoices,
-  getInvoiceYear,
   INVOICE_FILTERS,
   matchesStatus,
+  paidIn,
   sortInvoices,
   STATUS_FILTERS,
+  yearOptions,
 } from "./invoice-utils";
 import { useInvoiceActions } from "./use-invoice-actions";
 
@@ -63,9 +63,9 @@ export function InvoicesClient({ initialInvoices, clients, projects }: {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { actions, windows } = useInvoiceActions({
     report: actionError.report,
-    onChange: ({ id, status, datePaid, paymentDueDate, dateCreated }) =>
+    onChange: ({ id, status, datePaid, paymentDueDate, dateCreated, mailedAt, remindedAt }) =>
       setInvoices((current) =>
-        current.map((inv) => (inv.id === id ? { ...inv, status, datePaid, paymentDueDate, dateCreated } : inv)),
+        current.map((inv) => (inv.id === id ? { ...inv, status, datePaid, paymentDueDate, dateCreated, mailedAt, remindedAt } : inv)),
       ),
     onRemoved: (id) => setInvoices((current) => current.filter((inv) => inv.id !== id)),
   });
@@ -73,8 +73,7 @@ export function InvoicesClient({ initialInvoices, clients, projects }: {
   const status = filters.status === "sent" ? "open" : filters.status;
   const inScope = filterInvoices(invoices, filters);
   const found = sortInvoices(inScope.filter((inv) => matchesStatus(inv.status, status)), filters);
-  const chosenYear = filters.year ? [Number(filters.year)] : [];
-  const years = [...new Set([...invoices.map(getInvoiceYear), Number(today().slice(0, 4)), ...chosenYear])].sort((a, b) => b - a);
+  const years = yearOptions(invoices, filters.year);
   const clientProjects = projects.filter((project) => !filters.clientId || project.clientId === Number(filters.clientId));
   const active = [filters.clientId, filters.projectId, filters.year].filter(Boolean).length;
   const clear = () => set({ q: "", clientId: "", projectId: "", year: "", status: "" });
@@ -152,14 +151,25 @@ export function InvoicesClient({ initialInvoices, clients, projects }: {
                 aria-label={t("Jaar")}
                 value={filters.year}
                 onChange={(event) => set({ year: event.target.value })}
-                className="sm:w-32"
+                className="sm:w-36"
               >
                 <option value="">{t("Alle jaren")}</option>
-                {years.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
+                <optgroup label={t("cashflow.yearOfInvoice")}>
+                  {years.dated.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </optgroup>
+                {years.paid.length > 0 && (
+                  <optgroup label={t("cashflow.yearOfPayment")}>
+                    {years.paid.map((year) => (
+                      <option key={year} value={paidIn(year)}>
+                        {t("cashflow.paidInYear", { year: String(year) })}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </SelectInput>
               <SelectInput
                 aria-label={t("Sorteer op")}

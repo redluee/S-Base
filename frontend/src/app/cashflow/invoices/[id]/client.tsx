@@ -1,7 +1,7 @@
 "use client";
 
 import { isOpenInvoice } from "@backend/shared/cashflow";
-import { Bell, CalendarDays, Check, Download, Mail, Pencil, Trash2 } from "lucide-react";
+import { Bell, CalendarDays, Check, Download, Mail, Pencil, Send, Trash2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ActionErrorScope } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { PageHeader } from "../../page-header";
 import { RowMenu } from "../../row-menu";
 import { CARD, PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON, SECTION_TITLE } from "../../styles";
 import { InvoiceStatusLabel } from "../invoice-status";
-import { describeLine, statusDetail } from "../invoice-utils";
+import { describeLine, mailLabel, statusDetail } from "../invoice-utils";
 import { useInvoiceActions } from "../use-invoice-actions";
 import { InvoiceFacts } from "./invoice-facts";
 
@@ -74,7 +74,6 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
   });
   const { status } = invoice;
   const overdue = status === "overdue";
-  const mailLabel = t(status === "draft" ? "Versturen" : overdue ? "cashflow.sendReminder" : "Factuur e-mailen");
   const MailIcon = overdue ? Bell : Mail;
   const editHref = `/cashflow/invoices/new?edit=${invoice.id}`;
 
@@ -83,7 +82,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
       {windows}
       <PageHeader
         back={{ href: "/cashflow/invoices", label: t("Facturen") }}
-        title={t("cashflow.emailSubject", { number: invoice.invoiceNumber })}
+        title={t("cashflow.invoiceTitle", { number: invoice.invoiceNumber })}
         badge={<InvoiceStatusLabel status={status} className="text-sm" />}
         subtitle={[invoice.clientName, invoice.projectName || invoice.name].filter(Boolean).join(" · ")}
       >
@@ -100,7 +99,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
             className={status === "draft" ? PRIMARY_BUTTON : SECONDARY_BUTTON}
           >
             <MailIcon aria-hidden="true" />
-            {mailLabel}
+            {mailLabel(invoice)}
           </Button>
         )}
         <Button
@@ -120,8 +119,10 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
           items={[
             { icon: Pencil, label: t("Bewerken"), href: editHref },
             { icon: Download, label: t("PDF downloaden"), onSelect: () => actions.download(invoice) },
-            status === "paid" && { icon: Mail, label: t("Factuur e-mailen"), onSelect: () => actions.mail(invoice) },
+            status === "draft" && { icon: Send, label: t("cashflow.markSent"), onSelect: () => actions.markSent(invoice) },
+            status === "paid" && { icon: Mail, label: mailLabel(invoice), onSelect: () => actions.mail(invoice) },
             status === "paid" && { icon: CalendarDays, label: t("Betaaldatum wijzigen"), onSelect: () => actions.askPaid(invoice) },
+            status === "paid" && { icon: Undo2, label: t("cashflow.markUnpaid"), onSelect: () => actions.markUnpaid(invoice) },
             { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => actions.remove(invoice) },
           ]}
         />
@@ -130,6 +131,11 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
       <div>
         <p className="text-4xl font-semibold text-foreground">{formatEuro(invoice.total)}</p>
         <p className={cn("mt-1 text-sm", overdue ? "text-destructive" : "text-muted-foreground")}>{dueText(invoice)}</p>
+        {overdue && invoice.remindedAt && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t("cashflow.lastReminded", { date: formatDate(invoice.remindedAt, "long") })}
+          </p>
+        )}
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

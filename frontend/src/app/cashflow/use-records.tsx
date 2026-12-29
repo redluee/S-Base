@@ -7,9 +7,12 @@ import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
 import { useServerState } from "@/lib/use-server-state";
 import { useToast } from "./toast";
-import { useNewFromAddress } from "./use-new-from-address";
+import { useWindowFromAddress } from "./use-window-from-address";
 
-/** The state of a page that lists records and edits them in a window. `?new=1` opens the window for a new one. */
+/**
+ * The state of a page that lists records and edits them in a window. `?new=1` opens the window for a new one, `?edit=12`
+ * the one of number 12.
+ */
 export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: (item: T) => string) {
   const router = useRouter();
   const toast = useToast();
@@ -17,7 +20,10 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
   const { confirm, dialog } = useConfirm();
   const [items, setItems] = useServerState(initialItems);
   const [form, setForm] = useState<{ item?: T } | null>(null);
-  useNewFromAddress(() => setForm({}));
+  useWindowFromAddress((id) => {
+    const item = items.find((known) => known.id === id);
+    if (item || id === null) setForm({ item });
+  });
 
   function saved(item: T) {
     const isNew = !items.some((known) => known.id === item.id);

@@ -16,13 +16,16 @@ const LINKS = [
   { href: "/cashflow/trade-names", label: "cashflow.nav.tradeNames", icon: Building2 },
 ];
 
-/** Three columns on a phone: six labels do not fit on one line there, and a page that is out of view is not found. */
+/**
+ * Three columns on a phone: six labels do not fit on one line there, and a page that is out of view is not found.
+ * The last column is as wide as "Handelsnamen" needs.
+ */
 export function CashflowSubnav() {
   const pathname = usePathname();
   return (
     <nav
       aria-label={t("cashflow.nav.label")}
-      className="grid grid-cols-3 gap-x-1 border-b border-border px-2 py-1 sm:flex sm:items-center sm:gap-1 sm:px-6 sm:py-2"
+      className="grid grid-cols-[1fr_1fr_auto] gap-x-1 border-b border-border px-2 py-1 sm:flex sm:items-center sm:gap-1 sm:px-6 sm:py-2"
     >
       {LINKS.map(({ href, label, icon: Icon }) => {
         const active = href === "/cashflow" ? pathname === href : pathname.startsWith(href);
@@ -32,7 +35,7 @@ export function CashflowSubnav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-[0.8125rem] font-medium whitespace-nowrap transition-colors sm:min-h-9 sm:px-3 pointer-coarse:min-h-11",
+              "flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[0.8125rem] font-medium whitespace-nowrap transition-colors sm:min-h-9 sm:px-3 pointer-coarse:min-h-11",
               FOCUS,
               active ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
             )}

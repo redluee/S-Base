@@ -2,6 +2,7 @@
 
 import { INVOICE_LINE_TYPES, type InvoiceLineType } from "@backend/shared/cashflow";
 import { Trash2 } from "lucide-react";
+import { Fragment } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatEuro } from "../../cashflow-format";
@@ -9,7 +10,7 @@ import { AmountInput, Field, SelectInput, TextInput } from "../../field";
 import { FOCUS } from "../../styles";
 import { type InvoiceLine, withLineType } from "./invoice-form-utils";
 
-export const LINE_COLUMNS = "lg:grid-cols-[7.5rem_9.5rem_minmax(0,1fr)_6.5rem_8.5rem_6rem_2.25rem]";
+export const LINE_COLUMNS = "lg:grid-cols-[8.25rem_9.5rem_minmax(0,1fr)_6.5rem_8.5rem_6rem_2.25rem]";
 
 const TYPES: Record<InvoiceLineType, { label: string; quantity?: string; price?: string }> = {
   hours: { label: "Uren", quantity: "uur", price: "per uur" },
@@ -63,7 +64,7 @@ export function LineRow({ line, position, amount, rate, error, onChange, onRemov
         />
       </Field>
       {line.type === "discount" ? (
-        <>
+        <Fragment key="discount">
           <Field label={t("Kortingstype")} hideLabel="lg">
             <SelectInput
               value={line.discountType}
@@ -79,12 +80,12 @@ export function LineRow({ line, position, amount, rate, error, onChange, onRemov
               unit={line.discountType === "percentage" ? "%" : undefined}
               value={line.discountValue}
               onValue={(discountValue) => set({ discountValue })}
-              className="text-right"
+              className={cn("text-right", line.discountType === "percentage" && "pr-8")}
             />
           </Field>
-        </>
+        </Fragment>
       ) : (
-        <>
+        <Fragment key="priced">
           <Field label={t("Aantal")} hideLabel="lg">
             <AmountInput
               kind="quantity"
@@ -99,11 +100,11 @@ export function LineRow({ line, position, amount, rate, error, onChange, onRemov
             <AmountInput
               unit={price && t(price)}
               value={line.unitPrice}
-              onValue={(unitPrice) => set({ unitPrice })}
+              onValue={(unitPrice) => set({ unitPrice, typedPrice: unitPrice !== "" })}
               className={cn("text-right", price && "pr-16")}
             />
           </Field>
-        </>
+        </Fragment>
       )}
       <p className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9 lg:justify-end">
         <span className="text-muted-foreground lg:sr-only">{t("Regeltotaal")}</span>

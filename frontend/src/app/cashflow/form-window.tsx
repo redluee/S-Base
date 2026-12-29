@@ -50,6 +50,7 @@ export function FormWindow({ title, subtitle, onClose, onSubmit, submitLabel, bu
   title: string;
   subtitle?: ReactNode;
   onClose: () => void;
+  /** Give the fields that are wrong an error; the first of them then gets the focus. */
   onSubmit: () => void;
   submitLabel: string;
   busyLabel?: string;
@@ -72,8 +73,8 @@ export function FormWindow({ title, subtitle, onClose, onSubmit, submitLabel, bu
     event.preventDefault();
     event.stopPropagation();
     if (busy || submitDisabled) return;
-    if (hasUnreadableNumber(event.currentTarget)) focusFirstInvalid(event.currentTarget);
-    else onSubmit();
+    if (!hasUnreadableNumber(event.currentTarget)) onSubmit();
+    focusFirstInvalid(event.currentTarget);
   }
   return (
     <FormOverlay
@@ -135,8 +136,8 @@ export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, ch
 /** An `AmountInput` with text that is no number; its value would silently be saved as empty. */
 export const hasUnreadableNumber = (container: ParentNode) => container.querySelector("[data-unreadable]") !== null;
 
-/** Moves to the first field that was refused, so the reason is in view. */
-export function focusFirstInvalid(container: ParentNode = document) {
+/** Moves to the first field that was refused, if there is one, so the reason is in view. */
+export function focusFirstInvalid(container: ParentNode) {
   requestAnimationFrame(() => {
     const field = container.querySelector<HTMLElement>('[aria-invalid="true"]');
     field?.focus();

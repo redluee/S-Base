@@ -6,7 +6,7 @@ import { useState } from "react";
 import { api, type CashflowExpense, type CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { AmountInput, Field, SelectInput, TextInput } from "../field";
-import { FormWindow, focusFirstInvalid } from "../form-window";
+import { FormWindow } from "../form-window";
 import { UploadField, type UploadedFile } from "../upload-field";
 import { useSaving } from "../use-saving";
 import { DEFAULT_CATEGORIES } from "./expense-utils";
@@ -44,7 +44,7 @@ export function ExpenseWindow({ expense, categories, tradeNames, onClose, onSave
 
   function save() {
     setChecked(true);
-    if (wrongDescription || values.amount === "" || wrongAmount) return focusFirstInvalid();
+    if (wrongDescription || values.amount === "" || wrongAmount) return;
     const input = {
       description: values.description.trim(),
       amount: values.amount,
@@ -78,7 +78,7 @@ export function ExpenseWindow({ expense, categories, tradeNames, onClose, onSave
         >
           <TextInput
             autoComplete="off"
-            placeholder={t("bijv. Server hosting, Adobe abonnement, Monitor")}
+            placeholder={t("cashflow.expenseExample")}
             value={values.description}
             onChange={(event) => change({ description: event.target.value })}
           />

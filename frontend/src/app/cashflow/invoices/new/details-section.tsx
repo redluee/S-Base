@@ -9,12 +9,13 @@ import { formatDate } from "../../cashflow-format";
 import { formatServicePeriod, getServicePeriod } from "../../cashflow-service-period";
 import { Field, SelectInput, TextInput } from "../../field";
 import { CARD, SECTION_TITLE } from "../../styles";
+import { earlyPaymentHint } from "../invoice-utils";
 import { isBlankLine, type InvoiceValues, toTs } from "./invoice-form-utils";
 import type { InvoiceForm } from "./use-invoice-form";
 
 const STATUSES: [InvoiceValues["status"], string][] = [
   ["draft", "Concept"],
-  ["sent", "Verzonden"],
+  ["sent", "Openstaand"],
   ["paid", "Betaald"],
 ];
 
@@ -48,7 +49,7 @@ export function DetailsSection({ form }: { form: InvoiceForm }) {
           <TextInput type="date" value={values.dateCreated} onChange={(event) => set({ dateCreated: event.target.value })} />
         </Field>
         <div className="space-y-1.5">
-          <p className="text-[0.8125rem] leading-snug font-medium text-muted-foreground">{t("Te betalen vóór")}</p>
+          <p className="text-[0.8125rem] leading-snug font-medium text-muted-foreground">{t("cashflow.dueDate")}</p>
           <p aria-live="polite" className="text-sm text-foreground sm:flex sm:min-h-9 sm:items-center sm:pointer-coarse:min-h-11">
             {formatDate(form.paymentDueDate, "long")}
           </p>
@@ -84,8 +85,8 @@ export function DetailsSection({ form }: { form: InvoiceForm }) {
           </SelectInput>
         </Field>
         {values.status === "paid" && (
-          <Field label={t("Datum van betaling")}>
-            <TextInput type="date" value={values.datePaid} onChange={(event) => set({ datePaid: event.target.value })} />
+          <Field label={t("Datum van betaling")} error={errors.datePaid} hint={earlyPaymentHint(values.datePaid, toTs(values.dateCreated))}>
+            <TextInput type="date" max={today()} value={values.datePaid} onChange={(event) => set({ datePaid: event.target.value })} />
           </Field>
         )}
         <div className="space-y-1.5">
@@ -96,6 +97,9 @@ export function DetailsSection({ form }: { form: InvoiceForm }) {
             <Switch checked={values.isKor} onCheckedChange={(isKor) => set({ isKor })} aria-labelledby={korId} />
             <span className="text-sm text-foreground">{t(values.isKor ? "Van toepassing" : "Niet van toepassing")}</span>
           </div>
+          <p role="status" className="text-[0.8125rem] text-amber-200 empty:hidden">
+            {!values.isKor && t("cashflow.noVatHint")}
+          </p>
         </div>
       </div>
     </section>

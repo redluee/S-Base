@@ -70,8 +70,9 @@ function useFieldProps(invalid = false) {
   return { "aria-invalid": field.invalid || invalid || undefined, "aria-describedby": field.describedBy };
 }
 
-/** 16px text on touch screens: with less, a phone zooms in on the field. */
-export const CONTROL = "h-9 px-3 pointer-coarse:h-11 pointer-coarse:text-base";
+/** 16px text on touch screens: with less, a phone zooms in on the field. A line as high as the field keeps the tail of a "g". */
+export const CONTROL =
+  "h-9 px-3 py-0 leading-9 placeholder:overflow-visible pointer-coarse:h-11 pointer-coarse:text-base pointer-coarse:leading-11";
 
 export function TextInput({ className, ...props }: ComponentProps<typeof Input>) {
   return <Input {...useFieldProps()} {...props} className={cn(CONTROL, className)} />;
@@ -104,8 +105,8 @@ export function SelectInput({ className, children, ...props }: ComponentProps<"s
 }
 
 const readAmount = (text: string): number | "" => parseAmount(text) ?? "";
-/** Zero is what an empty field stands for, so it is not shown as something that was typed. */
-const isSame = (text: string, value: number | "") => readAmount(text) === value || (text === "" && value === 0);
+/** A minus on its own is the start of an amount below zero. */
+const isUnreadable = (text: string) => !["", "-"].includes(text.trim()) && parseAmount(text) === null;
 
 /** An amount with a decimal comma or point. Gives "" while the field is empty or not a number. */
 export function AmountInput({
@@ -121,12 +122,28 @@ export function AmountInput({
   kind?: "money" | "quantity";
   unit?: string;
 } & Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type" | "inputMode">) {
+  // Zero is what an empty field stands for, so it is not shown as something that was typed.
   const shown = value === 0 ? "" : amountText(value, kind);
   const [text, setText] = useState(shown);
-  if (!isSame(text, value)) setText(shown);
-  const unreadable = text.trim() !== "" && parseAmount(text) === null;
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (readAmount(text) !== value) setText(shown);
+  }
+  const unreadable = isUnreadable(text);
   const { onUnreadable } = useContext(FieldContext);
-  useEffect(() => onUnreadable?.(unreadable), [onUnreadable, unreadable]);
+  useEffect(() => {
+    onUnreadable?.(unreadable);
+    return () => onUnreadable?.(false);
+  }, [onUnreadable, unreadable]);
+
+  function tidy() {
+    if (unreadable) return;
+    // A quantity of zero is saved as one, which is what the empty field says.
+    const isEmpty = value === "" || (kind === "quantity" && value === 0);
+    setText(isEmpty ? "" : amountText(value, kind));
+    if (isEmpty && value !== "") onValue("");
+  }
   return (
     <span className="relative flex items-center">
       {kind === "money" && (
@@ -146,9 +163,7 @@ export function AmountInput({
           setText(event.target.value);
           onValue(readAmount(event.target.value));
         }}
-        onBlur={() => {
-          if (!unreadable && value !== "" && text !== "") setText(amountText(value, kind));
-        }}
+        onBlur={tidy}
         className={cn(CONTROL, "tabular-nums", kind === "money" && "pl-8", className)}
       />
       {unit && (

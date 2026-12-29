@@ -102,10 +102,22 @@ export function ProjectsClient({ initialProjects, clients: initialClients, trade
                     details={[
                       [project.clientName, project.location, project.tradeNameDisplay],
                       [project.description],
-                      [formatCount("cashflow.invoiceCount", project.invoiceCount)],
+                      [
+                        formatCount("cashflow.invoiceCount", project.invoiceCount),
+                        project.totalOpen !== 0 && t("cashflow.stillOpen", { total: formatEuro(project.totalOpen) }),
+                      ],
                     ]}
                     value={project.invoiceCount > 0 ? formatEuro(project.totalBilled) : undefined}
                     valueNote={t("cashflow.paid")}
+                    shortcut={
+                      project.invoiceCount > 0
+                        ? {
+                            icon: FileText,
+                            label: t("cashflow.showInvoicesOf", { name: project.name }),
+                            href: `/cashflow/invoices?projectId=${project.id}`,
+                          }
+                        : null
+                    }
                     onOpen={() => records.edit(project)}
                     menu={[
                       { icon: FilePlus, label: t("Nieuwe factuur"), href: `/cashflow/invoices/new?projectId=${project.id}` },

@@ -8,15 +8,15 @@ import { formatEuro, formatMonth, formatWhole } from "../cashflow-format";
 import { CARD, FOCUS, SECTION_TITLE, TEXT_BUTTON } from "../styles";
 import { axisTicks, type MonthFigures, monthToShow } from "./month-figures";
 
-/** Checked for colour blindness and contrast on the card. Expected income is the same blue, but not filled in yet. */
+/** Checked for colour blindness and contrast on the card. What still has to be paid is the same blue, but not filled in yet. */
 const MARKS = {
   income: "bg-[#3987e5]",
-  expected: "border-2 border-[#3987e5]",
+  open: "border-2 border-[#3987e5]",
   expenses: "bg-[#d95926]",
 };
 const SERIES = [
   { key: "income", label: "Omzet" },
-  { key: "expected", label: "Verwacht" },
+  { key: "open", label: "Openstaand" },
   { key: "expenses", label: "Uitgaven" },
 ] as const;
 
@@ -32,7 +32,7 @@ const describeMonth = (entry: MonthFigures) =>
   [formatMonth(entry.month), ...SERIES.map(({ key, label }) => `${t(label)} ${formatEuro(entry[key])}`)].join(", ");
 
 function MonthTable({ months }: { months: MonthFigures[] }) {
-  const total = (key: "income" | "expected" | "expenses") => months.reduce((sum, entry) => sum + entry[key], 0);
+  const total = (key: "income" | "open" | "expenses") => months.reduce((sum, entry) => sum + entry[key], 0);
   const cell = "py-2 pl-2 text-right whitespace-nowrap tabular-nums sm:pl-3";
   return (
     <div role="group" aria-label={t("cashflow.chartTitle")} tabIndex={0} className={cn("overflow-x-auto rounded-md", FOCUS)}>
@@ -75,7 +75,7 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
   const [chosen, setChosen] = useState(start);
   const [asTable, setAsTable] = useState(false);
   const columns = useRef<(HTMLButtonElement | null)[]>([]);
-  const ticks = axisTicks(Math.max(...months.map((entry) => Math.max(entry.income + entry.expected, entry.expenses))));
+  const ticks = axisTicks(Math.max(...months.map((entry) => Math.max(entry.income + entry.open, entry.expenses))));
   const top = ticks[ticks.length - 1] || 1;
   const share = (value: number) => `${(value / top) * 100}%`;
   const shown = months[chosen];
@@ -173,9 +173,9 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
                       )}
                     >
                       <span className="flex h-full max-w-6 min-w-0 flex-1 flex-col justify-end gap-0.5">
-                        {entry.expected > 0 && <span className={cn("rounded-t", MARKS.expected)} style={{ height: share(entry.expected) }} />}
+                        {entry.open > 0 && <span className={cn("rounded-t", MARKS.open)} style={{ height: share(entry.open) }} />}
                         {entry.income > 0 && (
-                          <span className={cn(MARKS.income, entry.expected === 0 && "rounded-t")} style={{ height: share(entry.income) }} />
+                          <span className={cn(MARKS.income, entry.open === 0 && "rounded-t")} style={{ height: share(entry.income) }} />
                         )}
                       </span>
                       <span className="flex h-full max-w-6 min-w-0 flex-1 flex-col justify-end">

@@ -15,4 +15,8 @@ describe("matchesSearch", () => {
     expect(matchesSearch("1210,5", amountTexts(1210.5))).toBe(true);
     expect(matchesSearch("1210.50", amountTexts(1210.5))).toBe(true);
   });
+
+  it("finds an amount the way the screen shows it", () => {
+    for (const query of ["1.210,50", "€ 1.210,50", "€1.210,50"]) expect(matchesSearch(query, amountTexts(1210.5))).toBe(true);
+  });
 });

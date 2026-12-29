@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, Trash2 } from "lucide-react";
+import { Eye, Mail, Trash2 } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import { ActionErrorScope } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
-import { formatEuro } from "../../cashflow-format";
+import { formatDate, formatEuro } from "../../cashflow-format";
 import { focusFirstInvalid, hasUnreadableNumber } from "../../form-window";
 import { PageHeader } from "../../page-header";
 import { RowMenu } from "../../row-menu";
@@ -16,6 +16,8 @@ import { PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../styles";
 import { useToast } from "../../toast";
 import { useLeaveGuard } from "../../use-leave-guard";
 import { EmailWindow } from "../email-window";
+import { PreviewWindow } from "../invoice-pdf";
+import { InvoiceStatusLabel } from "../invoice-status";
 import { useInvoiceActions } from "../use-invoice-actions";
 import { DetailsSection } from "./details-section";
 import { LinesSection } from "./lines-section";
@@ -39,13 +41,14 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
     invoice,
     clients,
     projects,
-    tradeNameIds: tradeNames.map((tradeName) => tradeName.id),
+    tradeNames,
     nextNumber,
     startWith,
   });
   const { savedInvoice, values, saving } = form;
   const [mailing, setMailing] = useState<CashflowInvoiceFull | null>(null);
-  const guard = useLeaveGuard(form.dirty);
+  const [preview, setPreview] = useState<CashflowInvoiceFull | null>(null);
+  const guard = useLeaveGuard(form.dirty, LIST);
   const { actions, windows } = useInvoiceActions({
     report: actionError.report,
     onChange: () => {},
@@ -60,25 +63,38 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
     return saved;
   }
 
+  const saySaved = ({ status, invoiceNumber }: CashflowInvoiceFull) =>
+    toast(t(status === "draft" ? "cashflow.toast.draftSaved" : "cashflow.toast.invoiceSaved", { number: invoiceNumber }));
+
   async function saveAndLeave(event: FormEvent) {
     event.preventDefault();
     const saved = await save();
     if (!saved) return;
-    toast(t(saved.status === "draft" ? "cashflow.toast.draftSaved" : "cashflow.toast.invoiceSaved", { number: saved.invoiceNumber }));
+    saySaved(saved);
     guard.done(saved.status === "draft" ? LIST : `${LIST}/${saved.id}`);
   }
 
   async function saveAndMail() {
     const saved = await save(true);
     if (!saved) return;
-    // A reload now opens the saved invoice instead of an empty form.
-    window.history.replaceState(window.history.state, "", `${LIST}/new?edit=${saved.id}`);
+    guard.moveTo(`${LIST}/new?edit=${saved.id}`);
     setMailing(saved);
   }
 
-  /** Enter would save and leave the page while a line is still being typed. */
-  function keepTyping(event: KeyboardEvent) {
-    if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+  function stopMailing(saved: CashflowInvoiceFull) {
+    setMailing(null);
+    saySaved(saved);
+  }
+
+  function showPreview() {
+    if (formElement.current && hasUnreadableNumber(formElement.current)) focusFirstInvalid(formElement.current);
+    else setPreview(form.preview());
+  }
+
+  /** Enter would save and leave the page while a line is still being typed. In a window over the form it does save. */
+  function keepTyping(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+    if (event.currentTarget.contains(event.target)) event.preventDefault();
   }
 
   const isDraft = values.status === "draft";
@@ -112,7 +128,15 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
       <PageHeader
         back={detailHref ? { href: detailHref, label: t("cashflow.backToInvoice") } : { href: LIST, label: t("Facturen") }}
         title={savedInvoice ? t("cashflow.editInvoiceTitle", { number: savedInvoice.invoiceNumber }) : t("Nieuwe factuur")}
+        badge={savedInvoice && <InvoiceStatusLabel status={savedInvoice.status} className="text-sm" />}
+        subtitle={
+          savedInvoice?.mailedAt && t("cashflow.alreadyMailed", { date: formatDate(savedInvoice.mailedAt, "long") })
+        }
       >
+        <Button type="button" variant="outline" onClick={showPreview} className={SECONDARY_BUTTON}>
+          <Eye aria-hidden="true" />
+          {t("PDF-voorbeeld")}
+        </Button>
         {savedInvoice && (
           <RowMenu
             subject={savedInvoice.invoiceNumber}
@@ -122,7 +146,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
       </PageHeader>
 
       <form ref={formElement} noValidate onSubmit={(event) => void saveAndLeave(event)} onKeyDown={keepTyping} className="space-y-6">
-        <PartySection form={form} tradeNames={tradeNames} />
+        <PartySection form={form} />
         <LinesSection form={form} />
         <DetailsSection form={form} />
         <div className="sticky bottom-0 z-20 -mx-4 space-y-3 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
@@ -144,14 +168,16 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
       {mailing && (
         <EmailWindow
           invoice={mailing}
-          onClose={() => setMailing(null)}
-          onSent={(sent, to) => {
+          onClose={() => stopMailing(mailing)}
+          onEdit={() => stopMailing(mailing)}
+          onSent={(sent, message) => {
             setMailing(null);
-            toast(t("cashflow.toast.mailed", { number: sent.invoiceNumber, to }));
+            toast(message);
             guard.done(`${LIST}/${sent.id}`);
           }}
         />
       )}
+      {preview && <PreviewWindow invoice={preview} onClose={() => setPreview(null)} />}
     </ActionErrorScope>
   );
 }

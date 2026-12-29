@@ -4,30 +4,36 @@ import { formatDate, formatEuro } from "../cashflow-format";
 
 type MailedInvoice = Pick<
   CashflowInvoiceFull,
-  "clientName" | "invoiceNumber" | "projectName" | "name" | "total" | "paymentDueDate" | "tradeNameDisplay" | "status"
+  "clientName" | "invoiceNumber" | "projectName" | "name" | "total" | "paymentDueDate" | "tradeNameDisplay" | "status" | "mailedAt"
 >;
 
-/** The mail that is ready to be sent: the invoice itself, or a reminder once it is overdue. */
+/** What the client is asked to do, which is nothing once it was paid or when money comes back. */
+function paymentText(invoice: MailedInvoice, date: string): string {
+  if (invoice.total < 0) return t("cashflow.emailCredit", { total: formatEuro(-invoice.total) });
+  if (invoice.status === "paid") return t("cashflow.emailPaid");
+  return invoice.paymentDueDate && invoice.total > 0 ? t("cashflow.emailDueDate", { date }) : "";
+}
+
+/** The mail that is ready to be sent: the invoice, a new version of it, or a reminder once it is overdue. */
 export function emailText(invoice: MailedInvoice): { subject: string; message: string } {
   const about = invoice.projectName || invoice.name;
+  const date = formatDate(invoice.paymentDueDate, "long");
   const values = {
     client: invoice.clientName,
     number: invoice.invoiceNumber,
     forSubject: about ? t("cashflow.emailForSubject", { subject: about }) : "",
     total: formatEuro(invoice.total),
-    date: formatDate(invoice.paymentDueDate, "long"),
+    date,
   };
   const closing = t("cashflow.emailClosing", { sender: invoice.tradeNameDisplay ?? "" });
-  if (invoice.status === "overdue") {
+  if (invoice.status === "overdue" && invoice.total > 0) {
     return { subject: t("cashflow.reminderSubject", values), message: t("cashflow.reminderIntro", values) + closing };
   }
-  const due = invoice.paymentDueDate ? t("cashflow.emailDueDate", values) : "";
-  return { subject: t("cashflow.emailSubject", values), message: t("cashflow.emailIntro", values) + due + closing };
-}
-
-/** One or more addresses, with a comma or semicolon in between. Null when one of them is no address. */
-export function readRecipients(text: string): string | null {
-  const addresses = text.split(/[,;]/).map((part) => part.trim()).filter(Boolean);
-  const valid = addresses.length > 0 && addresses.every((address) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address));
-  return valid ? addresses.join(", ") : null;
+  const isCredit = invoice.total < 0;
+  const intro = t(isCredit ? "cashflow.emailCreditIntro" : "cashflow.emailIntro", values);
+  const again = invoice.mailedAt !== null;
+  return {
+    subject: t(again ? "cashflow.emailSubjectAgain" : "cashflow.emailSubject", values),
+    message: intro + (again ? t("cashflow.emailReplaces") : "") + paymentText(invoice, date) + closing,
+  };
 }

@@ -1,8 +1,8 @@
-import { type InvoiceStatus, isOpenInvoice } from "@backend/shared/cashflow";
+import { type InvoiceStatus, isOpenInvoice, isReminder } from "@backend/shared/cashflow";
 import { daysBetween, parseDateString, today } from "@backend/shared/dates";
 import type { CashflowInvoiceFull, CashflowInvoiceSummary } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { amountText, formatCount, formatDate, formatEuro } from "../cashflow-format";
+import { amountText, formatCount, formatDate, formatEuro, formatPrice } from "../cashflow-format";
 import { amountTexts, matchesSearch } from "../search";
 
 export type SortField = "number" | "client" | "date" | "dueDate" | "total";
@@ -31,8 +31,25 @@ export function invoiceMoment(inv: Pick<CashflowInvoiceSummary, "dateCreated" | 
   return inv.dateCreated ?? parseDateString(inv.createdAt).getTime();
 }
 
-export function getInvoiceYear(inv: Pick<CashflowInvoiceSummary, "bookedAt">): number {
-  return Number(today(new Date(inv.bookedAt)).slice(0, 4));
+const yearOf = (timestamp: number) => Number(today(new Date(timestamp)).slice(0, 4));
+
+/** The value of the year filter for "paid in this year", next to a plain year for the date on the invoice. */
+export const paidIn = (year: number) => `paid-${year}`;
+
+function matchesYear(inv: CashflowInvoiceSummary, filter: string): boolean {
+  if (!filter) return true;
+  if (filter === String(yearOf(invoiceMoment(inv)))) return true;
+  return inv.status === "paid" && filter === paidIn(yearOf(inv.bookedAt));
+}
+
+/** The years to choose from, newest first. The chosen one is always among them. */
+export function yearOptions(invoices: CashflowInvoiceSummary[], chosen: string): { dated: number[]; paid: number[] } {
+  const paidYear = Number(/^paid-(\d+)$/.exec(chosen)?.[1]);
+  const newestFirst = (years: number[]) => [...new Set(years.filter(Boolean))].sort((a, b) => b - a);
+  return {
+    dated: newestFirst([...invoices.map((inv) => yearOf(invoiceMoment(inv))), Number(chosen)]),
+    paid: newestFirst([...invoices.filter((inv) => inv.status === "paid").map((inv) => yearOf(inv.bookedAt)), paidYear]),
+  };
 }
 
 export function matchesStatus(status: InvoiceStatus, filter: string): boolean {
@@ -49,7 +66,7 @@ export function filterInvoices(invoices: CashflowInvoiceSummary[], filters: Invo
     (inv) =>
       (!filters.clientId || inv.clientId === Number(filters.clientId)) &&
       (!filters.projectId || inv.projectId === Number(filters.projectId)) &&
-      (!filters.year || getInvoiceYear(inv) === Number(filters.year)) &&
+      matchesYear(inv, filters.year) &&
       matchesQuery(inv, filters.q),
   );
 }
@@ -100,6 +117,19 @@ export function statusDetail(
   return days === 1 ? t("cashflow.dueTomorrow") : t("cashflow.dueInDays", { count: String(days) });
 }
 
+/** Money that came in before the invoice was made can be right, but is more often a wrong year or month. */
+export function earlyPaymentHint(datePaid: string, dateCreated: number | null): string {
+  const isEarly = datePaid !== "" && dateCreated !== null && datePaid < today(new Date(dateCreated));
+  return isEarly ? t("cashflow.paidBeforeInvoice", { date: formatDate(dateCreated, "long") }) : "";
+}
+
+/** What mailing this invoice amounts to now. */
+export function mailLabel(inv: Pick<CashflowInvoiceSummary, "status" | "total" | "mailedAt">): string {
+  if (isReminder(inv)) return t("cashflow.sendReminder");
+  if (inv.status === "draft") return t("Versturen");
+  return t(inv.mailedAt ? "cashflow.sendAgain" : "cashflow.sendByMail");
+}
+
 /** The invoices that need an answer: longest overdue first, then the ones that are due soonest. */
 export function openInvoices<T extends Pick<CashflowInvoiceSummary, "status" | "paymentDueDate" | "id">>(invoices: T[]): T[] {
   return invoices
@@ -116,5 +146,5 @@ export function describeLine(
     return `${t("Korting")} ${line.discountType === "percentage" ? `${amountText(value, "quantity")}%` : formatEuro(value)}`;
   }
   const unit = { hours: t("uur"), travel_costs: t("km"), service: "" }[line.type];
-  return `${amountText(line.quantity, "quantity")}${unit && ` ${unit}`} × ${formatEuro(line.unitPrice)}`;
+  return `${amountText(line.quantity, "quantity")}${unit && ` ${unit}`} × ${formatPrice(line.unitPrice)}`;
 }

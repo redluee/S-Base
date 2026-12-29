@@ -3,10 +3,19 @@
 import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, keepsPaymentDueDate, sumAmounts } from "@backend/shared/cashflow";
 import { today } from "@backend/shared/dates";
 import { useState } from "react";
-import { api, ApiError, apiErrorMessage, type CashflowClient, type CashflowInvoiceFull, type CashflowProject } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  apiErrorMessage,
+  type CashflowClient,
+  type CashflowInvoiceFull,
+  type CashflowProject,
+  type CashflowTradeName,
+} from "@/lib/api";
 import { t } from "@/lib/lang";
 import {
   formFingerprint,
+  invoiceOf,
   type InvoiceLine,
   type InvoiceValues,
   lineAmounts,
@@ -18,7 +27,7 @@ import {
   withClientRate,
 } from "./invoice-form-utils";
 
-export type InvoiceField = "clientId" | "invoiceNumber" | "lines";
+export type InvoiceField = "clientId" | "invoiceNumber" | "datePaid" | "lines";
 
 const FIELD_OF_ERROR: Record<string, InvoiceField> = {
   "cashflow.invoiceNumberRequired": "invoiceNumber",
@@ -27,12 +36,11 @@ const FIELD_OF_ERROR: Record<string, InvoiceField> = {
   "cashflow.clientNotFound": "clientId",
 };
 
-function blankValues(invoiceNumber: string, tradeNameIds: number[]): InvoiceValues {
+function blankValues(invoiceNumber: string): InvoiceValues {
   return {
     clientId: "",
     projectId: "",
-    // With one trade name there is nothing to choose, and forgetting it leaves the invoice without a sender.
-    tradeNameId: tradeNameIds.length === 1 ? tradeNameIds[0] : "",
+    tradeNameId: "",
     invoiceNumber,
     name: "",
     dateCreated: today(),
@@ -47,26 +55,39 @@ function blankValues(invoiceNumber: string, tradeNameIds: number[]): InvoiceValu
 const FIRST_LINE = "first";
 
 /** The state and the rules of the invoice form. */
-export function useInvoiceForm({ invoice, clients, projects, tradeNameIds, nextNumber, startWith }: {
+export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNumber, startWith }: {
   invoice: CashflowInvoiceFull | null;
   clients: CashflowClient[];
   projects: CashflowProject[];
-  tradeNameIds: number[];
+  tradeNames: CashflowTradeName[];
   nextNumber: string;
   /** What the page that opened the form already knew. */
   startWith: { clientId?: number; projectId?: number };
 }) {
   const [allClients, setAllClients] = useState(clients);
+  const [allTradeNames, setAllTradeNames] = useState(tradeNames);
   const clientOf = (id: number | "") => allClients.find((client) => client.id === Number(id));
   const projectOf = (id: number | "") => projects.find((project) => project.id === Number(id));
 
-  const [initial] = useState(() => {
-    if (invoice) return { values: valuesOf(invoice), lines: invoice.lines.length > 0 ? linesOf(invoice) : [newLine(clientOf(invoice.clientId)?.standardRate, FIRST_LINE)] };
+  /** Who sent the last invoice to this client. With one trade name there is nothing to choose. */
+  const usualSender = (of: CashflowClient | null | undefined): number | "" =>
+    of?.lastTradeNameId ?? (allTradeNames.length === 1 ? allTradeNames[0].id : "");
+
+  const [initial] = useState((): { values: InvoiceValues; lines: InvoiceLine[] } => {
+    if (invoice) {
+      const savedRate = clientOf(invoice.clientId)?.standardRate;
+      const savedLines = linesOf(invoice.lines, savedRate);
+      return { values: valuesOf(invoice), lines: savedLines.length > 0 ? savedLines : [newLine(savedRate, FIRST_LINE)] };
+    }
     const project = projectOf(startWith.projectId ?? "");
     const client = clientOf(project?.clientId ?? startWith.clientId ?? "");
-    const blank = blankValues(nextNumber, tradeNameIds);
     return {
-      values: { ...blank, clientId: client?.id ?? "", projectId: project?.id ?? "", tradeNameId: project?.tradeNameId ?? blank.tradeNameId } as InvoiceValues,
+      values: {
+        ...blankValues(nextNumber),
+        clientId: client?.id ?? "",
+        projectId: project?.id ?? "",
+        tradeNameId: project?.tradeNameId ?? usualSender(client),
+      },
       lines: [newLine(client?.standardRate, FIRST_LINE)],
     };
   });
@@ -85,6 +106,8 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNameIds, nextN
   const paymentTermDays = client?.paymentTermDays ?? DEFAULT_PAYMENT_TERM_DAYS;
   const keepsDueDate =
     !!savedInvoice && keepsPaymentDueDate(savedInvoice, { clientId: Number(values.clientId), dateCreated: invoiceDate });
+  const paymentDueDate = keepsDueDate ? savedInvoice.paymentDueDate : computePaymentDueDate(invoiceDate, paymentTermDays);
+  const total = sumAmounts(amounts);
 
   function set(change: Partial<InvoiceValues>) {
     setValues((current) => ({ ...current, ...change }));
@@ -93,20 +116,30 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNameIds, nextN
 
   function chooseClient(next: CashflowClient | null) {
     const project = projectOf(values.projectId);
-    set({ clientId: next?.id ?? "", projectId: project && project.clientId === next?.id ? project.id : "" });
-    if (next) setLines((current) => withClientRate(current, rate, next.standardRate));
+    const isOwnChoice = values.tradeNameId !== "" && values.tradeNameId !== usualSender(client);
+    set({
+      clientId: next?.id ?? "",
+      projectId: project && project.clientId === next?.id ? project.id : "",
+      tradeNameId: isOwnChoice ? values.tradeNameId : usualSender(next) || values.tradeNameId,
+    });
+    if (next) setLines((current) => withClientRate(current, next.standardRate));
   }
 
   function chooseProject(id: number | "") {
     const project = projectOf(id);
     if (!project) return set({ projectId: "" });
-    if (project.clientId !== values.clientId) setLines((current) => withClientRate(current, rate, clientOf(project.clientId)?.standardRate));
+    if (project.clientId !== values.clientId) setLines((current) => withClientRate(current, clientOf(project.clientId)?.standardRate));
     set({ projectId: project.id, clientId: project.clientId, tradeNameId: project.tradeNameId ?? values.tradeNameId });
   }
 
   function clientCreated(created: CashflowClient) {
     setAllClients((current) => [...current, created]);
     chooseClient(created);
+  }
+
+  function tradeNameCreated(created: CashflowTradeName) {
+    setAllTradeNames((current) => [...current, created]);
+    set({ tradeNameId: created.id });
   }
 
   function addLine(): string {
@@ -131,6 +164,7 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNameIds, nextN
     const missing: typeof errors = {
       ...(!values.clientId && { clientId: t("Selecteer een klant.") }),
       ...(!input.invoiceNumber && { invoiceNumber: t("Factuurnummer is verplicht.") }),
+      ...(values.status === "paid" && values.datePaid > today() && { datePaid: t("cashflow.paidInFuture") }),
       ...((toSend || values.status !== "draft") && input.lines?.length === 0 && { lines: t("cashflow.linesRequired") }),
     };
     setError("");
@@ -161,26 +195,37 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNameIds, nextN
     set,
     lines,
     amounts,
-    total: sumAmounts(amounts),
+    total,
     rate,
     clients: allClients,
+    tradeNames: allTradeNames,
     projects: projects.filter((project) => !values.clientId || project.clientId === values.clientId),
     errors,
     error,
     saving,
     savedInvoice,
     dirty: formFingerprint(values, lines) !== savedAs,
-    paymentDueDate: keepsDueDate ? savedInvoice.paymentDueDate : computePaymentDueDate(invoiceDate, paymentTermDays),
+    paymentDueDate,
     paymentDueHint: keepsDueDate
       ? t("cashflow.paymentDueKept")
       : t("cashflow.paymentDueHint", { days: String(paymentTermDays) }),
     chooseClient,
     chooseProject,
     clientCreated,
+    tradeNameCreated,
     addLine,
     changeLine,
     removeLine,
     save,
+    /** What would be saved now, to show it before that. */
+    preview: () =>
+      invoiceOf(values, lines, {
+        id: savedInvoice?.id ?? 0,
+        client,
+        project: projectOf(values.projectId),
+        tradeName: allTradeNames.find((tradeName) => tradeName.id === values.tradeNameId),
+        paymentDueDate,
+      }),
   };
 }
 

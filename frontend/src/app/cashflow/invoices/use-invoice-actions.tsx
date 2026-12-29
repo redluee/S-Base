@@ -1,6 +1,7 @@
 "use client";
 
 import { invoicePdfFilename } from "@backend/shared/cashflow";
+import { today } from "@backend/shared/dates";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { downloadBlob } from "@/lib/download";
 import { t } from "@/lib/lang";
 import { buildInvoicePDFBlob } from "../cashflow-pdf-builder";
 import { InfoWindow } from "../form-window";
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
+import { SECONDARY_BUTTON } from "../styles";
 import { useToast } from "../toast";
 import { EmailWindow } from "./email-window";
 import { invoiceWarnings } from "./invoice-warnings";
@@ -20,10 +21,14 @@ import { PaidWindow } from "./paid-window";
 type Invoice = CashflowInvoiceSummary | CashflowInvoiceFull;
 type OpenWindow =
   | { kind: "paid"; invoice: Invoice }
-  | { kind: "mail" | "incomplete"; invoice: CashflowInvoiceFull };
+  | { kind: "mail"; invoice: CashflowInvoiceFull }
+  /** Something is missing on the invoice; `proceed` does what was asked anyway. */
+  | { kind: "incomplete"; invoice: CashflowInvoiceFull; proceedLabel: string; proceed: () => void };
 
 export interface InvoiceActions {
   askPaid: (invoice: Invoice) => void;
+  markUnpaid: (invoice: Invoice) => void;
+  markSent: (invoice: Invoice) => void;
   mail: (invoice: Invoice) => void;
   download: (invoice: Invoice) => void;
   remove: (invoice: Invoice) => void;
@@ -58,18 +63,29 @@ export function useInvoiceActions({ report, onChange, onRemoved }: {
     router.refresh();
   }
 
-  function paid(before: Invoice, after: CashflowInvoiceFull) {
+  /** Says what changed about the status, and offers to turn that back. */
+  function statusChanged(before: Invoice, after: CashflowInvoiceFull, message: string) {
     close();
     changed(after);
-    toast(t(before.status === "paid" ? "cashflow.toast.paidDate" : "cashflow.toast.paid", { number: after.invoiceNumber }), {
+    toast(t(message, { number: after.invoiceNumber }), {
       label: t("cashflow.undo"),
       run: () =>
         void attempt(async () => {
           const status = before.status === "overdue" ? "sent" : before.status;
-          changed(await api.cashflow.invoices.update(before.id, { status, datePaid: before.datePaid }));
+          const { datePaid, dateCreated } = before;
+          // The date of an invoice that was sent stays as it is, and with it the agreed due date.
+          const input = status === "draft" ? { status, datePaid, dateCreated } : { status, datePaid };
+          changed(await api.cashflow.invoices.update(before.id, input));
         }),
     });
   }
+
+  const markSent = (invoice: CashflowInvoiceFull) =>
+    attempt(async () => {
+      const dateCreated = invoice.dateCreated ?? new Date(today()).getTime();
+      const after = await api.cashflow.invoices.update(invoice.id, { status: "sent", dateCreated });
+      statusChanged(invoice, after, "cashflow.toast.markedSent");
+    });
 
   const savePdf = (invoice: CashflowInvoiceFull) =>
     attempt(async () => {
@@ -77,15 +93,32 @@ export function useInvoiceActions({ report, onChange, onRemoved }: {
       downloadBlob(await buildInvoicePDFBlob(invoice), invoicePdfFilename(invoice.invoiceNumber));
     }, "cashflow.pdfFailed");
 
+  /** First shows what is missing on the invoice, if anything is. */
+  const whenComplete = (invoice: Invoice, proceedLabel: string, proceed: (invoice: CashflowInvoiceFull) => Promise<void>) =>
+    void attempt(async () => {
+      const full = await inFull(invoice);
+      if (invoiceWarnings(full).length === 0) return proceed(full);
+      setOpen({
+        kind: "incomplete",
+        invoice: full,
+        proceedLabel,
+        proceed: () => {
+          close();
+          void proceed(full);
+        },
+      });
+    });
+
   const actions: InvoiceActions = {
     askPaid: (invoice) => setOpen({ kind: "paid", invoice }),
-    mail: (invoice) => void attempt(async () => setOpen({ kind: "mail", invoice: await inFull(invoice) })),
-    download: (invoice) =>
+    markUnpaid: (invoice) =>
       void attempt(async () => {
-        const full = await inFull(invoice);
-        if (invoiceWarnings(full).length > 0) setOpen({ kind: "incomplete", invoice: full });
-        else await savePdf(full);
+        const after = await api.cashflow.invoices.update(invoice.id, { status: "sent", datePaid: null });
+        statusChanged(invoice, after, "cashflow.toast.unpaid");
       }),
+    markSent: (invoice) => whenComplete(invoice, "cashflow.markSentAnyway", markSent),
+    mail: (invoice) => void attempt(async () => setOpen({ kind: "mail", invoice: await inFull(invoice) })),
+    download: (invoice) => whenComplete(invoice, "Toch downloaden", savePdf),
     remove: (invoice) =>
       void attempt(async () => {
         const sure = await confirm(t("cashflow.deleteInvoiceTitle", { number: invoice.invoiceNumber }), {
@@ -104,16 +137,22 @@ export function useInvoiceActions({ report, onChange, onRemoved }: {
     <>
       {dialog}
       {open?.kind === "paid" && (
-        <PaidWindow invoice={open.invoice} onClose={close} onSaved={(after) => paid(open.invoice, after)} />
+        <PaidWindow
+          invoice={open.invoice}
+          onClose={close}
+          onSaved={(after) =>
+            statusChanged(open.invoice, after, open.invoice.status === "paid" ? "cashflow.toast.paidDate" : "cashflow.toast.paid")
+          }
+        />
       )}
       {open?.kind === "mail" && (
         <EmailWindow
           invoice={open.invoice}
           onClose={close}
-          onSent={(invoice, to) => {
+          onSent={(invoice, message) => {
             close();
             changed(invoice);
-            toast(t("cashflow.toast.mailed", { number: invoice.invoiceNumber, to }));
+            toast(message);
           }}
         />
       )}
@@ -124,23 +163,16 @@ export function useInvoiceActions({ report, onChange, onRemoved }: {
           onClose={close}
           footer={
             <>
-              <Button
-                variant="outline"
-                className={SECONDARY_BUTTON}
-                onClick={() => {
-                  close();
-                  void savePdf(open.invoice);
-                }}
-              >
-                {t("Toch downloaden")}
+              <Button variant="outline" className={SECONDARY_BUTTON} onClick={close}>
+                {t("Annuleren")}
               </Button>
-              <Button className={PRIMARY_BUTTON} onClick={() => router.push(`/cashflow/invoices/new?edit=${open.invoice.id}`)}>
-                {t("cashflow.completeInvoice")}
+              <Button variant="outline" className={SECONDARY_BUTTON} onClick={open.proceed}>
+                {t(open.proceedLabel)}
               </Button>
             </>
           }
         >
-          <MissingList warnings={invoiceWarnings(open.invoice)} />
+          <MissingList warnings={invoiceWarnings(open.invoice)} invoice={open.invoice} />
         </InfoWindow>
       )}
     </>

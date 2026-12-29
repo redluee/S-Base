@@ -3,6 +3,7 @@ import type { CashflowDashboardStats } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatCount, formatEuro } from "../cashflow-format";
+import { paidIn } from "../invoices/invoice-utils";
 import { CARD, FOCUS } from "../styles";
 
 function Figure({ label, value, note, href }: { label: string; value: string; note: string; href?: string }) {
@@ -31,7 +32,7 @@ export function YearFigures({ year, stats }: { year: number; stats: CashflowDash
         label={t("Omzet")}
         value={formatEuro(stats.totalPaid12m)}
         note={formatCount("cashflow.paidInvoiceCount", paidCount)}
-        href={`/cashflow/invoices?year=${year}&status=paid`}
+        href={`/cashflow/invoices?year=${paidIn(year)}&status=paid`}
       />
       <Figure
         label={t("Uitgaven")}

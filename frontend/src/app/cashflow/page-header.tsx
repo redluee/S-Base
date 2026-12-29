@@ -1,8 +1,5 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
-import { TEXT_BUTTON } from "./styles";
+import { BackLink } from "./back-link";
 
 /** The title of a page with its one main action. */
 export function PageHeader({ title, badge, subtitle, back, children }: {
@@ -14,12 +11,7 @@ export function PageHeader({ title, badge, subtitle, back, children }: {
 }) {
   return (
     <header className="space-y-1">
-      {back && (
-        <Link href={back.href} className={cn(TEXT_BUTTON, "-ml-2")}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {back.label}
-        </Link>
-      )}
+      {back && <BackLink {...back} />}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 max-w-full">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

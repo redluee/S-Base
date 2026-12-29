@@ -120,7 +120,7 @@ export function ClientAutocomplete({ clients, selectedClientId, onSelectClient, 
           setActive(-1);
           if (!event.target.value.trim()) onSelectClient(null);
         }}
-        onFocus={() => setOpen(true)}
+        // Not on focus: that also comes back by itself after a window or a save, and would cover the message under the field.
         onClick={() => setOpen(true)}
         onBlur={close}
         onKeyDown={onKeyDown}

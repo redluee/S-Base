@@ -4,7 +4,9 @@ import {
   type InvoiceLine,
   type InvoiceValues,
   isBlankLine,
+  invoiceOf,
   lineAmounts,
+  linesOf,
   newLine,
   toDate,
   toInvoiceInput,
@@ -14,6 +16,7 @@ import {
 } from "./invoice-form-utils";
 
 const line = (over: Partial<InvoiceLine> = {}): InvoiceLine => ({ ...newLine(75), taskDescription: "Werk", ...over });
+const typed = (unitPrice: number): Partial<InvoiceLine> => ({ unitPrice, typedPrice: true });
 
 const values: InvoiceValues = {
   clientId: 3,
@@ -46,8 +49,14 @@ describe("blank lines", () => {
     expect(isBlankLine(newLine(null))).toBe(true);
     expect(isBlankLine(line())).toBe(false);
     expect(isBlankLine({ ...newLine(75), quantity: 2 })).toBe(false);
-    expect(isBlankLine({ ...newLine(null), type: "service", unitPrice: 500 })).toBe(false);
+    expect(isBlankLine({ ...newLine(null), type: "service", ...typed(500) })).toBe(false);
     expect(isBlankLine({ ...newLine(null), type: "discount", discountValue: 10 })).toBe(false);
+  });
+
+  it("counts a price that was typed, also without anything else", () => {
+    const lines = [{ ...newLine(75), ...typed(100) }];
+    expect(lineAmounts(lines)).toEqual([100]);
+    expect(toInvoiceInput(values, lines).lines).toHaveLength(1);
   });
 
   it("does not charge or save them", () => {
@@ -69,25 +78,43 @@ describe("toInvoiceInput", () => {
 });
 
 describe("withClientRate", () => {
-  it("never replaces a price that was typed", () => {
-    const lines = [line({ unitPrice: 120 }), line({ unitPrice: "" }), line({ unitPrice: 75 })];
-    expect(withClientRate(lines, 75, 90).map((l) => l.unitPrice)).toEqual([120, 90, 90]);
+  it("never replaces a price that was typed, also when it equals a rate", () => {
+    const lines = [line(typed(120)), line({ unitPrice: "" }), line(), line(typed(75))];
+    expect(withClientRate(lines, 90).map((l) => l.unitPrice)).toEqual([120, 90, 90, 75]);
   });
 
   it("only touches lines with hours, and clears the old rate when the new client has none", () => {
-    const lines = [line({ type: "travel_costs", unitPrice: "" }), line({ unitPrice: 75 })];
-    expect(withClientRate(lines, 75, null).map((l) => l.unitPrice)).toEqual(["", ""]);
+    const lines = [line({ type: "travel_costs", unitPrice: "" }), line()];
+    expect(withClientRate(lines, null).map((l) => l.unitPrice)).toEqual(["", ""]);
   });
 });
 
 describe("withLineType", () => {
   it("does not use the hourly rate as the price of a kilometre", () => {
-    expect(withLineType(line({ unitPrice: 75 }), "travel_costs", 75).unitPrice).toBe("");
-    expect(withLineType(line({ unitPrice: 0.23 }), "travel_costs", 75).unitPrice).toBe(0.23);
+    expect(withLineType(line(), "travel_costs", 75).unitPrice).toBe("");
+    expect(withLineType(line(typed(0.23)), "travel_costs", 75).unitPrice).toBe(0.23);
   });
 
   it("brings the rate back when the line becomes hours again", () => {
     expect(withLineType(line({ type: "travel_costs", unitPrice: "" }), "hours", 75).unitPrice).toBe(75);
+    expect(withLineType(line({ type: "service", ...typed(500) }), "hours", 75).unitPrice).toBe(500);
+  });
+});
+
+describe("invoiceOf", () => {
+  it("shows what would be saved: the amounts per line, without the blank ones", () => {
+    const lines = [line({ quantity: 2 }), { ...newLine(75) }, line({ type: "discount", discountValue: 10 })];
+    const preview = invoiceOf({ ...values, invoiceNumber: " 2026-040 " }, lines, { id: 0, paymentDueDate: null });
+    expect(preview.lines.map((l) => l.totalCost)).toEqual([150, -15]);
+    expect(preview).toMatchObject({ invoiceNumber: "2026-040", total: 135, clientName: "", tradeNameDisplay: null });
+  });
+});
+
+describe("linesOf", () => {
+  it("lets the rate of the client follow another client, and keeps an agreed price", () => {
+    const saved = { id: 1, invoiceId: 1, date: null, taskDescription: "Werk", quantity: 2, totalCost: 0, discountType: null, discountValue: null };
+    const lines = linesOf([{ ...saved, type: "hours", unitPrice: 75 }, { ...saved, id: 2, type: "hours", unitPrice: 60 }], 75);
+    expect(withClientRate(lines, 90).map((l) => l.unitPrice)).toEqual([90, 60]);
   });
 });
 

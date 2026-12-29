@@ -1,7 +1,6 @@
 "use client";
 
 import { FilePlus, FileText, FolderOpen, Mail, Pencil, Plus, ScrollText, SearchX, Trash2, Users } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionErrorScope } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,7 @@ import { t } from "@/lib/lang";
 import { formatCount, formatEuro } from "../cashflow-format";
 import { DocumentWindow } from "../document-window";
 import { EmptyState } from "../empty-state";
-import { InfoWindow } from "../form-window";
+import { InUseWindow } from "../in-use-window";
 import { PageHeader } from "../page-header";
 import { RecordList, RecordRow } from "../record-row";
 import { matchesSearch } from "../search";
@@ -27,7 +26,6 @@ function rateText({ standardRate }: CashflowClient): string {
 }
 
 export function ClientsClient({ initialClients }: { initialClients: CashflowClient[] }) {
-  const router = useRouter();
   const records = useRecords(initialClients, (client) => client.name);
   const { filters, set } = useUrlFilters(FILTERS);
   const [contract, setContract] = useState<CashflowClient | null>(null);
@@ -96,6 +94,15 @@ export function ClientsClient({ initialClients }: { initialClients: CashflowClie
                         client.contractPdfPath && t("Contract"),
                       ],
                     ]}
+                    shortcut={
+                      client.invoiceCount > 0
+                        ? {
+                            icon: FileText,
+                            label: t("cashflow.showInvoicesOf", { name: client.name }),
+                            href: `/cashflow/invoices?clientId=${client.id}`,
+                          }
+                        : null
+                    }
                     onOpen={() => records.edit(client)}
                     menu={[
                       { icon: FilePlus, label: t("Nieuwe factuur"), href: `/cashflow/invoices/new?clientId=${client.id}` },
@@ -140,24 +147,12 @@ export function ClientsClient({ initialClients }: { initialClients: CashflowClie
         />
       )}
       {kept && (
-        <InfoWindow
+        <InUseWindow
           title={t("cashflow.clientStaysTitle", { name: kept.name })}
+          text={t("cashflow.clientStaysText", { invoices: formatCount("cashflow.invoiceCount", kept.invoiceCount) })}
+          invoicesHref={`/cashflow/invoices?clientId=${kept.id}`}
           onClose={() => setKept(null)}
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setKept(null)} className={SECONDARY_BUTTON}>
-                {t("Sluiten")}
-              </Button>
-              <Button onClick={() => router.push(`/cashflow/invoices?clientId=${kept.id}`)} className={PRIMARY_BUTTON}>
-                {t("cashflow.showInvoices")}
-              </Button>
-            </>
-          }
-        >
-          <p className="text-sm text-muted-foreground">
-            {t("cashflow.clientStaysText", { invoices: formatCount("cashflow.invoiceCount", kept.invoiceCount) })}
-          </p>
-        </InfoWindow>
+        />
       )}
     </ActionErrorScope>
   );
