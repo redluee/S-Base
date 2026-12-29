@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
 import { cn } from "@/lib/utils";
+import { useReportWrong } from "./disclosure";
 import { FOCUS, TEXT_BUTTON } from "./styles";
 
 export interface UploadedFile {
@@ -21,8 +22,10 @@ const KINDS = {
 const isPdfFile = (file: File) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
 
 /** One file that belongs to a record, such as a contract or a receipt. */
-export function UploadField({ label, kind, file, onChange, onBusy }: {
+export function UploadField({ label, hideLabel = false, kind, file, onChange, onBusy }: {
   label: string;
+  /** For a folded section that already says it. */
+  hideLabel?: boolean;
   kind: keyof typeof KINDS;
   file: UploadedFile | null;
   onChange: (file: UploadedFile | null) => void;
@@ -35,6 +38,7 @@ export function UploadField({ label, kind, file, onChange, onBusy }: {
   const [refused, setRefused] = useState(false);
   const action = useActionError();
   const error = refused ? t("Alleen PDF-bestanden zijn toegestaan.") : action.error;
+  useReportWrong(id, Boolean(error));
 
   async function upload(chosen: File) {
     action.clear();
@@ -56,7 +60,7 @@ export function UploadField({ label, kind, file, onChange, onBusy }: {
 
   return (
     <div role="group" aria-labelledby={id} className="space-y-1.5">
-      <p id={id} className="text-fin-meta font-medium text-fin-muted">
+      <p id={id} className={cn("text-fin-meta font-medium text-fin-muted", hideLabel && "sr-only")}>
         {label} <span className="font-normal">({t("optioneel")})</span>
       </p>
       {file && !uploading ? (

@@ -6,6 +6,14 @@ import { cn } from "@/lib/utils";
 import { BackLink } from "./back-link";
 import { PRIMARY_BUTTON } from "./styles";
 
+/** For when what had the focus is gone, such as the row of a record that was deleted. */
+export function focusPageTitle() {
+  requestAnimationFrame(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+  });
+}
+
 /** The title of a page with, on the same line, what can be done there: at most one `AddButton` or two round buttons. */
 export function PageHeader({ title, subtitle, back, children }: {
   title: string;
@@ -19,7 +27,9 @@ export function PageHeader({ title, subtitle, back, children }: {
       {back && <BackLink {...back} />}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-fin-display text-fin-title text-balance text-fin-strong wrap-anywhere">{title}</h1>
+          <h1 tabIndex={-1} className="font-fin-display text-fin-title text-balance text-fin-strong outline-none wrap-anywhere">
+            {title}
+          </h1>
           {subtitle && <div className="mt-1.5 text-sm font-medium text-fin-muted wrap-anywhere">{subtitle}</div>}
         </div>
         {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}

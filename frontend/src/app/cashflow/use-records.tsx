@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
 import { useServerState } from "@/lib/use-server-state";
+import { focusPageTitle } from "./page-header";
 import { useToast } from "./toast";
 import { useWindowFromAddress } from "./use-window-from-address";
 
@@ -21,6 +22,7 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
   const [items, setItems] = useServerState(initialItems);
   const [form, setForm] = useState<{ item?: T } | null>(null);
   const [openedId, setOpenedId] = useState<number | null>(null);
+  const asking = useRef(false);
   // Not under the form that was opened from it; it comes back when that is left without saving.
   const opened = form ? undefined : items.find((known) => known.id === openedId);
   useWindowFromAddress((id) => {
@@ -42,6 +44,7 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
     try {
       await run();
       setItems((current) => current.filter((known) => known.id !== item.id));
+      focusPageTitle();
       router.refresh();
       toast(t("cashflow.toast.deleted", { name: nameOf(item) }));
     } catch (err) {
@@ -50,14 +53,20 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
   }
 
   async function askRemove(item: T, question: { title: string; description?: string }, run: () => Promise<unknown>) {
-    if (await confirm(question.title, { description: question.description, confirmLabel: t("Verwijderen") })) await remove(item, run);
+    asking.current = true;
+    const sure = await confirm(question.title, { description: question.description, confirmLabel: t("Verwijderen") });
+    asking.current = false;
+    if (sure) await remove(item, run);
   }
 
   return {
     items,
     opened,
     open: (item: T) => setOpenedId(item.id),
-    closeOpened: () => setOpenedId(null),
+    // The back button asks this too, and must not take away the record under a question.
+    closeOpened: () => {
+      if (!asking.current) setOpenedId(null);
+    },
     form,
     edit: (item?: T) => setForm({ item }),
     close: () => setForm(null),
