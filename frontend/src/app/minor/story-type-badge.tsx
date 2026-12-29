@@ -7,6 +7,11 @@ interface StoryTypeDetails {
   color: string;
 }
 
+/** A chosen colour, moved towards the text colour until it can be read on its own tint. */
+export function readableTypeColor(color: string): string {
+  return `color-mix(in oklab, ${color} 78%, var(--sb-foreground))`;
+}
+
 const UNKNOWN_TYPE_COLOR = "#71717a";
 export const STORY_TYPE_HOVER_BORDER = "hover:border-[var(--story-type-color)]";
 export const STORY_TYPE_HOVER_TEXT = "group-hover:text-[var(--story-type-color)]";
@@ -51,7 +56,7 @@ export function StoryTypeBadge({
       className={`inline-flex items-center font-bold rounded-lg border leading-none whitespace-nowrap shadow-sm ${
         fullNameOnly ? "font-sans font-semibold" : "font-mono"
       } ${sizeClasses} ${className}`}
-      style={{ backgroundColor: `${details.color}20`, color: details.color, borderColor: `${details.color}40` }}
+      style={{ backgroundColor: `${details.color}20`, color: readableTypeColor(details.color), borderColor: `${details.color}40` }}
       title={details.name}
     >
       {fullNameOnly ? (

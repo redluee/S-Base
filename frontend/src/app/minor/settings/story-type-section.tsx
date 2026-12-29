@@ -3,7 +3,7 @@
 import { Tag, Plus, Trash2, Edit2, CheckSquare } from "lucide-react";
 import { t } from "@/lib/lang";
 import type { MinorStoryType } from "@/lib/api";
-import { getStoryTypeDetails, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
+import { getStoryTypeDetails, readableTypeColor, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
 
 interface StoryTypeSectionProps {
   storyTypes: MinorStoryType[];
@@ -54,7 +54,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                       style={{
                         borderColor: `${typeDetails.color}40`,
                         backgroundColor: `${typeDetails.color}15`,
-                        color: typeDetails.color,
+                        color: readableTypeColor(typeDetails.color),
                       }}
                     >
                       {st.code}
