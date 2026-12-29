@@ -48,6 +48,9 @@ export async function compressImage(
         return;
       }
 
+      // JPEG has no transparency; without a background those parts turn black.
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, width, height);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, width, height);

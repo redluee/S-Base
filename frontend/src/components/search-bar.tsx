@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { t } from "@/lib/lang";
@@ -29,34 +29,23 @@ export function SearchBar({ config }: { config: SearchConfig }) {
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
-
-  const fetchSuggestions = useCallback(async (q: string) => {
-    if (q.length < 1) {
-      setSuggestions([]);
-      setOpen(false);
-      return;
-    }
-    try {
-      const all = await config.suggest(q);
-      setSuggestions(all);
-      setActiveIndex(-1);
-      setOpen(all.length > 0);
-    } catch {
-      setSuggestions([]);
-      setOpen(false);
-    }
-  }, [config]);
+  const listId = useId();
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!expanded) return;
-    debounceRef.current = setTimeout(() => fetchSuggestions(query), 150);
+    if (!expanded || !query) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const found = await config.suggest(query).catch(() => []);
+      if (stale) return;
+      setSuggestions(found);
+      setActiveIndex(-1);
+      setOpen(found.length > 0);
+    }, 150);
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      stale = true;
+      clearTimeout(timer);
     };
-  }, [query, expanded, fetchSuggestions]);
+  }, [query, expanded, config]);
 
   useEffect(() => {
     if (!open || !inputRef.current) return;
@@ -82,12 +71,17 @@ export function SearchBar({ config }: { config: SearchConfig }) {
     };
   }, [open]);
 
+  function collapse() {
+    setExpanded(false);
+    setQuery("");
+    setSuggestions([]);
+    setOpen(false);
+  }
+
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setExpanded(false);
-        setOpen(false);
-        setQuery("");
+        collapse();
       }
     }
     document.addEventListener("mousedown", handleClick);
@@ -96,19 +90,15 @@ export function SearchBar({ config }: { config: SearchConfig }) {
 
   function submit(value: string) {
     if (!value.trim()) return;
-    setExpanded(false);
-    setQuery("");
-    setOpen(false);
-
     const match = suggestions.find((s) => s.value === value);
+    collapse();
     router.push(match?.href ?? config.searchHref(value.trim(), pathname));
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (!open) {
-      if (e.key === "Enter") {
-        submit(query);
-      }
+      if (e.key === "Enter") submit(query);
+      if (e.key === "Escape") collapse();
       return;
     }
 
@@ -132,33 +122,33 @@ export function SearchBar({ config }: { config: SearchConfig }) {
       case "Escape":
         setOpen(false);
         setActiveIndex(-1);
-        inputRef.current?.blur();
         break;
     }
   }
 
   function toggle() {
     if (expanded) {
-      setExpanded(false);
-      setQuery("");
-      setOpen(false);
+      collapse();
     } else {
       setExpanded(true);
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }
 
+  const showing = open && suggestions.length > 0;
+
   return (
     <div ref={containerRef} className="relative flex items-center">
       <div
         className={`flex items-center gap-2 transition-all duration-200 ease-strong overflow-hidden ${
-          expanded ? "w-44 sm:w-60" : "w-9"
+          expanded ? "w-44 sm:w-60" : "w-11"
         }`}
       >
         <button
           type="button"
           onClick={toggle}
-          className="shrink-0 size-9 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          aria-expanded={expanded}
+          className="shrink-0 size-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           aria-label={t("Search")}
         >
           <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -169,9 +159,19 @@ export function SearchBar({ config }: { config: SearchConfig }) {
           ref={inputRef}
           type="text"
           value={query}
+          tabIndex={expanded ? undefined : -1}
+          role="combobox"
+          autoComplete="off"
+          aria-autocomplete="list"
+          aria-expanded={showing}
+          aria-controls={showing ? listId : undefined}
+          aria-activedescendant={showing && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
           onChange={(e) => {
             setQuery(e.target.value);
-            if (e.target.value.length > 0) setOpen(true);
+            if (!e.target.value) {
+              setSuggestions([]);
+              setOpen(false);
+            }
           }}
           onKeyDown={handleKeyDown}
           onFocus={() => {
@@ -182,12 +182,12 @@ export function SearchBar({ config }: { config: SearchConfig }) {
           className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand rounded min-w-0"
         />
       </div>
-      {open &&
-        suggestions.length > 0 &&
-        typeof document !== "undefined" &&
+      {showing &&
         createPortal(
           <div
-            ref={menuRef}
+            id={listId}
+            role="listbox"
+            aria-label={t(config.ariaLabel)}
             style={menuStyle}
             onMouseDown={(e) => e.stopPropagation()}
             className="z-50 max-h-56 overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-md"
@@ -195,10 +195,14 @@ export function SearchBar({ config }: { config: SearchConfig }) {
             {suggestions.map((suggestion, i) => (
               <button
                 key={`${suggestion.typeLabel}-${suggestion.value}`}
+                id={`${listId}-${i}`}
                 type="button"
+                role="option"
+                aria-selected={i === activeIndex}
+                tabIndex={-1}
                 onClick={() => submit(suggestion.value)}
                 onMouseEnter={() => setActiveIndex(i)}
-                className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors duration-75 cursor-pointer ${
+                className={`flex w-full items-center gap-3 min-h-11 px-3 py-2 text-left text-sm transition-colors duration-75 cursor-pointer ${
                   i === activeIndex
                     ? "bg-accent text-accent-foreground"
                     : "text-foreground hover:bg-accent/50"
