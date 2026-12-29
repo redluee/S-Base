@@ -27,6 +27,3 @@ export const SECTION_TITLE = "fin-eyebrow text-fin-subtle";
 export const ROW_TONE = "bg-fin-surface in-[[role=dialog]]:bg-fin-inset";
 /** One line of a list that opens something: see `list-row.tsx`. */
 export const ROW = `flex min-h-16 w-full cursor-pointer items-center gap-4 px-4 py-3 text-left transition-colors ${ROW_TONE} hover:bg-fin-raised in-[[role=dialog]]:hover:bg-fin-raised ${INSET_FOCUS}`;
-
-/** Old name, gone once every screen uses `list-row.tsx`. */
-export const ROW_FOCUS = INSET_FOCUS;

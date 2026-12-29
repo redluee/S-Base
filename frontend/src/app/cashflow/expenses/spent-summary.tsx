@@ -44,20 +44,10 @@ export function SpentSummary({ label, total, groups, chosen, onChoose }: {
       <Disclosure
         open={open}
         onToggle={setOpen}
-        header={(isOpen) => (
+        header={() => (
           <span className="flex min-w-0 flex-1 flex-col justify-between gap-x-2 min-[360px]:flex-row min-[360px]:items-end">
             <Total label={label} total={total} />
-            {isOpen || chosen ? (
-              <span className="pb-0.5 text-sm font-semibold text-fin-fg min-[360px]:-mr-1.5">{t("cashflow.perCategory")}</span>
-            ) : (
-              <span className="flex min-w-0 gap-1 pb-0.5 text-fin-meta min-[360px]:-mr-1.5 min-[360px]:flex-col min-[360px]:gap-0 min-[360px]:text-right">
-                <span className="shrink-0 font-medium text-fin-muted">
-                  <span className="sr-only">{t("cashflow.perCategory")}: </span>
-                  {t("cashflow.mostSpentOn")}
-                </span>
-                <span className="truncate font-semibold text-fin-fg">{groups[0].key}</span>
-              </span>
-            )}
+            <span className="pb-0.5 text-sm font-semibold text-fin-subtle min-[360px]:-mr-1.5">{t("cashflow.perCategory")}</span>
           </span>
         )}
       >
