@@ -3,10 +3,11 @@ import { mkdir } from "fs/promises";
 import type { ResumeGoogleFont } from "../../types/shared";
 import { UPLOADS_DIR } from "../../db/paths";
 import { CURATED_FONT_IDS, GOOGLE_PREFIX } from "../../shared/resume";
-import { NotFoundError, ValidationError } from "../../utils/errors";
+import { AppError, NotFoundError, ValidationError } from "../../utils/errors";
 
 const FAMILY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ]{1,58}$/;
 const FONTS_DIR = join(UPLOADS_DIR, "fonts");
+const DOWNLOAD_TIMEOUT_MS = 15_000;
 
 export function isValidFontValue(value: unknown): value is string {
   if (typeof value !== "string") return false;
@@ -40,6 +41,19 @@ function parseFaces(css: string) {
   return faces;
 }
 
+async function download(url: string): Promise<Response> {
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "curl/8.0" },
+      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+    });
+    if (res.status < 500) return res;
+  } catch (error) {
+    console.error("[Resume] Font download failed:", error);
+  }
+  throw new AppError(502, "resume.fontDownloadFailed");
+}
+
 export async function ensureGoogleFont(family: string): Promise<ResumeGoogleFont> {
   if (!FAMILY_PATTERN.test(family)) throw new ValidationError("resume.invalidFontFamily");
   const slug = slugify(family);
@@ -53,7 +67,7 @@ export async function ensureGoogleFont(family: string): Promise<ResumeGoogleFont
   }
 
   const cssUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}:wght@400;700`;
-  const res = await fetch(cssUrl, { headers: { "User-Agent": "curl/8.0" } });
+  const res = await download(cssUrl);
   if (!res.ok) throw new NotFoundError("resume.fontNotFound");
   const faces = parseFaces(await res.text());
   const regular = faces.find((f) => f.weight === 400);
@@ -65,8 +79,8 @@ export async function ensureGoogleFont(family: string): Promise<ResumeGoogleFont
     [regular, regularPath],
     [bold, boldPath],
   ] as const) {
-    const fontRes = await fetch(face.url);
-    if (!fontRes.ok) throw new NotFoundError("resume.fontDownloadFailed");
+    const fontRes = await download(face.url);
+    if (!fontRes.ok) throw new AppError(502, "resume.fontDownloadFailed");
     await Bun.write(path, await fontRes.arrayBuffer());
   }
   return { family, regularUrl: fileUrl(regularName), boldUrl: fileUrl(boldName) };
