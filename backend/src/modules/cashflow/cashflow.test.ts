@@ -250,6 +250,26 @@ describe("CashflowService", () => {
     expect(listed).toMatchObject({ totalOpen: 11100, totalOverdue: 1000 });
   });
 
+  it("adds up what is late on a project, without what is only open or paid", () => {
+    const client = cashflow.clients.create(adminId, { name: "Late Client", paymentTermDays: 14 });
+    const project = cashflow.projects.create(adminId, { clientId: client.id, name: "Late Project" });
+    const day = 24 * 60 * 60 * 1000;
+    const bill = (invoiceNumber: string, status: "sent" | "paid", daysAgo: number, unitPrice: number) =>
+      cashflow.invoiceWrites.create(adminId, {
+        clientId: client.id,
+        projectId: project.id,
+        invoiceNumber,
+        status,
+        dateCreated: Date.now() - daysAgo * day,
+        lines: [{ taskDescription: "Work", quantity: 1, unitPrice, type: "hours" }],
+      });
+    bill("L-1", "paid", 60, 10);
+    bill("L-2", "sent", 0, 100);
+    bill("L-3", "sent", 60, 1000);
+    const listed = cashflow.projects.list(adminId).find((p) => p.id === project.id);
+    expect(listed).toMatchObject({ totalBilled: 10, totalOpen: 1100, totalOverdue: 1000 });
+  });
+
   it("lists clients by name, whatever their capitals and accents", () => {
     for (const name of ["zebra", "Émile", "Fietsen", "adam"])
       cashflow.clients.create(testerId, { name: `Order ${name}` });

@@ -17,6 +17,13 @@ export function today(now: Date = new Date()): string {
   return calendarDateFormat.format(now);
 }
 
+export function startOfToday(now: Date = new Date()): number {
+  const day = today(now);
+  let start = Date.parse(`${day}T00:00:00Z`) - 3 * 3_600_000;
+  while (today(new Date(start)) < day) start += 3_600_000;
+  return start;
+}
+
 export function isCalendarDate(value: unknown): value is string {
   if (typeof value !== "string" || !CALENDAR_DATE_PATTERN.test(value)) return false;
   const parsed = new Date(`${value}T12:00:00Z`);

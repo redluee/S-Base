@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { calendarDateOf, daysBetween, isCalendarDate, parseDateString, today } from "./dates";
+import { calendarDateOf, daysBetween, isCalendarDate, parseDateString, startOfToday, today } from "./dates";
 
 describe("parseDateString", () => {
   it("reads SQLite CURRENT_TIMESTAMP values as UTC and keeps ISO strings as they are", () => {
@@ -51,5 +51,16 @@ describe("calendarDateOf", () => {
     for (const text of ["", "soon", "2026-02-30", "2026-02-30T10:00:00Z", "2026-09-20 later"]) {
       expect(calendarDateOf(text)).toBeNull();
     }
+  });
+});
+
+describe("startOfToday", () => {
+  it("is midnight in the Netherlands, whatever the clock of the server says", () => {
+    const start = (now: string) => new Date(startOfToday(new Date(now))).toISOString();
+    expect(start("2026-07-10T22:30:00Z")).toBe("2026-07-10T22:00:00.000Z");
+    expect(start("2026-07-10T21:59:59Z")).toBe("2026-07-09T22:00:00.000Z");
+    expect(start("2026-12-10T12:00:00Z")).toBe("2026-12-09T23:00:00.000Z");
+    expect(start("2026-03-29T12:00:00Z")).toBe("2026-03-28T23:00:00.000Z");
+    expect(start("2026-10-25T12:00:00Z")).toBe("2026-10-24T22:00:00.000Z");
   });
 });
