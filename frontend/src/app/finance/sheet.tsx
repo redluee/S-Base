@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useScrollLock } from "@/components/motion/scroll-lock";
 import { t } from "@/lib/lang";
 import { RoundButton, cx } from "./ui";
 
@@ -61,15 +62,7 @@ export function Sheet({
   useEffect(() => {
     if (!mounted) return;
     const previous = document.activeElement as HTMLElement | null;
-    const { body } = document;
-    const overflow = body.style.overflow;
-    const padding = body.style.paddingRight;
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
-    body.style.overflow = "hidden";
-    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
     return () => {
-      body.style.overflow = overflow;
-      body.style.paddingRight = padding;
       previous?.focus?.();
     };
   }, [mounted]);
@@ -81,6 +74,8 @@ export function Sheet({
     const target = initialFocus?.current ?? node.querySelector<HTMLElement>("input, select, textarea") ?? node;
     target.focus({ preventScroll: true });
   }, [open, mounted, initialFocus]);
+
+  useScrollLock(mounted);
 
   if (!mounted) return null;
   const shown = open && entered;
@@ -109,7 +104,7 @@ export function Sheet({
   }
 
   return createPortal(
-    <div data-fin="" className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden font-fin-sans text-fin-fg">
+    <div data-fin="" className="stick-bottom fixed inset-0 z-50 flex items-end justify-center overflow-hidden font-fin-sans text-fin-fg">
       <div
         aria-hidden="true"
         onClick={() => closeRef.current()}

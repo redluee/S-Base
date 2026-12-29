@@ -108,7 +108,7 @@ function BlockCard({ task, origin, onClose }: { task: TodoTask; origin: DOMRect 
   const patch = (values: Parameters<typeof store.actions.update>[1]) => void store.actions.update(task.id, values);
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div className="stick-bottom fixed inset-0 z-50">
       <div
         ref={backdrop}
         aria-hidden

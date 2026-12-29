@@ -255,6 +255,11 @@ input[type="number"] {
   animation: particle-4 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
+/* For everything fixed to the bottom or over the whole screen: see components/viewport-guard.tsx. */
+@utility stick-bottom {
+  margin-bottom: calc(-1 * var(--viewport-shift, 0px));
+}
+
 /* ─── Squircle Shape Utilities ─── */
 /* Smooth continuous curvature (squircle / superellipse) */
 .squircle-card {

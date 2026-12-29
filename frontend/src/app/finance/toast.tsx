@@ -53,7 +53,7 @@ export function Toast({ toast }: { toast: ToastState | null }) {
     <div
       data-fin=""
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 font-fin-sans"
+      className="pointer-events-none stick-bottom fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 font-fin-sans"
     >
       {toast && (
         <span

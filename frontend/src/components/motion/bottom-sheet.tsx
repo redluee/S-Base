@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { cn } from "@/lib/utils";
 import { EASE_OUT } from "./choreography";
 import { cycleFocus } from "./use-focus-trap";
+import { isTyping } from "./platform";
+import { useScrollLock } from "./scroll-lock";
 import { prefersReducedMotion } from "./use-reduced-motion";
 import { keyboardInset, sheetDragOffset, shouldCloseSheet } from "./sheet-drag";
 import { MORPH_EASING, MORPH_MS, morphFrames, type SheetOrigin } from "./sheet-morph";
@@ -69,12 +71,13 @@ function useOpenMorph(panelRef: RefObject<HTMLDivElement | null>, open: boolean,
   }, [panelRef, open]);
 }
 
+/** Only while a field has the focus: on iOS the two viewports also differ without a keyboard, which would lift the sheet off the screen. */
 function useKeyboardInset(active: boolean): number {
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!active || !viewport) return;
-    const update = () => setInset(keyboardInset(window.innerHeight, viewport));
+    const update = () => setInset(isTyping() ? keyboardInset(window.innerHeight, viewport) : 0);
     update();
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
@@ -104,6 +107,7 @@ export function BottomSheet({
   const [offset, setOffset] = useState(0);
   const inset = useKeyboardInset(open);
   useOpenMorph(panel, open, origin);
+  useScrollLock(open);
 
   useEffect(() => {
     const el = panel.current;
@@ -113,10 +117,7 @@ export function BottomSheet({
     const active = document.activeElement;
     const previous = active instanceof HTMLElement && !el.contains(active) ? active : null;
     if (autoFocus && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
-    const overflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
     return () => {
-      document.documentElement.style.overflow = overflow;
       if (previous?.isConnected && el.contains(document.activeElement)) previous.focus({ preventScroll: true });
     };
   }, [open, autoFocus]);
@@ -166,7 +167,7 @@ export function BottomSheet({
         aria-hidden="true"
         onClick={onClose}
         className={cn(
-          "fixed inset-0 z-40 bg-background/60 backdrop-blur-[2px] motion-safe:transition-opacity motion-safe:duration-200",
+          "stick-bottom fixed inset-0 z-40 bg-background/60 backdrop-blur-[2px] motion-safe:transition-opacity motion-safe:duration-200",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -182,7 +183,7 @@ export function BottomSheet({
           transform: open && offset !== 0 ? `translateY(${offset}px)` : undefined,
         }}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-40 mx-auto flex max-h-[85dvh] w-full max-w-[640px] flex-col rounded-t-2xl lg:max-w-[760px] bg-card text-card-foreground outline-none ring-1 ring-foreground/10",
+          "stick-bottom fixed inset-x-0 bottom-0 z-40 mx-auto flex max-h-[85dvh] w-full max-w-[640px] flex-col rounded-t-2xl lg:max-w-[760px] bg-card text-card-foreground outline-none ring-1 ring-foreground/10",
           "pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-4 sm:rounded-2xl sm:pb-3",
           offset === 0 &&
             "motion-safe:transition-[translate,scale,opacity] motion-safe:ease-[cubic-bezier(0.32,0.72,0,1)]",

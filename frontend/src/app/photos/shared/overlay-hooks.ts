@@ -12,20 +12,6 @@ export function useMounted(): boolean {
   );
 }
 
-export function useScrollLock(active: boolean): void {
-  useEffect(() => {
-    if (!active) return;
-    const { body, documentElement } = document;
-    const previous = [body.style.overflow, documentElement.style.overflow];
-    body.style.overflow = "hidden";
-    documentElement.style.overflow = "hidden";
-    return () => {
-      body.style.overflow = previous[0];
-      documentElement.style.overflow = previous[1];
-    };
-  }, [active]);
-}
-
 const FOCUSABLE = "a[href],button:not([disabled]),input:not([disabled]),select,textarea,video[controls]";
 
 export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean): void {

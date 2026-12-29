@@ -174,7 +174,7 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6">
-          <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 bg-mov-bg px-5 pt-4 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-[0_-20px_30px_var(--color-mov-bg)] lg:static lg:z-auto lg:bg-transparent lg:p-0 lg:shadow-none">
+          <div className="stick-bottom fixed inset-x-0 bottom-0 z-30 flex gap-2.5 bg-mov-bg px-5 pt-4 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-[0_-20px_30px_var(--color-mov-bg)] lg:static lg:z-auto lg:bg-transparent lg:p-0 lg:shadow-none">
             <Action
               variant={onWatchlist ? "primary" : "secondary"}
               size="lg"

@@ -61,7 +61,7 @@ function Host() {
         <button
           type="button"
           onClick={() => openUpload()}
-          className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-popover px-4 text-sm font-medium text-white ring-1 ring-white/20"
+          className="stick-bottom fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-popover px-4 text-sm font-medium text-white ring-1 ring-white/20"
         >
           <Upload className="size-4 text-brand" />
           {uploads.pending > 0

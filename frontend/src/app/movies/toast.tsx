@@ -38,7 +38,7 @@ export function Toast({ toast }: { toast: { id: number; text: string } | null })
       data-mov=""
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(100px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 font-mov-sans lg:bottom-8"
+      className="pointer-events-none stick-bottom fixed inset-x-0 bottom-[calc(100px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 font-mov-sans lg:bottom-8"
     >
       {toast && (
         <p

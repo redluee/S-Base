@@ -58,7 +58,7 @@ export function DashboardQuickAdd({ userId, origin, onOpen, onClose, onAdded }: 
           <InlineAlert>{store.error}</InlineAlert>
         </button>
       )}
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-30 flex justify-center">
+      <div role="status" className="pointer-events-none stick-bottom fixed inset-x-4 bottom-4 z-30 flex justify-center">
         {pending && !store.error && (
           <p className="rounded-full bg-card px-4 py-2 text-center text-sm text-foreground ring-1 ring-border">{t("dashboard.todo.pending")}</p>
         )}

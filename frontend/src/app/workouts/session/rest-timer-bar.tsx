@@ -58,7 +58,7 @@ export function RestTimerBar({
   const fillTransition = active ? "transition-transform duration-1000 ease-linear" : "transition-none";
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 px-3 sm:px-6">
+    <div className="pointer-events-none stick-bottom fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 px-3 sm:px-6">
       <div
         inert={!visible}
         aria-hidden={!visible}

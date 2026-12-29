@@ -4,7 +4,6 @@ import { Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ComponentType, type CSSProperties, useState } from "react";
-import { useBottomGap } from "@/components/motion/use-bottom-gap";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { InfoWindow } from "./form-window";
@@ -86,7 +85,6 @@ export function CashflowSidebar() {
 /** The floating navigation of finance, with the pages of cashflow. Not on the invoice form, which has its own bar there. */
 export function CashflowNav() {
   const { pathname, current } = useCurrent();
-  const gap = useBottomGap(pathname);
   const [more, setMore] = useState(false);
   if (pathname === "/cashflow/invoices/new") return null;
 
@@ -95,8 +93,8 @@ export function CashflowNav() {
     <>
       <nav
         aria-label={t("cashflow.nav.label")}
-        style={{ "--cell": Math.min(current, MAIN.length), "--cell-wide": current, ...(gap && { translate: `0 ${-gap}px` }) } as CSSProperties}
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center px-2 min-[22.5rem]:px-4 lg:hidden"
+        style={{ "--cell": Math.min(current, MAIN.length), "--cell-wide": current } as CSSProperties}
+        className="pointer-events-none stick-bottom fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center px-2 min-[22.5rem]:px-4 lg:hidden"
       >
         <div className="pointer-events-auto relative grid w-full max-w-[480px] grid-cols-5 rounded-full bg-fin-glass p-1.5 shadow-fin-nav backdrop-blur-[14px] sm:max-w-[600px] sm:grid-cols-6">
           <div

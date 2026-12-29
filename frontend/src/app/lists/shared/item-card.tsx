@@ -49,7 +49,7 @@ function Card({ itemId, spec, origin, onClose }: { itemId: string; spec: CardSpe
   const { Before, After, features } = spec;
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div className="stick-bottom fixed inset-0 z-50">
       <div ref={backdrop} aria-hidden onClick={() => close()} className="absolute inset-0 bg-black/50 backdrop-blur-md" />
       <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-3 sm:items-center sm:p-4">
         <div

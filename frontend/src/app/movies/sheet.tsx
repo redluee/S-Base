@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, ty
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cycleFocus } from "@/components/motion/use-focus-trap";
+import { useScrollLock } from "@/components/motion/scroll-lock";
 import { t } from "@/lib/lang";
 import { RoundButton, cx } from "./ui";
 
@@ -67,15 +68,7 @@ export function Sheet({
   useLayoutEffect(() => {
     if (!mounted) return;
     const previous = document.activeElement as HTMLElement | null;
-    const { body } = document;
-    const overflow = body.style.overflow;
-    const padding = body.style.paddingRight;
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
-    body.style.overflow = "hidden";
-    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
     return () => {
-      body.style.overflow = overflow;
-      body.style.paddingRight = padding;
       previous?.focus?.();
     };
   }, [mounted]);
@@ -90,6 +83,8 @@ export function Sheet({
     target.focus({ preventScroll: true });
   }, [open, mounted, initialFocus, focusKey]);
 
+  useScrollLock(mounted);
+
   if (!mounted) return null;
   const shown = open && entered;
 
@@ -103,7 +98,7 @@ export function Sheet({
   }
 
   return createPortal(
-    <div data-mov="" className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden font-mov-sans text-mov-fg">
+    <div data-mov="" className="stick-bottom fixed inset-0 z-50 flex items-end justify-center overflow-hidden font-mov-sans text-mov-fg">
       <div
         aria-hidden="true"
         onClick={() => closeRef.current()}

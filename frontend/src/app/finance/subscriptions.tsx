@@ -252,7 +252,7 @@ function MergeButton({ count, open, onClick }: { count: number; open: boolean; o
   return createPortal(
     <div
       data-fin=""
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(100px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 font-fin-sans"
+      className="pointer-events-none stick-bottom fixed inset-x-0 bottom-[calc(100px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 font-fin-sans"
     >
       <button
         type="button"
