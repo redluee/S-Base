@@ -6,7 +6,7 @@ import type { MinorSprint, MinorSprintExportData, MinorSprintExportStory, MinorS
 import { NotFoundError, ValidationError } from "../../utils/errors";
 import type { MinorEvaluations } from "./minor-evaluations";
 import type { MinorFeedback } from "./minor-feedback";
-import { isCalendarDate, today } from "../../shared/dates";
+import { calendarDateOf, today } from "../../shared/dates";
 import { calculateSprintStatus, DEFAULT_SPRINT_DAYS } from "../../shared/minor";
 import {
   isRecord,
@@ -28,16 +28,25 @@ function pickText(...values: unknown[]): string | undefined {
 
 function dateOr(value: unknown, fallback: string): string {
   if (!value) return fallback;
-  const date = String(value).trim();
-  if (!isCalendarDate(date)) throw new ValidationError("minor.invalidDate");
+  const date = calendarDateOf(String(value).trim());
+  if (!date) throw new ValidationError("minor.invalidDate");
   return date;
 }
 
-const SPRINT_CONTENT_KEYS = ["stories", "feedback", "selfEvaluations", "teacherAssessments", "reflection"];
+const SPRINT_KEYS = [
+  "sprintNumber",
+  "name",
+  "startDate",
+  "endDate",
+  "stories",
+  "feedback",
+  "selfEvaluations",
+  "teacherAssessments",
+  "reflection",
+];
 
 function requireSprintData(data: JsonRecord) {
-  if (data.sprintNumber == null && !SPRINT_CONTENT_KEYS.some((key) => data[key] != null))
-    throw new ValidationError("minor.importNoSprint");
+  if (!SPRINT_KEYS.some((key) => data[key] != null)) throw new ValidationError("minor.importNoSprint");
 }
 
 export class MinorTransfer {

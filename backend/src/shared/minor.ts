@@ -111,25 +111,38 @@ export interface DraftStory {
   evidence?: { type: string; title: string; url: string }[];
 }
 
+const storyLine = (s: DraftStory) => `• ${s.storyNumber ? `[${s.storyNumber}] ` : ""}${s.title}`;
+const evidenceLines = (s: DraftStory) =>
+  (s.evidence ?? []).map((ev) => `   - Bewijs (${ev.type}): ${ev.title} (${ev.url})`);
+const doneHeading = (lu: number) => `Voltooide stories voor LU ${lu}:`;
+const OPEN_HEADING = "In uitvoering:";
+
 export function draftArgumentation(lu: number, stories: DraftStory[]): string | null {
   const linked = stories.filter((s) => s.learningOutcomes.includes(lu));
   if (linked.length === 0) return null;
-  const label = (s: DraftStory) => `• ${s.storyNumber ? `[${s.storyNumber}] ` : ""}${s.title}`;
   const done = linked.filter((s) => s.status === "done");
   const open = linked.filter((s) => s.status !== "done");
   const sections: string[] = [];
   if (done.length > 0) {
-    const lines = [`Voltooide stories voor LU ${lu}:`];
-    for (const story of done) {
-      lines.push(label(story));
-      for (const ev of story.evidence ?? []) lines.push(`   - Bewijs (${ev.type}): ${ev.title} (${ev.url})`);
-    }
-    sections.push(lines.join("\n"));
+    sections.push(
+      [doneHeading(lu), ...done.flatMap((story) => [storyLine(story), ...evidenceLines(story)])].join("\n"),
+    );
   }
-  if (open.length > 0) sections.push(["In uitvoering:", ...open.map(label)].join("\n"));
+  if (open.length > 0) sections.push([OPEN_HEADING, ...open.map(storyLine)].join("\n"));
   return sections.join("\n\n");
 }
 
 export function noStoriesArgumentation(lu: number): string {
   return `Geen stories gekoppeld aan LU ${lu} in deze sprint.`;
+}
+
+export function isDraftedArgumentation(lu: number, text: string, stories: DraftStory[]): boolean {
+  const drafted = [
+    noStoriesArgumentation(lu),
+    doneHeading(lu),
+    OPEN_HEADING,
+    ...stories.flatMap((story) => [storyLine(story), ...evidenceLines(story)]),
+  ];
+  const known = new Set(["", ...drafted.map((line) => line.trim())]);
+  return text.split("\n").every((line) => known.has(line.trim()));
 }

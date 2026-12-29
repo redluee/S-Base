@@ -178,4 +178,10 @@ describe("MinorTransfer", () => {
       "minor.invalidDate",
     );
   });
+
+  it("imports a sprint with only a name and dates that carry a time", () => {
+    const data = { name: "Plan", startDate: "2026-09-07 09:00", endDate: "2026-09-20T22:00:00.000Z" };
+    const imported = minor.transfer.importSprint(adminId, data);
+    expect(imported).toMatchObject({ name: "Plan", startDate: "2026-09-07", endDate: "2026-09-21" });
+  });
 });

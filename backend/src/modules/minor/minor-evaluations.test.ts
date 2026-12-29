@@ -95,4 +95,21 @@ describe("MinorEvaluations", () => {
     minor.stories.create(adminId, sprint.id, { title: "Later", learningOutcomes: [4], status: "done" });
     expect(minor.drafts.autoGenerate(sprint.id, adminId)[3].argumentation).toContain("Later");
   });
+
+  it("refreshes text it wrote itself and keeps text with a change of the user", () => {
+    const sprint = minor.sprints.create(adminId, { startDate: "2026-09-07" });
+    const evidence = [{ type: "link" as const, title: "Demo", url: "https://example.com" }];
+    const story = minor.stories.create(adminId, sprint.id, { title: "Login", learningOutcomes: [3, 4], evidence });
+    const texts = () => minor.drafts.autoGenerate(sprint.id, adminId).map((e) => e.argumentation ?? "");
+    expect(texts()[2]).toStartWith("In uitvoering:");
+    const own = `${texts()[3]}\nIk leerde hoe tokens werken.`;
+    minor.evaluations.saveSelfEvaluations(sprint.id, adminId, [{ learningOutcome: 4, level: "-", argumentation: own }]);
+
+    minor.stories.update(story.id, adminId, { status: "done" });
+    minor.stories.create(adminId, sprint.id, { title: "Later", learningOutcomes: [3] });
+    const refreshed = texts();
+    expect(refreshed[2]).toStartWith("Voltooide stories voor LU 3:");
+    expect(refreshed[2]).toContain("In uitvoering:\n• ");
+    expect(refreshed[3]).toBe(own);
+  });
 });
