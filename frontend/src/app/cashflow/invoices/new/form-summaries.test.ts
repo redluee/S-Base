@@ -108,7 +108,7 @@ describe("statusSummary", () => {
 
   it("tells when it was paid, or misses that", () => {
     expect(statusSummary({ ...values, status: "paid", datePaid: "2026-11-20" }, null).value).toBe("Betaald · 20 nov 2026");
-    expect(statusSummary({ ...values, status: "paid" }, null).attention).toBe(t("cashflow.missing"));
+    expect(statusSummary({ ...values, status: "paid" }, null).attention).toBe(t("cashflow.paidDateMissing"));
   });
 });
 

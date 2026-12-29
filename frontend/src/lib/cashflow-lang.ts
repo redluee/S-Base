@@ -220,6 +220,7 @@ export const cashflowNl: Record<string, string> = {
   "cashflow.descriptionMissing": "Omschrijving ontbreekt",
   "cashflow.lineWithoutDate": "Regel {position} zonder datum",
   "cashflow.numberMissing": "Factuurnummer ontbreekt",
+  "cashflow.paidDateMissing": "Betaaldatum ontbreekt",
   "cashflow.dateMissing": "Factuurdatum ontbreekt",
   "cashflow.termPassed": "Betaaltermijn voorbij",
   "cashflow.addressMissing": "Adres ontbreekt",
