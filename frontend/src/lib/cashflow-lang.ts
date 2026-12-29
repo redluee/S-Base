@@ -294,6 +294,8 @@ export const cashflowNl: Record<string, string> = {
   "cashflow.linePosition": "Factuurregel {position}",
   "cashflow.invoiceCountOne": "{count} factuur",
   "cashflow.invoiceCount": "{count} facturen",
+  "cashflow.clientCountOne": "{count} klant",
+  "cashflow.clientCount": "{count} klanten",
   "cashflow.projectCountOne": "{count} project",
   "cashflow.projectCount": "{count} projecten",
   "cashflow.expenseCountOne": "{count} post",

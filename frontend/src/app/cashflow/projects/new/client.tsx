@@ -8,8 +8,8 @@ import type { CashflowClient, CashflowProjectDetail, CashflowTradeName } from "@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserPlus, ChevronDown, ChevronUp } from "lucide-react";
-import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { NewClientForm } from "@/app/cashflow/new-client-form";
 import { Field } from "@/app/cashflow/field";
 
 export function NewProjectClient({
@@ -23,7 +23,6 @@ export function NewProjectClient({
   initialClients: CashflowClient[];
   tradeNames: CashflowTradeName[];
 }) {
-  const { error: actionError, report } = useActionError();
   const router = useRouter();
 
   const [clients, setClients] = useState<CashflowClient[]>(initialClients);
@@ -37,33 +36,10 @@ export function NewProjectClient({
   const [location, setLocation] = useState(initialProject?.location ?? "");
 
   const [showNewClient, setShowNewClient] = useState(false);
-  const [newClientName, setNewClientName] = useState("");
-  const [newClientEmail, setNewClientEmail] = useState("");
-  const [newClientAddress, setNewClientAddress] = useState("");
-  const [newClientKvk, setNewClientKvk] = useState("");
-  const [newClientRate, setNewClientRate] = useState("");
-  const [creatingClient, setCreatingClient] = useState(false);
-
-  async function handleCreateClient() {
-    if (!newClientName.trim()) return;
-    setCreatingClient(true);
-    try {
-      const created = await api.cashflow.clients.create({
-        name: newClientName.trim(),
-        email: newClientEmail.trim() || null,
-        address: newClientAddress.trim() || null,
-        kvkNumber: newClientKvk.trim() || null,
-        standardRate: newClientRate ? Number(newClientRate) : null,
-      });
-      setClients(prev => [...prev, created]);
-      setClientId(created.id);
-      setShowNewClient(false);
-      setNewClientName(""); setNewClientEmail(""); setNewClientAddress(""); setNewClientKvk(""); setNewClientRate("");
-    } catch (err) {
-    report(err, "cashflow.actionFailed");
-  } finally {
-      setCreatingClient(false);
-    }
+  function handleClientCreated(created: CashflowClient) {
+    setClients(prev => [...prev, created]);
+    setClientId(created.id);
+    setShowNewClient(false);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -95,7 +71,6 @@ export function NewProjectClient({
 
   return (
     <div className="px-4 sm:px-6 py-6 max-w-2xl mx-auto space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
       <h1 className="text-xl font-bold text-white">{editId ? t("Project bewerken") : t("Nieuw project")}</h1>
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -121,21 +96,7 @@ export function NewProjectClient({
             {showNewClient ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
           </button>
 
-          {showNewClient && (
-            <div className="p-4 bg-zinc-800/60 border border-zinc-700 rounded-lg space-y-3">
-              <p className="text-xs font-semibold text-zinc-300">{t("Klant aanmaken")}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input aria-label={t("Klantnaam")} placeholder={t("Klantnaam")} value={newClientName} onChange={e => setNewClientName(e.target.value)} className="bg-zinc-700 border-zinc-600 text-xs" />
-                <Input aria-label={t("Klantemail")} placeholder={t("Klantemail")} value={newClientEmail} onChange={e => setNewClientEmail(e.target.value)} className="bg-zinc-700 border-zinc-600 text-xs" />
-                <Input aria-label={t("Klantadres")} placeholder={t("Klantadres")} value={newClientAddress} onChange={e => setNewClientAddress(e.target.value)} className="bg-zinc-700 border-zinc-600 text-xs sm:col-span-2" />
-                <Input aria-label={t("KVK-nummer (optioneel)")} placeholder={t("KVK-nummer (optioneel)")} value={newClientKvk} onChange={e => setNewClientKvk(e.target.value)} className="bg-zinc-700 border-zinc-600 text-xs" />
-                <Input type="number" aria-label={t("Tarief (€/uur)")} placeholder={t("Tarief (€/uur)")} value={newClientRate} onChange={e => setNewClientRate(e.target.value)} className="bg-zinc-700 border-zinc-600 text-xs" />
-                <Button type="button" onClick={handleCreateClient} disabled={creatingClient || !newClientName.trim()} className="bg-blue-600 hover:bg-blue-700 text-white text-xs self-end">
-                  {creatingClient ? t("Aanmaken...") : t("Klant aanmaken")}
-                </Button>
-              </div>
-            </div>
-          )}
+          {showNewClient && <NewClientForm onCreated={handleClientCreated} />}
         </div>
 
         <div className="space-y-4 p-5 bg-zinc-900 border border-zinc-800 rounded-xl">
@@ -163,7 +124,7 @@ export function NewProjectClient({
           </div>
         </div>
 
-        {error && <p className="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-4 py-2">{error}</p>}
+        <InlineAlert>{error}</InlineAlert>
 
         <div className="flex gap-3 justify-end">
           <Button type="button" onClick={() => router.push("/cashflow/projects")} className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm">

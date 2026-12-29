@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { YearSelector } from "../year-selector";
 import { formatDate, formatEuro } from "../cashflow-format";
-import { ExpenseReceiptModal } from "./expense-receipt-modal";
+import { DocumentModal } from "@/app/cashflow/document-modal";
 import { ExpenseForm } from "./expense-form";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -330,9 +330,11 @@ export function ExpensesClient({
         </div>
       )}
 
-      {viewingReceiptExpense && (
-        <ExpenseReceiptModal
-          expense={viewingReceiptExpense}
+      {viewingReceiptExpense?.receiptPdfPath && (
+        <DocumentModal
+          title={`${viewingReceiptExpense.description} — ${t("Bon / Factuur")}`}
+          path={viewingReceiptExpense.receiptPdfPath}
+          fileName={viewingReceiptExpense.receiptPdfName || t("Bon.pdf")}
           onClose={() => setViewingReceiptExpense(null)}
         />
       )}

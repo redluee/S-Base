@@ -22,8 +22,6 @@ import { formatServicePeriod, getServicePeriod } from "../../cashflow-service-pe
 import { ClientSection } from "./client-section";
 import { DetailsSection } from "./details-section";
 import { LinesSection } from "./lines-section";
-import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
 import { CashflowEmailInvoiceModal } from "../../cashflow-email-modal";
 
 function linesFromInvoice(inv: CashflowInvoiceFull): InvoiceLine[] {
@@ -71,7 +69,6 @@ export function NewInvoiceClient({
   tradeNames: CashflowTradeName[];
   nextInvoiceNumber: string;
 }) {
-  const { error: actionError, report } = useActionError();
   const router = useRouter();
   const inv = initialInvoice;
 
@@ -99,12 +96,6 @@ export function NewInvoiceClient({
   const [lines, setLines] = useState<InvoiceLine[]>(() => (inv ? linesFromInvoice(inv) : emptyLines()));
 
   const [showNewClient, setShowNewClient] = useState(false);
-  const [newClientName, setNewClientName] = useState("");
-  const [newClientEmail, setNewClientEmail] = useState("");
-  const [newClientAddress, setNewClientAddress] = useState("");
-  const [newClientKvk, setNewClientKvk] = useState("");
-  const [newClientRate, setNewClientRate] = useState("");
-  const [creatingClient, setCreatingClient] = useState(false);
 
   const updateFirstLineRate = (rate: number | null | undefined) => {
     if (rate !== undefined && rate !== null) {
@@ -124,6 +115,7 @@ export function NewInvoiceClient({
     } else {
       const cid = selected.id;
       setClientId(cid);
+      setFieldErrors(prev => ({ ...prev, clientId: undefined }));
       if (selected.standardRate !== undefined && selected.standardRate !== null) {
         updateFirstLineRate(selected.standardRate);
       }
@@ -191,30 +183,10 @@ export function NewInvoiceClient({
     setLines(prev => recalculateLines(prev.filter(l => l.localId !== id)));
   }
 
-  async function handleCreateClient() {
-    if (!newClientName.trim()) return;
-    setCreatingClient(true);
-    try {
-      const created = await api.cashflow.clients.create({
-        name: newClientName.trim(),
-        email: newClientEmail.trim() || null,
-        address: newClientAddress.trim() || null,
-        kvkNumber: newClientKvk.trim() || null,
-        standardRate: newClientRate ? Number(newClientRate) : null,
-      });
-      setClients(prev => [...prev, created]);
-      setClientId(created.id);
-      setFieldErrors(prev => ({ ...prev, clientId: undefined }));
-      if (created.standardRate !== undefined && created.standardRate !== null) {
-        updateFirstLineRate(created.standardRate);
-      }
-      setShowNewClient(false);
-      setNewClientName(""); setNewClientEmail(""); setNewClientAddress(""); setNewClientKvk(""); setNewClientRate("");
-    } catch (err) {
-    report(err, "cashflow.actionFailed");
-  } finally {
-      setCreatingClient(false);
-    }
+  function handleClientCreated(created: CashflowClient) {
+    setClients(prev => [...prev, created]);
+    handleSelectClient(created);
+    setShowNewClient(false);
   }
 
   const total = lines.reduce((s, l) => s + l.totalCost, 0);
@@ -280,31 +252,19 @@ export function NewInvoiceClient({
 
   return (
     <div className="px-4 sm:px-6 py-6 max-w-4xl mx-auto space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
       <h1 className="text-xl font-bold text-white">{editId ? t("Factuur bewerken") : t("Nieuwe factuur")}</h1>
 
       <ClientSection
         clientId={clientId}
         clients={clients}
-        creatingClient={creatingClient}
         fieldErrors={fieldErrors}
         filteredProjects={filteredProjects}
-        handleCreateClient={handleCreateClient}
+        onClientCreated={handleClientCreated}
         handleProjectChange={handleProjectChange}
         handleSelectClient={handleSelectClient}
         invoiceName={invoiceName}
-        newClientAddress={newClientAddress}
-        newClientEmail={newClientEmail}
-        newClientKvk={newClientKvk}
-        newClientName={newClientName}
-        newClientRate={newClientRate}
         projectId={projectId}
         setInvoiceName={setInvoiceName}
-        setNewClientAddress={setNewClientAddress}
-        setNewClientEmail={setNewClientEmail}
-        setNewClientKvk={setNewClientKvk}
-        setNewClientName={setNewClientName}
-        setNewClientRate={setNewClientRate}
         setShowNewClient={setShowNewClient}
         setTradeNameId={setTradeNameId}
         showNewClient={showNewClient}
