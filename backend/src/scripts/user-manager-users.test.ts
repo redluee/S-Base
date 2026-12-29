@@ -29,6 +29,7 @@ describe("user-manager users", () => {
     expect(names(["none"])).toEqual([]);
     expect(names(["smaak tracker"])).toEqual(["recipes"]);
     expect(names(["1"])).toEqual(["workout"]);
+    expect(selectModules([{ ...rows[0], moduleAlias: null }, rows[1]], [" workout", ""])).toEqual([rows[1]]);
   });
 
   it("creates a user with every module when asked for all", async () => {

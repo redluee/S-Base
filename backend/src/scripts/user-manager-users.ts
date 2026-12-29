@@ -26,7 +26,7 @@ export async function listUsers() {
 type ModuleRow = typeof modules.$inferSelect;
 
 export function selectModules(allModules: ModuleRow[], selection?: string[]): ModuleRow[] {
-  const wanted = new Set(selection?.map((entry) => entry.toLowerCase()));
+  const wanted = new Set(selection?.map((entry) => entry.trim().toLowerCase()).filter(Boolean));
   if (!selection || wanted.has("all")) return allModules;
   return allModules.filter((m) =>
     [m.moduleName, m.moduleAlias ?? "", String(m.moduleId)].some((name) => wanted.has(name.toLowerCase())),
