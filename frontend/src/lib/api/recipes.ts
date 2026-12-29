@@ -1,5 +1,5 @@
 import { request as clientRequest, type Fetcher } from "./core";
-import type { FullRecipe, Recipe, RecipeDraft } from "@backend/types/recipes";
+import type { FullRecipe, Recipe, RecipeCreateInput, RecipeDraft, RecipeUpdateInput } from "@backend/types/recipes";
 
 export const createRecipesApi = (request: Fetcher) => ({
   list: (status?: string, sortBy?: string, sortOrder?: string, q?: string) => {
@@ -21,10 +21,10 @@ export const createRecipesApi = (request: Fetcher) => ({
   importText: (text: string) =>
     request<RecipeDraft>("/recipes/import", { method: "POST", body: JSON.stringify({ text }) }),
 
-  create: (data: unknown) =>
+  create: (data: RecipeCreateInput) =>
     request<FullRecipe>("/recipes", { method: "POST", body: JSON.stringify(data) }),
 
-  update: (id: number, data: unknown) =>
+  update: (id: number, data: RecipeUpdateInput) =>
     request<FullRecipe>(`/recipes/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
   delete: (id: number) =>
