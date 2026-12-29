@@ -16,6 +16,7 @@ export const commonNl: Record<string, string> = {
   "auth.noAccountTitle": "Geen account gevonden",
   "auth.backendUnreachable": "Backend niet bereikbaar.",
   "auth.exchangeFailed": "Inloggen via Cloudflare mislukt.",
+  "auth.notVerified": "Cloudflare heeft deze aanmelding niet bevestigd. Open S-Base opnieuw via het gewone adres.",
   "auth.notImpersonating": "Je bekijkt op dit moment geen andere gebruiker.",
   "auth.userChanged": "In een ander tabblad is iemand anders ingelogd. Herlaad de pagina.",
   "auth.userChangedNotice": "In een ander tabblad is iemand anders ingelogd. Op deze pagina wordt niets meer opgeslagen tot je hem herlaadt.",

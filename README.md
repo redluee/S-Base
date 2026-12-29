@@ -72,6 +72,15 @@ Create a `.env` (see `.env.example` for every option) or set the variables in yo
 | `INTERNAL_AUTH_SECRET` | Shared secret for backend **and** Next.js server (used by `/api/auth/cf-login`). Generate with `openssl rand -hex 32`. Without it the backend refuses every Cloudflare login. |
 | `ALLOWED_ORIGINS` | Comma-separated origins allowed for cross-origin API requests, e.g. `https://base.example.com`. Empty means same-origin only. |
 
+Strongly recommended, both for the Next.js server:
+
+| Variable | Purpose |
+|----------|---------|
+| `CF_ACCESS_TEAM_DOMAIN` | Team domain of Cloudflare Access, e.g. `example.cloudflareaccess.com` |
+| `CF_ACCESS_AUD` | Audience tag of the Access application |
+
+With these, a Cloudflare login needs the token that Cloudflare signed. Without them the plain `cf-access-authenticated-user-email` header is believed, so anyone who can reach port `3000` without going through the tunnel (home network, VPN) can log in as any user whose address they know.
+
 Optional: `DB_PATH`, `UPLOADS_DIR`, `PORT` (default `3001`), `HOST` (default `0.0.0.0`), `BACKUP_DIR`, `BACKUP_KEEP` (default `14`) and the settings of single modules (Minecraft, Discord, SMTP, Gemini, TMDB, minor publishing).
 
 `API_URL` (default `http://127.0.0.1:3001/api`) is read while the frontend is **built**: Next stores the address of the `/api/*` rewrite in the build output, so changing it needs a new build.
