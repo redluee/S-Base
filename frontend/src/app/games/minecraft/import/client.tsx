@@ -364,7 +364,7 @@ export default function ImportServerPage() {
           <Input
             value={serverDir}
             onChange={(e) => setServerDir(e.target.value)}
-            placeholder="/path/to/server"
+            placeholder="/pad/naar/server"
             className="font-mono text-xs"
             required
           />
