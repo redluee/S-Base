@@ -99,6 +99,10 @@ function WindowForm({ title, subtitle, onClose, onSubmit, submitLabel, busyLabel
   );
 }
 
+/** Behind what is filled in already. The window selects all of it, and then one key is enough to lose it. */
+const atTheEnd = ({ currentTarget: field }: FocusEvent) =>
+  setTimeout(() => field instanceof HTMLInputElement && field.setSelectionRange(field.value.length, field.value.length));
+
 /** A form in a sheet. Its buttons are always in view. */
 export function FormWindow({ wide, ...form }: FormWindowProps) {
   const body = useRef<HTMLDivElement>(null);
@@ -106,7 +110,9 @@ export function FormWindow({ wide, ...form }: FormWindowProps) {
   /** Ready to type, except where that would put a keyboard over half of the window. */
   function firstField() {
     if (!window.matchMedia("(pointer: fine)").matches) return true;
-    return body.current?.querySelector<HTMLElement>("input:not([type=file]), select, textarea") ?? true;
+    const field = body.current?.querySelector<HTMLElement>("input:not([type=file]), select, textarea") ?? null;
+    if (field instanceof HTMLInputElement && field.type === "text") field.addEventListener("focus", atTheEnd, { once: true });
+    return field ?? true;
   }
   return (
     <FormOverlay

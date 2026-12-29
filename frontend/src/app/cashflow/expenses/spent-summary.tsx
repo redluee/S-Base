@@ -45,9 +45,9 @@ export function SpentSummary({ label, total, groups, chosen, onChoose }: {
         open={open}
         onToggle={setOpen}
         header={() => (
-          <span className="flex min-w-0 flex-1 flex-col justify-between gap-x-2 min-[22.5rem]:flex-row min-[22.5rem]:items-end">
+          <span className="flex min-w-0 flex-1 flex-col justify-between gap-x-2 min-[22.5rem]:flex-row min-[22.5rem]:items-center">
             <Total label={label} total={total} />
-            <span className="pb-0.5 text-sm font-semibold text-fin-subtle min-[22.5rem]:-mr-1.5">{t("cashflow.perCategory")}</span>
+            <span className="text-sm font-semibold text-fin-subtle min-[22.5rem]:-mr-1.5">{t("cashflow.perCategory")}</span>
           </span>
         )}
       >

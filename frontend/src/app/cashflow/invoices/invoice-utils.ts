@@ -157,9 +157,15 @@ export function sortInvoices(
 export interface InvoiceMonth {
   /** "2026-12" */
   month: string;
-  /** Of every invoice in this month, also those that are not in view yet. */
+  /** Of every invoice in this month, also those that are not in view yet: see `invoiceTotal`. */
   total: number;
   invoices: CashflowInvoiceSummary[];
+}
+
+/** What these invoices come to. A draft is no turnover yet, so drafts only count when there is nothing else. */
+export function invoiceTotal(invoices: Pick<CashflowInvoiceSummary, "status" | "total">[]): number {
+  const sent = invoices.filter((inv) => inv.status !== "draft");
+  return sumAmounts((sent.length > 0 ? sent : invoices).map((inv) => inv.total));
 }
 
 /** The first `shown` invoices of a list that is sorted by date, per month. */
@@ -175,7 +181,7 @@ export function invoiceMonths(sorted: CashflowInvoiceSummary[], shown: number): 
   let left = shown;
   for (const [month, all] of months) {
     if (left <= 0) break;
-    groups.push({ month, total: sumAmounts(all.map((inv) => inv.total)), invoices: all.slice(0, left) });
+    groups.push({ month, total: invoiceTotal(all), invoices: all.slice(0, left) });
     left -= all.length;
   }
   return groups;

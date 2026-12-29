@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { clientSummary, owedBy, rateText } from "./client-summary";
 
-const client = { totalOpen: 0, totalOverdue: 0, invoiceCount: 0, address: "Marktplein 5" as string | null };
+const client = { totalOpen: 0, totalOverdue: 0, invoiceCount: 0, address: "Marktplein 5" as string | null, email: "a@voorbeeld.example" as string | null };
 const plain = (text: string | null) => text?.replace(/\s/g, " ") ?? null;
 const summary = (part: Partial<typeof client>) => {
   const { meta, metaTone } = clientSummary({ ...client, ...part });
@@ -15,6 +15,7 @@ describe("the one fact in the row of a client", () => {
   test("then a missing address, which every invoice needs", () => {
     expect(summary({ totalOverdue: 540, address: null })).toEqual(["€ 540,00 te laat · adres ontbreekt", "danger"]);
     expect(summary({ totalOpen: 1800, address: null })).toEqual(["Adres ontbreekt", "danger"]);
+    expect(summary({ address: null, email: null })).toEqual(["Adres en e-mailadres ontbreken", "danger"]);
     expect(summary({ invoiceCount: 3, address: " " })).toEqual(["Adres ontbreekt", "danger"]);
   });
   test("then what is open, then how many invoices there are", () => {

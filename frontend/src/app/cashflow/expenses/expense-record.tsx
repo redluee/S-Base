@@ -39,6 +39,7 @@ export function ExpenseRecord({ expense, onClose, onEdit, onRemove }: {
         { label: t("Categorie"), value: categoryOf(expense) },
         { label: t("Handelsnaam"), value: expense.tradeNameDisplay },
         { label: t("cashflow.notes"), value: expense.notes },
+        !expense.receiptPdfPath && { label: t("cashflow.receipt"), value: t("cashflow.noReceipt") },
       ]}
       actions={[
         expense.receiptPdfPath && { icon: FileText, label: t("Bon bekijken"), onSelect: () => setShowsReceipt(true) },

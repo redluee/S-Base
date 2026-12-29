@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Send, Trash2 } from "lucide-react";
+import { Eye, Mail, Send, Trash2 } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { ActionErrorScope } from "@/components/ui/action-error";
 import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
@@ -136,6 +136,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
             items={[
               savedInvoice.status === "draft" &&
                 values.status === "draft" && { icon: Send, label: t("cashflow.markSent"), onSelect: () => void markSent() },
+              values.status !== "draft" && { icon: Mail, label: t("cashflow.saveAndMail"), onSelect: () => void saveAndMail() },
               { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => actions.remove(savedInvoice) },
             ]}
           />

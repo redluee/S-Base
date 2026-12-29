@@ -20,14 +20,14 @@ export function owedBy({ totalOpen, totalOverdue }: Owing): { late: string | nul
 }
 
 /** What matters most about a client, for its row in the list. What needs attention is all there. */
-export function clientSummary(client: Owing & Pick<CashflowClient, "invoiceCount" | "address">): { meta: string; metaTone: Tone } {
+export function clientSummary(client: Owing & Pick<CashflowClient, "invoiceCount" | "address" | "email">): { meta: string; metaTone: Tone } {
   const { late, open } = owedBy(client);
   // Without an address the invoice is not complete, so that needs a look before what is only open.
   const noAddress = !client.address?.trim();
   if (late) {
     return { meta: t(noAddress ? "cashflow.amountOverdueNoAddress" : "cashflow.amountOverdue", { total: late }), metaTone: "danger" };
   }
-  if (noAddress) return { meta: t("cashflow.addressMissing"), metaTone: "danger" };
+  if (noAddress) return { meta: t(client.email ? "cashflow.addressMissing" : "cashflow.addressAndEmailMissing"), metaTone: "danger" };
   if (open) return { meta: t("cashflow.amountOpen", { total: open }), metaTone: "quiet" };
   if (client.invoiceCount === 0) return { meta: t("cashflow.noInvoicesYet"), metaTone: "quiet" };
   return { meta: formatCount("cashflow.invoiceCount", client.invoiceCount), metaTone: "quiet" };

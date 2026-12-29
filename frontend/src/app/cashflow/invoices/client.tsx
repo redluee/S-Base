@@ -1,6 +1,5 @@
 "use client";
 
-import { sumAmounts } from "@backend/shared/cashflow";
 import { FileText, SearchX } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -27,9 +26,10 @@ import {
   sortInvoices,
   sortOf,
   statusOf,
+  invoiceTotal,
 } from "./invoice-utils";
 
-const totalOf = (invoices: CashflowInvoiceSummary[]) => formatEuro(sumAmounts(invoices.map((inv) => inv.total)));
+const totalOf = (invoices: CashflowInvoiceSummary[]) => formatEuro(invoiceTotal(invoices));
 const rowsOf = (invoices: CashflowInvoiceSummary[], rowDate: RowDate) =>
   invoices.map((inv) => <InvoiceRow key={inv.id} invoice={inv} rowDate={rowDate} />);
 

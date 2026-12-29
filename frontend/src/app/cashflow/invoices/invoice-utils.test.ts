@@ -8,6 +8,7 @@ import {
   invoiceHref,
   invoiceLine,
   invoiceMonths,
+  invoiceTotal,
   matchesStatus,
   openInvoices,
   paidIn,
@@ -210,6 +211,14 @@ describe("the text of a row", () => {
     expect(note({ status: "paid" })).toBe("Betaald");
     expect(note({ status: "overdue", paymentDueDate: day(1, 24) })).toBe("17 dagen te laat");
     expect(note({ status: "overdue", paymentDueDate: day(2, 9) })).toBe("1 dag te laat");
+  });
+});
+
+describe("invoiceTotal", () => {
+  it("leaves out drafts, which are no turnover yet, unless there is nothing else", () => {
+    expect(invoiceTotal([invoice(1, { total: 1800 }), invoice(2, { status: "draft", total: 990 })])).toBe(1800);
+    expect(invoiceTotal([invoice(1, { status: "draft", total: 990 })])).toBe(990);
+    expect(invoiceTotal([])).toBe(0);
   });
 });
 
