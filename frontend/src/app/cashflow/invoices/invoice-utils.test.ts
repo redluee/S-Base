@@ -6,12 +6,18 @@ import {
   filterInvoices,
   INVOICE_FILTERS,
   invoiceHref,
+  invoiceLine,
+  invoiceMonths,
   mailLabel,
   matchesStatus,
   openInvoices,
   paidIn,
+  rowsInView,
   sortInvoices,
+  sortOf,
   statusDetail,
+  statusNote,
+  statusOf,
   yearOptions,
 } from "./invoice-utils";
 
@@ -71,6 +77,12 @@ describe("filterInvoices", () => {
     expect(find({ q: "bestaat niet" })).toEqual([]);
   });
 
+  it("searches what was done, as it is on the lines", () => {
+    const lines = [invoice(1, { lineText: "Productfoto's bewerken Reiskosten" }), invoice(2, { lineText: "Advies" })];
+    expect(ids(filterInvoices(lines, { ...INVOICE_FILTERS, q: "bewerken" }))).toEqual([1]);
+    expect(ids(filterInvoices(lines, { ...INVOICE_FILTERS, q: "hoekje advies" }))).toEqual([2]);
+  });
+
   it("combines client and project", () => {
     expect(find({ clientId: "1" })).toEqual([1, 3]);
     expect(find({ clientId: "1", projectId: "4" })).toEqual([1]);
@@ -84,6 +96,121 @@ describe("filterInvoices", () => {
     expect(yearOptions(list, "")).toEqual({ dated: [2026], paid: [2027] });
     expect(yearOptions(list, paidIn(2024))).toEqual({ dated: [2026], paid: [2027, 2024] });
     expect(yearOptions(list, "2023")).toEqual({ dated: [2026, 2023], paid: [2027] });
+  });
+});
+
+describe("searching on a date", () => {
+  const list = [
+    invoice(1, { dateCreated: day(12, 20) }),
+    invoice(2, { dateCreated: day(12, 2), clientName: "Bakkerij Voorbeeld" }),
+    invoice(3, { dateCreated: day(3, 20) }),
+    invoice(4, { dateCreated: day(12, 20, 2025), invoiceNumber: "2025-004" }),
+    invoice(5, { dateCreated: null, createdAt: "2026-12-20 10:00:00" }),
+  ];
+  const find = (q: string) => ids(filterInvoices(list, { ...INVOICE_FILTERS, q }));
+
+  it("finds the day the way the row shows it, and not every invoice with those figures", () => {
+    for (const q of ["20 dec", "20 dec.", "20 December"]) expect(find(q)).toEqual([1, 4]);
+    expect(find("2 dec")).toEqual([2]);
+    expect(find("20 mrt")).toEqual([3]);
+  });
+
+  it("finds a date in figures, with or without the year", () => {
+    for (const q of ["20-12-2026", "20/12/2026", "20-12-26"]) expect(find(q)).toEqual([1]);
+    expect(find("20-12")).toEqual([1, 4]);
+    expect(find("20 dec 2025")).toEqual([4]);
+    expect(find("20-13-2026")).toEqual([]);
+  });
+
+  it("finds a month, with a draft that was made in it", () => {
+    expect(find("december 2026")).toEqual([1, 2, 5]);
+    expect(find("dec")).toEqual([1, 2, 4, 5]);
+  });
+
+  it("finds a date in the lines only when it is written there like that", () => {
+    const lines = [invoice(1, { dateCreated: day(1, 5), invoiceNumber: "2026-020", lineText: "Onderhoud december 2025" })];
+    const inLines = (q: string) => filterInvoices(lines, { ...INVOICE_FILTERS, q }).length;
+    expect([inLines("december 2025"), inLines("onderhoud dec"), inLines("20 dec"), inLines("december 2026")]).toEqual([1, 1, 0, 0]);
+  });
+
+  it("combines a date with other words", () => {
+    expect(find("bakkerij december 2026")).toEqual([2]);
+    expect(find("december 2026 hoekje")).toEqual([1, 5]);
+    expect(find("bakkerij 20 dec")).toEqual([]);
+  });
+
+  it("still finds a name that looks like a month", () => {
+    const names = [invoice(1, { dateCreated: day(6, 1), clientName: "Mei & Zonen" }), invoice(2, { dateCreated: day(6, 2) })];
+    expect(ids(filterInvoices(names, { ...INVOICE_FILTERS, q: "mei" }))).toEqual([1]);
+    expect(ids(filterInvoices(names, { ...INVOICE_FILTERS, q: "mei zonen" }))).toEqual([1]);
+  });
+});
+
+describe("invoiceMonths", () => {
+  const list = [
+    invoice(1, { dateCreated: day(12, 20), total: 0.1 }),
+    invoice(2, { dateCreated: null, createdAt: "2026-12-01 10:00:00", total: 0.2 }),
+    invoice(3, { dateCreated: day(11, 5), total: 40 }),
+    invoice(4, { dateCreated: day(11, 1), total: 2 }),
+    invoice(5, { dateCreated: day(10, 1), total: 7 }),
+  ];
+
+  it("keeps the order and adds up each month", () => {
+    expect(invoiceMonths(list, 50).map(({ month, total, invoices }) => [month, total, ids(invoices)])).toEqual([
+      ["2026-12", 0.3, [1, 2]],
+      ["2026-11", 42, [3, 4]],
+      ["2026-10", 7, [5]],
+    ]);
+  });
+
+  it("counts a whole month while only a part of it is in view, and leaves later months out", () => {
+    expect(invoiceMonths(list, 3).map(({ month, total, invoices }) => [month, total, ids(invoices)])).toEqual([
+      ["2026-12", 0.3, [1, 2]],
+      ["2026-11", 42, [3]],
+    ]);
+    expect(invoiceMonths(list, 2)).toHaveLength(1);
+    expect(invoiceMonths([], 50)).toEqual([]);
+  });
+
+  it("puts an invoice in the month it has in the Netherlands", () => {
+    expect(invoiceMonths([invoice(1, { dateCreated: Date.UTC(2026, 10, 30, 23, 30) })], 50)[0]?.month).toBe("2026-12");
+  });
+});
+
+describe("the address", () => {
+  it("falls back on what is usual when it holds something unknown", () => {
+    expect([rowsInView(""), rowsInView("100"), rowsInView("7"), rowsInView("-1"), rowsInView("alles"), rowsInView("50.5")]).toEqual([
+      50, 100, 50, 50, 50, 50,
+    ]);
+    expect(sortOf({ sortBy: "total", sortOrder: "asc" }).label).toBe("cashflow.sort.lowest");
+    expect(sortOf({ sortBy: "total", sortOrder: "" })).toEqual(sortOf(INVOICE_FILTERS));
+    expect([statusOf({ status: "sent" }), statusOf({ status: "paid" }), statusOf({ status: "kwijt" })]).toEqual(["open", "paid", ""]);
+  });
+});
+
+describe("the text of a row", () => {
+  it("has the number and the day, or says that there is no date", () => {
+    expect(invoiceLine(invoice(22, { dateCreated: day(12, 20) }), "inMonth")).toBe("2026-022 · 20 dec");
+    expect(invoiceLine(invoice(24, { dateCreated: null }), "inMonth")).toBe("2026-024 · zonder datum");
+  });
+
+  it("says the year without a heading, and when to pay once that is the order", () => {
+    const inv = invoice(22, { dateCreated: day(12, 20), paymentDueDate: day(12, 30) });
+    const line = (rowDate: "invoice" | "due", now: string) => invoiceLine(inv, rowDate, new Date(now));
+    expect(line("invoice", "2026-12-28T09:00:00Z")).toBe("2026-022 · 20 dec");
+    expect(line("invoice", "2027-01-02T09:00:00Z")).toBe("2026-022 · 20 dec 2026");
+    expect(line("due", "2026-12-28T09:00:00Z")).toBe("2026-022 · betalen op 30 dec");
+    expect(invoiceLine(invoice(24, { dateCreated: null, paymentDueDate: null }), "due")).toBe("2026-024 · zonder datum");
+  });
+
+  it("has the status in a word, and how late an overdue invoice is", () => {
+    const now = new Date("2026-02-10T09:00:00Z");
+    const note = (over: Partial<CashflowInvoiceSummary>) => statusNote(invoice(1, over), now);
+    expect(note({ status: "draft" })).toBe("Concept");
+    expect(note({ status: "sent", paymentDueDate: day(2, 18) })).toBe("Openstaand");
+    expect(note({ status: "paid" })).toBe("Betaald");
+    expect(note({ status: "overdue", paymentDueDate: day(1, 24) })).toBe("17 dagen te laat");
+    expect(note({ status: "overdue", paymentDueDate: day(2, 9) })).toBe("1 dag te laat");
   });
 });
 

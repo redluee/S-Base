@@ -1,12 +1,24 @@
-import { type InvoiceStatus, isOpenInvoice, isReminder } from "@backend/shared/cashflow";
+import { type InvoiceStatus, isOpenInvoice, isReminder, sumAmounts } from "@backend/shared/cashflow";
 import { daysBetween, parseDateString, today } from "@backend/shared/dates";
 import type { CashflowInvoiceFull, CashflowInvoiceSummary } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { amountText, formatCount, formatDate, formatEuro, formatPrice } from "../cashflow-format";
 import { amountTexts, matchesSearch } from "../search";
+import { isOnDate, takeDate } from "./date-search";
 
-export type SortField = "number" | "client" | "date" | "dueDate" | "total";
-export type SortOrder = "asc" | "desc";
+/** The orders of the list, the usual one first. */
+export const SORTS = [
+  { by: "date", order: "desc", label: "cashflow.sort.newest" },
+  { by: "date", order: "asc", label: "cashflow.sort.oldest" },
+  { by: "dueDate", order: "asc", label: "cashflow.sort.dueFirst" },
+  { by: "dueDate", order: "desc", label: "cashflow.sort.dueLast" },
+  { by: "total", order: "desc", label: "cashflow.sort.highest" },
+  { by: "total", order: "asc", label: "cashflow.sort.lowest" },
+  { by: "client", order: "asc", label: "Klant (A - Z)" },
+  { by: "client", order: "desc", label: "Klant (Z - A)" },
+  { by: "number", order: "desc", label: "Factuurnummer (aflopend)" },
+  { by: "number", order: "asc", label: "Factuurnummer (oplopend)" },
+];
 
 /** The groups an invoice list can be narrowed to. "open" is everything that still has to be paid. */
 export const STATUS_FILTERS = ["", "open", "overdue", "draft", "paid"] as const;
@@ -17,10 +29,28 @@ export const INVOICE_FILTERS = {
   projectId: "",
   year: "",
   status: "",
-  sortBy: "date",
-  sortOrder: "desc",
+  sortBy: SORTS[0].by,
+  sortOrder: SORTS[0].order,
+  /** How many rows are in view, once more of them were asked for. */
+  show: "",
 };
 export type InvoiceFilters = typeof INVOICE_FILTERS;
+
+/** The chosen order. An address with an order that does not exist gets the usual one. */
+export const sortOf = ({ sortBy, sortOrder }: Pick<InvoiceFilters, "sortBy" | "sortOrder">) =>
+  SORTS.find(({ by, order }) => by === sortBy && order === sortOrder) ?? SORTS[0];
+
+/** The chosen status. Older addresses have "sent" for what is now "open". */
+export function statusOf({ status }: Pick<InvoiceFilters, "status">): (typeof STATUS_FILTERS)[number] {
+  return status === "sent" ? "open" : (STATUS_FILTERS.find((known) => known === status) ?? "");
+}
+
+export const PAGE_SIZE = 50;
+
+export function rowsInView(show: string): number {
+  const count = Number(show);
+  return Number.isInteger(count) && count > PAGE_SIZE ? count : PAGE_SIZE;
+}
 
 export function invoiceHref(inv: { id: number; status: InvoiceStatus }): string {
   return inv.status === "draft" ? `/cashflow/invoices/new?edit=${inv.id}` : `/cashflow/invoices/${inv.id}`;
@@ -31,7 +61,9 @@ export function invoiceMoment(inv: Pick<CashflowInvoiceSummary, "dateCreated" | 
   return inv.dateCreated ?? parseDateString(inv.createdAt).getTime();
 }
 
-const yearOf = (timestamp: number) => Number(today(new Date(timestamp)).slice(0, 4));
+/** "2026-12" */
+const monthOf = (timestamp: number) => today(new Date(timestamp)).slice(0, 7);
+const yearOf = (timestamp: number) => Number(monthOf(timestamp).slice(0, 4));
 
 /** The value of the year filter for "paid in this year", next to a plain year for the date on the invoice. */
 export const paidIn = (year: number) => `paid-${year}`;
@@ -57,17 +89,35 @@ export function matchesStatus(status: InvoiceStatus, filter: string): boolean {
   return filter === "open" || filter === "sent" ? isOpenInvoice(status) : status === filter;
 }
 
-const matchesQuery = (inv: CashflowInvoiceSummary, query: string) =>
-  matchesSearch(query, [inv.invoiceNumber, inv.clientName, inv.projectName, inv.name, inv.tradeNameDisplay, ...amountTexts(inv.total)]);
+/** Every word that was typed is on the invoice. A date can also be the one of the invoice; its words then count as one. */
+function queryMatcher(query: string): (inv: CashflowInvoiceSummary) => boolean {
+  const typed = takeDate(query);
+  return (inv) => {
+    const texts = [
+      inv.invoiceNumber,
+      inv.clientName,
+      inv.projectName,
+      inv.name,
+      inv.tradeNameDisplay,
+      inv.lineText,
+      ...amountTexts(inv.total),
+    ];
+    if (!typed) return matchesSearch(query, texts);
+    // An invoice without a date is in the list under the month it was made in, but it is not of one day.
+    const dated = (inv.dateCreated !== null || !typed.date.day) && isOnDate(invoiceMoment(inv), typed.date);
+    return (dated || matchesSearch(typed.written, texts)) && matchesSearch(typed.rest, texts);
+  };
+}
 
-/** Everything but the status, so the status tabs can count what they would show. */
+/** Everything but the status, so each status can say how many invoices it would show. */
 export function filterInvoices(invoices: CashflowInvoiceSummary[], filters: InvoiceFilters): CashflowInvoiceSummary[] {
+  const matchesQuery = queryMatcher(filters.q);
   return invoices.filter(
     (inv) =>
       (!filters.clientId || inv.clientId === Number(filters.clientId)) &&
       (!filters.projectId || inv.projectId === Number(filters.projectId)) &&
       matchesYear(inv, filters.year) &&
-      matchesQuery(inv, filters.q),
+      matchesQuery(inv),
   );
 }
 
@@ -104,7 +154,66 @@ export function sortInvoices(
   });
 }
 
-/** What the status badge leaves out: how late, how long still, or when it was paid. */
+export interface InvoiceMonth {
+  /** "2026-12" */
+  month: string;
+  /** Of every invoice in this month, also those that are not in view yet. */
+  total: number;
+  invoices: CashflowInvoiceSummary[];
+}
+
+/** The first `shown` invoices of a list that is sorted by date, per month. */
+export function invoiceMonths(sorted: CashflowInvoiceSummary[], shown: number): InvoiceMonth[] {
+  const months = new Map<string, CashflowInvoiceSummary[]>();
+  for (const inv of sorted) {
+    const month = monthOf(invoiceMoment(inv));
+    const known = months.get(month);
+    if (known) known.push(inv);
+    else months.set(month, [inv]);
+  }
+  const groups: InvoiceMonth[] = [];
+  let left = shown;
+  for (const [month, all] of months) {
+    if (left <= 0) break;
+    groups.push({ month, total: sumAmounts(all.map((inv) => inv.total)), invoices: all.slice(0, left) });
+    left -= all.length;
+  }
+  return groups;
+}
+
+const STATUS_WORDS: Record<InvoiceStatus, string> = {
+  draft: "Concept",
+  sent: "Openstaand",
+  overdue: "Te laat",
+  paid: "Betaald",
+};
+
+export const statusWord = (status: InvoiceStatus) => t(STATUS_WORDS[status]);
+
+/** The status in a word, and of an invoice that is late how many days. */
+export function statusNote(inv: Pick<CashflowInvoiceSummary, "status" | "paymentDueDate">, now = new Date()): string {
+  if (inv.status !== "overdue" || !inv.paymentDueDate) return statusWord(inv.status);
+  return formatCount("cashflow.daysOverdue", daysBetween(today(new Date(inv.paymentDueDate)), today(now)));
+}
+
+/** Which date a row shows: the one under the heading of its month, the one of the invoice, or when it has to be paid. */
+export type RowDate = "inMonth" | "invoice" | "due";
+
+/** The one short line of an invoice in a list: "2026-022 · 20 dec". */
+export function invoiceLine(
+  inv: Pick<CashflowInvoiceSummary, "invoiceNumber" | "dateCreated" | "paymentDueDate">,
+  rowDate: RowDate = "invoice",
+  now = new Date(),
+): string {
+  const isDue = rowDate === "due" && inv.paymentDueDate !== null;
+  const date = isDue ? inv.paymentDueDate : inv.dateCreated;
+  if (!date) return `${inv.invoiceNumber} · ${t("cashflow.withoutDate")}`;
+  const sayYear = rowDate !== "inMonth" && yearOf(date) !== yearOf(now.getTime());
+  const text = formatDate(date, sayYear ? "short" : "day");
+  return `${inv.invoiceNumber} · ${isDue ? t("cashflow.payBefore", { date: text }) : text}`;
+}
+
+/** What the status leaves out: how late, how long still, or when it was paid. */
 export function statusDetail(
   inv: Pick<CashflowInvoiceSummary, "status" | "paymentDueDate" | "datePaid">,
   now = new Date(),
