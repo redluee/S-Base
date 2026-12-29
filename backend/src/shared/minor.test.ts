@@ -1,5 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { draftArgumentation, isDraftedArgumentation, isPrognosisPass, LEARNING_OUTCOME_TARGETS, passProgress, TOTAL_REQUIRED_PASSES } from "./minor";
+import {
+  draftArgumentation,
+  isDraftedArgumentation,
+  isPrognosisPass,
+  LEARNING_OUTCOME_TARGETS,
+  passProgress,
+  TOTAL_REQUIRED_PASSES,
+} from "./minor";
 
 describe("passProgress", () => {
   it("passes only when every learning outcome meets its target and the total is reached", () => {
