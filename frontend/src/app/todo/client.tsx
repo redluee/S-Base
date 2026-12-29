@@ -62,11 +62,14 @@ export function TodoClient({ initial, userId }: { initial: TodoSnapshot | null; 
               <h1 className="font-display text-2xl tracking-tight text-foreground sm:text-3xl">{t("todo.title")}</h1>
             </div>
             <div className="flex shrink-0 items-center self-start">
-              {(store.offline || store.pending) && (
-                <span className="flex size-11 items-center justify-center text-muted-foreground" title={t("todo.header.offline")}>
-                  <CloudOff className="size-4" aria-label={t("todo.header.offline")} />
-                </span>
-              )}
+              <span role="status">
+                {(store.offline || store.pending) && (
+                  <span className="flex size-11 items-center justify-center text-muted-foreground" title={t("todo.header.offline")}>
+                    <CloudOff className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{t("todo.header.offline")}</span>
+                  </span>
+                )}
+              </span>
               <Counter value={store.completedCount} onClick={ui.openHistory} />
               <button type="button" className={iconButton} onClick={ui.openManage} aria-label={t("todo.header.manage")}>
                 <Settings className="size-5" />
