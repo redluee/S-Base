@@ -35,6 +35,45 @@ describe("runMigrations", () => {
     sqlite.close();
   });
 
+  it("stores template properties without the escapes of the properties file", async () => {
+    const before = await mkdtemp(join(tmpdir(), "sbase-migrations-"));
+    const sqlite = new Database(":memory:");
+    try {
+      const files = (await readdir(MIGRATIONS_DIR)).filter((file) => file.endsWith(".sql") && file < "0067");
+      for (const file of files) await cp(join(MIGRATIONS_DIR, file), join(before, file));
+      await runMigrations(sqlite, before);
+      const insert = sqlite.prepare(
+        "INSERT INTO mc_templates (name, engine, mcVersion, propertiesJson) VALUES (?, 'vanilla', '1.21.1', ?)",
+      );
+      const raw = {
+        "level-type": "minecraft\\:flat",
+        "resource-pack": "https\\://example.com/pack.zip?v\\=2",
+        motd: "\\u00A7aHi\\! C\\:\\\\dir",
+        pvp: "true",
+      };
+      insert.run("escaped", JSON.stringify(raw));
+      insert.run("plain", JSON.stringify({ motd: 'Say "hi"', "level-type": "minecraft:normal" }));
+      insert.run("empty", null);
+
+      await runMigrations(sqlite);
+
+      const stored = sqlite.query<{ json: string | null }, []>("SELECT propertiesJson AS json FROM mc_templates").all();
+      expect(stored.map(({ json }) => (json ? JSON.parse(json) : null))).toEqual([
+        {
+          "level-type": "minecraft:flat",
+          "resource-pack": "https://example.com/pack.zip?v=2",
+          motd: "\\u00A7aHi! C:\\dir",
+          pvp: "true",
+        },
+        { motd: 'Say "hi"', "level-type": "minecraft:normal" },
+        null,
+      ]);
+    } finally {
+      sqlite.close();
+      await rm(before, { recursive: true, force: true });
+    }
+  });
+
   it("drops the notes tables, module and permissions while keeping everything else", async () => {
     const before = await mkdtemp(join(tmpdir(), "sbase-migrations-"));
     const sqlite = new Database(":memory:");

@@ -81,7 +81,15 @@ export class MinecraftLifecycle {
   }
 
   resumeTracking() {
-    for (const slug of this.runningSlugs()) this.startPlayerTracking(slug, this.parts.servers.get(slug).serverDir);
+    for (const { slug, serverDir } of this.parts.servers.rows()) {
+      try {
+        if (this.isRunning(slug)) this.startPlayerTracking(slug, serverDir);
+      } catch (error) {
+        console.error(
+          JSON.stringify({ level: "error", event: "mc_resume_tracking_failed", slug, error: String(error) }),
+        );
+      }
+    }
   }
 
   stopAllTracking() {

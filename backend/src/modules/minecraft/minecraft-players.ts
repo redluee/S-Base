@@ -4,7 +4,7 @@ import { readFile, writeFile } from "fs/promises";
 import db from "../../db/client";
 import { mc_player_sessions, mc_player_stats } from "../../db/schema/minecraft";
 import type { MinecraftService } from "./index";
-import { parsePlayerEvent } from "./player-events";
+import { parsePlayerEvent, playerInDisplayName } from "./player-events";
 import { bannedPlayersPath } from "./server-layout";
 import type { PingResult } from "./server-ping";
 
@@ -33,6 +33,7 @@ async function readBanList(path: string): Promise<BannedPlayer[]> {
 
 export class MinecraftPlayers {
   private readonly loginIds = new Map<string, string>();
+  private readonly loggingIn = new Map<number, Set<string>>();
 
   constructor(private readonly parts: Pick<MinecraftService, "idle" | "lifecycle" | "servers">) {}
 
@@ -63,7 +64,7 @@ export class MinecraftPlayers {
       this.identify(serverId, event.name, event.uuid);
       return;
     }
-    const uuid = this.uuidByName(serverId, event.name);
+    const uuid = this.uuidOfEvent(slug, serverId, event);
     if (!uuid) return;
     this.closeOpenSessions(serverId, { playerUuid: uuid });
     if (event.type === "joined") {
@@ -74,8 +75,22 @@ export class MinecraftPlayers {
     }
   }
 
+  private uuidOfEvent(
+    slug: string,
+    serverId: number,
+    { type, displayName }: { type: "joined" | "left"; displayName: string },
+  ): string | undefined {
+    const loggingIn = this.loggingIn.get(serverId);
+    const candidates =
+      type === "joined" ? [...(loggingIn ?? [])] : this.getOnline(slug).map((player) => player.playerName);
+    const name = playerInDisplayName(displayName, candidates);
+    if (type === "joined" && name) loggingIn?.delete(name);
+    return this.uuidByName(serverId, name ?? displayName);
+  }
+
   private identify(serverId: number, name: string, uuid: string) {
     this.loginIds.set(`${serverId}:${name}`, uuid);
+    this.loggingIn.set(serverId, (this.loggingIn.get(serverId) ?? new Set()).add(name));
     const stat = this.statByUuid(serverId, uuid);
     if (!stat) {
       db.insert(mc_player_stats).values({ serverId, playerUuid: uuid, playerName: name }).run();

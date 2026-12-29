@@ -25,6 +25,22 @@ describe("Minecraft lifecycle and idle monitor", () => {
     db.insert(mc_servers).values({ slug, displayName: slug, engine: "vanilla", mcVersion: "1.21.1", serverDir }).run();
   }
 
+  it("resumes tracking of the other servers when one of them cannot be checked", () => {
+    db.delete(mc_servers).run();
+    insertServer("Not A Slug", joinPath(testDir, "broken"));
+    insertServer("resumed", joinPath(testDir, "resumed"));
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    const running = spyOn(minecraft.processes, "findPids").mockReturnValue([4242]);
+    const track = spyOn(minecraft.lifecycle, "startPlayerTracking").mockImplementation(() => {});
+    try {
+      minecraft.lifecycle.resumeTracking();
+      expect(track.mock.calls).toEqual([["resumed", joinPath(testDir, "resumed")]]);
+      expect(errors).toHaveBeenCalledTimes(1);
+    } finally {
+      for (const mock of [errors, running, track]) mock.mockRestore();
+    }
+  });
+
   it("records players from the tailed log and restarts tailing on a new start", async () => {
     const slug = "test-server-tracking";
     const srvDir = joinPath(testDir, slug);

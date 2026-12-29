@@ -66,4 +66,29 @@ describe("Minecraft players", () => {
 
     db.delete(mc_servers).where(eq(mc_servers.slug, "test-server-stats")).run();
   });
+
+  it("follows players whose name is shown with a team prefix or suffix", async () => {
+    const serverDir = join(testDir, "teams");
+    db.insert(mc_servers)
+      .values({ slug: "teams", displayName: "Teams", engine: "vanilla", mcVersion: "1.21.1", serverDir })
+      .run();
+    const log = (thread: string, message: string) =>
+      minecraft.players.parseEvent("teams", `[12:00:00] [${thread}/INFO]: ${message}`);
+    const online = () => minecraft.players.getOnline("teams").map((player) => player.playerName);
+
+    log("User Authenticator #1", "UUID of player Steve is 00000000-0000-0000-0000-000000000001");
+    log("User Authenticator #2", "UUID of player Alex is 00000000-0000-0000-0000-000000000002");
+    log("Server thread", "[Red] Steve joined the game");
+    expect(online()).toEqual(["Steve"]);
+    log("Server thread", "Alex [VIP] joined the game");
+    expect(online()).toEqual(["Steve", "Alex"]);
+
+    log("Server thread", "<[Red] Steve> Alex left the game");
+    log("Server thread", "[Not Secure] <Steve> Alex left the game");
+    log("Server thread", "[Blue] Nobody left the game");
+    expect(online()).toEqual(["Steve", "Alex"]);
+
+    log("Server thread", "[Red] Steve left the game");
+    expect(online()).toEqual(["Alex"]);
+  });
 });

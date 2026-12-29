@@ -134,16 +134,19 @@ describe("Minecraft server control", () => {
     expect(online("survival")).toEqual([]);
 
     say("[12:00:05] [Server thread/INFO]: Alex (formerly known as Al) joined the game");
+    joinPlayer(minecraft, "survival", "Sam", SAM);
     for (const chat of [
       "<Sam> Alex left the game",
       "[Not Secure] <Sam> Alex left the game",
       "[Sam] Alex left the game",
+      "[Server] Alex left the game",
+      "[Not Secure] [Server] Alex left the game",
     ]) {
       say(`[12:00:10] [Server thread/INFO]: ${chat}`);
     }
-    expect(online("survival")).toEqual(["Alex"]);
+    expect(online("survival")).toEqual(["Alex", "Sam"]);
     say("[12:00:20] [Server thread/INFO] (Minecraft) Alex left the game");
-    expect(online("survival")).toEqual([]);
+    expect(online("survival")).toEqual(["Sam"]);
   });
 });
 
