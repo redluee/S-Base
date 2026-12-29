@@ -49,7 +49,7 @@ export function CustomSection({ activeTab, props, isRunning, handleChange, match
                     aria-label={t("Property Key (e.g. generate-settings)")}
                     value={newKey}
                     maxLength={64}
-                    pattern="^[a-zA-Z0-9._-]+$"
+                    pattern="^[a-zA-Z0-9._\-]+$"
                     title={t("Only letters, numbers, dots, hyphens and underscores")}
                     onChange={(e) => setNewKey(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""))}
                     disabled={isRunning}

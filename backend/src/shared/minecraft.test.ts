@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { cleanTypedSlug, isValidSlug, SLUG_MAX_LENGTH, toServerSlug } from "./minecraft";
+import { cleanTypedSlug, isValidSlug, SLUG_MAX_LENGTH, SLUG_PATTERN, toServerSlug } from "./minecraft";
 
 describe("toServerSlug", () => {
   it("makes a tidy id of a server name", () => {
@@ -14,6 +14,19 @@ describe("toServerSlug", () => {
     const slug = toServerSlug(`${"a".repeat(SLUG_MAX_LENGTH - 1)} en meer`);
     expect(slug).toBe("a".repeat(SLUG_MAX_LENGTH - 1));
     expect(isValidSlug(slug)).toBe(true);
+  });
+});
+
+describe("SLUG_PATTERN", () => {
+  it("works in the pattern attribute of a field, which browsers read with the v flag", () => {
+    const pattern = new RegExp(SLUG_PATTERN, "v");
+    expect(["my-server", "abc", "ab", "Hoofd", "a b c"].map((slug) => pattern.test(slug))).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 

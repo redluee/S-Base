@@ -8,7 +8,7 @@ export const UPLOAD_EXTENSIONS: readonly string[] = ["jar", "zip"];
 export const MAX_UPLOAD_BYTES = 512 * 1024 * 1024;
 
 export const SLUG_MAX_LENGTH = 32;
-export const SLUG_PATTERN = `^[a-z0-9-]{3,${SLUG_MAX_LENGTH}}$`;
+export const SLUG_PATTERN = `^[a-z0-9\\-]{3,${SLUG_MAX_LENGTH}}$`;
 
 export function isValidSlug(slug: string): boolean {
   return new RegExp(SLUG_PATTERN).test(slug);
