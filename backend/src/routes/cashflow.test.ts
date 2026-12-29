@@ -175,4 +175,30 @@ describe("cashflow routes error contract", () => {
     expect((await call(cookie, "GET", `/api/cashflow/projects?clientId=${client.id}`)).status).toBe(200);
     expect((await call(cookie, "GET", "/api/cashflow/dashboard?year=2026")).status).toBe(200);
   });
+
+  it("refuses dates and amounts that cannot exist", async () => {
+    const client = (await (await call(cookie, "POST", "/api/cashflow/clients", { name: "C" })).json()) as {
+      id: number;
+    };
+    const invoice = { clientId: client.id, invoiceNumber: "2026-001", status: "sent" };
+    const line = { taskDescription: "Work", type: "hours", quantity: 1, unitPrice: 10 };
+    const refused: [string, unknown][] = [
+      ["/api/cashflow/invoices", { ...invoice, dateCreated: 2 ** 53 }],
+      ["/api/cashflow/invoices", { ...invoice, dateService: -1e15 }],
+      ["/api/cashflow/invoices", { ...invoice, lines: [{ ...line, date: 1e300 }] }],
+      ["/api/cashflow/invoices", { ...invoice, lines: [{ ...line, quantity: 1e200, unitPrice: 1e200 }] }],
+      ["/api/cashflow/expenses", { description: "E", amount: 1e308 }],
+      ["/api/cashflow/expenses", { description: "E", amount: 1, date: 2 ** 53 }],
+    ];
+    for (const [path, body] of refused) {
+      const res = await call(cookie, "POST", path, body);
+      expect([res.status, await res.json()]).toEqual([400, { error: "common.invalidRequest" }]);
+    }
+    const accepted = await call(cookie, "POST", "/api/cashflow/invoices", {
+      ...invoice,
+      dateCreated: Date.UTC(2026, 0, 1),
+      lines: [{ ...line, date: Date.UTC(2025, 11, 31), quantity: 0.25, unitPrice: 85.5 }],
+    });
+    expect(accepted.status).toBe(200);
+  });
 });
