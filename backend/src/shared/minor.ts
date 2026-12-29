@@ -143,6 +143,6 @@ export function isDraftedArgumentation(lu: number, text: string, stories: DraftS
     OPEN_HEADING,
     ...stories.flatMap((story) => [storyLine(story), ...evidenceLines(story)]),
   ];
-  const known = new Set(["", ...drafted.map((line) => line.trim())]);
-  return text.split("\n").every((line) => known.has(line.trim()));
+  const known = new Set(["", ...drafted]);
+  return text.split("\n").every((line) => known.has(line.trimEnd()));
 }

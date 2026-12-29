@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { isPrognosisPass, LEARNING_OUTCOME_TARGETS, passProgress, TOTAL_REQUIRED_PASSES } from "./minor";
+import { draftArgumentation, isDraftedArgumentation, isPrognosisPass, LEARNING_OUTCOME_TARGETS, passProgress, TOTAL_REQUIRED_PASSES } from "./minor";
 
 describe("passProgress", () => {
   it("passes only when every learning outcome meets its target and the total is reached", () => {
@@ -48,5 +48,28 @@ describe("isPrognosisPass", () => {
   it("expects nothing from stories in a finished sprint or without a covering story", () => {
     expect(isPrognosisPass("-", "-", { sprintFinished: true, coveredByStory: true })).toBe(false);
     expect(isPrognosisPass("-", "-", { sprintFinished: false, coveredByStory: false })).toBe(false);
+  });
+});
+
+describe("isDraftedArgumentation", () => {
+  const story = {
+    storyNumber: "US-01",
+    title: "Voorbeeld",
+    status: "done" as const,
+    learningOutcomes: [1],
+    evidence: [{ type: "GitHub", title: "Repo", url: "https://example.com" }],
+  };
+  const draft = draftArgumentation(1, [story]) ?? "";
+
+  it("recognises a generated text, also after the story changed status", () => {
+    expect(isDraftedArgumentation(1, draft, [story])).toBe(true);
+    expect(isDraftedArgumentation(1, `${draft}\r\n`, [{ ...story, status: "in_progress" }])).toBe(true);
+  });
+
+  it("does not count text or an evidence line that the user added", () => {
+    expect(isDraftedArgumentation(1, `${draft}\nEigen tekst`, [story])).toBe(false);
+    const added = "- Bewijs (GitHub): Repo (https://example.com)";
+    expect(isDraftedArgumentation(1, `${draft}\n${added}`, [story])).toBe(false);
+    expect(isDraftedArgumentation(1, added, [story])).toBe(false);
   });
 });
