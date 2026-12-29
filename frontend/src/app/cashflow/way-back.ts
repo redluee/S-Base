@@ -11,14 +11,24 @@ export function lastAddress(path: string): string {
   return query ? `${path}?${query}` : path;
 }
 
-interface HistoryEntries {
-  currentEntry: { index: number } | null;
-  entries: () => { url: string | null }[];
+export interface GoingBack extends Event {
+  navigationType: string;
+  destination: { key: string; url: string };
 }
 
+/** The part of the Navigation API that is used here. The types of TypeScript don't have it yet. */
+export interface BrowserNavigation {
+  currentEntry: { index: number } | null;
+  entries: () => { url: string | null }[];
+  traverseTo: (key: string) => unknown;
+  addEventListener: (type: "navigate", listener: (event: GoingBack) => void) => void;
+  removeEventListener: (type: "navigate", listener: (event: GoingBack) => void) => void;
+}
+
+export const browserNavigation = () => (window as { navigation?: BrowserNavigation }).navigation;
+
 /** Whether the back button of the browser would go to this path. False where the browser can not tell. */
-export function isPreviousPage(path: string): boolean {
-  const { navigation } = window as { navigation?: HistoryEntries };
+export function isPreviousPage(path: string, navigation = browserNavigation()): boolean {
   const index = navigation?.currentEntry?.index;
   const previous = index && navigation?.entries()[index - 1]?.url;
   return Boolean(previous) && new URL(String(previous)).pathname === path;

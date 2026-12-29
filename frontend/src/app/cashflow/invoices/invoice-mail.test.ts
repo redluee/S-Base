@@ -30,6 +30,7 @@ const invoice: CashflowInvoiceFull = {
   createdAt: "2026-11-05 10:00:00",
   mailedAt: null,
   remindedAt: null,
+  changedAt: null,
   projectId: 1,
   projectName: "Nieuwe website",
   projectLocation: null,

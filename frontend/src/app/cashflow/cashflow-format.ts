@@ -51,7 +51,7 @@ export function formatMonth(month: string): string {
 /**
  * Reads a typed amount the Dutch way: "1.234,56", "24,20" and "24.20" all work. Null when it is not a number.
  * A single dot followed by three digits groups thousands ("1.250"), unless the number starts with a zero.
- * A minus in front is fine: a credit line is below zero.
+ * The sign between the thousands is never the one for the decimals. A minus in front is fine: a credit line is below zero.
  */
 export function parseAmount(text: string): number | null {
   const typed = text.replace(/[\s€]/g, "").replace("−", "-");
@@ -65,7 +65,8 @@ export function parseAmount(text: string): number | null {
   const groupsThousands = typed[decimalAt] === "." && /^[1-9]\d{0,2}(?:\.\d{3})+$/.test(typed);
   if (groupsThousands) return Number(typed.replaceAll(".", ""));
   const whole = typed.slice(0, decimalAt);
-  if (/[.,]/.test(whole) && !/^\d{1,3}(?:[.,]\d{3})+$/.test(whole)) return null;
+  const grouped = typed[decimalAt] === "," ? /^\d{1,3}(?:\.\d{3})+$/ : /^\d{1,3}(?:,\d{3})+$/;
+  if (/[.,]/.test(whole) && !grouped.test(whole)) return null;
   return Number(`${whole.replace(/[.,]/g, "") || "0"}.${typed.slice(decimalAt + 1) || "0"}`);
 }
 

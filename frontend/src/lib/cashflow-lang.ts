@@ -182,6 +182,9 @@ export const cashflowNl: Record<string, string> = {
   "cashflow.showMore": "Nog {count} tonen",
   "cashflow.actionsFor": "Acties voor {subject}",
   "cashflow.undo": "Ongedaan maken",
+  "cashflow.leaveHint": "Als je deze pagina verlaat, gaan je wijzigingen verloren.",
+  "cashflow.leaveConfirm": "Verlaten zonder opslaan",
+  "cashflow.projectClientFixed": "Dit project heeft facturen en blijft daarom bij deze klant.",
   "cashflow.notANumber": "Vul een getal in, bijvoorbeeld 24,50.",
   "Jaar": "Jaar",
 

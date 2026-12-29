@@ -158,6 +158,7 @@ export function invoiceOf(
     createdAt: "",
     mailedAt: null,
     remindedAt: null,
+    changedAt: null,
     projectId: project?.id ?? null,
     projectName: project?.name ?? null,
     projectLocation: project?.location ?? null,

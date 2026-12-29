@@ -11,7 +11,8 @@ import { amountText, parseAmount } from "./cashflow-format";
 const FieldContext = createContext<{
   invalid: boolean;
   describedBy?: string;
-  onUnreadable?: (unreadable: boolean) => void;
+  /** Says what is wrong with a number that was typed. */
+  onWrong?: (message?: string) => void;
 }>({ invalid: false });
 
 /** Labels the single control inside it. Put a second control next to the field, not in it. */
@@ -33,8 +34,8 @@ export function Field({
   children: ReactNode;
 }) {
   const id = useId();
-  const [unreadable, setUnreadable] = useState(false);
-  const error = unreadable ? t("cashflow.notANumber") : givenError;
+  const [wrongNumber, setWrongNumber] = useState<string>();
+  const error = wrongNumber ?? givenError;
   const describedBy = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cn("min-w-0 space-y-1.5", className)}>
@@ -49,7 +50,7 @@ export function Field({
           {label}
           {optional && <span className="font-normal"> ({t("optioneel")})</span>}
         </span>
-        <FieldContext value={{ invalid: Boolean(error), describedBy, onUnreadable: setUnreadable }}>{children}</FieldContext>
+        <FieldContext value={{ invalid: Boolean(error), describedBy, onWrong: setWrongNumber }}>{children}</FieldContext>
       </label>
       {error && (
         <p id={`${id}-error`} role="alert" className="text-[0.8125rem] font-medium text-destructive">
@@ -112,6 +113,7 @@ const isUnreadable = (text: string) => !["", "-"].includes(text.trim()) && parse
 export function AmountInput({
   value,
   onValue,
+  check,
   kind = "money",
   unit,
   className,
@@ -119,31 +121,24 @@ export function AmountInput({
 }: {
   value: number | "";
   onValue: (value: number | "") => void;
+  /** Why a number that can be read is still not right. Said once the field is left. */
+  check?: (value: number) => string | undefined;
   kind?: "money" | "quantity";
   unit?: string;
 } & Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type" | "inputMode">) {
-  // Zero is what an empty field stands for, so it is not shown as something that was typed.
-  const shown = value === 0 ? "" : amountText(value, kind);
-  const [text, setText] = useState(shown);
-  const [seen, setSeen] = useState(value);
-  if (value !== seen) {
-    setSeen(value);
-    if (readAmount(text) !== value) setText(shown);
-  }
+  // What is being typed, for as long as it stands for the value. A price of zero is shown as an empty field.
+  const [typed, setTyped] = useState<{ text: string; value: number | "" } | null>(null);
+  const isTyping = typed !== null && typed.value === value;
+  const text = isTyping ? typed.text : value === 0 && kind === "money" ? "" : amountText(value, kind);
   const unreadable = isUnreadable(text);
-  const { onUnreadable } = useContext(FieldContext);
+  const wrong = unreadable ? t("cashflow.notANumber") : value === "" ? undefined : check?.(value);
+  const shownWrong = unreadable || !isTyping ? wrong : undefined;
+  const { onWrong } = useContext(FieldContext);
   useEffect(() => {
-    onUnreadable?.(unreadable);
-    return () => onUnreadable?.(false);
-  }, [onUnreadable, unreadable]);
+    onWrong?.(shownWrong);
+    return () => onWrong?.(undefined);
+  }, [onWrong, shownWrong]);
 
-  function tidy() {
-    if (unreadable) return;
-    // A quantity of zero is saved as one, which is what the empty field says.
-    const isEmpty = value === "" || (kind === "quantity" && value === 0);
-    setText(isEmpty ? "" : amountText(value, kind));
-    if (isEmpty && value !== "") onValue("");
-  }
   return (
     <span className="relative flex items-center">
       {kind === "money" && (
@@ -152,18 +147,19 @@ export function AmountInput({
         </span>
       )}
       <Input
-        {...useFieldProps(unreadable)}
+        {...useFieldProps(Boolean(shownWrong))}
         {...props}
-        data-unreadable={unreadable || undefined}
+        data-wrong-number={wrong ? true : undefined}
         type="text"
         inputMode="decimal"
         autoComplete="off"
         value={text}
         onChange={(event) => {
-          setText(event.target.value);
-          onValue(readAmount(event.target.value));
+          const amount = readAmount(event.target.value);
+          setTyped({ text: event.target.value, value: amount });
+          onValue(amount);
         }}
-        onBlur={tidy}
+        onBlur={() => !unreadable && setTyped(null)}
         className={cn(CONTROL, "tabular-nums", kind === "money" && "pl-8", className)}
       />
       {unit && (

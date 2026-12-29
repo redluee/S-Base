@@ -34,7 +34,7 @@ describe("parseAmount", () => {
   });
 
   it("refuses text that is not an amount", () => {
-    for (const text of ["", " ", "abc", "12a", "5-", "--5", "-", ",", "1,2,3", "1.2.3"]) expect(parseAmount(text)).toBeNull();
+    for (const text of ["", " ", "abc", "12a", "5-", "--5", "-", ",", "1,2,3", "1.2.3", "1,234,567", "1.234.56", "1,234,56"]) expect(parseAmount(text)).toBeNull();
   });
 });
 

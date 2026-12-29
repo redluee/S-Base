@@ -1,14 +1,15 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type FormEvent, type ReactNode, useRef } from "react";
+import { type FormEvent, type ReactNode, type RefObject, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { FormOverlay } from "@/components/ui/form-overlay";
+import { FormOverlay, useFormDismiss } from "@/components/ui/form-overlay";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { FOCUS, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
+import { useBackButton } from "./use-back-button";
 
 const PLACE = "items-end p-0 sm:items-center sm:p-6";
 const PANEL =
@@ -45,8 +46,7 @@ export function WindowTitle({ title, subtitle, onClose, children }: {
   );
 }
 
-/** A form in a window: from the bottom edge on a phone, in the middle on a wide screen. Its buttons are always in view. */
-export function FormWindow({ title, subtitle, onClose, onSubmit, submitLabel, busyLabel, busy, submitDisabled, error, wide, children }: {
+interface FormWindowProps {
   title: string;
   subtitle?: ReactNode;
   onClose: () => void;
@@ -60,7 +60,45 @@ export function FormWindow({ title, subtitle, onClose, onSubmit, submitLabel, bu
   error?: string | null;
   wide?: boolean;
   children: ReactNode;
-}) {
+}
+
+/** The form itself. Its cross and the back button ask first when something was typed; "Annuleren" says it all. */
+function WindowForm({ title, subtitle, onClose, onSubmit, submitLabel, busyLabel, busy, submitDisabled, error, body, children }: Omit<
+  FormWindowProps,
+  "wide"
+> & { body: RefObject<HTMLDivElement | null> }) {
+  const { dismiss } = useFormDismiss();
+  useBackButton(() => {
+    dismiss();
+    return true;
+  });
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (busy || submitDisabled) return;
+    if (!hasWrongNumber(event.currentTarget)) onSubmit();
+    focusFirstInvalid(event.currentTarget);
+  }
+  return (
+    <form onSubmit={submit} noValidate className={PANEL}>
+      <WindowTitle title={title} subtitle={subtitle} onClose={dismiss} />
+      <div ref={body} className={BODY}>{children}</div>
+      <div className={FOOTER}>
+        <InlineAlert className="w-full">{error}</InlineAlert>
+        <Button type="button" variant="outline" onClick={onClose} className={SECONDARY_BUTTON}>
+          {t("Annuleren")}
+        </Button>
+        <Button type="submit" disabled={busy || submitDisabled} className={PRIMARY_BUTTON}>
+          {busy ? (busyLabel ?? t("Bezig met opslaan...")) : submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** A form in a window: from the bottom edge on a phone, in the middle on a wide screen. Its buttons are always in view. */
+export function FormWindow({ wide, ...form }: FormWindowProps) {
   const body = useRef<HTMLDivElement>(null);
 
   /** Ready to type, except where that would put a keyboard over half of the window. */
@@ -68,37 +106,17 @@ export function FormWindow({ title, subtitle, onClose, onSubmit, submitLabel, bu
     if (!window.matchMedia("(pointer: fine)").matches) return true;
     return body.current?.querySelector<HTMLElement>("input:not([type=file]), select, textarea") ?? true;
   }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    event.stopPropagation();
-    if (busy || submitDisabled) return;
-    if (!hasUnreadableNumber(event.currentTarget)) onSubmit();
-    focusFirstInvalid(event.currentTarget);
-  }
   return (
     <FormOverlay
       open
-      onClose={onClose}
-      label={title}
+      onClose={form.onClose}
+      label={form.title}
       initialFocus={firstField}
       className={PLACE}
       backdropClassName={BACKDROP}
       popupClassName={cn("w-full", wide ? "max-w-5xl" : "max-w-xl")}
     >
-      <form onSubmit={submit} noValidate className={PANEL}>
-        <WindowTitle title={title} subtitle={subtitle} onClose={onClose} />
-        <div ref={body} className={BODY}>{children}</div>
-        <div className={FOOTER}>
-          <InlineAlert className="w-full">{error}</InlineAlert>
-          <Button type="button" variant="outline" onClick={onClose} className={SECONDARY_BUTTON}>
-            {t("Annuleren")}
-          </Button>
-          <Button type="submit" disabled={busy || submitDisabled} className={PRIMARY_BUTTON}>
-            {busy ? (busyLabel ?? t("Bezig met opslaan...")) : submitLabel}
-          </Button>
-        </div>
-      </form>
+      <WindowForm {...form} body={body} />
     </FormOverlay>
   );
 }
@@ -113,6 +131,10 @@ export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, ch
   wide?: boolean;
   children: ReactNode;
 }) {
+  useBackButton(() => {
+    onClose();
+    return true;
+  });
   return (
     <ModalOverlay
       open
@@ -133,8 +155,8 @@ export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, ch
   );
 }
 
-/** An `AmountInput` with text that is no number; its value would silently be saved as empty. */
-export const hasUnreadableNumber = (container: ParentNode) => container.querySelector("[data-unreadable]") !== null;
+/** An `AmountInput` with text that is no number, which would silently be saved as empty, or with a number that can not be right. */
+export const hasWrongNumber = (container: ParentNode) => container.querySelector("[data-wrong-number]") !== null;
 
 /** Moves to the first field that was refused, if there is one, so the reason is in view. */
 export function focusFirstInvalid(container: ParentNode) {

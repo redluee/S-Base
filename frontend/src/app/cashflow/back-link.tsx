@@ -8,10 +8,7 @@ import { cn } from "@/lib/utils";
 import { TEXT_BUTTON } from "./styles";
 import { isPreviousPage, lastAddress } from "./way-back";
 
-/**
- * Back to a list the way it was left: with its filters and, when it was the page before this one, at the same place.
- * `data-back` tells the leave guard, which stops the click before it gets here, that it is this link.
- */
+/** Back to a list the way it was left: with its filters and, when it was the page before this one, at the same place. */
 export function BackLink({ href, label }: { href: string; label: string }) {
   const router = useRouter();
   function goBack(event: MouseEvent) {
@@ -24,7 +21,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
     else router.push(address);
   }
   return (
-    <Link href={href} data-back onClick={goBack} className={cn(TEXT_BUTTON, "-ml-2")}>
+    <Link href={href} onClick={goBack} className={cn(TEXT_BUTTON, "-ml-2")}>
       <ArrowLeft className="size-4" aria-hidden="true" />
       {label}
     </Link>

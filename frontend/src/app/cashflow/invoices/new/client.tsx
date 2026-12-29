@@ -9,7 +9,7 @@ import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTrad
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
 import { formatDate, formatEuro } from "../../cashflow-format";
-import { focusFirstInvalid, hasUnreadableNumber } from "../../form-window";
+import { focusFirstInvalid, hasWrongNumber } from "../../form-window";
 import { PageHeader } from "../../page-header";
 import { RowMenu } from "../../row-menu";
 import { PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../styles";
@@ -48,7 +48,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
   const { savedInvoice, values, saving } = form;
   const [mailing, setMailing] = useState<CashflowInvoiceFull | null>(null);
   const [preview, setPreview] = useState<CashflowInvoiceFull | null>(null);
-  const guard = useLeaveGuard(form.dirty, LIST);
+  const guard = useLeaveGuard(() => form.dirty || (formElement.current !== null && hasWrongNumber(formElement.current)));
   const { actions, windows } = useInvoiceActions({
     report: actionError.report,
     onChange: () => {},
@@ -58,7 +58,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
 
   async function save(toSend = false) {
     if (saving || !formElement.current) return null;
-    const saved = hasUnreadableNumber(formElement.current) ? null : await form.save({ toSend });
+    const saved = hasWrongNumber(formElement.current) ? null : await form.save({ toSend });
     if (!saved) focusFirstInvalid(formElement.current);
     return saved;
   }
@@ -87,7 +87,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
   }
 
   function showPreview() {
-    if (formElement.current && hasUnreadableNumber(formElement.current)) focusFirstInvalid(formElement.current);
+    if (formElement.current && hasWrongNumber(formElement.current)) focusFirstInvalid(formElement.current);
     else setPreview(form.preview());
   }
 

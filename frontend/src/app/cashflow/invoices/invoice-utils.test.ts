@@ -31,6 +31,8 @@ function invoice(id: number, over: Partial<CashflowInvoiceSummary> = {}): Cashfl
     isKor: true,
     mailedAt: null,
     remindedAt: null,
+    changedAt: null,
+    lineText: "",
     projectId: null,
     projectName: null,
     clientId: 1,
