@@ -3,6 +3,7 @@ import db from "../../db/client";
 import { wines } from "../../db/schema";
 import { NotFoundError, ValidationError } from "../../utils/errors";
 import { matchesSearch, sqlSortText } from "../../utils/search";
+import { removeUpload, uploadFilenameOf, uploadOwnerOf } from "../../utils/uploads";
 import { isPurchaseLocation, isRating, isWineType, WINE_VINTAGE_RANGE } from "../../shared/recipes";
 
 export interface WineInput {
@@ -33,6 +34,13 @@ const SORT_COLUMNS = {
 } as const;
 
 const trimOrNull = (value: string | null | undefined) => value?.trim() || null;
+
+async function removeUnusedPhoto(imageUrl: string | null) {
+  const filename = imageUrl && uploadFilenameOf(imageUrl);
+  if (!filename || uploadOwnerOf(filename) !== "recipes") return;
+  const used = db.select({ id: wines.wineId }).from(wines).where(eq(wines.imageUrl, imageUrl)).get();
+  if (!used) await removeUpload(filename);
+}
 
 export class RecipeWines {
   list({ type, q, sortBy, sortOrder }: WineListQuery) {
@@ -85,10 +93,10 @@ export class RecipeWines {
       .get();
   }
 
-  update(id: number, data: WineInput) {
+  async update(id: number, data: WineInput) {
     const existing = this.getById(id);
     this.assertValid(data);
-    return db
+    const updated = db
       .update(wines)
       .set({
         brand: data.brand !== undefined ? data.brand.trim() : existing.brand,
@@ -105,11 +113,14 @@ export class RecipeWines {
       .where(eq(wines.wineId, id))
       .returning()
       .get();
+    await removeUnusedPhoto(existing.imageUrl);
+    return updated;
   }
 
-  remove(id: number) {
-    this.getById(id);
+  async remove(id: number) {
+    const { imageUrl } = this.getById(id);
     db.delete(wines).where(eq(wines.wineId, id)).run();
+    await removeUnusedPhoto(imageUrl);
     return { success: true };
   }
 
