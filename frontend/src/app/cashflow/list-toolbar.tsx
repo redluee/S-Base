@@ -35,9 +35,15 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
   const active = chips.filter((chip) => chip !== false && chip != null);
   const searchable = count >= WORTH_SEARCHING || query !== "";
   if (!searchable && !children) return null;
+  const status = (className: string) => (
+    <p role="status" className={cn("px-1 text-fin-meta font-medium text-fin-muted tabular-nums", className)}>
+      {result}
+    </p>
+  );
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-end gap-2">
+        {!searchable && status("min-w-0 flex-1")}
         {searchable && <SearchField value={query} onChange={onQuery} label={searchLabel} className="min-w-0 flex-1" />}
         {children && (
           <button
@@ -76,9 +82,7 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
           ))}
         </div>
       )}
-      <p role="status" className={active.length > 0 || query ? "-mb-1 px-1 text-fin-meta font-medium text-fin-muted tabular-nums" : "sr-only"}>
-        {result}
-      </p>
+      {searchable && status(active.length > 0 || query ? "-mb-1" : "sr-only")}
       {open && (
         <InfoWindow
           title={t("cashflow.filterAndSort")}
