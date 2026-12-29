@@ -217,7 +217,7 @@ export function ExpensesClient({
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label={t("Categorie")}
-            className="rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
+            className="max-w-full rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
           >
             <option value="all">{t("Alle categorieën")}</option>
             {categoriesList.map((cat) => (
@@ -232,7 +232,7 @@ export function ExpensesClient({
               value={tradeNameFilter}
               onChange={(e) => setTradeNameFilter(e.target.value)}
               aria-label={t("Handelsnaam")}
-              className="rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
+              className="max-w-full rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
             >
               <option value="all">{t("Alle handelsnamen")}</option>
               <option value="none">{t("Geen handelsnaam")}</option>
@@ -276,7 +276,7 @@ export function ExpensesClient({
               ) : (
                 <div className="flex items-center justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-xl hover:border-zinc-700 transition-colors gap-4">
                   <div className="space-y-1.5 min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap wrap-anywhere">
                       <p className="font-semibold text-white truncate">{item.description}</p>
                       {item.category && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">

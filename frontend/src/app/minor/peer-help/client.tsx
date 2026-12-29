@@ -152,8 +152,8 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
               {rows.map(({ item, sprintName }) => (
                 <tr key={item.id} className="transition-colors hover:bg-zinc-900/80">
                   <td className="px-4 py-3.5 font-mono text-zinc-400">{item.date}</td>
-                  <td className="px-4 py-3.5 font-semibold text-white">{item.peerName}</td>
-                  <td className="max-w-md px-4 py-3.5 break-words text-zinc-300">{item.description}</td>
+                  <td className="px-4 py-3.5 font-semibold wrap-anywhere text-white">{item.peerName}</td>
+                  <td className="max-w-md px-4 py-3.5 wrap-anywhere text-zinc-300">{item.description}</td>
                   <td className="px-4 py-3.5 font-mono text-zinc-300">{sprintName ?? "-"}</td>
                   <td className="px-4 py-3.5">{item.links ? <EvidenceLink href={item.links} text={item.links} /> : "-"}</td>
                   <td className="px-4 py-3.5">{rowActions(item)}</td>

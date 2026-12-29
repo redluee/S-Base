@@ -43,7 +43,7 @@ export function StoryCard({
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex min-w-0 items-center gap-2 flex-wrap">
             <StoryTypeBadge code={story.storyTypeCode} storyTypes={storyTypes} showName hideNameOnMobile size="sm" />
 
             {story.storyNumber && (

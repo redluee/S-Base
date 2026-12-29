@@ -32,7 +32,7 @@ export function TradeNamesClient({ initialItems }: { initialItems: CashflowTrade
           <TradeNameForm key={item.id} initial={item} onSave={records.save} onCancel={records.close} loading={records.saving} />
         ) : (
         <div key={item.id} className="flex items-start justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-xl hover:border-zinc-700 transition-colors">
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5 wrap-anywhere">
             <p className="font-semibold text-white">{item.displayName}</p>
             {item.address && <p className="text-xs text-zinc-400">{item.address}</p>}
             <div className="flex flex-wrap gap-3">
@@ -48,7 +48,7 @@ export function TradeNamesClient({ initialItems }: { initialItems: CashflowTrade
               )}
             </div>
           </div>
-          <div className="flex">
+          <div className="flex shrink-0">
             <IconAction icon={Pencil} label={t("Bewerken")} subject={item.displayName} onClick={() => records.open(item.id)} />
             <IconAction icon={Trash2} label={t("Verwijderen")} subject={item.displayName} tone="danger" onClick={() => records.remove(item.id)} disabled={records.deletingId === item.id} />
           </div>

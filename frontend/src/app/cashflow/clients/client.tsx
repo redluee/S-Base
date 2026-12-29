@@ -53,7 +53,7 @@ export function ClientsClient({ initialItems }: { initialItems: CashflowClient[]
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 wrap-anywhere">
               {item.email && (
                 <span className="flex items-center gap-1 text-xs text-zinc-400">
                   <Mail className="size-3" />{item.email}

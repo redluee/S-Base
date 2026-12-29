@@ -48,7 +48,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                     <span
                       className="text-xs font-mono font-bold px-2 py-0.5 rounded border"
                       style={{
@@ -64,7 +64,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={() => onEdit(st)}

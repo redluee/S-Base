@@ -73,7 +73,7 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
           value={filterClient}
           onChange={e => setFilterClient(e.target.value)}
           aria-label={t("Klant")}
-          className="min-h-11 sm:min-h-8 text-xs leading-none bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-zinc-300 focus:outline-none focus:border-blue-500"
+          className="min-h-11 max-w-full sm:min-h-8 text-xs leading-none bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-zinc-300 focus:outline-none focus:border-blue-500"
         >
           <option value="">{t("Alle klanten")}</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -94,7 +94,7 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-white truncate">{p.name}</span>
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-3 wrap-anywhere">
                   <span className="text-xs text-zinc-400">{p.clientName}</span>
                   {p.tradeNameDisplay && <span className="text-xs text-zinc-500">{p.tradeNameDisplay}</span>}
                   {p.location && <span className="text-xs text-zinc-500">{p.location}</span>}
@@ -110,7 +110,7 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
                   )}
                 </div>
               </div>
-              <div className="ml-3 flex">
+              <div className="ml-3 flex shrink-0">
                 <IconAction icon={FileText} label={t("Facturen")} subject={p.name} href={`/cashflow/invoices?projectId=${p.id}`} />
                 <IconAction icon={Pencil} label={t("Bewerken")} subject={p.name} href={`/cashflow/projects/new?edit=${p.id}`} />
                 <IconAction icon={Trash2} label={t("Verwijderen")} subject={p.name} tone="danger" onClick={() => promptDelete(p)} disabled={deleting === p.id} />

@@ -233,7 +233,7 @@ export function InvoicesClient({
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-medium mr-1">
               <Filter className="size-3.5 text-blue-400" />
               <span>{t("Filter op")}:</span>
@@ -293,7 +293,7 @@ export function InvoicesClient({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-medium">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs text-zinc-400 font-medium">
             <ArrowUpDown className="size-3.5 text-blue-400 shrink-0" />
             <span className="shrink-0">{t("Sorteer op")}:</span>
             <select
