@@ -5,7 +5,7 @@ import { ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { t } from "@/lib/lang";
 import { toExternalHref } from "@/lib/uri";
-import { StoryTypeBadge, getStoryTypeDetails, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
+import { StoryTypeBadge, getStoryTypeDetails, readableTypeColor, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
 import type { MinorSprint, MinorStoryWithSprint, MinorStoryType } from "@/lib/api";
 import { CRITERIA_TITLE, CriteriaList, criteriaOf } from "@/app/minor/criteria-list";
 import { learningOutcomeShort } from "@/app/minor/learning-outcomes";
@@ -38,7 +38,7 @@ export function StoryCard({
 
   return (
     <div
-      style={{ ["--story-type-color" as string]: typeDetails.color } as React.CSSProperties}
+      style={{ ["--story-type-color" as string]: readableTypeColor(typeDetails.color) } as React.CSSProperties}
       className={`p-4 sm:p-6 rounded-2xl bg-zinc-900/80 border border-white/10 ${STORY_TYPE_HOVER_BORDER} hover:bg-zinc-800/40 transition-all space-y-3 sm:space-y-4 relative group`}
     >
       <div className="space-y-2">
@@ -62,7 +62,7 @@ export function StoryCard({
                 <ExternalLink className="size-2.5 opacity-60" />
               </Link>
             ) : (
-              <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-zinc-950 border border-amber-500/20 text-amber-400/80 shrink-0">
+              <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-zinc-950 border border-amber-500/20 text-amber-400 shrink-0">
                 {t("Concept")}
               </span>
             )}
@@ -105,7 +105,7 @@ export function StoryCard({
           <button
             type="button"
             onClick={onView}
-            className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
+            className="max-w-full cursor-pointer text-left wrap-anywhere after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
           >
             {story.title}
           </button>

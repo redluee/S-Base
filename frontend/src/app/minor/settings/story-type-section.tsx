@@ -43,7 +43,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
             <div
               key={st.id}
               onClick={() => onEdit(st)}
-              style={{ ["--story-type-color" as string]: typeDetails.color } as React.CSSProperties}
+              style={{ ["--story-type-color" as string]: readableTypeColor(typeDetails.color) } as React.CSSProperties}
               className={`p-4 rounded-xl bg-zinc-900/80 border border-white/10 ${STORY_TYPE_HOVER_BORDER} hover:bg-zinc-800/40 flex flex-col justify-between gap-3 group cursor-pointer transition-all`}
             >
               <div className="space-y-2">

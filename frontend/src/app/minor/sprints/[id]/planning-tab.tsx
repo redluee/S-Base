@@ -5,7 +5,7 @@ import type { MinorStoryType, MinorStory } from "@/lib/api";
 import { Layers, Plus, Edit3, CheckSquare, Presentation, Download, Link2, ChevronUp, ChevronDown } from "lucide-react";
 import { t } from "@/lib/lang";
 import { api } from "@/lib/api";
-import { StoryTypeBadge, getStoryTypeDetails, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
+import { StoryTypeBadge, getStoryTypeDetails, readableTypeColor, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
 import type { useSprintData } from "./use-sprint-data";
 import type { useStoryEditor } from "./use-story-editor";
 import type { useStoryLinking } from "./use-story-linking";
@@ -119,7 +119,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
                   id={`sprint-story-${st.id}`}
                   data-story-id={st.id}
                   onClick={() => setViewingStoryId(st.id)}
-                  style={{ ["--story-type-color" as string]: typeDetails.color } as React.CSSProperties}
+                  style={{ ["--story-type-color" as string]: readableTypeColor(typeDetails.color) } as React.CSSProperties}
                   className={`scroll-mt-24 p-3.5 sm:p-4 rounded-xl bg-zinc-900/80 border border-white/10 ${STORY_TYPE_HOVER_BORDER} hover:bg-zinc-800/50 transition-all cursor-pointer flex flex-col gap-2.5 sm:gap-3 group`}
                 >
                   <div className="flex items-center justify-between gap-2.5">

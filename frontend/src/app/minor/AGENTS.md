@@ -21,7 +21,7 @@ This guide gives AI models an instant index of the Minor module frontend structu
 |------|-----------------|
 | `subnav.tsx` | Persistent subnavigation bar across all `/minor/*` pages |
 | `theme.tsx` / `theme-cookie.ts` | Light/dark theme provider + toggle; cookie name and `MinorTheme` type shared with `layout.tsx` |
-| `story-type-badge.tsx` | Standardized badge component displaying story type code (e.g. US, RS, LS) and colors. Text in a chosen colour goes through `readableTypeColor`; the light theme sets how much of the colour is kept (`--sb-type-text` in `globals.css`) |
+| `story-type-badge.tsx` | Standardized badge component displaying story type code (e.g. US, RS, LS) and colors. Text in a chosen colour goes through `readableTypeColor`; each theme sets how much of the colour is kept and how dark or light it may get (`--sb-type-text`, `--sb-type-darkest`, `--sb-type-lightest` in `globals.css`) |
 | `criteria-list.tsx` | The tickable criteria of a story, used on the stories page, in the story window and in the presentation |
 | `sprints/sprint-import-modal.tsx` | Modal dialog for parsing, validating, and importing sprint JSON files |
 | `learning-outcomes.ts` | The one LU table (short name, Excel label, full name, target), required total, sprint numbers |

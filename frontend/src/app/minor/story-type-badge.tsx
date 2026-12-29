@@ -8,7 +8,8 @@ interface StoryTypeDetails {
 
 /** A chosen colour, moved towards the text colour until it can be read on its own tint. */
 export function readableTypeColor(color: string): string {
-  return `color-mix(in oklab, ${color} var(--sb-type-text, 78%), var(--sb-foreground))`;
+  const mixed = `color-mix(in oklab, ${color} var(--sb-type-text, 78%), var(--sb-foreground))`;
+  return `oklch(from ${mixed} clamp(var(--sb-type-darkest, 0.7), l, var(--sb-type-lightest, 1)) c h)`;
 }
 
 const UNKNOWN_TYPE_COLOR = "#71717a";
