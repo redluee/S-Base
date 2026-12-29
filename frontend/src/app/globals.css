@@ -9,14 +9,14 @@
 
 @font-face {
   font-family: 'space-grotesk';
-  src: url('/fonts/space-grotesk.ttf') format('truetype');
+  src: url('/fonts/space-grotesk.woff2') format('woff2');
   font-weight: 300 700;
   font-display: swap;
 }
 
 @font-face {
   font-family: 'epilogue';
-  src: url('/fonts/epilogue.ttf') format('truetype');
+  src: url('/fonts/epilogue.woff2') format('woff2');
   font-display: swap;
   /* Same total height as the font's own 1580/470 metrics, rebalanced so the
      line box centre matches the cap-height centre (1475/2000). */
@@ -27,7 +27,7 @@
 
 @font-face {
   font-family: 'jetbrains-mono';
-  src: url('/fonts/jetbrains-mono.ttf') format('truetype');
+  src: url('/fonts/jetbrains-mono.woff2') format('woff2');
   font-display: swap;
 }
 
