@@ -3,6 +3,7 @@ import db from "../../db/client";
 import { resumeEducations, resumeExperiences, resumeItems } from "../../db/schema";
 import type { ResumeEducation, ResumeExperience } from "../../types/shared";
 import { NotFoundError, ValidationError } from "../../utils/errors";
+import { MAX_DESCRIPTION_LENGTH } from "../../shared/resume";
 import { mergePeriod, periodSortKey, periodValues, str } from "./resume-clean";
 import type { EducationInput, ExperienceInput } from "./resume-constants";
 
@@ -36,7 +37,7 @@ export class ResumeLibrary {
         company,
         jobTitle,
         place: str(data.place, 120),
-        description: str(data.description, 2000),
+        description: str(data.description, MAX_DESCRIPTION_LENGTH),
         logoPath: optionalPath(data.logoPath),
         ...periodValues(data),
       })
@@ -61,7 +62,8 @@ export class ResumeLibrary {
         company,
         jobTitle,
         place: data.place !== undefined ? str(data.place, 120) : existing.place,
-        description: data.description !== undefined ? str(data.description, 2000) : existing.description,
+        description:
+          data.description !== undefined ? str(data.description, MAX_DESCRIPTION_LENGTH) : existing.description,
         logoPath: data.logoPath !== undefined ? optionalPath(data.logoPath) : existing.logoPath,
         ...mergePeriod(data, existing),
       })
@@ -106,7 +108,7 @@ export class ResumeLibrary {
         institution,
         degree,
         place: str(data.place, 120),
-        description: str(data.description, 2000),
+        description: str(data.description, MAX_DESCRIPTION_LENGTH),
         logoPath: optionalPath(data.logoPath),
         ...periodValues(data),
       })
@@ -131,7 +133,8 @@ export class ResumeLibrary {
         institution,
         degree,
         place: data.place !== undefined ? str(data.place, 120) : existing.place,
-        description: data.description !== undefined ? str(data.description, 2000) : existing.description,
+        description:
+          data.description !== undefined ? str(data.description, MAX_DESCRIPTION_LENGTH) : existing.description,
         logoPath: data.logoPath !== undefined ? optionalPath(data.logoPath) : existing.logoPath,
         ...mergePeriod(data, existing),
       })

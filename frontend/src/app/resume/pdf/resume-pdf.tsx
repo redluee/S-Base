@@ -4,6 +4,8 @@ import { resolveResumeFont } from "../resume-fonts";
 import { t } from "@/lib/lang";
 import { api } from "@/lib/api";
 import { downloadBlob } from "@/lib/download";
+import { toPdfImage } from "@/lib/pdf-image";
+import { toExternalHref } from "@/lib/uri";
 
 const registeredFonts = new Set<string>();
 const photoCache = new Map<string, Promise<string | null>>();
@@ -20,7 +22,8 @@ function photoToDataUrl(path: string): Promise<string | null> {
 
 async function fetchPhotoDataUrl(path: string): Promise<string | null> {
   try {
-    const blob = await api.resume.photo(path);
+    const photo = await api.resume.photo(path);
+    const blob = photo && (await toPdfImage(photo));
     if (!blob) return null;
     return await new Promise((resolve) => {
       const reader = new FileReader();
@@ -147,7 +150,7 @@ export async function buildResumePDFBlob(data: ResumeFull): Promise<Blob> {
                       {profile.links.map((l, i) => (
                         <Text key={i}>
                           {i > 0 ? " / " : ""}
-                          <Link src={l.url} style={{ color: accent, textDecoration: "underline" }}>{l.label}</Link>
+                          <Link src={toExternalHref(l.url)} style={{ color: accent, textDecoration: "underline" }}>{l.label}</Link>
                         </Text>
                       ))}
                     </Text>
