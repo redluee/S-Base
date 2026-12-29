@@ -154,10 +154,10 @@ export function WineCard({ wine }: { wine: Wine }) {
           </div>
         )}
 
-        <h3 className="font-display font-semibold text-base sm:text-lg leading-tight text-white mb-1">
+        <h3 className="font-display font-semibold text-base sm:text-lg leading-tight wrap-anywhere text-white mb-1">
           {wine.brand}
         </h3>
-        <p className="text-xs sm:text-sm font-medium text-white/80 mb-2">
+        <p className="text-xs sm:text-sm font-medium wrap-anywhere text-white/80 mb-2">
           {wine.variety}
         </p>
 

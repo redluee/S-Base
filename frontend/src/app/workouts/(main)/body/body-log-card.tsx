@@ -126,7 +126,7 @@ export function BodyLogCard({
               <span className="font-medium tabular-nums text-foreground text-sm">{formatNumberNl(bmi, 1)}</span>
             </div>
           ) : (
-            <div className="text-xs text-muted-foreground/60">{t("BMI not available")}</div>
+            <div className="text-xs text-muted-foreground">{t("BMI not available")}</div>
           )}
 
           <div className="flex items-center gap-2 overflow-x-auto">
