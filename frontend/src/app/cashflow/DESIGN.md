@@ -25,7 +25,7 @@ These are measured on a phone of 390 x 844 (see "Fixed checks" in `AGENTS.md`):
 | Texts in a row | 4: name, one short line, amount, one word |
 | Lines in a row | 2, cut off, never wrapped, so all rows are equally high (about 70 px) |
 | Things to press in a row | 1: the row itself |
-| First row of a list | above 330 px |
+| First row of a list | above 330 px; above 375 px while there is both an `Attention` line and a filter that is set |
 | Filled green | the one main action, and the place in the navigation |
 | Coloured text | only what needs attention (`fin-danger`) |
 | Big figures | 1 per screen |
