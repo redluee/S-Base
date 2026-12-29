@@ -1,9 +1,9 @@
-import { and, eq, gte, lte, ne, sql, type SQL } from "drizzle-orm";
+import { and, count, eq, gte, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowExpenses, cashflowInvoiceLines, cashflowInvoices } from "../../db/schema";
 import { computeInvoiceStatus, type InvoiceStatus, OPEN_INVOICE_STATUSES } from "../../shared/cashflow";
+import { invoiceDate } from "./cashflow-dates";
 import { expenseDate } from "./cashflow-expenses";
-import { invoiceDate } from "./cashflow-invoices";
 import { periodStart } from "./cashflow-helpers";
 
 const monthOf = (timestamp: SQL<number>) =>
@@ -12,7 +12,8 @@ const lineSum = (condition: SQL) =>
   sql<number>`COALESCE(SUM(CASE WHEN ${condition} THEN ${cashflowInvoiceLines.totalCost} ELSE 0 END), 0)`;
 const isPaid = sql`${cashflowInvoices.status} = 'paid'`;
 const isOpen = sql`${cashflowInvoices.status} IN ('sent', 'overdue')`;
-const isDatedDraft = sql`${cashflowInvoices.status} = 'draft' AND ${cashflowInvoices.dateCreated} IS NOT NULL`;
+const isDated = sql`(${cashflowInvoices.dateCreated} IS NOT NULL OR ${cashflowInvoices.dateService} IS NOT NULL)`;
+const isDatedDraft = sql`${cashflowInvoices.status} = 'draft' AND ${isDated}`;
 
 function within(timestamp: SQL<number>, targetYear?: number): SQL | undefined {
   const { start, end } = periodStart(targetYear);
@@ -69,7 +70,7 @@ export class CashflowDashboard {
       .select({ moment: sql<number | null>`MAX(${invoiceDate})` })
       .from(cashflowInvoices)
       .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
-      .where(and(eq(cashflowClients.userId, userId), ne(cashflowInvoices.status, "draft")))
+      .where(and(eq(cashflowClients.userId, userId), or(ne(cashflowInvoices.status, "draft"), isDated)))
       .get();
     const expense = db
       .select({ moment: sql<number | null>`MAX(${expenseDate})` })
@@ -94,12 +95,7 @@ export class CashflowDashboard {
       .from(cashflowInvoiceLines)
       .innerJoin(cashflowInvoices, eq(cashflowInvoiceLines.invoiceId, cashflowInvoices.id))
       .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
-      .where(
-        and(
-          ownInvoice,
-          sql`(${cashflowInvoices.status} != 'draft' OR ${cashflowInvoices.dateCreated} IS NOT NULL OR ${cashflowInvoices.dateService} IS NOT NULL)`,
-        ),
-      )
+      .where(and(ownInvoice, or(ne(cashflowInvoices.status, "draft"), isDated)))
       .groupBy(incomeMonth)
       .orderBy(incomeMonth)
       .all();
@@ -127,6 +123,14 @@ export class CashflowDashboard {
       .limit(1)
       .get();
 
+    const planned = db
+      .select({ count: count() })
+      .from(cashflowInvoices)
+      .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
+      .where(and(ownInvoice, isDatedDraft))
+      .get();
+
+    const totalPlanned = monthlyIncome.reduce((s, m) => s + m.draft, 0);
     const totalPaid12m = monthlyIncome.reduce((s, m) => s + m.paid, 0);
     const totalExpenses12m = monthlyExpenses.reduce((s, m) => s + m.total, 0);
 
@@ -158,6 +162,8 @@ export class CashflowDashboard {
       statusTotals: [...totalsByStatus.values()],
       open: this.openInvoices(userId),
       totalPaid12m,
+      totalPlanned,
+      plannedCount: planned?.count ?? 0,
       hasVat: taxed !== undefined,
       monthlyExpenses,
       totalExpenses12m,

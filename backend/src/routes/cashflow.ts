@@ -123,6 +123,10 @@ export const cashflowRoutes = new Elysia().group("/api/cashflow", (app) =>
       },
     )
     .get("/kor", ({ userId }) => cashflow.kor.status(userId))
+    .put("/kor", ({ userId, body }) => cashflow.kor.choose(userId, body.usesKor), {
+      body: t.Object({ usesKor: t.Boolean() }),
+    })
+    .post("/kor/drafts", ({ userId }) => cashflow.kor.applyToDrafts(userId))
     .get("/invoices/next-number", ({ userId }) => ({ invoiceNumber: cashflow.invoices.nextNumber(userId) }))
     .get(
       "/invoices",

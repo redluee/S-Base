@@ -201,4 +201,26 @@ describe("cashflow routes error contract", () => {
     });
     expect(accepted.status).toBe(200);
   });
+
+  it("keeps whether the business uses the KOR and applies it to drafts on request", async () => {
+    const read = async (method: string, path: string, body?: unknown) => {
+      const res = await call(cookie, method, path, body);
+      return { status: res.status, body: await res.json() };
+    };
+    const client = (await read("POST", "/api/cashflow/clients", { name: "C" })).body as { id: number };
+    const draft = { clientId: client.id, invoiceNumber: "2026-001", status: "draft", isKor: true };
+    const line = { taskDescription: "Work", type: "hours", quantity: 1, unitPrice: 100 };
+    const invoice = (await read("POST", "/api/cashflow/invoices", { ...draft, lines: [line] })).body as { id: number };
+
+    expect((await read("PUT", "/api/cashflow/kor", { usesKor: "no" })).status).toBe(400);
+    const chosen = await read("PUT", "/api/cashflow/kor", { usesKor: false });
+    expect(chosen).toMatchObject({ status: 200, body: { usesKor: false, isChosen: true, differentDrafts: 1 } });
+    expect((await read("GET", "/api/cashflow/kor")).body).toEqual(chosen.body);
+
+    expect(await read("POST", "/api/cashflow/kor/drafts")).toMatchObject({ status: 200, body: { differentDrafts: 0 } });
+    expect((await read("GET", `/api/cashflow/invoices/${invoice.id}`)).body).toMatchObject({
+      isKor: false,
+      vatTotal: 21,
+    });
+  });
 });

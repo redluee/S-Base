@@ -1,7 +1,13 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowInvoiceLines, cashflowInvoices } from "../../db/schema";
-import { computePaymentDueDate, keepsPaymentDueDate, lineTotals, vatTotal } from "../../shared/cashflow";
+import {
+  computePaymentDueDate,
+  DEFAULT_VAT_RATE,
+  keepsPaymentDueDate,
+  lineTotals,
+  vatTotal,
+} from "../../shared/cashflow";
 import { ConflictError, ValidationError } from "../../utils/errors";
 import type { CashflowClients } from "./cashflow-clients";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
@@ -175,5 +181,31 @@ export class CashflowInvoiceWrites {
     const changedAt = Date.now();
     db.update(cashflowInvoices).set({ changedAt }).where(eq(cashflowInvoices.id, id)).run();
     return { ...updated, changedAt };
+  }
+
+  setKorOfDrafts(userId: number, isKor: boolean) {
+    const drafts = db
+      .select({ id: cashflowInvoices.id })
+      .from(cashflowInvoices)
+      .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
+      .where(
+        and(
+          eq(cashflowClients.userId, userId),
+          eq(cashflowInvoices.status, "draft"),
+          ne(cashflowInvoices.isKor, isKor),
+        ),
+      )
+      .all();
+    for (const { id } of drafts) {
+      if (!isKor) {
+        const withoutRate = and(
+          eq(cashflowInvoiceLines.invoiceId, id),
+          ne(cashflowInvoiceLines.type, "discount"),
+          isNull(cashflowInvoiceLines.vatRate),
+        );
+        db.update(cashflowInvoiceLines).set({ vatRate: DEFAULT_VAT_RATE }).where(withoutRate).run();
+      }
+      this.update(userId, id, { isKor });
+    }
   }
 }

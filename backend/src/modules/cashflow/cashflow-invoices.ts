@@ -9,9 +9,9 @@ import {
 } from "../../db/schema";
 import { computeInvoiceStatus, type InvoiceStatus, sumAmounts } from "../../shared/cashflow";
 import { NotFoundError, orNotFound } from "../../utils/errors";
+import { invoiceDate } from "./cashflow-dates";
 import { turnoverBefore } from "./cashflow-kor";
 
-export const invoiceDate = sql<number>`COALESCE(${cashflowInvoices.datePaid}, ${cashflowInvoices.dateCreated}, ${cashflowInvoices.dateService}, CAST(strftime('%s', ${cashflowInvoices.createdAt}) AS INTEGER) * 1000)`;
 const invoiceNumberSequence = sql<number>`MAX(CAST(SUBSTR(${cashflowInvoices.invoiceNumber}, 6) AS INTEGER))`;
 
 export class CashflowInvoices {
