@@ -5,6 +5,7 @@ import { createOfflineQueue, withKey } from "@/lib/offline-queue";
 import { type OfflineStorage, removeKey } from "@/lib/offline-storage";
 import {
   applyOp,
+  applyQueue,
   applyStoredQueue,
   classifyTodoError,
   completionResult,
@@ -46,7 +47,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   const stored = createOfflineQueue<QueuedOp>(storage, TODO_QUEUE_KEY);
   let queue: QueueState = stored.load();
   const cached = loadView(storage);
-  let view: OfflineView | null = cached && applyStoredQueue(cached, queue.ops, now());
+  let view: OfflineView | null = cached && applyStoredQueue(cached, cached.changes, queue.ops, now());
   let frozen = 0;
   let flushing: Promise<void> | null = null;
   let networkDown = false;
@@ -85,7 +86,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   };
   const setView = (next: OfflineView) => {
     view = next;
-    saveView(storage, view);
+    saveView(storage, view, queue.ops);
   };
   // The unsent changes stay on the device: they go out once this user is logged in again.
   const endSession = () => {
@@ -194,13 +195,13 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   }
 
   function queueOp<T>(op: QueuedOp, result: (v: OfflineView) => T | null): T {
-    const base = view ?? { snapshot: EMPTY_SNAPSHOT, trash: [] };
+    const base = view ?? applyQueue({ snapshot: EMPTY_SNAPSHOT, trash: [] }, queue.ops, now());
     const applied = applyOp(base, op, now());
     const value = result(applied);
     if (value === null) throw unavailable();
+    enqueue(op);
     setView(applied);
     changes += 1;
-    enqueue(op);
     void flush();
     return value;
   }

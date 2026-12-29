@@ -131,6 +131,18 @@ describe("todo engine", () => {
     expect(engine.getStatus().offline).toBe(true);
   });
 
+  test("a new start shows offline moves once, in the order the user left them", async () => {
+    const { engine, again, state } = setup({ ...SNAPSHOT, tasks: [task(1, 0), task(2, 1), task(3, 2)] });
+    await engine.transport.snapshot();
+    state.online = false;
+    await engine.transport.tasks.move(1, { afterId: 2, beforeId: 3 });
+    await engine.transport.tasks.move(2, { afterId: 3, beforeId: null });
+    const order = async (from: typeof engine) =>
+      [...(await from.transport.snapshot()).tasks].sort((a, b) => a.position - b.position).map((t) => t.id);
+    expect(await order(engine)).toEqual([1, 3, 2]);
+    expect(await order(again())).toEqual([1, 3, 2]);
+  });
+
   test("offline complete queues, returns the cached count + 1, and replays on reconnect", async () => {
     const { engine, state, synced } = setup(SNAPSHOT);
     await engine.transport.snapshot();

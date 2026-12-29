@@ -179,15 +179,15 @@ export function applyQueue(view: OfflineView, ops: QueuedOp[], now: string): Off
   return ops.reduce((acc, op) => applyOp(acc, op, now), view);
 }
 
-// The view was saved by one tab and the queue holds the changes of every tab. Repeating a change that is already
-// in the view changes nothing, except for a new task that was completed or deleted afterwards.
-export function applyStoredQueue(view: OfflineView, ops: QueuedOp[], now: string): OfflineView {
+// The view was saved by one tab and the queue holds the changes of every tab: only those the view does not
+// contain yet are added. Views from before the keys were stored are recognised by their new tasks.
+export function applyStoredQueue(view: OfflineView, contained: unknown[], ops: QueuedOp[], now: string): OfflineView {
   const present = new Set(
     [...view.snapshot.tasks, ...view.snapshot.recentCompleted, ...view.trash].map((task) => task.id),
   );
   return applyQueue(
     view,
-    ops.filter((op) => op.kind !== "create" || !present.has(op.tempId)),
+    ops.filter((op) => !contained.includes(op.key ?? null) && (op.kind !== "create" || !present.has(op.tempId))),
     now,
   );
 }
