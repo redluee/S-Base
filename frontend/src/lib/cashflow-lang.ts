@@ -253,7 +253,7 @@ export const cashflowNl: Record<string, string> = {
   "Te betalen vóór": "Te betalen vóór",
   "Zoek of selecteer klant": "Zoek of selecteer klant",
   "(Geen project)": "(Geen project)",
-  "Factuurnaam / Omschrijving (optioneel)": "Factuurnaam / Omschrijving (optioneel)",
+  "Factuurnaam / Omschrijving (optioneel)": "Factuurnaam (optioneel)",
   "(Geen handelsnaam / Standaard)": "(Geen handelsnaam / Standaard)",
   "KVK-nummer (optioneel)": "KVK-nummer (optioneel)",
   "Tarief (€/uur)": "Tarief (€/uur)",

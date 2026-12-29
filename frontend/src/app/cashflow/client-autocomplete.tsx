@@ -124,7 +124,7 @@ export function ClientAutocomplete({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         className={cn(
-          "w-full text-sm leading-none bg-zinc-800 border border-zinc-700 rounded-lg px-3 text-white focus:outline-none focus:border-blue-500",
+          "h-9 w-full text-sm bg-zinc-800 border border-zinc-700 rounded-lg px-3 text-white focus:outline-none focus:border-blue-500",
           className
         )}
       />

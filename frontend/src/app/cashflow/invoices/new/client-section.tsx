@@ -70,7 +70,7 @@ export function ClientSection({
               <select
                 value={projectId}
                 onChange={e => handleProjectChange(e.target.value)}
-                className="w-full text-sm leading-none bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
+                className="h-9 w-full text-sm bg-zinc-800 border border-zinc-700 rounded-lg px-3 text-white focus:outline-none focus:border-blue-500"
               >
                 <option value="">{t("(Geen project)")}</option>
                 {filteredProjects.map(p => (
@@ -86,7 +86,7 @@ export function ClientSection({
                   placeholder={t("Factuurnaam / Omschrijving (optioneel)")}
                   value={invoiceName}
                   onChange={e => setInvoiceName(e.target.value)}
-                  className="bg-zinc-800 border-zinc-700 text-xs mt-1"
+                  className="h-9 bg-zinc-800 border-zinc-700 mt-1"
                 />
               )}
             </div>
@@ -94,7 +94,7 @@ export function ClientSection({
               <select
                 value={tradeNameId}
                 onChange={e => setTradeNameId(e.target.value === "" ? "" : Number(e.target.value))}
-                className="w-full text-sm bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
+                className="h-9 w-full text-sm bg-zinc-800 border border-zinc-700 rounded-lg px-3 text-white focus:outline-none focus:border-blue-500"
               >
                 <option value="">{t("(Geen handelsnaam / Standaard)")}</option>
                 {tradeNames.map(tn => (

@@ -62,20 +62,19 @@ export function DetailsSection({
                   setInvoiceNumber(e.target.value);
                   setFieldErrors(prev => ({ ...prev, invoiceNumber: undefined }));
                 }}
-                className={`bg-zinc-800 border-zinc-700 font-mono ${fieldErrors.invoiceNumber ? "border-rose-500 focus:border-rose-500 focus:ring-1 focus:ring-rose-500" : ""}`}
+                className={`h-9 bg-zinc-800 border-zinc-700 font-mono ${fieldErrors.invoiceNumber ? "border-rose-500 focus:border-rose-500 focus:ring-1 focus:ring-rose-500" : ""}`}
               />
             </Field>
+            <Field label={t("Factuurdatum")}>
+              <Input type="date" value={dateCreated} onChange={e => setDateCreated(e.target.value)} className="h-9 bg-zinc-800 border-zinc-700" />
+            </Field>
             <div className="space-y-1.5">
-              <Label htmlFor="invoice-date" className="text-xs text-zinc-400">{t("Factuurdatum")}</Label>
-              <Input id="invoice-date" type="date" value={dateCreated} onChange={e => setDateCreated(e.target.value)} className="min-h-11 bg-zinc-800 border-zinc-700" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="service-period-mode" className="text-xs text-zinc-400">{t("Dienstverlening")}</Label>
+              <Label htmlFor="service-period-mode" className="text-xs leading-none text-zinc-400">{t("Dienstverlening")}</Label>
               <select
                 id="service-period-mode"
                 value={automaticServicePeriod ? "automatic" : "manual"}
                 onChange={e => setAutomaticServicePeriod(e.target.value === "automatic")}
-                className="min-h-11 w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-brand"
+                className="h-9 w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 text-sm text-white focus:outline-none focus:border-blue-500"
               >
                 <option value="automatic">{t("Automatisch uit factuurregels")}</option>
                 <option value="manual">{t("Handmatige datum")}</option>
@@ -90,13 +89,13 @@ export function DetailsSection({
               ) : (
                 <>
                   <Label htmlFor="service-date" className="text-xs text-zinc-400">{t("Datum van dienstverlening")}</Label>
-                  <Input id="service-date" type="date" value={dateService} onChange={e => setDateService(e.target.value)} className="min-h-11 bg-zinc-800 border-zinc-700" />
+                  <Input id="service-date" type="date" value={dateService} onChange={e => setDateService(e.target.value)} className="h-9 bg-zinc-800 border-zinc-700" />
                 </>
               )}
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs text-zinc-400">{t("Te betalen voor")}</p>
-              <p aria-live="polite" className="min-h-11 flex items-center text-sm text-white">
+              <p className="text-xs leading-none font-medium text-zinc-400">{t("Te betalen voor")}</p>
+              <p aria-live="polite" className="min-h-9 flex items-center text-sm text-white">
                 {formatDate(paymentDueDate, "long")}
               </p>
               <p className="text-xs text-zinc-400">{paymentDueHint}</p>
@@ -113,7 +112,7 @@ export function DetailsSection({
                     setDatePaid(today());
                   }
                 }}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                className="h-9 w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 text-sm text-white focus:outline-none focus:border-blue-500"
               >
                 <option value="draft">{t("Concept")}</option>
                 <option value="sent">{t("Verzonden / Openstaand")}</option>
@@ -126,7 +125,7 @@ export function DetailsSection({
                   type="date"
                   value={datePaid}
                   onChange={e => setDatePaid(e.target.value)}
-                  className="bg-zinc-800 border-zinc-700"
+                  className="h-9 bg-zinc-800 border-zinc-700"
                 />
               </Field>
             )}
