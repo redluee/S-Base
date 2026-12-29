@@ -43,12 +43,7 @@ export function ExpenseForm({
   );
   const [customCategory, setCustomCategory] = useState(initialCustomCategory);
   const [isCustomCategory, setIsCustomCategory] = useState(initialCustomCategory !== "");
-  const [date, setDate] = useState(() => {
-    if (initial?.date) {
-      return new Date(initial.date).toISOString().slice(0, 10);
-    }
-    return today();
-  });
+  const [date, setDate] = useState(() => today(initial?.date ? new Date(initial.date) : undefined));
   const [tradeNameId, setTradeNameId] = useState<string>(
     initial?.tradeNameId ? String(initial.tradeNameId) : ""
   );

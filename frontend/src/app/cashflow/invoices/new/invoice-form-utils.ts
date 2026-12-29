@@ -1,3 +1,4 @@
+import { today } from "@backend/shared/dates";
 import { lineTotals, type DiscountType, type InvoiceLineType as LineType } from "@backend/shared/cashflow";
 import type { InvoiceLineInput } from "@backend/types/cashflow";
 
@@ -22,16 +23,8 @@ export function toTs(dateStr: string): number | null {
 
 export function toDate(ts: number | null | undefined): string {
   if (!ts) return "";
-  return new Date(ts).toISOString().split("T")[0];
+  return today(new Date(ts));
 }
-
-export function addDays(dateStr: string, days: number): string {
-  if (!dateStr) return "";
-  const d = new Date(dateStr);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().split("T")[0];
-}
-
 
 const numberOrNull = (value: number | "") => (value === "" ? null : Number(value));
 

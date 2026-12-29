@@ -19,9 +19,8 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useServerState } from "@/lib/use-server-state";
 import { IconAction } from "@/app/cashflow/icon-action";
 
-
 function paidDateOf(invoice: CashflowInvoiceFull): string {
-  return invoice.datePaid ? new Date(invoice.datePaid).toISOString().split("T")[0] : today();
+  return today(invoice.datePaid ? new Date(invoice.datePaid) : undefined);
 }
 
 export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: CashflowInvoiceFull }) {
