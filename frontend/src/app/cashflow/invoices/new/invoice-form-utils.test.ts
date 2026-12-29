@@ -8,9 +8,11 @@ import {
   lineAmounts,
   linesOf,
   newLine,
+  nextLine,
   toDate,
   toInvoiceInput,
   toTs,
+  usualSender,
   withClientRate,
   withLineType,
 } from "./invoice-form-utils";
@@ -53,6 +55,10 @@ describe("blank lines", () => {
     expect(isBlankLine({ ...newLine(null), type: "discount", discountValue: 10 })).toBe(false);
   });
 
+  it("sees a line that only took over a date as blank", () => {
+    expect(isBlankLine({ ...newLine(75), date: "2026-11-01" })).toBe(true);
+  });
+
   it("counts a price that was typed, also without anything else", () => {
     const lines = [{ ...newLine(75), ...typed(100) }];
     expect(lineAmounts(lines)).toEqual([100]);
@@ -63,6 +69,31 @@ describe("blank lines", () => {
     const lines = [line({ quantity: 2 }), newLine(75), line({ type: "discount", discountValue: 10 })];
     expect(lineAmounts(lines)).toEqual([150, 0, -15]);
     expect(toInvoiceInput(values, lines).lines).toHaveLength(2);
+  });
+});
+
+describe("nextLine", () => {
+  it("takes over the date of the last line, and the rate of the client", () => {
+    const lines = [line({ date: "2026-11-01" }), line({ date: "2026-11-03", quantity: 2 })];
+    expect(nextLine(lines, 80)).toMatchObject({ date: "2026-11-03", unitPrice: 80, quantity: "", taskDescription: "" });
+    expect(nextLine([], null).date).toBe("");
+  });
+});
+
+describe("usualSender", () => {
+  const one = [{ id: 7 }];
+  const two = [{ id: 7 }, { id: 8 }];
+  it("takes the trade name of the project, then the one this client had last", () => {
+    expect(usualSender(two, { lastTradeNameId: 7 }, { tradeNameId: 8 })).toBe(8);
+    expect(usualSender(two, { lastTradeNameId: 7 }, { tradeNameId: null })).toBe(7);
+    expect(usualSender(two, { lastTradeNameId: 7 }, undefined)).toBe(7);
+  });
+
+  it("takes the only trade name there is, and never guesses between two", () => {
+    expect(usualSender(one, undefined, undefined)).toBe(7);
+    expect(usualSender(one, { lastTradeNameId: null }, { tradeNameId: null })).toBe(7);
+    expect(usualSender(two, { lastTradeNameId: null }, undefined)).toBe("");
+    expect(usualSender([], undefined, undefined)).toBe("");
   });
 });
 
@@ -116,6 +147,11 @@ describe("linesOf", () => {
     const lines = linesOf([{ ...saved, type: "hours", unitPrice: 75 }, { ...saved, id: 2, type: "hours", unitPrice: 60 }], 75);
     expect(withClientRate(lines, 90).map((l) => l.unitPrice)).toEqual([90, 60]);
   });
+
+  it("keeps a line that was free of charge free, also when the client has no rate or a rate of zero", () => {
+    const free = { id: 1, invoiceId: 1, date: null, taskDescription: "Garantie", quantity: 2, unitPrice: 0, totalCost: 0, type: "hours" as const, discountType: null, discountValue: null };
+    for (const rate of [75, null, 0]) expect(withClientRate(linesOf([free], rate), 90)[0].unitPrice).toBe(0);
+  });
 });
 
 describe("formFingerprint", () => {
@@ -125,5 +161,11 @@ describe("formFingerprint", () => {
     expect(formFingerprint(values, [...lines, newLine(75)])).toBe(saved);
     expect(formFingerprint({ ...values, name: "Extra" }, lines)).not.toBe(saved);
     expect(formFingerprint(values, [line({ quantity: 3 })])).not.toBe(saved);
+  });
+
+  it("counts the date of payment only while the invoice is paid", () => {
+    const later = { ...values, datePaid: "2026-11-25" };
+    expect(formFingerprint(later, [])).toBe(formFingerprint(values, []));
+    expect(formFingerprint({ ...later, status: "paid" }, [])).not.toBe(formFingerprint({ ...values, status: "paid" }, []));
   });
 });

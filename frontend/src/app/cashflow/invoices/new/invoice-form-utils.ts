@@ -55,6 +55,11 @@ export function newLine(rate: number | null | undefined, localId = newId()): Inv
   };
 }
 
+/** One more line. Work on the same day is the most likely, and otherwise only the date has to be changed. */
+export function nextLine(lines: InvoiceLine[], rate: number | null | undefined): InvoiceLine {
+  return { ...newLine(rate), date: lines.at(-1)?.date ?? "" };
+}
+
 export function linesOf(lines: CashflowInvoiceFull["lines"], rate: number | null | undefined): InvoiceLine[] {
   return lines.map((line) => ({
     localId: `saved-${line.id}`,
@@ -62,7 +67,7 @@ export function linesOf(lines: CashflowInvoiceFull["lines"], rate: number | null
     taskDescription: line.taskDescription,
     quantity: line.quantity,
     unitPrice: line.unitPrice,
-    typedPrice: line.type !== "hours" || line.unitPrice !== rate,
+    typedPrice: line.type !== "hours" || line.unitPrice === 0 || line.unitPrice !== rate,
     type: line.type,
     discountType: line.discountType ?? "percentage",
     discountValue: line.discountValue ?? "",
@@ -86,9 +91,9 @@ export function valuesOf(invoice: CashflowInvoiceFull): InvoiceValues {
   };
 }
 
-/** A line nobody has filled in yet. The rate of the client may already stand there. */
+/** A line nobody has filled in yet. The rate of the client and the date of the line before it may already stand there. */
 export function isBlankLine(line: InvoiceLine): boolean {
-  if (line.taskDescription.trim() || line.date) return false;
+  if (line.taskDescription.trim()) return false;
   if (line.type === "discount") return !line.discountValue;
   return line.quantity === "" && !(line.typedPrice && line.unitPrice);
 }
@@ -131,6 +136,9 @@ export function toInvoiceInput(values: InvoiceValues, lines: InvoiceLine[]): Inv
   };
 }
 
+/** What an invoice shows of its project. */
+export type InvoiceProject = Pick<CashflowProject, "id" | "name" | "location">;
+
 /** The invoice as it would be saved, to show its PDF before that. */
 export function invoiceOf(
   values: InvoiceValues,
@@ -138,7 +146,7 @@ export function invoiceOf(
   { id, client, project, tradeName, paymentDueDate }: {
     id: number;
     client?: CashflowClient;
-    project?: CashflowProject;
+    project?: InvoiceProject;
     tradeName?: CashflowTradeName;
     paymentDueDate: number | null;
   },
@@ -200,7 +208,19 @@ export function withLineType(line: InvoiceLine, type: InvoiceLineType, rate: num
   return { ...line, type, unitPrice: type === "hours" ? (rate ?? "") : "" };
 }
 
-/** The same text for the same input, to see whether anything was changed since the last save. */
+/**
+ * Who sends an invoice when nobody chose: the trade name of the project, else the one on the last invoice to this client,
+ * else the only one there is.
+ */
+export function usualSender(
+  tradeNames: Pick<CashflowTradeName, "id">[],
+  client: Pick<CashflowClient, "lastTradeNameId"> | null | undefined,
+  project: Pick<CashflowProject, "tradeNameId"> | null | undefined,
+): number | "" {
+  return project?.tradeNameId ?? client?.lastTradeNameId ?? (tradeNames.length === 1 ? tradeNames[0].id : "");
+}
+
+/** The same text for the same input, to see whether anything that is saved was changed. */
 export function formFingerprint(values: InvoiceValues, lines: InvoiceLine[]): string {
-  return JSON.stringify([values, lines.filter((line) => !isBlankLine(line)).map(toLineInput)]);
+  return JSON.stringify(toInvoiceInput(values, lines));
 }
