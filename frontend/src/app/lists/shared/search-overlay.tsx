@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import { CategoryIcon } from "@/components/motion/category-icon";
+import { useFocusTrap } from "@/components/motion/use-focus-trap";
 import { useLists } from "../lists-context";
 import { searchAll, type SearchHit } from "../engine/search";
 import { displayTitle } from "./parsers";
@@ -25,24 +26,19 @@ function Overlay({ onClose, onPick }: Omit<Props, "open">) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const returnTo = useRef<Element | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   const groups = useMemo(() => searchAll(index, query), [index, query]);
   const hits = groups.flatMap((group) => group.hits);
 
-  useEffect(() => {
-    returnTo.current = document.activeElement;
-    input.current?.focus();
-    return () => {
-      if (returnTo.current instanceof HTMLElement && returnTo.current.isConnected) returnTo.current.focus({ preventScroll: true });
-    };
-  }, []);
+  useFocusTrap(root);
+  useEffect(() => input.current?.focus(), []);
 
   const pick = (hit: SearchHit | undefined) => {
     if (hit) onPick(hit);
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-background motion-safe:animate-[todo-fade-up_200ms_cubic-bezier(0.23,1,0.32,1)]" role="dialog" aria-modal="true" aria-label={t("lists.search.title")}>
+    <div ref={root} tabIndex={-1} className="fixed outline-none inset-0 z-[60] flex flex-col bg-background motion-safe:animate-[todo-fade-up_200ms_cubic-bezier(0.23,1,0.32,1)]" role="dialog" aria-modal="true" aria-label={t("lists.search.title")}>
       <div className="mx-auto flex w-full max-w-[640px] items-center gap-2 px-4 pt-4 lg:max-w-[880px]">
         <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input

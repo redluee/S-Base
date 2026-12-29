@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Flag, Lock, X } from "lucide-react";
 import type { TodoTask } from "@backend/types/todo";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { createDebouncedSaver } from "@/components/motion/block-motion";
@@ -120,7 +121,8 @@ function BlockCard({ task, origin, onClose }: { task: TodoTask; origin: DOMRect 
           role="dialog"
           aria-modal="true"
           aria-label={task.title}
-          className="pointer-events-auto flex max-h-[88dvh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-card lg:max-w-[760px]"
+          tabIndex={-1}
+          className="pointer-events-auto outline-none flex max-h-[88dvh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-card lg:max-w-[760px]"
         >
           <div
             {...grabber}
@@ -179,6 +181,8 @@ function BlockCard({ task, origin, onClose }: { task: TodoTask; origin: DOMRect 
                 onChange={(dueDate) => patch({ dueDate })}
               />
             </div>
+
+            <InlineAlert>{store.error}</InlineAlert>
 
             <SubtaskList task={task} color={color} />
 
