@@ -162,10 +162,10 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: Mi
           sprint={sprint}
           storyTypes={storyTypes}
           onClose={() => setIsPresentationOpen(false)}
-          onStoryUpdated={(updatedStory) => {
+          onStoryChanged={(storyId, changes) => {
             setSprint((prev) => ({
               ...prev,
-              stories: prev.stories.map((s) => (s.id === updatedStory.id ? updatedStory : s)),
+              stories: prev.stories.map((s) => (s.id === storyId ? { ...s, ...changes(s) } : s)),
             }));
           }}
         />

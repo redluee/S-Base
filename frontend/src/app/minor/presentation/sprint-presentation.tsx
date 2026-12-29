@@ -22,18 +22,21 @@ import { PresentationTopBar } from "./presentation-top-bar";
 import { PresentationBottomBar } from "./presentation-bottom-bar";
 import { PresentationOverview } from "./presentation-overview";
 
+/** Worked out on the newest version of the story, so quick changes after each other do not undo one another. */
+export type StoryChanges = (story: MinorStory) => Partial<MinorStory>;
+
 interface SprintPresentationProps {
   sprint: MinorSprintFull;
   storyTypes: MinorStoryType[];
   onClose: () => void;
-  onStoryUpdated?: (updatedStory: MinorStory) => void;
+  onStoryChanged: (storyId: number, changes: StoryChanges) => void;
 }
 
 export function SprintPresentation({
   sprint,
   storyTypes,
   onClose,
-  onStoryUpdated,
+  onStoryChanged,
 }: SprintPresentationProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -47,7 +50,8 @@ export function SprintPresentation({
   const [lightboxImage, setLightboxImage] = useState<{ url: string; caption?: string } | null>(null);
   const [isOverviewOpen, setIsOverviewOpen] = useState<boolean>(false);
   const [editingStory, setEditingStory] = useState<MinorStory | null>(null);
-  const [viewingCriteriaStory, setViewingCriteriaStory] = useState<MinorStory | null>(null);
+  const [viewingCriteriaId, setViewingCriteriaId] = useState<number | null>(null);
+  const viewingCriteriaStory = sprint.stories.find((story) => story.id === viewingCriteriaId);
   const [showNotes, setShowNotes] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() => isCurrentlyFullscreen());
   const [fullscreenToast, setFullscreenToast] = useState<string | null>(null);
@@ -116,7 +120,7 @@ export function SprintPresentation({
   }, [isIntroSlide, isOutroSlide, currentStory]);
 
   const dialogOpen =
-    isOverviewOpen || lightboxImage !== null || editingStory !== null || viewingCriteriaStory !== null;
+    isOverviewOpen || lightboxImage !== null || editingStory !== null || viewingCriteriaStory !== undefined;
 
   const goToNextSlide = useCallback(() => {
     resetIdleTimer();
@@ -225,7 +229,7 @@ export function SprintPresentation({
         case "C":
           if (currentStory) {
             e.preventDefault();
-            setViewingCriteriaStory(currentStory);
+            setViewingCriteriaId(currentStory.id);
           }
           break;
         case "Escape":
@@ -271,19 +275,10 @@ export function SprintPresentation({
 
   async function handleSaveStoryPresentation(data: MinorStoryPresentationData) {
     if (!editingStory) return;
-    onStoryUpdated?.(await api.minor.stories.update(editingStory.id, { presentationData: data }));
+    const { presentationData } = await api.minor.stories.update(editingStory.id, { presentationData: data });
+    onStoryChanged(editingStory.id, () => ({ presentationData }));
   }
 
-
-  const handleStoryUpdatedInternal = useCallback(
-    (updatedStory: MinorStory) => {
-      if (onStoryUpdated) {
-        onStoryUpdated(updatedStory);
-      }
-      setViewingCriteriaStory(updatedStory);
-    },
-    [onStoryUpdated]
-  );
 
   const progressPercent =
     totalSlides > 1 ? (currentSlideIndex / (totalSlides - 1)) * 100 : 0;
@@ -348,7 +343,7 @@ export function SprintPresentation({
             story={currentStory}
             storyTypes={storyTypes}
             onImageClick={(img) => setLightboxImage(img)}
-            onOpenCriteria={() => setViewingCriteriaStory(currentStory)}
+            onOpenCriteria={() => setViewingCriteriaId(currentStory.id)}
           />
         )}
 
@@ -396,7 +391,7 @@ export function SprintPresentation({
         onPrev={goToPrevSlide}
         onNext={goToNextSlide}
         onOpenOverview={() => setIsOverviewOpen(true)}
-        onViewCriteria={() => currentStory && setViewingCriteriaStory(currentStory)}
+        onViewCriteria={() => currentStory && setViewingCriteriaId(currentStory.id)}
         onEdit={() => currentStory && setEditingStory(currentStory)}
         onToggleNotes={() => setShowNotes((prev) => !prev)}
       />
@@ -419,8 +414,8 @@ export function SprintPresentation({
         <PresentationCriteriaModal
           story={viewingCriteriaStory}
           storyTypes={storyTypes}
-          onClose={() => setViewingCriteriaStory(null)}
-          onStoryUpdated={handleStoryUpdatedInternal}
+          onClose={() => setViewingCriteriaId(null)}
+          onStoryChanged={onStoryChanged}
         />
       )}
 

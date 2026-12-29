@@ -191,14 +191,14 @@ export function useStoryEditor(sprint: MinorSprintFull, setSprint: React.Dispatc
     }
   }
 
-  async function handleToggleCriterion(critId: number, current: boolean) {
+  async function handleToggleCriterion(critId: number, isCompleted: boolean) {
     try {
-      await api.minor.stories.toggleCriterion(critId, !current);
+      await api.minor.stories.toggleCriterion(critId, isCompleted);
       setSprint((prev) => ({
         ...prev,
         stories: prev.stories.map((s) => ({
           ...s,
-          criteria: s.criteria?.map((c) => (c.id === critId ? { ...c, isCompleted: !current } : c)),
+          criteria: s.criteria?.map((c) => (c.id === critId ? { ...c, isCompleted } : c)),
         })),
       }));
     } catch (err) {

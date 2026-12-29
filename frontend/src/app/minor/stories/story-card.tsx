@@ -1,13 +1,13 @@
 "use client";
 
-import type { StoryStatus } from "@backend/shared/minor";
-import { ExternalLink, ChevronDown, ChevronUp, CheckSquare, Square } from "lucide-react";
+import { CRITERION_TYPES, type StoryStatus } from "@backend/shared/minor";
+import { ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { t } from "@/lib/lang";
 import { toExternalHref } from "@/lib/uri";
-import { cn } from "@/lib/utils";
 import { StoryTypeBadge, getStoryTypeDetails, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
 import type { MinorSprint, MinorStoryWithSprint, MinorStoryType } from "@/lib/api";
+import { CRITERIA_TITLE, CriteriaList, criteriaOf } from "@/app/minor/criteria-list";
 import { learningOutcomeShort } from "@/app/minor/learning-outcomes";
 
 interface StoryCardProps {
@@ -191,9 +191,15 @@ export function StoryCard({
         <div
           className="relative z-10 p-4 sm:p-5 rounded-xl bg-zinc-950 border border-white/5 space-y-4 divide-y divide-white/5 *:pb-4 *:last:pb-0 animate-in fade-in duration-150"
         >
-          <CriteriaList title={t("Acceptatiecriteria")} criteria={criteria.filter((c) => c.type === "acceptance")} onToggle={onToggleCriterion} />
-
-          <CriteriaList title={t("Kwaliteitscriteria")} criteria={criteria.filter((c) => c.type === "quality")} onToggle={onToggleCriterion} />
+          {CRITERION_TYPES.map((type) => {
+            const group = criteriaOf(story, type);
+            return group.length > 0 && (
+              <div key={type} className="space-y-2.5">
+                <div className="text-xs font-bold tracking-wider text-zinc-200 uppercase">{t(CRITERIA_TITLE[type])}</div>
+                <CriteriaList criteria={group} onToggle={onToggleCriterion} />
+              </div>
+            );
+          })}
 
           {story.evidence && story.evidence.length > 0 && (
             <div className="space-y-2.5">
@@ -218,56 +224,6 @@ export function StoryCard({
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-function CriteriaList({
-  title,
-  criteria,
-  onToggle,
-}: {
-  title: string;
-  criteria: NonNullable<MinorStoryWithSprint["criteria"]>;
-  onToggle: (criterionId: number, isCompleted: boolean) => void;
-}) {
-  if (!criteria.length) return null;
-  return (
-    <div className="space-y-2.5">
-      <div className="text-xs font-bold tracking-wider text-zinc-200 uppercase">{title}</div>
-      <div className="overflow-x-hidden">
-        {criteria.map((criterion) => {
-          const Icon = criterion.isCompleted ? CheckSquare : Square;
-          return (
-            <button
-              key={criterion.id}
-              type="button"
-              role="checkbox"
-              aria-checked={criterion.isCompleted}
-              onClick={() => onToggle(criterion.id, !criterion.isCompleted)}
-              className={cn(
-                "group/criterion flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-lg py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset sm:min-h-0 sm:py-1",
-                (criterion.indent ?? 0) > 0 && "pl-6 sm:pl-8",
-              )}
-            >
-              <Icon
-                className={cn(
-                  "mt-0.5 size-4.5 shrink-0 transition-colors",
-                  criterion.isCompleted ? "text-emerald-400" : "text-zinc-400 group-hover/criterion:text-brand",
-                )}
-              />
-              <span
-                className={cn(
-                  "min-w-0 flex-1 leading-relaxed break-words",
-                  criterion.isCompleted ? "text-zinc-400 line-through" : "text-zinc-200",
-                )}
-              >
-                {criterion.text}
-              </span>
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
