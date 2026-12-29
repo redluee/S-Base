@@ -95,10 +95,10 @@ describe("minecraft routes error contract", () => {
   it("keeps the success shape of server detail", async () => {
     const res = await call(cookie, "GET", `/servers/${SLUG}`);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { slug: string; onlinePlayers: unknown[]; template: unknown; hasMap: boolean };
+    const body = (await res.json()) as { slug: string; onlinePlayers: unknown[]; hasMap: boolean };
     expect(body.slug).toBe(SLUG);
     expect(body.onlinePlayers).toEqual([]);
-    expect(body.template).toBeNull();
+    expect(body).not.toHaveProperty("template");
     expect(body.hasMap).toBe(false);
   });
 
@@ -167,6 +167,14 @@ describe("minecraft routes error contract", () => {
     const cmd = await call(cookie, "POST", `/servers/${SLUG}/console`, { command: ";`" });
     expect(cmd.status).toBe(400);
     expect(await cmd.json()).toEqual({ error: "minecraft.commandRequired" });
+  });
+
+  it("removes a property when its value is null", async () => {
+    await call(cookie, "PATCH", `/servers/${SLUG}/properties`, { motd: "Hi", "level-seed": "42" });
+    expect((await call(cookie, "PATCH", `/servers/${SLUG}/properties`, { "level-seed": null })).status).toBe(200);
+    const props = (await (await call(cookie, "GET", `/servers/${SLUG}/properties`)).json()) as Record<string, string>;
+    expect(props.motd).toBe("Hi");
+    expect(props).not.toHaveProperty("level-seed");
   });
 
   it("validates uploads with shared upload keys", async () => {
@@ -285,6 +293,9 @@ describe("minecraft routes error contract", () => {
       const list = (await (await call(tester, "GET", "/servers")).json()) as { slug: string }[];
       expect(list.map((s) => s.slug)).toEqual([SLUG]);
       expect((await call(tester, "GET", `/servers/${SLUG}`)).status).toBe(200);
+      for (const path of ["/templates", "/import/scan", `/servers/${SLUG}/properties`, `/servers/${SLUG}/files/mods`]) {
+        expect((await call(tester, "GET", path)).status).toBe(403);
+      }
 
       const other = await call(tester, "GET", "/servers/monitor-private");
       expect(other.status).toBe(403);

@@ -20,8 +20,23 @@ function uploadedFiles(body: { files?: File | File[]; file?: File | File[] }): F
 const PREFIX = "/api/minecraft";
 const START_PATH = "/servers/:slug/start";
 
+const MONITOR_ROUTES = new Set(
+  [
+    "/versions",
+    "/servers",
+    "/servers/:slug",
+    "/servers/:slug/status",
+    "/servers/:slug/console",
+    "/servers/:slug/players",
+    "/servers/:slug/error",
+    "/servers/:slug/map/status",
+    "/servers/:slug/map",
+    "/servers/:slug/map/*",
+  ].map((path) => `${PREFIX}${path}`),
+);
+
 function actionFor(method: string, route: string): MinecraftAction {
-  if (method === "GET") return "read";
+  if (method === "GET" && MONITOR_ROUTES.has(route)) return "read";
   return route === `${PREFIX}${START_PATH}` ? "start" : "manage";
 }
 
@@ -123,7 +138,7 @@ export const minecraftRoutes = new Elysia().group(PREFIX, (app) =>
     .get("/servers/:slug/properties", ({ params: { slug } }) => minecraft.properties.read(slug), { params: slugParams })
     .patch("/servers/:slug/properties", ({ params: { slug }, body }) => minecraft.properties.update(slug, body), {
       params: slugParams,
-      body: t.Record(t.String(), t.String()),
+      body: t.Record(t.String(), t.Nullable(t.String())),
     })
     .get("/servers/:slug/files/:type", ({ params: { slug, type } }) => minecraft.files.list(slug, type), {
       params: folderParams,
