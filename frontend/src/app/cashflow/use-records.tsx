@@ -7,7 +7,8 @@ import { t } from "@/lib/lang";
 import { keepPlace } from "@/lib/keep-place";
 import { useActionError } from "@/lib/use-action-error";
 import { useServerState } from "@/lib/use-server-state";
-import { focusPageTitle } from "./page-header";
+import { catchFocus } from "./catch-focus";
+import { pageTitle } from "./page-header";
 import { useToast } from "./toast";
 import { useWindowFromAddress } from "./use-window-from-address";
 
@@ -46,7 +47,7 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
     try {
       await run();
       setItems((current) => current.filter((known) => known.id !== item.id));
-      focusPageTitle();
+      catchFocus(pageTitle);
       keepPlace();
       router.refresh();
       toast(t("cashflow.toast.deleted", { name: nameOf(item) }));

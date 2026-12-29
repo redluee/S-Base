@@ -6,13 +6,8 @@ import { cn } from "@/lib/utils";
 import { BackLink } from "./back-link";
 import { PRIMARY_BUTTON } from "./styles";
 
-/** For when what had the focus is gone, such as the row of a record that was deleted. */
-export function focusPageTitle() {
-  requestAnimationFrame(() => {
-    if (document.activeElement && document.activeElement !== document.body) return;
-    document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
-  });
-}
+/** Where the focus goes when what had it is gone: see `catchFocus`. */
+export const pageTitle = () => document.querySelector<HTMLElement>("main h1");
 
 /** The title of a page with, on the same line, what can be done there: at most one `AddButton` or two round buttons. */
 export function PageHeader({ title, subtitle, back, children }: {

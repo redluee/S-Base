@@ -6,7 +6,8 @@ import { api, ApiError, type CashflowClient, type CashflowInvoiceFull, type Cash
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
 import { ClientWindow } from "../clients/client-window";
-import { focusPageTitle } from "../page-header";
+import { catchFocus } from "../catch-focus";
+import { pageTitle } from "../page-header";
 import { useToast } from "../toast";
 import { TradeNameWindow } from "../trade-names/trade-name-window";
 import { type AttentionRow, AttentionRows } from "./attention-rows";
@@ -25,15 +26,6 @@ const ACTIONS: Record<Place, string> = {
 export interface FilledElsewhere {
   onClientSaved?: (client: CashflowClient) => void;
   onTradeNameSaved?: (tradeName: CashflowTradeName) => void;
-}
-
-/** What was pressed is gone once the gap is filled. */
-function keepFocusIn(dialog: HTMLElement | null) {
-  requestAnimationFrame(() => {
-    if (document.activeElement && document.activeElement !== document.body) return;
-    if (dialog) dialog.focus({ preventScroll: true });
-    else focusPageTitle();
-  });
 }
 
 /**
@@ -84,7 +76,8 @@ export function MissingList({ warnings, invoice, before = [], onEdit, onFilled, 
     toast(t("cashflow.toast.saved", { name }));
     void attempt(async () => {
       onFilled?.(await api.cashflow.invoices.get(id));
-      keepFocusIn(dialog);
+      // What was pressed is gone once the gap is filled.
+      catchFocus(() => dialog ?? pageTitle());
     });
   }
 

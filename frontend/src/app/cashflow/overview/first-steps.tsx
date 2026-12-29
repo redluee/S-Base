@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { keepPlace } from "@/lib/keep-place";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
+import { catchFocus } from "../catch-focus";
 import { ClientWindow } from "../clients/client-window";
 import { GROUP, ROW, ROW_TONE } from "../styles";
 import { useToast } from "../toast";
@@ -37,7 +38,7 @@ export function FirstSteps({ hasTradeName, hasClient }: { hasTradeName: boolean;
     router.refresh();
     toast(t("cashflow.toast.added", { name }));
     // The step that opened the window can no longer be pressed.
-    requestAnimationFrame(() => list.current?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true }));
+    catchFocus(() => list.current?.querySelector<HTMLElement>("a, button"));
   }
 
   return (
