@@ -1,4 +1,7 @@
 export const minorNl: Record<string, string> = {
+  "minor.sprintStatus.planned": "Gepland",
+  "minor.sprintStatus.active": "Actief",
+  "minor.sprintStatus.completed": "Voltooid",
   "minor.feedbackDeleteConfirm": "Weet je zeker dat je deze feedback wilt verwijderen?",
   "minor.sprintPeriod": "Periode: {start} t/m {end}",
   "minor.sprintExtended": "Verlengd met {days} vakantiedagen vanwege een geregistreerde vakantie ({reason}).",

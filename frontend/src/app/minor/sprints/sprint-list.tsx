@@ -2,6 +2,7 @@
 
 import { Calendar, Layers, Clock, ChevronRight, Edit2, Presentation, Check, Copy } from "lucide-react";
 import Link from "next/link";
+import { SprintStatusBadge } from "@/app/minor/sprint-status-badge";
 import { t } from "@/lib/lang";
 import type { MinorSprint } from "@/lib/api";
 
@@ -48,17 +49,7 @@ export function SprintList({ filteredSprints, copiedSprintId, openCreateModal, o
                   <h2 className="text-base font-bold text-white group-hover:text-brand transition-colors truncate">
                     {s.name}
                   </h2>
-                  <span
-                    className={`text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded shrink-0 ${
-                      s.status === "active"
-                        ? "bg-brand/10 text-brand border border-brand/20"
-                        : s.status === "completed"
-                        ? "bg-zinc-800 text-zinc-400 border border-white/5"
-                        : "bg-zinc-800 text-zinc-300 border border-white/5"
-                    }`}
-                  >
-                    {s.status}
-                  </span>
+                  <SprintStatusBadge status={s.status} />
                 </div>
                 <span className="text-xs text-zinc-400 font-mono block truncate mt-0.5">
                   {s.startDate} → {s.endDate}

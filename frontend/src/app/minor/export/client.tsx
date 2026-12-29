@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   FileSignature,
 } from "lucide-react";
+import { SprintStatusBadge } from "@/app/minor/sprint-status-badge";
 import { t } from "@/lib/lang";
 import { api, type MinorSprint, type MinorSprintFull } from "@/lib/api";
 import { downloadLogboek, downloadSprintsJson, logboekOwner } from "@/app/minor/export-files";
@@ -284,15 +285,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
                     </div>
                   </div>
 
-                  <span
-                    className={`text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded shrink-0 ${
-                      s.status === "active"
-                        ? "bg-brand/10 text-brand border border-brand/20"
-                        : "bg-zinc-800 text-zinc-300"
-                    }`}
-                  >
-                    {s.status}
-                  </span>
+                  <SprintStatusBadge status={s.status} />
                 </div>
               );
             })

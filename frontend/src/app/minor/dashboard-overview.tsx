@@ -3,6 +3,7 @@
 import { ArrowRight, Plus, Users, ExternalLink } from "lucide-react";
 import { toExternalHref } from "@/lib/uri";
 import Link from "next/link";
+import { SprintStatusBadge } from "@/app/minor/sprint-status-badge";
 import { t } from "@/lib/lang";
 import type { MinorDashboardStats, MinorSprint } from "@/lib/api";
 
@@ -74,17 +75,7 @@ export function DashboardOverview({ stats, sprints, openCreateSprintModal, setIs
                       +{s.extendedDays}d
                     </span>
                   )}
-                  <span
-                    className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded ${
-                      s.status === "active"
-                        ? "bg-brand/10 text-brand border border-brand/20"
-                        : s.status === "completed"
-                        ? "bg-zinc-800 text-zinc-400"
-                        : "bg-zinc-800 text-zinc-300"
-                    }`}
-                  >
-                    {s.status}
-                  </span>
+                  <SprintStatusBadge status={s.status} />
                 </div>
               </Link>
             ))
