@@ -185,6 +185,7 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes, star
         />
       )}
       {editor.confirmDialog}
+      {data.confirmDialog}
     </ActionErrorScope>
   );
 }

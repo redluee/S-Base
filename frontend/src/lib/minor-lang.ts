@@ -1,4 +1,5 @@
 export const minorNl: Record<string, string> = {
+  "minor.feedbackDeleteConfirm": "Weet je zeker dat je deze feedback wilt verwijderen?",
   "minor.sprintPeriod": "Periode: {start} t/m {end}",
   "minor.sprintExtended": "Verlengd met {days} vakantiedagen vanwege een geregistreerde vakantie ({reason}).",
   "minor.moreCriteria": "+{count} overige criteria",

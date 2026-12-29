@@ -5,9 +5,12 @@ import { useCallback, useState, type SetStateAction } from "react";
 import type { MinorSprintFull, MinorSelfEvaluation, MinorTeacherAssessment } from "@/lib/api";
 import { draftArgumentation, noStoriesArgumentation } from "@backend/shared/minor";
 import { today } from "@backend/shared/dates";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { t } from "@/lib/lang";
 import { draftOf, mergeServerSprint, type ReflectionDraft, type SprintDraft } from "./sprint-draft";
 
 export function useSprintData(initialSprint: MinorSprintFull, report: (err: unknown, fallbackKey: string) => void) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [draft, setDraft] = useState<SprintDraft>(() => draftOf(initialSprint));
   const [source, setSource] = useState(initialSprint);
   if (source !== initialSprint) {
@@ -74,6 +77,7 @@ export function useSprintData(initialSprint: MinorSprintFull, report: (err: unkn
   }
 
   async function handleDeleteFeedback(id: number) {
+    if (!(await confirm(t("minor.feedbackDeleteConfirm")))) return;
     try {
       await api.minor.sprints.feedback.delete(id);
       await reloadSprint();
@@ -226,6 +230,7 @@ export function useSprintData(initialSprint: MinorSprintFull, report: (err: unkn
     reloadSprint,
     handleAddFeedback,
     handleDeleteFeedback,
+    confirmDialog,
     handleAutoPopulateEvals,
     handlePopulateSingleLuEvidence,
     handleAppendEvidenceToLu,
