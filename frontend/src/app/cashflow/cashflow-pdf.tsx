@@ -134,7 +134,7 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
           </div>
           <button
             onClick={() => setShowWarningModal(false)}
-            className="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+            className="-m-2 flex size-11 shrink-0 items-center justify-center text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
             aria-label={t("Sluiten")}
           >
             <X className="size-4" />
@@ -154,13 +154,13 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
         <div className="flex justify-end gap-2 pt-2">
           <button
             onClick={() => setShowWarningModal(false)}
-            className="px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer"
+            className="min-h-11 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer"
           >
             {t("Annuleren")}
           </button>
           <button
             onClick={() => startDownload()}
-            className="px-3 py-1.5 text-xs font-medium text-white bg-amber-600 hover:bg-amber-500 rounded-lg transition-colors cursor-pointer"
+            className="min-h-11 px-3 py-1.5 text-xs font-semibold text-zinc-950 bg-amber-500 hover:bg-amber-400 rounded-lg transition-colors cursor-pointer"
           >
             {t("Toch downloaden")}
           </button>

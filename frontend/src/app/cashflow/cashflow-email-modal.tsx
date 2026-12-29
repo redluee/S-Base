@@ -132,7 +132,7 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
                 type="email"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="w-full text-sm bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand"
+                className="min-h-11 w-full text-sm bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand"
                 placeholder={t("naam@bedrijf.nl")}
               />
             </Field>
@@ -142,7 +142,7 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full text-sm bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand"
+                className="min-h-11 w-full text-sm bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand"
               />
             </Field>
 
