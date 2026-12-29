@@ -51,5 +51,6 @@ export function mergePuts(older: PutBody, newer: PutBody): PutBody {
 export function enqueueOp(queue: QueuedOp[], op: QueuedOp): QueuedOp[] {
   const last = queue.at(-1);
   if (op.kind !== "put" || last?.kind !== "put" || last.entity !== op.entity || last.id !== op.id) return [...queue, op];
+  if (op.body.finished !== undefined && last.body.finished !== undefined) return [...queue, op];
   return [...queue.slice(0, -1), { ...last, ...mergedKeys(last, op), body: mergePuts(last.body, op.body) }];
 }

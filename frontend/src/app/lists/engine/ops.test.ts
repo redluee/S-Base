@@ -37,6 +37,12 @@ describe("enqueueOp", () => {
     const check: QueuedOp = { entity: "runs", id: "r", kind: "check", body: { itemId: "i", day: "", checked: true } };
     expect(enqueueOp([check], check)).toHaveLength(2);
   });
+
+  it("does not merge reopening and finishing a run: the server makes a new snapshot in between", () => {
+    const reopened = enqueueOp([], put("runs", "r", { finished: false }));
+    expect(enqueueOp(reopened, put("runs", "r", { finished: true }))).toHaveLength(2);
+    expect(enqueueOp(reopened, put("runs", "r", { note: "x" }))).toHaveLength(1);
+  });
 });
 
 describe("classifyError", () => {
