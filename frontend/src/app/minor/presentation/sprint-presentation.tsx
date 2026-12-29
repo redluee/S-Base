@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Maximize2, StickyNote } from "lucide-react";
+import { useFocusTrap } from "@/components/motion/use-focus-trap";
 import { t } from "@/lib/lang";
 import type { MinorSprintFull, MinorStory, MinorStoryType, MinorStoryPresentationData } from "@/lib/api";
 import { PresentationBackground } from "./presentation-background";
@@ -39,6 +40,8 @@ export function SprintPresentation({
   onStoryChanged,
 }: SprintPresentationProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  /** Space only presses a button that was reached with Tab: after a mouse click it goes to the next slide. */
+  const tabbing = useRef(false);
 
   const presentedStories = useMemo(() => {
     return sprint.stories.filter((s) => s.presentationData?.enabled !== false);
@@ -78,8 +81,12 @@ export function SprintPresentation({
     };
   }, [currentSlideIndex]);
 
+  useFocusTrap(containerRef);
+
   useEffect(() => {
-    containerRef.current?.focus();
+    return () => {
+      if (isCurrentlyFullscreen()) void exitFullscreenAcrossBrowsers();
+    };
   }, []);
 
   useEffect(() => {
@@ -174,6 +181,8 @@ export function SprintPresentation({
         return;
       }
 
+      if (e.key === "Tab") tabbing.current = true;
+
       const isFKey =
         e.key === "f" ||
         e.key === "F" ||
@@ -193,7 +202,10 @@ export function SprintPresentation({
         return;
       }
       if (dialogOpen) return;
-      if (e.key === " " && target?.closest("button, a")) return;
+      if (e.key === " " && target?.closest("button, a")) {
+        if (tabbing.current) return;
+        containerRef.current?.focus();
+      }
 
       resetIdleTimer();
 
@@ -288,6 +300,9 @@ export function SprintPresentation({
       ref={containerRef}
       tabIndex={-1}
       onMouseMove={resetIdleTimer}
+      onPointerDownCapture={() => {
+        tabbing.current = false;
+      }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       data-minor-theme="dark"
@@ -421,6 +436,7 @@ export function SprintPresentation({
 
       {editingStory && (
         <PresentationStoryEditor
+          onStage
           story={editingStory}
           onSave={handleSaveStoryPresentation}
           onClose={() => setEditingStory(null)}

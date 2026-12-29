@@ -26,6 +26,7 @@ export function PresentationOverview({
   return (
   <ModalOverlay
     open
+    dark
     onClose={onClose}
     label={t("Presentatie Overzicht ({count} dia's)", { count: String(totalSlides) })}
     className="z-[115]"

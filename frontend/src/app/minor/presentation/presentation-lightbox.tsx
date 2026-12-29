@@ -30,6 +30,7 @@ export function PresentationLightbox({ image, onClose }: PresentationLightboxPro
   return (
     <ModalOverlay
       open
+      dark
       onClose={onClose}
       label={image.caption || t("Screenshot")}
       className="z-[120]"

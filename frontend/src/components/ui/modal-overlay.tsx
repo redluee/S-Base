@@ -14,6 +14,8 @@ interface ModalOverlayProps {
   className?: string
   backdropClassName?: string
   popupClassName?: string
+  /** Stays dark on a page with the light theme of the minor module. */
+  dark?: boolean
 }
 
 /**
@@ -31,7 +33,9 @@ function ModalOverlay({
   className,
   backdropClassName,
   popupClassName,
+  dark,
 }: ModalOverlayProps) {
+  const theme = dark ? "dark" : undefined
   return (
     <DialogPrimitive.Root
       open={open}
@@ -41,6 +45,7 @@ function ModalOverlay({
     >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop
+          data-minor-theme={theme}
           className={cn(
             "fixed inset-0 z-50 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200",
             backdropClassName,
@@ -50,6 +55,7 @@ function ModalOverlay({
             base-ui's Popup bounding box matches the visible content box, and
             clicking the empty padding/backdrop area still dismisses the dialog. */}
         <div
+          data-minor-theme={theme}
           className={cn(
             "fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none",
             className,

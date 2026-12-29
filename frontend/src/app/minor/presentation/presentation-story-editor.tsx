@@ -24,6 +24,7 @@ import {
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { Switch } from "@/components/ui/switch";
 import { useActionError } from "@/lib/use-action-error";
 import { BulletsBlock, DocumentsBlock, ImagesBlock, WebsitesBlock } from "./presentation-editor-blocks";
 
@@ -31,9 +32,11 @@ interface PresentationStoryEditorProps {
   story: MinorStory;
   onSave: (updatedData: MinorStoryPresentationData) => Promise<void>;
   onClose: () => void;
+  /** Opened on the dark stage of the presentation. */
+  onStage?: boolean;
 }
 
-export function PresentationStoryEditor({ story, onSave, onClose }: PresentationStoryEditorProps) {
+export function PresentationStoryEditor({ story, onSave, onClose, onStage }: PresentationStoryEditorProps) {
   const initialData = useMemo(() => story.presentationData || {}, [story.presentationData]);
 
   const [enabled, setEnabled] = useState<boolean>(initialData.enabled !== false);
@@ -155,6 +158,7 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
   return (
     <ModalOverlay
       open
+      dark={onStage}
       onClose={handleSafeClose}
       label={t("Show & Tell Presentatie Content")}
       className="z-[110]"
@@ -176,22 +180,12 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
               <span className="text-xs text-zinc-400 font-medium hidden sm:inline select-none">
                 {enabled ? t("In presentatie") : t("Uitgeschakeld")}
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={enabled}
-                onClick={() => setEnabled((prev) => !prev)}
-                className={`max-sm:min-h-11 relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
-                  enabled ? "bg-brand" : "bg-zinc-800"
-                }`}
+              <Switch
+                checked={enabled}
+                onCheckedChange={setEnabled}
+                aria-label={t("minor.slideIncluded")}
                 title={enabled ? t("Dia ingeschakeld in presentatie") : t("Dia uitgeschakeld")}
-              >
-                <span
-                  className={`pointer-events-none inline-block size-5 transform rounded-full bg-zinc-950 shadow-lg ring-0 transition duration-200 ease-in-out ${
-                    enabled ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </button>
+              />
             </div>
 
             <div className="w-px h-5 bg-white/10" />

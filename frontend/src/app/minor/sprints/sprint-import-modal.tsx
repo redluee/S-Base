@@ -35,6 +35,7 @@ export function MinorSprintImportModal({
   const [isDragging, setIsDragging] = useState(false);
   const [fetchedSprints, setFetchedSprints] = useState<MinorSprint[]>([]);
   const existingSprints = sprints && sprints.length > 0 ? sprints : fetchedSprints;
+  const [imported, setImported] = useState<MinorSprintFull[]>([]);
   const [conflictAction, setConflictAction] = useState<"overwrite" | "new">("new");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -61,13 +62,26 @@ export function MinorSprintImportModal({
 
   if (!isOpen) return null;
 
+  function changeText(text: string) {
+    setJsonText(text);
+    setImported([]);
+    setError(null);
+  }
+
+  function handleClose() {
+    onClose();
+    const last = imported[imported.length - 1];
+    if (!last) return;
+    changeText("");
+    onSuccess(last);
+  }
+
   async function handlePasteClipboard() {
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard) {
         const text = await navigator.clipboard.readText();
         if (text) {
-          setJsonText(text);
-          setError(null);
+          changeText(text);
         }
       }
     } catch (err) {
@@ -84,8 +98,7 @@ export function MinorSprintImportModal({
     reader.onload = (e) => {
       const text = e.target?.result;
       if (typeof text === "string") {
-        setJsonText(text);
-        setError(null);
+        changeText(text);
       }
     };
     reader.onerror = () => {
@@ -119,16 +132,20 @@ export function MinorSprintImportModal({
   }
 
   async function importArchive(sprints: ImportedSprint[]): Promise<MinorSprintFull> {
-    const taken = new Set(existingSprints.map((s) => s.sprintNumber.trim().toLowerCase()));
-    let last: MinorSprintFull | undefined;
-    for (const [index, { data, name, sprintNumber }] of sprints.entries()) {
+    const done = [...imported];
+    const taken = new Set([...existingSprints, ...done].map((s) => s.sprintNumber.trim().toLowerCase()));
+    for (const { data, name, sprintNumber } of sprints.slice(done.length)) {
       try {
-        last = await (taken.has(sprintNumber.toLowerCase()) ? importAsNew(data) : api.minor.sprints.import(data));
-        taken.add(last.sprintNumber.trim().toLowerCase());
+        const sprint = await (taken.has(sprintNumber.toLowerCase())
+          ? importAsNew(data)
+          : api.minor.sprints.import(data));
+        taken.add(sprint.sprintNumber.trim().toLowerCase());
+        done.push(sprint);
+        setImported([...done]);
       } catch (err) {
         throw new ArchiveError(
           t("minor.importStopped", {
-            done: String(index),
+            done: String(done.length),
             count: String(sprints.length),
             name,
             error: apiErrorMessage(err, "minor.actionFailed"),
@@ -136,7 +153,7 @@ export function MinorSprintImportModal({
         );
       }
     }
-    return last!;
+    return done[done.length - 1];
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -164,7 +181,7 @@ export function MinorSprintImportModal({
 
     try {
       const result = single ? await importSingle(single) : await importArchive(sprintsInFile);
-      setJsonText("");
+      changeText("");
       onSuccess(result);
       onClose();
     } catch (err: unknown) {
@@ -177,7 +194,7 @@ export function MinorSprintImportModal({
   return (
     <ModalOverlay
       open={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       label={t("Sprint Importeren (JSON)")}
       className="p-3 sm:p-4 overflow-y-auto"
     >
@@ -189,7 +206,7 @@ export function MinorSprintImportModal({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
@@ -282,10 +299,7 @@ export function MinorSprintImportModal({
                 rows={9}
                 aria-label={t("minor.importJson")}
                 value={jsonText}
-                onChange={(e) => {
-                  setJsonText(e.target.value);
-                  setError(null);
-                }}
+                onChange={(e) => changeText(e.target.value)}
                 placeholder={`{\n  "sprintNumber": "1",\n  "startDate": "2026-09-07",\n  "durationDays": 14,\n  "stories": [\n    {\n      "storyTypeCode": "US",\n      "title": "Voorbeeld story",\n      "learningOutcomes": [1, 2],\n      "acceptanceCriteria": [\n        { "text": "Criterium 1", "isCompleted": true }\n      ]\n    }\n  ]\n}`}
                 className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs font-mono text-zinc-200 focus:outline-none focus:border-brand"
               />
@@ -372,7 +386,7 @@ export function MinorSprintImportModal({
           <div className="pt-2 flex items-center justify-end gap-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer transition-colors"
             >
               {t("Annuleren")}

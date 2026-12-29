@@ -30,9 +30,10 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 interface MinorSprintDetailClientProps {
   initialSprint: MinorSprintFull;
   initialStoryTypes: MinorStoryType[];
+  startPresenting: boolean;
 }
 
-export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: MinorSprintDetailClientProps) {
+export function MinorSprintDetailClient({ initialSprint, initialStoryTypes, startPresenting }: MinorSprintDetailClientProps) {
   const { error: actionError, report } = useActionError();
   const data = useSprintData(initialSprint, report);
   const { sprint, setSprint, reloadSprint, getCurrentFullSprint, selfEvals, handleSaveEvalsAndAssessments, handleSaveReflection } = data;
@@ -45,12 +46,7 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: Mi
   const importer = useStoryImport(sprint, reloadSprint, setViewingStoryId, report);
   const exporter = useSprintExport(sprint, selfEvals, getCurrentFullSprint, report);
 
-  const [isPresentationOpen, setIsPresentationOpen] = useState(() => {
-    if (typeof window !== "undefined") {
-      return new URLSearchParams(window.location.search).get("present") === "1";
-    }
-    return false;
-  });
+  const [isPresentationOpen, setIsPresentationOpen] = useState(startPresenting);
   const [editingPresentationStory, setEditingPresentationStory] = useState<MinorStory | null>(null);
 
   const viewingStory = sprint.stories.find((s) => s.id === viewingStoryId) || null;

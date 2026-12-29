@@ -36,6 +36,7 @@ export const minorNl: Record<string, string> = {
   "minor.importNoSprint": "In dit bestand staat geen sprint.",
   "minor.slideSaveFailed": "De slide is niet opgeslagen. Probeer het opnieuw.",
   "minor.uploadFailed": "Uploaden mislukt. Probeer het opnieuw.",
+  "minor.slideIncluded": "Dia in de presentatie",
   "minor.importCount": "Dit bestand bevat {count} sprints. Ze worden als nieuwe sprints toegevoegd.",
   "minor.importStopped": "{done} van {count} sprints geïmporteerd. Sprint \"{name}\" ging mis: {error}",
   "minor.invalidDate": "Ongeldige datum. Gebruik het formaat JJJJ-MM-DD.",

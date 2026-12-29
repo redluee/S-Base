@@ -46,6 +46,7 @@ export function PresentationCriteriaModal({
   return (
     <ModalOverlay
       open
+      dark
       onClose={onClose}
       label={story.title}
       className="z-[120]"
