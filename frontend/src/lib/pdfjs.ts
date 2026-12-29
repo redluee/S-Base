@@ -1,13 +1,20 @@
-/** What the browser itself can not decode. Scanners use these for black and white pages. */
-const DECODERS: Record<string, URL> = {
+/**
+ * What the browser itself does not have: decoders that scanners use for black and white pages, and the two fonts
+ * for marks and arrows that a PDF may leave out. For the other standard fonts pdf.js takes one of the system.
+ */
+const FILES: Record<string, URL | undefined> = {
   "jbig2.wasm": new URL("pdfjs-dist/wasm/jbig2.wasm", import.meta.url),
   "openjpeg.wasm": new URL("pdfjs-dist/wasm/openjpeg.wasm", import.meta.url),
   "qcms_bg.wasm": new URL("pdfjs-dist/wasm/qcms_bg.wasm", import.meta.url),
+  "FoxitDingbats.pfb": new URL("pdfjs-dist/standard_fonts/FoxitDingbats.pfb", import.meta.url),
+  "FoxitSymbol.pfb": new URL("pdfjs-dist/standard_fonts/FoxitSymbol.pfb", import.meta.url),
 };
 
-class DecoderFiles {
+export class PdfFiles {
   async fetch({ filename }: { filename: string }): Promise<Uint8Array> {
-    const response = await fetch(DECODERS[filename]);
+    const file = FILES[filename];
+    if (!file) throw new Error(`${filename}: not included`);
+    const response = await fetch(file);
     if (!response.ok) throw new Error(`${filename}: ${response.status}`);
     return new Uint8Array(await response.arrayBuffer());
   }
@@ -26,5 +33,5 @@ export async function loadPdfjs() {
 export async function openPdf(source: string | Blob) {
   const pdfjs = await loadPdfjs();
   const from = typeof source === "string" ? { url: source } : { data: new Uint8Array(await source.arrayBuffer()) };
-  return pdfjs.getDocument({ ...from, BinaryDataFactory: DecoderFiles }).promise;
+  return pdfjs.getDocument({ ...from, BinaryDataFactory: PdfFiles }).promise;
 }
