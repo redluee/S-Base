@@ -18,7 +18,7 @@ import {
   filterInvoices,
   INVOICE_FILTERS,
   type InvoiceFilters,
-  invoiceMonths,
+  invoiceGroups,
   matchesStatus,
   PAGE_SIZE,
   type RowDate,
@@ -101,9 +101,9 @@ export function InvoicesClient({ initialInvoices: invoices, clients, projects }:
           ) : (
             <div ref={list} className="flex flex-col gap-6">
               {sort.by === "date" ? (
-                invoiceMonths(found, shown).map(({ month, total, invoices: inMonth }) => (
-                  <RowGroup key={month} label={formatMonth(month)} total={formatEuro(total)}>
-                    {rowsOf(inMonth, "inMonth")}
+                invoiceGroups(found, shown).map(({ month, total, invoices: inGroup }) => (
+                  <RowGroup key={month} label={month ? formatMonth(month) : t("cashflow.drafts")} total={formatEuro(total)}>
+                    {month ? rowsOf(inGroup, "inMonth") : inGroup.map((invoice) => <InvoiceRow key={invoice.id} invoice={invoice} hidesStatus />)}
                   </RowGroup>
                 ))
               ) : (

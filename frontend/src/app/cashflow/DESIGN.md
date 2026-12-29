@@ -62,7 +62,7 @@ All in this folder. Use them instead of building one like it; a change to one of
 - Amounts always in full (`€ 1.234,56`) with `fin-num`, through `cashflow-format.ts`.
 - One short line means one: two facts at most, with ` · ` between them.
 - No explanation next to a field that explains itself. A hint only where people go wrong without it.
-- A total of invoices leaves out drafts, unless there is nothing else in it (`invoiceTotal`).
+- A total next to a heading is the plain sum of the rows under it. Drafts are not sent yet, so sorted by date they have a group of their own above the months (`invoiceGroups`).
 - Status words: Concept, Openstaand, Betaald in `fin-muted`; "17 dagen te laat" in `fin-danger`. No icon next to them.
 - A section title is `SECTION_TITLE` (small capitals). There is one `h1` per page.
 

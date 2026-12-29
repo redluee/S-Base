@@ -154,34 +154,33 @@ export function sortInvoices(
   });
 }
 
-export interface InvoiceMonth {
-  /** "2026-12" */
-  month: string;
-  /** Of every invoice in this month, also those that are not in view yet: see `invoiceTotal`. */
+export interface InvoiceGroup {
+  /** "2026-12", or null for the drafts. */
+  month: string | null;
+  /** Of every invoice in this group, also those that are not in view yet. */
   total: number;
   invoices: CashflowInvoiceSummary[];
 }
 
-/** What these invoices come to. A draft is no turnover yet, so drafts only count when there is nothing else. */
-export function invoiceTotal(invoices: Pick<CashflowInvoiceSummary, "status" | "total">[]): number {
-  const sent = invoices.filter((inv) => inv.status !== "draft");
-  return sumAmounts((sent.length > 0 ? sent : invoices).map((inv) => inv.total));
-}
+export const invoiceTotal = (invoices: Pick<CashflowInvoiceSummary, "total">[]) => sumAmounts(invoices.map((inv) => inv.total));
 
-/** The first `shown` invoices of a list that is sorted by date, per month. */
-export function invoiceMonths(sorted: CashflowInvoiceSummary[], shown: number): InvoiceMonth[] {
-  const months = new Map<string, CashflowInvoiceSummary[]>();
+/**
+ * The first `shown` invoices of a list that is sorted by date: first the drafts, which still have to be sent, then the
+ * others per month. So the total next to a heading is always the sum of the rows under it.
+ */
+export function invoiceGroups(sorted: CashflowInvoiceSummary[], shown: number): InvoiceGroup[] {
+  const byMonth = new Map<string | null, CashflowInvoiceSummary[]>([[null, []]]);
   for (const inv of sorted) {
-    const month = monthOf(invoiceMoment(inv));
-    const known = months.get(month);
+    const month = inv.status === "draft" ? null : monthOf(invoiceMoment(inv));
+    const known = byMonth.get(month);
     if (known) known.push(inv);
-    else months.set(month, [inv]);
+    else byMonth.set(month, [inv]);
   }
-  const groups: InvoiceMonth[] = [];
+  const groups: InvoiceGroup[] = [];
   let left = shown;
-  for (const [month, all] of months) {
+  for (const [month, all] of byMonth) {
     if (left <= 0) break;
-    groups.push({ month, total: invoiceTotal(all), invoices: all.slice(0, left) });
+    if (all.length > 0) groups.push({ month, total: invoiceTotal(all), invoices: all.slice(0, left) });
     left -= all.length;
   }
   return groups;

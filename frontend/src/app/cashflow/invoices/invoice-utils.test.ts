@@ -7,8 +7,7 @@ import {
   INVOICE_FILTERS,
   invoiceHref,
   invoiceLine,
-  invoiceMonths,
-  invoiceTotal,
+  invoiceGroups,
   matchesStatus,
   openInvoices,
   paidIn,
@@ -146,7 +145,7 @@ describe("searching on a date", () => {
   });
 });
 
-describe("invoiceMonths", () => {
+describe("invoiceGroups", () => {
   const list = [
     invoice(1, { dateCreated: day(12, 20), total: 0.1 }),
     invoice(2, { dateCreated: null, createdAt: "2026-12-01 10:00:00", total: 0.2 }),
@@ -156,7 +155,7 @@ describe("invoiceMonths", () => {
   ];
 
   it("keeps the order and adds up each month", () => {
-    expect(invoiceMonths(list, 50).map(({ month, total, invoices }) => [month, total, ids(invoices)])).toEqual([
+    expect(invoiceGroups(list, 50).map(({ month, total, invoices }) => [month, total, ids(invoices)])).toEqual([
       ["2026-12", 0.3, [1, 2]],
       ["2026-11", 42, [3, 4]],
       ["2026-10", 7, [5]],
@@ -164,16 +163,27 @@ describe("invoiceMonths", () => {
   });
 
   it("counts a whole month while only a part of it is in view, and leaves later months out", () => {
-    expect(invoiceMonths(list, 3).map(({ month, total, invoices }) => [month, total, ids(invoices)])).toEqual([
+    expect(invoiceGroups(list, 3).map(({ month, total, invoices }) => [month, total, ids(invoices)])).toEqual([
       ["2026-12", 0.3, [1, 2]],
       ["2026-11", 42, [3]],
     ]);
-    expect(invoiceMonths(list, 2)).toHaveLength(1);
-    expect(invoiceMonths([], 50)).toEqual([]);
+    expect(invoiceGroups(list, 2)).toHaveLength(1);
+    expect(invoiceGroups([], 50)).toEqual([]);
+  });
+
+  it("puts drafts first in a group of their own, so every total is the sum of its rows", () => {
+    const draft = invoice(6, { status: "draft", dateCreated: day(11, 20), total: 990 });
+    expect(invoiceGroups([...list.slice(0, 2), draft, ...list.slice(2)], 50).map(({ month, total, invoices }) => [month, total, ids(invoices)])).toEqual([
+      [null, 990, [6]],
+      ["2026-12", 0.3, [1, 2]],
+      ["2026-11", 42, [3, 4]],
+      ["2026-10", 7, [5]],
+    ]);
+    expect(invoiceGroups([draft, ...list], 2).map(({ month, invoices }) => [month, ids(invoices)])).toEqual([[null, [6]], ["2026-12", [1]]]);
   });
 
   it("puts an invoice in the month it has in the Netherlands", () => {
-    expect(invoiceMonths([invoice(1, { dateCreated: Date.UTC(2026, 10, 30, 23, 30) })], 50)[0]?.month).toBe("2026-12");
+    expect(invoiceGroups([invoice(1, { dateCreated: Date.UTC(2026, 10, 30, 23, 30) })], 50)[0]?.month).toBe("2026-12");
   });
 });
 
@@ -211,14 +221,6 @@ describe("the text of a row", () => {
     expect(note({ status: "paid" })).toBe("Betaald");
     expect(note({ status: "overdue", paymentDueDate: day(1, 24) })).toBe("17 dagen te laat");
     expect(note({ status: "overdue", paymentDueDate: day(2, 9) })).toBe("1 dag te laat");
-  });
-});
-
-describe("invoiceTotal", () => {
-  it("leaves out drafts, which are no turnover yet, unless there is nothing else", () => {
-    expect(invoiceTotal([invoice(1, { total: 1800 }), invoice(2, { status: "draft", total: 990 })])).toBe(1800);
-    expect(invoiceTotal([invoice(1, { status: "draft", total: 990 })])).toBe(990);
-    expect(invoiceTotal([])).toBe(0);
   });
 });
 
