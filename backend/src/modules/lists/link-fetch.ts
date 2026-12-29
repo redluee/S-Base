@@ -20,12 +20,36 @@ export const IMAGE_TYPES: Record<string, string> = {
 };
 
 export interface PreviewDeps {
-  fetch: (url: string, init: RequestInit) => Promise<Response>;
+  fetch: (url: string, init: RequestInit, addresses: string[]) => Promise<Response>;
   lookup: (host: string) => Promise<string[]>;
 }
 
+export async function fetchFromAddress(
+  href: string,
+  init: RequestInit,
+  addresses: string[],
+  tls: BunFetchRequestInit["tls"] = {},
+): Promise<Response> {
+  const url = new URL(href);
+  const headers = { ...init.headers, Host: url.host };
+  const name = url.hostname.replace(/^\[|\]$/g, "");
+  const secure = isIP(name) ? tls : { ...tls, serverName: name };
+  const ipv4First = [...addresses].sort((a, b) => isIP(a) - isIP(b));
+  let failure: unknown = new AppError(502, PREVIEW_FAILED);
+  for (const address of ipv4First) {
+    url.hostname = isIP(address) === 6 ? `[${address}]` : address;
+    try {
+      return await fetch(url.href, { ...init, headers, tls: secure });
+    } catch (error) {
+      if (init.signal?.aborted) throw error;
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
 export const defaultPreviewDeps: PreviewDeps = {
-  fetch: (url, init) => fetch(url, init),
+  fetch: (url, init, addresses) => fetchFromAddress(url, init, addresses),
   lookup: async (host) => (await dnsLookup(host, { all: true })).map((entry) => entry.address),
 };
 
@@ -43,11 +67,12 @@ function fail(): never {
   throw new AppError(502, PREVIEW_FAILED);
 }
 
-async function assertPublicHost(url: URL, deps: PreviewDeps): Promise<void> {
+async function publicAddresses(url: URL, deps: PreviewDeps): Promise<string[]> {
   const host = url.hostname.startsWith("[") ? url.hostname.slice(1, -1) : url.hostname;
   if (!host) fail();
   const addresses = isIP(host) ? [host] : await deps.lookup(host);
   if (addresses.length === 0 || !addresses.every(isPublicAddress)) fail();
+  return addresses;
 }
 
 function parseTarget(value: string): URL {
@@ -99,8 +124,8 @@ async function guardedGetWithin(start: string, kind: FetchKind, deps: PreviewDep
   let current = start;
   for (let hop = 0; hop <= PREVIEW_MAX_REDIRECTS; hop++) {
     const url = parseTarget(current);
-    await assertPublicHost(url, deps);
-    const response = await deps.fetch(url.href, {
+    const addresses = await publicAddresses(url, deps);
+    const init: RequestInit = {
       method: "GET",
       redirect: "manual",
       credentials: "omit",
@@ -109,7 +134,8 @@ async function guardedGetWithin(start: string, kind: FetchKind, deps: PreviewDep
         "User-Agent": PREVIEW_USER_AGENT,
         Accept: kind === "html" ? "text/html,application/xhtml+xml" : "image/*",
       },
-    });
+    };
+    const response = await deps.fetch(url.href, init, addresses);
     if (REDIRECT_STATUSES.has(response.status)) {
       const location = response.headers.get("location");
       if (!location) fail();

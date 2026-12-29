@@ -89,6 +89,16 @@ describe("parseLinkPreview", () => {
     });
   });
 
+  it("stays fast on a page built to slow the parser down", () => {
+    const size = 1024 * 1024;
+    const pages = ["<meta", "<script ", "<title", "<!--", "<meta content='"].map((part) =>
+      part.repeat(size / part.length),
+    );
+    const started = performance.now();
+    for (const page of [...pages, `<meta ${"a".repeat(size)}>`]) parseLinkPreview(page);
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+
   it("returns empty values for an empty page", () => {
     expect(parseLinkPreview("")).toEqual({ title: null, imageUrl: null, priceCents: null, priceMaxCents: null });
   });

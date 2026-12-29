@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { AppError } from "../../utils/errors";
-import { guardedGet, type PreviewDeps } from "./link-fetch";
+import { fetchFromAddress, guardedGet, type PreviewDeps } from "./link-fetch";
 
 type Responder = (url: string, init: RequestInit) => Response | Promise<Response>;
 
@@ -39,7 +39,34 @@ async function expectBlocked(promise: Promise<unknown>) {
   expect(error.key).toBe("lists.previewFailed");
 }
 
+describe("fetchFromAddress", () => {
+  it("connects to the address that was checked, under the name of the site", async () => {
+    using server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: (request) => new Response(request.headers.get("host")),
+    });
+    const url = `http://shop.invalid:${server.port}/page`;
+    const response = await fetchFromAddress(url, {}, ["::ffff:0:1", "127.0.0.1"]);
+    expect(await response.text()).toBe(`shop.invalid:${server.port}`);
+    await expect(fetchFromAddress(url, {}, [])).rejects.toBeInstanceOf(AppError);
+  });
+});
+
 describe("guardedGet", () => {
+  it("hands the checked addresses to the request, so a second lookup cannot change them", async () => {
+    const used: string[][] = [];
+    const d = deps(() => html(), { "shop.example.com": ["93.184.216.34"] });
+    const fetchPage = d.value.fetch;
+    d.value.fetch = (url, init, addresses) => {
+      used.push(addresses);
+      return fetchPage(url, init, addresses);
+    };
+    await guardedGet("https://shop.example.com/a", "html", d.value);
+    expect(used).toEqual([["93.184.216.34"]]);
+    expect(d.looked).toEqual(["shop.example.com"]);
+  });
+
   it("fetches a public page without cookies and with a generic agent", async () => {
     let seen: RequestInit = {};
     const d = deps((_, init) => {
