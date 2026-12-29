@@ -14,7 +14,7 @@ export const commonNl: Record<string, string> = {
   "common.page.missingHint": "Misschien is het onderdeel verwijderd of klopt de link niet meer.",
   "common.page.toDashboard": "Naar het dashboard",
   "common.invalidRequest": "Ongeldige invoer.",
-  "common.unauthorized": "Je bent niet ingelogd.",
+  "common.unauthorized": "Je sessie is verlopen. Open S-Base in een nieuw tabblad, log in en probeer het hier opnieuw.",
   "common.serverError": "Er ging iets mis op de server. Probeer het opnieuw.",
   "Internal Server Error": "Er ging iets mis op de server. Probeer het opnieuw.",
   "by {admin}": "door {admin}",
