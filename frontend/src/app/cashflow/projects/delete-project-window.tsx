@@ -7,7 +7,10 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatCount } from "../cashflow-format";
 import { InfoWindow } from "../form-window";
-import { SECONDARY_BUTTON } from "../styles";
+import { GROUP, PRIMARY_BUTTON, ROW, SECONDARY_BUTTON } from "../styles";
+
+const RADIO_FOCUS =
+  "has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:-outline-offset-2 has-focus-visible:outline-fin-accent";
 
 /** Asks what should happen to the invoices of a project before the project goes. */
 export function DeleteProjectWindow({ project, onClose, onDelete }: {
@@ -37,37 +40,34 @@ export function DeleteProjectWindow({ project, onClose, onDelete }: {
           <Button
             onClick={() => void submit()}
             disabled={busy}
-            className={cn(SECONDARY_BUTTON, "bg-destructive font-semibold text-zinc-950 hover:bg-destructive/90")}
+            className={cn(PRIMARY_BUTTON, "bg-fin-danger text-fin-danger-ink hover:bg-fin-danger/90")}
           >
             {t(withInvoices ? "cashflow.deleteProjectAndInvoices" : "cashflow.deleteProject")}
           </Button>
         </>
       }
     >
-      <fieldset className="space-y-1">
-        <legend className="pb-2 text-sm text-muted-foreground">{t("cashflow.projectHasInvoices", { invoices })}</legend>
-        {[false, true].map((choice) => (
-          <label
-            key={String(choice)}
-            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-secondary/50 has-focus-visible:ring-2 has-focus-visible:ring-brand"
-          >
-            <input
-              type="radio"
-              name="project-invoices"
-              checked={withInvoices === choice}
-              onChange={() => setWithInvoices(choice)}
-              className="mt-0.5 size-4 shrink-0 accent-brand outline-none"
-            />
-            <span>
-              <span className="block font-medium text-foreground">
-                {t(choice ? "cashflow.deleteInvoicesToo" : "cashflow.keepInvoices")}
+      <fieldset>
+        <legend className="pb-3 text-sm text-fin-subtle">{t("cashflow.projectHasInvoices", { invoices })}</legend>
+        <div className={GROUP}>
+          {[false, true].map((choice) => (
+            <label key={String(choice)} className={cn(ROW, "items-start gap-3 text-sm", RADIO_FOCUS)}>
+              <input
+                type="radio"
+                name="project-invoices"
+                checked={withInvoices === choice}
+                onChange={() => setWithInvoices(choice)}
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-fin-fg outline-none"
+              />
+              <span>
+                <span className="block font-semibold text-fin-fg">{t(choice ? "cashflow.deleteInvoicesToo" : "cashflow.keepInvoices")}</span>
+                <span className="block text-fin-muted">
+                  {choice ? t("cashflow.deleteInvoicesTooText") : t("cashflow.keepInvoicesText", { client: project.clientName })}
+                </span>
               </span>
-              <span className="block text-muted-foreground">
-                {choice ? t("cashflow.deleteInvoicesTooText") : t("cashflow.keepInvoicesText", { client: project.clientName })}
-              </span>
-            </span>
-          </label>
-        ))}
+            </label>
+          ))}
+        </div>
       </fieldset>
     </InfoWindow>
   );

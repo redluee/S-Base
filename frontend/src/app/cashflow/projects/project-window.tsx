@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { api, type CashflowClient, type CashflowProject, type CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
+import { cn } from "@/lib/utils";
 import { ClientAutocomplete } from "../client-autocomplete";
 import { ClientWindow } from "../clients/client-window";
+import { Disclosure } from "../disclosure";
 import { Field, SelectInput, TextArea, TextInput } from "../field";
 import { FormWindow } from "../form-window";
+import { GROUP } from "../styles";
 import { useSaving } from "../use-saving";
 
 export function ProjectWindow({ project, clientId, clients, tradeNames, onClose, onSaved, onClientCreated }: {
@@ -31,6 +34,8 @@ export function ProjectWindow({ project, clientId, clients, tradeNames, onClose,
   const { saving, error, run } = useSaving();
   const change = (part: Partial<typeof values>) => setValues((typed) => ({ ...typed, ...part }));
   const wrongName = !values.name.trim();
+  const clientIsFixed = project !== undefined && project.invoiceCount > 0;
+  const tradeName = tradeNames.find(({ id }) => id === values.tradeNameId);
 
   function save() {
     setChecked(true);
@@ -65,32 +70,46 @@ export function ProjectWindow({ project, clientId, clients, tradeNames, onClose,
             onChange={(event) => change({ name: event.target.value })}
           />
         </Field>
-        <Field label={t("Klant")} error={checked && !values.clientId ? t("Selecteer een klant.") : undefined}>
-          <ClientAutocomplete
-            clients={clients}
-            selectedClientId={values.clientId}
-            onSelectClient={(client) => change({ clientId: client?.id ?? "" })}
-            onCreate={setNewClient}
-          />
-        </Field>
-        <Field label={t("Locatie")} optional>
-          <TextInput value={values.location} onChange={(event) => change({ location: event.target.value })} />
-        </Field>
-        <Field label={t("Omschrijving")} optional>
-          <TextArea rows={3} value={values.description} onChange={(event) => change({ description: event.target.value })} />
-        </Field>
-        {(tradeNames.length > 0 || values.tradeNameId) && (
-          <Field label={t("Handelsnaam")} optional hint={t("cashflow.projectTradeNameHint")}>
-            <SelectInput value={values.tradeNameId} onChange={(event) => change({ tradeNameId: Number(event.target.value) || "" })}>
-              <option value="">{t("cashflow.noTradeName")}</option>
-              {tradeNames.map((tradeName) => (
-                <option key={tradeName.id} value={tradeName.id}>
-                  {tradeName.displayName}
-                </option>
-              ))}
-            </SelectInput>
+        {clientIsFixed ? (
+          <Field label={t("Klant")} hint={t("cashflow.projectClientFixed")}>
+            <TextInput readOnly value={project.clientName} className="cursor-default bg-fin-inset text-fin-subtle dark:bg-fin-inset" />
+          </Field>
+        ) : (
+          <Field label={t("Klant")} error={checked && !values.clientId ? t("Selecteer een klant.") : undefined}>
+            <ClientAutocomplete
+              clients={clients}
+              selectedClientId={values.clientId}
+              onSelectClient={(client) => change({ clientId: client?.id ?? "" })}
+              onCreate={setNewClient}
+            />
           </Field>
         )}
+      </div>
+      <div className={cn(GROUP, "mt-5")}>
+        {(tradeNames.length > 0 || values.tradeNameId) && (
+          <Disclosure label={t("Handelsnaam")} value={tradeName?.displayName ?? t("cashflow.noTradeName")}>
+            <Field label={t("Handelsnaam")} hideLabel hint={t("cashflow.projectTradeNameHint")}>
+              <SelectInput value={values.tradeNameId} onChange={(event) => change({ tradeNameId: Number(event.target.value) || "" })}>
+                <option value="">{t("cashflow.noTradeName")}</option>
+                {tradeNames.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.displayName}
+                  </option>
+                ))}
+              </SelectInput>
+            </Field>
+          </Disclosure>
+        )}
+        <Disclosure label={t("Locatie")} value={values.location.trim()}>
+          <Field label={t("Locatie")} hideLabel>
+            <TextInput value={values.location} onChange={(event) => change({ location: event.target.value })} />
+          </Field>
+        </Disclosure>
+        <Disclosure label={t("Omschrijving")} value={values.description.trim()}>
+          <Field label={t("Omschrijving")} hideLabel>
+            <TextArea rows={3} value={values.description} onChange={(event) => change({ description: event.target.value })} />
+          </Field>
+        </Disclosure>
       </div>
       {newClient !== null && (
         <ClientWindow
