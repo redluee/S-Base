@@ -1,10 +1,12 @@
 import { parseDateString } from "@backend/shared/dates";
 import { todoColorHex } from "@backend/shared/todo";
-import type { DashboardGlances, DashboardLists, DashboardMinecraft, DashboardMinor } from "@backend/types/dashboard";
+import type { DashboardGlances, DashboardLists, DashboardMinecraft, DashboardMinor, DashboardPhotos } from "@backend/types/dashboard";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { formatMoney, formatSignedMoney } from "@/app/finance/lib/finance-format";
 import { CategoryIcon } from "@/components/motion/category-icon";
 import { ModuleIcon } from "@/components/module-icon";
+import { photoFileUrl } from "@/lib/api/photos";
 import { t } from "@/lib/lang";
 import type { ModuleId } from "@/lib/modules";
 import { cn } from "@/lib/utils";
@@ -108,6 +110,23 @@ function minorContent({ sprint, progress, daysUntilShowAndGrow: days }: Dashboar
   };
 }
 
+function photosContent({ assets, latest }: DashboardPhotos, { size }: TileContext): TileContent {
+  if (assets === 0) return { value: t("dashboard.photos.empty"), caption: t("dashboard.photos.emptyHint") };
+  const title = latest?.title || t("dashboard.photos.moment");
+  const cover = (className: string, variant: "thumb" | "screen" = "thumb") =>
+    latest?.coverId ? (
+      <span className={cn("relative block overflow-hidden rounded-lg", className)}>
+        <Image src={photoFileUrl(latest.coverId, variant)} alt={title} fill unoptimized className="object-cover" />
+      </span>
+    ) : undefined;
+  return {
+    value: plural("dashboard.photos.count", assets),
+    caption: latest ? (size === "small" ? title : `${title} · ${plural("dashboard.photos.count", latest.count)}`) : undefined,
+    visual: size === "wide" ? cover("h-28 w-40") : cover("size-full min-h-32", "screen"),
+    mini: cover("size-11"),
+  };
+}
+
 /** What a tile says for its module, or null when there is nothing beyond its title. */
 export function tileContent(id: ModuleId, glances: DashboardGlances, context: TileContext): TileContent | null {
   const { size } = context;
@@ -146,6 +165,8 @@ export function tileContent(id: ModuleId, glances: DashboardGlances, context: Ti
         visual: <PosterFan posters={data.posters} limit={size === "wide" ? 4 : 5} className={size === "wide" ? "h-28" : "h-40"} />,
       };
     }
+    case "photos":
+      return glances.photos ? photosContent(glances.photos, context) : null;
     case "cashflow": {
       const data = glances.cashflow;
       if (!data) return null;

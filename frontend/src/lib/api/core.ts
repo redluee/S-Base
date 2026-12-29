@@ -61,7 +61,15 @@ export function request<T>(path: string, init?: RequestInit): Promise<T> {
   return isWrite(init) ? asWrite(() => send<T>(path, init)) : send<T>(path, init);
 }
 
-async function send<T>(path: string, init?: RequestInit): Promise<T> {
+/**
+ * For work that goes on in the background for a long time, such as uploading files in parts. It says nothing about
+ * what the user is doing on the page, so it clears no error message and does not hold up a refresh.
+ */
+export function requestInBackground<T>(path: string, init?: RequestInit): Promise<T> {
+  return send<T>(path, init, false);
+}
+
+async function send<T>(path: string, init?: RequestInit, announce = true): Promise<T> {
   const startedAt = startRequest();
   const res = await fetch(`/api${path}`, {
     credentials: "include",
@@ -76,7 +84,7 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
     const text = await res.text().catch(() => "");
     throw errorFromBody(res.status, res.statusText, text);
   }
-  if (isWrite(init)) announceSaved(startedAt);
+  if (announce && isWrite(init)) announceSaved(startedAt);
   return res.json();
 }
 

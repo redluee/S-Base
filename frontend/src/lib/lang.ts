@@ -15,6 +15,8 @@ import { recipesNl } from "./recipes-lang";
 import { resumeNl } from "./resume-lang";
 import { todoNl } from "./todo-lang";
 import { moviesNl } from "./movies-lang";
+import { photosNl } from "./photos-lang";
+import { photosOrganizeNl } from "./photos-organize-lang";
 import { listsNl } from "./lists-lang";
 import { listsWishlistNl } from "./lists-wishlist-lang";
 import { listsChecklistNl } from "./lists-checklist-lang";
@@ -40,6 +42,8 @@ const nl: Record<string, string> = {
   ...financeSettingsNl,
   ...todoNl,
   ...moviesNl,
+  ...photosNl,
+  ...photosOrganizeNl,
   ...listsNl,
   ...listsWishlistNl,
   ...listsChecklistNl,

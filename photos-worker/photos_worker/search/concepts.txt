@@ -1,0 +1,27 @@
+hond|dog;puppy|puppy;kat|cat;kitten|kitten;paard|horse;koe|cow;schaap|sheep;geit|goat;varken|pig;kip|chicken;eend|duck;zwaan|swan;vogel|bird;papegaai|parrot
+vis|fish;konijn|rabbit;hamster|hamster;eekhoorn|squirrel;hert|deer;olifant|elephant;giraf|giraffe;leeuw|lion;tijger|tiger;aap|monkey;beer|bear;pinguïn|penguin;dolfijn|dolphin
+vlinder|butterfly;bij|bee;spin|spider;schildpad|turtle;slang|snake;kikker|frog;dierentuin|zoo;aquarium|aquarium;boerderij|farm
+baby|baby;kind|child;groep mensen|group of people;selfie|selfie;portret|portrait;gezin|family;vrienden|friends;stel|couple;menigte|crowd;bruid|bride;handen|hands;voeten|feet
+bruiloft|wedding;verjaardag|birthday party;feest|party;kerstmis|Christmas;kerstboom|christmas tree;sinterklaas|Sinterklaas celebration;oud en nieuw|New Year's Eve;vuurwerk|fireworks
+carnaval|carnival;halloween|Halloween;pasen|Easter;Koningsdag|King's Day in orange;diploma-uitreiking|graduation ceremony;concert|concert;festival|music festival;optreden|stage performance
+museum|museum;schilderij|painting;standbeeld|statue;theater|theatre;bioscoop|cinema;kermis|funfair;achtbaan|roller coaster;pretpark|amusement park;circus|circus
+taart|cake;cupcake|cupcake;ijsje|ice cream;chocolade|chocolate;koekjes|cookies;pannenkoeken|pancakes;brood|bread;kaas|cheese;fruit|fruit;groenten|vegetables;salade|salad;soep|soup
+pizza|pizza;pasta|pasta;hamburger|hamburger;friet|french fries;sushi|sushi;vlees|meat;barbecue|barbecue;ontbijt|breakfast;diner|dinner table;restaurant|restaurant;café|cafe
+koffie|coffee;thee|tea;bier|beer;wijn|wine;cocktail|cocktail;frisdrank|soft drink;keuken|kitchen;koken|cooking;eten|food
+strand|beach;zee|sea;golven|waves;duinen|dunes;meer|lake;rivier|river;gracht|canal;waterval|waterfall;zwembad|swimming pool;haven|harbour;eiland|island
+berg|mountain;heuvels|hills;vallei|valley;rots|rocks;grot|cave;woestijn|desert;bos|forest;boom|tree;park|park;tuin|garden;weiland|meadow;akker|farm field
+bloemen|flowers;tulpen|tulips;zonnebloem|sunflower;roos|rose;boeket|bouquet;kamerplant|house plant;paddenstoel|mushroom;herfstbladeren|autumn leaves;bloesem|blossom;cactus|cactus
+zonsondergang|sunset;zonsopgang|sunrise;nacht|night scene;sterrenhemel|starry sky;maan|moon;wolken|clouds;blauwe lucht|blue sky;regenboog|rainbow;regen|rain;mist|fog;onweer|thunderstorm
+sneeuw|snow;ijs|ice;sneeuwpop|snowman;winter|winter landscape;lente|spring;zomer|summer;herfst|autumn
+stad|city;dorp|village;straat|street;plein|town square;skyline|skyline;wolkenkrabber|skyscraper;gebouw|building;huis|house;kasteel|castle;kerk|church;moskee|mosque;tempel|temple
+toren|tower;brug|bridge;molen|windmill;vuurtoren|lighthouse;ruïne|ruins;markt|market;winkel|shop;school|school;kantoor|office;ziekenhuis|hospital;station|train station;vliegveld|airport
+woonkamer|living room;slaapkamer|bedroom;badkamer|bathroom;hotelkamer|hotel room;trap|staircase;raam|window;deur|door;open haard|fireplace;bank|sofa;bed|bed
+auto|car;oldtimer|classic car;motor|motorcycle;scooter|scooter;fiets|bicycle;bus|bus;vrachtwagen|truck;trein|train;tram|tram;metro|subway
+vliegtuig|airplane;helikopter|helicopter;luchtballon|hot air balloon;boot|boat;zeilboot|sailing boat;cruiseschip|cruise ship;kano|canoe;tractor|tractor;raceauto|racing car;weg|road
+voetbal|football match;tennis|tennis;hockey|field hockey;basketbal|basketball;volleybal|volleyball;zwemmen|swimming;surfen|surfing;skiën|skiing;snowboarden|snowboarding;schaatsen|ice skating
+hardlopen|running;wielrennen|road cycling;wandelen|hiking;klimmen|climbing;fitness|gym workout;yoga|yoga;dansen|dancing;golf|golf;paardrijden|horse riding;vissen|fishing;duiken|scuba diving
+kamperen|camping;tent|tent;kampvuur|campfire;picknick|picnic;speeltuin|playground;schommel|swing;zandkasteel|sandcastle;knuffel|stuffed toy;speelgoed|toys;bordspel|board game;lego|lego bricks
+boek|book;laptop|laptop;telefoon|smartphone;televisie|television;camera|camera;gitaar|guitar;piano|piano;drumstel|drum kit;cadeau|gift;ballonnen|balloons;kaarsen|candles
+schoenen|shoes;jurk|dress;pak|suit;hoed|hat;zonnebril|sunglasses;sieraden|jewellery;horloge|wristwatch;tas|bag;paraplu|umbrella;koffer|suitcase
+document|document;bonnetje|receipt;screenshot|screenshot;tekening|drawing;kaart|map;bord met tekst|sign with text;menukaart|menu;whiteboard|whiteboard;ticket|ticket;visitekaartje|business card
+vlag|flag;graffiti|graffiti;fontein|fountain;lantaarn|lantern;neonlicht|neon light;spiegelbeeld|reflection;silhouet|silhouette;luchtfoto|aerial view;close-up|close-up;uitzicht|scenic view

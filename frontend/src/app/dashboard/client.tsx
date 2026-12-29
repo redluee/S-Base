@@ -186,13 +186,11 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
             <h1 style={{ "--order": 1 } as CSSProperties} className="dash-enter mt-1.5 mb-4 font-display text-[clamp(2.125rem,5.5vw,3.75rem)] leading-[1.05] font-medium tracking-tight text-balance wrap-break-word">
               {greeting}
             </h1>
-            <div style={{ "--order": 2 } as CSSProperties} className="dash-enter">
-              {signals.length > 0 ? (
+            {signals.length > 0 && (
+              <div style={{ "--order": 2 } as CSSProperties} className="dash-enter">
                 <SignalLinks signals={signals} />
-              ) : (
-                tiles.length > 0 && <p className="flex min-h-10 items-center text-sm text-zinc-200">{t("dashboard.signal.none")}</p>
-              )}
-            </div>
+              </div>
+            )}
           </section>
 
           {activeWorkout && (

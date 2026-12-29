@@ -14,12 +14,17 @@ import { financeRoutes } from "./routes/finance";
 import { todoRoutes } from "./routes/todo";
 import { movieRoutes } from "./routes/movies";
 import { listsRoutes } from "./routes/lists";
+import { photosRoutes } from "./routes/photos";
+import { photosOrganizeRoutes } from "./routes/photos-organize";
+import { photosWorkerRoutes } from "./routes/photos-worker";
+import { photosGuestRoutes } from "./routes/photos-guest";
 import { resumeRoutes } from "./routes/resume";
 import { pulseRoutes } from "./routes/pulse";
 import { minecraftRoutes } from "./routes/minecraft";
 import { dashboardRoutes } from "./routes/dashboard";
 import { uploadRoutes } from "./routes/uploads";
-import { PORT, HOST, auth, minecraft, pulse } from "./context";
+import { PORT, HOST, auth, minecraft, photos, pulse } from "./context";
+import { startPhotosMaintenance } from "./modules/photos/photos-maintenance";
 import { ensureDefaultModules } from "./auth/modules";
 import { AppError, errorResponse, NotFoundError, ValidationError } from "./utils/errors";
 
@@ -77,6 +82,10 @@ export const app = new Elysia()
   .use(todoRoutes)
   .use(movieRoutes)
   .use(listsRoutes)
+  .use(photosRoutes)
+  .use(photosOrganizeRoutes)
+  .use(photosWorkerRoutes)
+  .use(photosGuestRoutes)
   .use(pulseRoutes)
   .use(minecraftRoutes)
   .use(dashboardRoutes)
@@ -101,11 +110,13 @@ if (process.env.NODE_ENV !== "test") {
   minecraft.idle.start();
   pulse.shutdown.startScheduler();
   const discordBot = createDiscordBot(minecraft);
+  const photosMaintenance = startPhotosMaintenance(photos);
 
   const shutdown = () => {
     minecraft.idle.stop();
     minecraft.lifecycle.stopAllTracking();
     discordBot?.stop();
+    photosMaintenance.stop();
     closeDatabase();
     process.exit(0);
   };

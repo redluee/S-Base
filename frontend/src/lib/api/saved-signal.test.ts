@@ -1,5 +1,6 @@
 import { afterAll, afterEach, describe, expect, spyOn, test } from "bun:test";
-import { request } from "./core";
+import { request, requestInBackground } from "./core";
+import { beginPageRefresh, endPageRefresh } from "../page-refresh";
 import { lastStartedRequest, onSaved } from "./saved-signal";
 
 const fetchMock = spyOn(globalThis, "fetch");
@@ -23,6 +24,18 @@ describe("saved signal", () => {
     answer(async () => Response.json({}));
     await request("/x", { method: "DELETE" });
     expect(seen).toHaveLength(1);
+  });
+
+  test("says nothing about work in the background", async () => {
+    const seen: number[] = [];
+    const stop = onSaved((startedAt) => seen.push(startedAt));
+    answer(async () => Response.json({}));
+    await requestInBackground("/x", { method: "PUT" });
+    expect(seen).toEqual([]);
+    beginPageRefresh();
+    await requestInBackground("/x", { method: "PUT" });
+    expect(endPageRefresh()).toBe(false);
+    stop();
   });
 
   test("a change that started before a failure can be told apart from a later one", async () => {

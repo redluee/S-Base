@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="nl">
+    <string name="app_name">Momenten</string>
+    <string name="tab_backup">Back-up</string>
+    <string name="tab_folders">Mappen</string>
+    <string name="tab_settings">Instellingen</string>
+
+    <string name="welcome">Welkom</string>
+    <string name="welcome_intro">Momenten bewaart een kopie van je foto’s en video’s op je eigen server. Er wordt niets van je telefoon verwijderd.</string>
+    <string name="permission_media">Foto’s en video’s</string>
+    <string name="permission_media_detail">Nodig om ze te kunnen back-uppen. Kies ‘Alles toestaan’.</string>
+    <string name="permission_location_detail">Geeft de app de plek waar een foto is gemaakt, voor de kaart en momenten</string>
+    <string name="action_give_access">Toegang geven</string>
+    <string name="action_next">Verder</string>
+    <string name="action_later">Later</string>
+    <string name="action_start">Back-up starten</string>
+    <string name="choose_title">Kies mappen</string>
+    <string name="choose_intro">Alleen de camera staat aan. Zet aan wat je nog meer wilt bewaren; dit kun je later wijzigen.</string>
+
+    <string name="pair_title">Koppelen</string>
+    <string name="pair_intro">Open Momenten op je computer, kies ‘Telefoon koppelen’ en scan de QR-code. Of typ het adres en de code over.</string>
+    <string name="scan">QR-code scannen</string>
+    <string name="pair_confirm">Je koppelt met %1$s. Ga alleen verder als dit je eigen server is.</string>
+    <string name="address">Serveradres</string>
+    <string name="address_hint">sbase.example.com</string>
+    <string name="code">Koppelcode</string>
+    <string name="advanced_show">Geavanceerd (Cloudflare Access)</string>
+    <string name="advanced_hide">Geavanceerd verbergen</string>
+    <string name="access_intro">Alleen nodig als je server achter Cloudflare Access staat: de gegevens van een service token.</string>
+    <string name="access_id" translatable="false">CF-Access-Client-Id</string>
+    <string name="access_secret" translatable="false">CF-Access-Client-Secret</string>
+    <string name="pair">Koppelen</string>
+    <string name="pair_error_address">Dit is geen geldig serveradres.</string>
+    <string name="pair_error_insecure">Onbeveiligd http mag alleen op je thuisnetwerk of via Tailscale. Gebruik https.</string>
+    <string name="pair_error_code">De code klopt niet of is verlopen. Maak een nieuwe code aan.</string>
+    <string name="pair_error_too_many">Te vaak geprobeerd. Wacht even en probeer het opnieuw.</string>
+    <string name="pair_error_unreachable">De server is niet bereikbaar. Controleer het adres en je verbinding (Tailscale aan?).</string>
+    <string name="pair_error_server">De server gaf een fout. Probeer het later opnieuw.</string>
+    <string name="pair_error_scan">Scannen is niet gelukt. Dit is geen koppelcode van Momenten, of de scanner is nog niet klaar.</string>
+
+    <string name="status_safe">Alles is veilig</string>
+    <string name="status_running">Bezig met back-up</string>
+    <string name="status_pending">Klaar om te back-uppen</string>
+    <string name="status_repair">Opnieuw koppelen</string>
+    <string name="status_no_access">Geen toegang</string>
+    <string name="status_no_folder">Geen map gekozen</string>
+    <string name="status_offline">Geen internet</string>
+    <string name="status_wifi">Wacht op wifi</string>
+    <string name="status_charger">Wacht op de oplader</string>
+    <string name="status_access_login">Aanmelden geblokkeerd</string>
+    <string name="status_insecure">Onveilig adres</string>
+    <string name="status_storage_full">Server is vol</string>
+    <string name="status_storage_unavailable">Opslag niet beschikbaar</string>
+    <string name="status_unreachable">Server onbereikbaar</string>
+    <string name="status_failed">Niet alles is gelukt</string>
+
+    <string name="detail_no_access">Geef toegang tot je foto’s en video’s</string>
+    <string name="detail_no_folder">Kies minstens één map</string>
+    <string name="detail_running">%1$s van %2$s gecontroleerd</string>
+    <string name="percent">%1$d%%</string>
+    <string name="last_backup">Laatste back-up: %1$s</string>
+    <string name="just_now">zojuist</string>
+    <plurals name="safe">
+        <item quantity="one">%1$s bestand op S-Base</item>
+        <item quantity="other">%1$s foto’s en video’s op S-Base</item>
+    </plurals>
+    <plurals name="waiting">
+        <item quantity="one">%1$s bestand wacht</item>
+        <item quantity="other">%1$s bestanden wachten</item>
+    </plurals>
+    <plurals name="failed">
+        <item quantity="one">%1$s bestand is niet verstuurd</item>
+        <item quantity="other">%1$s bestanden zijn niet verstuurd</item>
+    </plurals>
+    <plurals name="files">
+        <item quantity="one">%1$s bestand</item>
+        <item quantity="other">%1$s bestanden</item>
+    </plurals>
+    <plurals name="folders_chosen">
+        <item quantity="one">%1$d map gekozen</item>
+        <item quantity="other">%1$d mappen gekozen</item>
+    </plurals>
+
+    <string name="problem_auth">De server herkent deze telefoon niet meer. Koppel opnieuw.</string>
+    <string name="problem_access">Cloudflare Access houdt de app tegen met een inlogpagina. Vul een service token in bij Geavanceerd (met een ‘Service Auth’-regel in Cloudflare) of gebruik het Tailscale-adres.</string>
+    <string name="problem_storage_full">Er is geen ruimte meer op de server. Maak ruimte vrij; daarna gaat de back-up verder.</string>
+    <string name="problem_storage_unavailable">De fotoschijf van de server is niet aangesloten. De back-up gaat later verder.</string>
+
+    <string name="action_backup">Nu back-uppen</string>
+    <string name="action_check">Nu controleren</string>
+    <string name="action_stop">Stoppen</string>
+    <string name="action_repair">Opnieuw koppelen</string>
+    <string name="action_allow">Toestaan</string>
+    <string name="action_allow_all">Alles toestaan</string>
+    <string name="action_choose_folders">Kies mappen</string>
+    <string name="action_view">Bekijken</string>
+    <string name="action_retry">Opnieuw proberen</string>
+    <string name="open_web">Open Momenten</string>
+    <string name="latest">Laatst veiliggesteld</string>
+    <string name="nothing_saved">Er wordt nu niets opgeslagen</string>
+
+    <string name="notice_partial_title">Beperkte toegang</string>
+    <string name="notice_partial">De app ziet alleen de foto’s die je hebt geselecteerd. Nieuwe foto’s worden dan niet bewaard. Kies bij Rechten ‘Altijd alles toestaan’.</string>
+    <string name="notice_location_title">Locatie ontbreekt</string>
+    <string name="notice_location">Zonder deze toestemming gaan foto’s zonder plaats naar de server.</string>
+    <string name="notice_new_folder_title">Nieuwe map gevonden</string>
+    <string name="notice_new_folder">%1$s. Deze map staat uit tot je hem aanzet.</string>
+    <string name="notice_failed_title">Niet verstuurd</string>
+    <string name="notice_battery_title">Back-up op de achtergrond</string>
+    <string name="notice_battery">Sta onbeperkt batterijgebruik toe, anders kan Android de back-up uitstellen.</string>
+    <string name="failure_changed">het bestand veranderde tijdens het versturen</string>
+    <string name="failure_file">het bestand kon niet worden gelezen</string>
+    <string name="failure_too_large">het bestand is te groot</string>
+    <string name="failure_type">dit bestandstype wordt niet ondersteund</string>
+    <string name="failure_server">de server weigerde het bestand</string>
+
+    <string name="folders_intro">Nieuwe foto’s en video’s uit deze mappen gaan vanzelf naar S-Base.</string>
+    <string name="folders_empty">Geen mappen met foto’s of video’s gevonden. Heeft de app toegang?</string>
+    <string name="folder_switch">Map %1$s back-uppen</string>
+    <string name="everything">Alles</string>
+    <string name="only_new_since">Alleen nieuw sinds %1$s</string>
+    <string name="new_folder">Nieuw</string>
+    <string name="default_on">Standaard aan</string>
+    <string name="mode_question">Wat wil je uit deze map bewaren?</string>
+    <string name="mode_all">Alles</string>
+    <string name="mode_new">Alleen nieuwe vanaf nu</string>
+    <string name="cancel">Annuleren</string>
+
+    <string name="wifi_only">Alleen via wifi</string>
+    <string name="wifi_only_on">Mobiele data blijft ongebruikt</string>
+    <string name="wifi_only_off">Foto’s mogen ook via mobiele data</string>
+    <string name="videos_mobile">Video’s via mobiele data</string>
+    <string name="videos_mobile_detail">Video’s verbruiken veel van je bundel</string>
+    <string name="charging_only">Alleen tijdens opladen</string>
+    <string name="charging_only_detail">Nieuwe foto’s wachten tot je oplaadt</string>
+    <string name="include_videos">Video’s meenemen</string>
+    <string name="include_videos_detail">In originele kwaliteit</string>
+    <string name="keep_location">Locatie bewaren</string>
+    <string name="keep_location_on">Originelen met plaats, voor kaart en momenten</string>
+    <string name="keep_location_off">Uit: foto’s gaan zonder plaats naar de server</string>
+    <string name="notifications">Meldingen</string>
+    <string name="notifications_detail">Voortgang en problemen met de back-up</string>
+    <string name="battery">Batterijoptimalisatie</string>
+    <string name="battery_on">Uitgeschakeld voor deze app</string>
+    <string name="battery_off">Aan: de back-up kan worden uitgesteld</string>
+    <string name="connected">Verbonden met S-Base</string>
+    <string name="not_connected">Niet verbonden</string>
+    <string name="connected_detail">%1$s op %2$s</string>
+    <string name="connected_hint">Trek de toegang in vanuit S-Base als je je telefoon kwijtraakt.</string>
+    <string name="unpair">Ontkoppelen</string>
+    <string name="unpair_detail">De app vergeet de server en stopt met back-uppen. Verwijder het apparaat ook in S-Base om de toegang in te trekken.</string>
+    <string name="version">Versie %1$s</string>
+
+    <string name="channel_progress">Voortgang back-up</string>
+    <string name="channel_problems">Problemen</string>
+    <string name="notification_progress">%1$d van %2$d</string>
+    <string name="notification_problem">Back-up gestopt</string>
+
+    <string name="about">Over</string>
+    <string name="pick_button">Foto’s kiezen</string>
+    <string name="pick_title">Kiezen</string>
+    <string name="pick_empty">Geen foto’s of video’s gevonden. Heeft de app toegang?</string>
+    <string name="pick_include_safe">Ook al geüploade selecteren</string>
+    <string name="pick_day">Hele dag selecteren</string>
+    <string name="all_folders">Alle mappen</string>
+    <string name="already_there">staat al in S-Base</string>
+    <string name="photo">Foto</string>
+    <string name="video">Video</string>
+    <string name="upload">Uploaden</string>
+    <string name="close">Sluiten</string>
+    <string name="ok">OK</string>
+    <plurals name="selected">
+        <item quantity="one">%1$s geselecteerd</item>
+        <item quantity="other">%1$s geselecteerd</item>
+    </plurals>
+    <string name="manual_busy">Uploaden</string>
+    <string name="manual_wifi">Uploaden wacht op wifi</string>
+    <string name="manual_done">Upload klaar</string>
+    <string name="manual_progress">%1$d van %2$d</string>
+    <string name="manual_sent">%1$d geüpload</string>
+    <plurals name="manual_existed">
+        <item quantity="one">%1$d stond er al</item>
+        <item quantity="other">%1$d stonden er al</item>
+    </plurals>
+    <string name="manual_failed">%1$d mislukt</string>
+    <string name="mobile_title">Je bent niet op wifi</string>
+    <string name="mobile_text">Uploaden via mobiel internet gebruikt je databundel.</string>
+    <string name="mobile_now">Nu via mobiel internet</string>
+    <string name="mobile_wait">Wachten op wifi</string>
+    <string name="share_not_paired">Koppel Momenten eerst met je server en deel daarna opnieuw.</string>
+    <plurals name="share_rejected">
+        <item quantity="one">%1$d bestand kon niet worden overgenomen</item>
+        <item quantity="other">%1$d bestanden konden niet worden overgenomen</item>
+    </plurals>
+</resources>

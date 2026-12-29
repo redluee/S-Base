@@ -96,22 +96,29 @@
     {
       "idx": 68,
       "version": "6",
-      "when": 1798538810927,
-      "tag": "0068_cashflow_mail_log",
+      "when": 1798550408845,
+      "tag": "0068_create_photos",
       "breakpoints": true
     },
     {
       "idx": 69,
       "version": "6",
-      "when": 1798541304851,
-      "tag": "0069_cashflow_changed_at",
+      "when": 1798550468845,
+      "tag": "0069_cashflow_mail_log",
       "breakpoints": true
     },
     {
       "idx": 70,
       "version": "6",
-      "when": 1798551663088,
-      "tag": "0070_cashflow_vat",
+      "when": 1798550528845,
+      "tag": "0070_cashflow_changed_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1798550588845,
+      "tag": "0071_cashflow_vat",
       "breakpoints": true
     }
   ]

@@ -77,7 +77,7 @@ describe("arrangeTiles", () => {
   it("makes the first module large and widens the ones with most to show", () => {
     const { tiles } = arrangeTiles(IDS, EMPTY_DASHBOARD_LAYOUT);
     expect(tiles[0]).toMatchObject({ id: "todo", size: "large" });
-    expect(tiles.filter((tile) => tile.size === "wide").map((tile) => tile.id)).toEqual(["finance", "workout", "lists", "movies"]);
+    expect(tiles.filter((tile) => tile.size === "wide").map((tile) => tile.id)).toEqual(["finance", "photos", "movies"]);
   });
 
   it("follows the saved order, adds new modules at the end and ignores modules without access", () => {

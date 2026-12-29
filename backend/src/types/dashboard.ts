@@ -89,6 +89,12 @@ export interface DashboardPulse {
   uptimeSeconds: number;
 }
 
+export interface DashboardPhotos {
+  assets: number;
+  suggestions: number;
+  latest: { id: string; title: string; count: number; coverId: string | null } | null;
+}
+
 export interface DashboardGlances {
   todo?: DashboardTodo;
   workout?: DashboardWorkout;
@@ -101,4 +107,5 @@ export interface DashboardGlances {
   minor?: DashboardMinor;
   resume?: DashboardResume;
   pulse?: DashboardPulse;
+  photos?: DashboardPhotos;
 }

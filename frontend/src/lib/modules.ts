@@ -48,6 +48,14 @@ export const MODULES: AppModule[] = [
     href: "/lists",
   },
   {
+    id: "photos",
+    title: "Momenten",
+    subtitle: "photos.dashboardSubtitle",
+    permissions: ["photos"],
+    accentColor: "#adc94a",
+    href: "/photos",
+  },
+  {
     id: "movies",
     title: "Filmavond",
     subtitle: "movies.dashboardSubtitle",
