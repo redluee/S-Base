@@ -1,5 +1,10 @@
 import { financeCounterpartyName } from "../../shared/finance";
-import type { FinanceSubscriptionCadence, FinanceSubscriptions, FinanceTransaction } from "../../types/finance";
+import type {
+  FinanceSubscription,
+  FinanceSubscriptionCadence,
+  FinanceSubscriptions,
+  FinanceTransaction,
+} from "../../types/finance";
 import { createHash } from "node:crypto";
 
 const day = 86_400_000;
@@ -28,6 +33,14 @@ export function subscriptionSourceKey(entry: Pick<FinanceTransaction, "accountId
 export function monthlyAverage(totalCents: number, firstDate: string, lastDate: string) {
   const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
   return Math.round(totalCents / Math.max(1, monthIndex(lastDate) - monthIndex(firstDate) + 1));
+}
+
+export function activeTotals(entries: Pick<FinanceSubscription, "active" | "monthlyCents" | "yearlyCents">[]) {
+  const active = entries.filter((entry) => entry.active);
+  return {
+    monthlyCents: active.reduce((sum, entry) => sum + entry.monthlyCents, 0),
+    yearlyCents: active.reduce((sum, entry) => sum + entry.yearlyCents, 0),
+  };
 }
 
 export function detectSubscriptions(
@@ -68,9 +81,12 @@ export function detectSubscriptions(
     if (!cadence && !irregular) continue;
     const first = group[0],
       last = group[group.length - 1];
-    const paymentCents = -last.amountCents;
-    const id = subscriptionSourceKey(last);
     const totalCents = group.reduce((sum, entry) => sum - entry.amountCents, 0);
+    const paymentCents = -last.amountCents;
+    const monthlyCents = irregular
+      ? monthlyAverage(totalCents, first.date, lastImportedDates.get(last.accountId)!)
+      : Math.round((paymentCents * cadence!.perYear) / 12);
+    const id = subscriptionSourceKey(last);
     entries.push({
       id,
       sourceKeys: [id],
@@ -79,9 +95,8 @@ export function detectSubscriptions(
       name: last.name.trim(),
       cadence: irregular ? "irregular" : cadence!.cadence,
       paymentCents,
-      monthlyCents: irregular
-        ? monthlyAverage(totalCents, first.date, lastImportedDates.get(last.accountId)!)
-        : Math.round((paymentCents * cadence!.perYear) / 12),
+      monthlyCents,
+      yearlyCents: irregular ? monthlyCents * 12 : paymentCents * cadence!.perYear,
       totalCents,
       paymentCount: group.length,
       firstDate: first.date,
@@ -101,7 +116,7 @@ export function detectSubscriptions(
     .sort();
   return {
     entries,
-    monthlyCents: entries.filter((entry) => entry.active).reduce((sum, entry) => sum + entry.monthlyCents, 0),
+    ...activeTotals(entries),
     totalCents: entries.reduce((sum, entry) => sum + entry.totalCents, 0),
     asOf,
     lastImportedDate: dates.at(-1) ?? null,

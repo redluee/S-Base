@@ -124,6 +124,7 @@ describe("Subscription corrections", () => {
     expect(service.subscriptions.list(owner).monthlyCents).toBe(0);
     importPayment(month(-4), "Sample unrelated");
     importPayment(month(-5), "Sample previous", "Bij");
+    expect(importPayment(month(-7), "Sample previous").transactionsInserted).toBe(1);
     importPayment(month(-6), "Sample previous", "Af", "Naar Oranje Spaarrekening A12345678");
     expect(service.subscriptions.list(owner).entries.find((entry) => entry.id === second.id)!.inactive).toBe(true);
     expect(importPayment(today(), " SAMPLE previous ").transactionsInserted).toBe(1);

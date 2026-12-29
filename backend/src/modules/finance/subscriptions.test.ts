@@ -80,6 +80,7 @@ describe("Subscription detection", () => {
     expect(detectSubscriptions([], "2025-04-01")).toEqual({
       entries: [],
       monthlyCents: 0,
+      yearlyCents: 0,
       totalCents: 0,
       asOf: "2025-04-01",
       lastImportedDate: null,
@@ -121,5 +122,14 @@ describe("Irregular subscription averages", () => {
     expect(detectSubscriptions(next, "2025-05-01", overrides).monthlyCents).toBe(300);
     next.push(...payments(["2025-04-15"], { amountCents: -801 }));
     expect(detectSubscriptions(next, "2025-05-01", overrides).monthlyCents).toBe(500);
+  });
+  it("adds up what really is paid per year instead of twelve rounded months", () => {
+    const yearly = detectSubscriptions(payments(["2024-04-01", "2025-04-01"], { amountCents: -10000 }), "2025-04-02");
+    expect(yearly).toMatchObject({ monthlyCents: 833, yearlyCents: 10000 });
+    const weekly = detectSubscriptions(
+      payments(["2025-03-18", "2025-03-25", "2025-04-01"], { amountCents: -999 }),
+      "2025-04-02",
+    );
+    expect(weekly.entries[0]).toMatchObject({ cadence: "weekly", yearlyCents: 51948 });
   });
 });

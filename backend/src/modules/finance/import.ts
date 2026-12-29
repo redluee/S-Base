@@ -235,15 +235,19 @@ export class FinanceImport {
             .all()
         : [];
       if (inactiveRules.length) {
-        const sourceKeys = new Set(
-          this.transactions
-            .periodTransactions(userId, "1900-01-01", "9999-12-31")
-            .filter((entry) => insertedIds.has(entry.id) && entry.amountCents < 0 && !entry.internalTransfer)
-            .map(subscriptionSourceKey),
-        );
-        const groups = new Set(
-          inactiveRules.filter((rule) => sourceKeys.has(rule.sourceKey)).map((rule) => rule.groupKey),
-        );
+        const groupOf = new Map(inactiveRules.map((rule) => [rule.sourceKey, rule.groupKey]));
+        const latestKnown = new Map<string, string>();
+        const latestImported = new Map<string, string>();
+        for (const entry of this.transactions.periodTransactions(userId, "1900-01-01", "9999-12-31")) {
+          if (entry.amountCents >= 0 || entry.internalTransfer) continue;
+          const groupKey = groupOf.get(subscriptionSourceKey(entry));
+          if (!groupKey) continue;
+          const latest = insertedIds.has(entry.id) ? latestImported : latestKnown;
+          if (entry.date > (latest.get(groupKey) ?? "")) latest.set(groupKey, entry.date);
+        }
+        const groups = [...latestImported]
+          .filter(([groupKey, date]) => date > (latestKnown.get(groupKey) ?? ""))
+          .map(([groupKey]) => groupKey);
         for (const groupKey of groups) {
           tx.update(preferences)
             .set({ inactive: false })

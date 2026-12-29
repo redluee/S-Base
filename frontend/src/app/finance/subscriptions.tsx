@@ -136,7 +136,7 @@ export function Subscriptions({
         <span className="relative text-sm font-medium text-fin-budget-note">
           {t("finance.subs.summary", {
             active: formatCount(counts.active),
-            yearly: formatMoney(subscriptions.monthlyCents * 12),
+            yearly: formatMoney(subscriptions.yearlyCents),
           })}
         </span>
       </div>
