@@ -12,6 +12,8 @@ import { FOCUS, PRIMARY_BUTTON, ROUND_BUTTON, SECONDARY_BUTTON } from "./styles"
 /** Below this a list is read faster than it is searched. */
 const WORTH_SEARCHING = 8;
 
+const RESULT = "px-1 text-fin-meta font-medium text-fin-muted tabular-nums";
+
 /**
  * Finding something in a list: a search field and one round button. That button opens a sheet with every filter and the
  * order of the list. What is set shows as a chip under the field, and a press on a chip takes it away.
@@ -36,14 +38,14 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
   const searchable = count >= WORTH_SEARCHING || query !== "";
   if (!searchable && !children) return null;
   const status = (className: string) => (
-    <p role="status" className={cn("px-1 text-fin-meta font-medium text-fin-muted tabular-nums", className)}>
+    <p role="status" className={className}>
       {result}
     </p>
   );
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-end gap-2">
-        {!searchable && status("min-w-0 flex-1")}
+        {!searchable && status(cn(RESULT, "min-w-0 flex-1"))}
         {searchable && <SearchField value={query} onChange={onQuery} label={searchLabel} className="min-w-0 flex-1" />}
         {children && (
           <button
@@ -82,7 +84,7 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
           ))}
         </div>
       )}
-      {searchable && status(active.length > 0 || query ? "-mb-1" : "sr-only")}
+      {searchable && status(active.length > 0 || query ? cn(RESULT, "-mb-1") : "sr-only")}
       {open && (
         <InfoWindow
           title={t("cashflow.filterAndSort")}
