@@ -72,6 +72,7 @@ Screens render their own sheets with `<Sheet>`; there is no global sheet state. 
 | `balance-chart.tsx` | `BalanceChart`, `ScrubState` (balance line with scrub) | Overview |
 | `budget-card.tsx` | `BudgetCard` | Overview |
 | `overview-notice.tsx` | `NoticeRow({ tone: "info" \| "warn" })` (one-line context: incomplete data, history, scope) | Overview |
+| `activity-search.tsx` | `ActivitySearch` (name field focused on open; optional filters as icon buttons, only the one in use expanded; in/out and sort/group move into icons while search is open). Active search covers all history through Activity's own `useFinanceTransactions` and hides the period selector | Activity |
 | `activity-row.tsx` | `ActivityRow` (row with inline detail toggle) | Activity |
 | `breakdown-sheet.tsx` | `BreakdownSheet` (income/spending per counterparty) | Overview |
 | `subscription-row.tsx` | `SubscriptionRow`, `SubscriptionRowActions` | Subscriptions |
@@ -103,6 +104,7 @@ Screens render their own sheets with `<Sheet>`; there is no global sheet state. 
 | `finance-history.ts` | daily balance points and per-day transactions (`historyTransactionsByDate`) for the Overview chart |
 | `finance-breakdown.ts` | breakdown items and share percentages |
 | `finance-activity.ts` | Activity filtering, sorting, grouping, totals |
+| `finance-search.ts` | Activity search: name, amount range (unsigned), day or date range, payment type |
 | `finance-subscriptions.ts` | cadences, upcoming payments, ordering, counts, payment history paging (`loadLatestPayments`, `loadOlderPayments`) |
 | `finance-accounts.ts` | account cards, totals and per-account balance series for the Accounts screen |
 | `finance-settings.ts` | budget stepper/input parsing, hold-to-wipe progress, confirm word |
@@ -141,6 +143,8 @@ Date helpers take `YYYY-MM-DD` (months also `YYYY-MM`) and return `—` for null
 - `POST /finance/subscriptions/merge-many` with `{ ids: string[] (≥ 2), name? }` merges several subscriptions in one call (`financeApi.mergeManySubscriptions`). There is no pairwise merge endpoint.
 - `FinanceTransaction.counterpartyAccountId` is set on internal transfers whose other side is a known account.
 - `FinanceActivity.accounts` gives income/spending per account for the period.
+
+`FinanceTransaction.method` is the payment type (`financeTransactionMethods`), read at import from the ING `Code`/`Mutatiesoort` columns or CAMT `BkTxCd` (`modules/finance/transaction-method.ts`). It is absent for rows imported before migration `0066`; re-importing the same file fills it.
 
 ## Translations
 

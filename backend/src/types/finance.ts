@@ -1,4 +1,4 @@
-import type { FinanceAccountColor, FinanceAccountIcon } from "../shared/finance";
+import type { FinanceAccountColor, FinanceAccountIcon, FinanceTransactionMethod } from "../shared/finance";
 
 export type FinanceAccountType = "current" | "savings";
 export type FinancePeriod = "month" | "year" | "all" | "custom";
@@ -111,6 +111,7 @@ export interface FinanceTransaction {
   internalTransfer: boolean;
   automaticTransfer: boolean;
   counterpartyAccountId?: number;
+  method?: FinanceTransactionMethod;
 }
 export interface FinanceActivity {
   incomeCents: number;

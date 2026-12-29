@@ -46,9 +46,11 @@ function hasChart(id: ModuleId, glances: DashboardGlances): boolean {
 }
 
 /** One tile: a stretched link to the module with its live content on top. Buttons inside opt back into pointer events. */
-export function ModuleTile({ tile, index, glances, layout, editing, dragging, actions }: {
+export function ModuleTile({ tile, index, revision, glances, layout, editing, dragging, actions }: {
   tile: PlacedTile;
   index: number;
+  /** Goes up with every full refresh, which lets the tasks start over. */
+  revision: number;
   glances: DashboardGlances;
   layout: DashboardLayout;
   editing: boolean;
@@ -98,9 +100,9 @@ export function ModuleTile({ tile, index, glances, layout, editing, dragging, ac
         {compact ? (
           <TileHeader module={appModule} size="compact">{button}</TileHeader>
         ) : tile.id === "todo" && glances.todo ? (
-          <TodoTile todo={glances.todo} size={tile.size} header={<TileHeader module={appModule} size={tile.size} />} action={add} onChanged={actions.onChanged} />
+          <TodoTile key={revision} todo={glances.todo} size={tile.size} header={<TileHeader module={appModule} size={tile.size} />} action={add} onChanged={actions.onChanged} />
         ) : tile.id === "workout" && glances.workout ? (
-          <WorkoutTile workout={glances.workout} size={tile.size} header={(extra) => <TileHeader module={appModule} size={tile.size}>{extra}</TileHeader>} />
+          <WorkoutTile workout={glances.workout} size={tile.size} header={(extra) => <TileHeader module={appModule} size={tile.size}>{extra}</TileHeader>} onChanged={actions.onChanged} />
         ) : (
           <TileBody module={appModule} size={tile.size} glances={glances} chartOnly={visibility === "chart"}>
             {button}

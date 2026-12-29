@@ -53,6 +53,7 @@ export class DashboardPlanning {
 
   workout(userId: number, now: Date): DashboardWorkout {
     const monday = startOfWeek(today(now));
+    const lastSevenDays = addDays(today(now), -6);
     const completedDays = db
       .select({ completedAt: workoutSessions.completedAt })
       .from(workoutSessions)
@@ -65,6 +66,8 @@ export class DashboardPlanning {
         const date = addDays(monday, index);
         return { date, count: completedDays.filter((completed) => completed === date).length };
       }),
+      sports: this.workoutService.sports.since(userId, monday < lastSevenDays ? monday : lastSevenDays),
+      lastSport: this.workoutService.sports.lastSport(userId),
       templates: this.workoutService.templates
         .list(userId)
         .slice(0, DASHBOARD_TEMPLATE_LIMIT)

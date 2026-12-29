@@ -20,11 +20,6 @@ export class DashboardMoney {
       totalCents: report.end.totalCents,
       changeCents: report.comparison.changeCents,
       history: report.history.flatMap((point) => (point.totalCents === null ? [] : [point.totalCents])),
-      budget: report.budget && {
-        limitCents: report.budget.limitCents,
-        spendingCents: report.budget.spendingCents,
-        remainingCents: report.budget.remainingCents,
-      },
     };
   }
 

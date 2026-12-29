@@ -16,7 +16,7 @@ export function plural(key: string, count: number): string {
 }
 
 /** The few things worth mentioning under the greeting; urgent ones first. */
-export function signalsFrom({ todo, cashflow, finance, minor, minecraft }: DashboardGlances): Signal[] {
+export function signalsFrom({ todo, cashflow, minor, minecraft }: DashboardGlances): Signal[] {
   const signals: Signal[] = [];
   const add = (module: ModuleId, text: string, urgent: boolean) => signals.push({ module, text, urgent });
 
@@ -24,7 +24,6 @@ export function signalsFrom({ todo, cashflow, finance, minor, minecraft }: Dashb
   if (cashflow && cashflow.overdueCount > 0) {
     add("cashflow", plural("dashboard.signal.invoicesOverdue", cashflow.overdueCount), true);
   }
-  if (finance?.budget && finance.budget.remainingCents < 0) add("finance", t("dashboard.signal.overBudget"), true);
   if (todo && todo.today > 0) add("todo", plural("dashboard.signal.tasksToday", todo.today), false);
 
   const days = minor?.daysUntilShowAndGrow;

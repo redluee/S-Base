@@ -1,5 +1,6 @@
 import { amount, at, children, date, invalid, optional, required, sign, value, type XmlNode } from "./camt-xml";
 import type { ImportTransaction } from "./import-model";
+import { ingMethod, isoMethod } from "./transaction-method";
 import { cents } from "./validation";
 
 function details(node: XmlNode, delta: number, bookingDate: string, entry: XmlNode): ImportTransaction {
@@ -19,6 +20,7 @@ function details(node: XmlNode, delta: number, bookingDate: string, entry: XmlNo
     date: bookingDate,
     delta,
     balanceCents: null,
+    method: method(node, entry),
     name: name || "",
     counterparty: (counterparty || "").replace(/\s/g, "").toUpperCase(),
     description: [
@@ -32,6 +34,18 @@ function details(node: XmlNode, delta: number, bookingDate: string, entry: XmlNo
       ),
     ].join(" · "),
   };
+}
+
+function method(node: XmlNode, entry: XmlNode) {
+  const code = optional(node, "BkTxCd") ?? optional(entry, "BkTxCd");
+  if (!code) return null;
+  const issuer = value(code, "Prtry", "Issr");
+  const proprietary = !issuer || issuer.startsWith("ING") ? ingMethod(value(code, "Prtry", "Cd"), "") : null;
+  const domain = at(code, "Domn");
+  return (
+    proprietary ??
+    (domain ? isoMethod(value(domain, "Cd"), value(domain, "Fmly", "Cd"), value(domain, "Fmly", "SubFmlyCd")) : null)
+  );
 }
 
 function detailAmount(node: XmlNode) {

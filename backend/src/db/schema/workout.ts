@@ -1,5 +1,5 @@
-import { DEFAULT_CATEGORY, EXERCISE_CATEGORIES, WORKOUT_ICONS } from "../../shared/workout";
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { DEFAULT_CATEGORY, EXERCISE_CATEGORIES, SPORTS, WORKOUT_ICONS } from "../../shared/workout";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { users } from "./auth";
 
@@ -89,4 +89,18 @@ export const sessionSets = sqliteTable(
     editedFields: text("edited_fields"),
   },
   (table) => [index("session_sets_exercise").on(table.sessionExerciseId)],
+);
+
+export const sportActivities = sqliteTable(
+  "sport_activities",
+  {
+    activityId: integer("activity_id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    sport: text("sport", { enum: SPORTS }).notNull(),
+    createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [uniqueIndex("sport_activities_day").on(table.userId, table.date, table.sport)],
 );

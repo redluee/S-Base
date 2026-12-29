@@ -51,7 +51,7 @@ export function ActivityRow({ entry, meta, accountName, open, onToggle, style }:
         {summary}
       </button>
       <div id={detailsId} hidden={!open} className="pr-4 pb-3.5 pl-[46px] text-fin-meta text-fin-muted">
-        <p>{formatDayLabel(entry.date)} · {accountName}</p>
+        <p>{formatDayLabel(entry.date)} · {accountName}{entry.method && ` · ${t(`finance.method.${entry.method}`)}`}</p>
         <p className="mt-1 break-words whitespace-pre-wrap text-fin-subtle">{description}</p>
       </div>
     </li>
