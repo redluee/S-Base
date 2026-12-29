@@ -11,24 +11,16 @@ import {
 
 export const SWIPE_ACTION_WIDTH = 44;
 
-function useMediaQuery(query: string): boolean {
-  const subscribe = React.useCallback(
-    (cb: () => void) => {
-      const mq = window.matchMedia(query);
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    [query]
-  );
-  return React.useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
+const COARSE_POINTER = "(pointer: coarse)";
+
+function subscribeCoarse(onChange: () => void) {
+  const query = window.matchMedia(COARSE_POINTER);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
 }
 
 export function useCoarsePointer(): boolean {
-  return useMediaQuery("(pointer: coarse)");
-}
-
-export function useSmViewport(): boolean {
-  return useMediaQuery("(min-width: 40rem)");
+  return React.useSyncExternalStore(subscribeCoarse, () => window.matchMedia(COARSE_POINTER).matches, () => false);
 }
 
 interface SwipeTrProps extends React.ComponentProps<"tr"> {

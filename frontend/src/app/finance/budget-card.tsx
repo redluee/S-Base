@@ -9,7 +9,7 @@ import { budgetDaysLeft, easeBack, easeCubic, spentPercent } from "./lib/finance
 import { ShapeIcon } from "./shapes";
 import { Sheet } from "./sheet";
 import { Action, EmptyNote, Notice, errorText } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 import { mixNumber, useTween } from "./use-tween";
 
 type Budget = NonNullable<FinanceDashboard["budget"]>;

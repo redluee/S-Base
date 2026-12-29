@@ -6,7 +6,7 @@ import { t } from "@/lib/lang";
 import { bottomGap } from "./lib/finance-viewport";
 import { financeTabs, type FinanceTab } from "./lib/finance-tabs";
 import { cx } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 const icons: Record<FinanceTab, string> = {
   overview: "M3 17l5-6 4 4 9-10",

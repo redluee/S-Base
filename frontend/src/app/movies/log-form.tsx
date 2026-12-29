@@ -22,7 +22,7 @@ import { HeartIcon } from "./heart-icon";
 import { MovieArt } from "./movie-art";
 import { Segmented } from "./segmented";
 import { Action, Notice, cx, inputClass } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 export interface LogFormProps {
   movie: MovieSummary;

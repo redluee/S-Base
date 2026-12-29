@@ -52,7 +52,7 @@ Screens render their own sheets with `<Sheet>`; there is no global sheet state. 
 | File | Exports |
 |---|---|
 | `ui.tsx` | `Action` (pill button; variants default/primary, outline/secondary, ghost, destructive, danger; sizes default/sm/lg/icon), `RoundButton`, `Field`, `Select({ tone: "raised" \| "surface" })` (native select; `raised` in cards/sheets, `surface` on the page canvas), `selectVariant(tone)` (its classes), `FieldTone`, `Notice`, `ScreenTitle`, `EmptyNote`, `errorText`, `cx`, class strings `panel`, `inputClass`, `fieldLabelClass` |
-| `use-press.ts` | `usePress(disabled?)`, `mergePress(press, props)`, `useReducedMotion()` |
+| `@/components/motion/use-press.ts`, `use-reduced-motion.ts` | `usePress(disabled?)`, `mergePress(press, props)`, `useReducedMotion()`; shared with movies |
 | `segmented.tsx` | `Segmented<T>({ label, options, value, onChange, tone: "accent" \| "neutral" })` |
 | `period-selector.tsx` | `PeriodSelector({ value, onChange, today, earliest, disabled? })`. Custom mode: two day inputs (Van / Tot en met), no presets, at least `FINANCE_CUSTOM_PERIOD_MIN_DAYS` (7) inclusive days, not after today, inline Dutch error; only valid ranges reach `onChange`. |
 | `use-finance-transactions.ts` | `useFinanceTransactions(start, end, loadPage?)` → `{ transactions, invalidate }`, `FinanceTransactionsState` (shell only; screens use the props) |

@@ -20,7 +20,7 @@ import { BudgetCard } from "./budget-card";
 import { NoticeRow } from "./overview-notice";
 import type { OverviewProps } from "./screen-types";
 import { cx } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 import { mixNumber, useTween } from "./use-tween";
 
 export function Overview({ data, report, today, period, periodLabel, periodSelector, transactions }: OverviewProps) {

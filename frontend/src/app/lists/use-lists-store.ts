@@ -17,8 +17,6 @@ import { type ListsStore } from "./lists-context";
 import type { ListsActions, LoadStatus, UndoEntry } from "./store-types";
 import { t } from "@/lib/lang";
 
-export { useLists, ListsContext, type ListsStore } from "./lists-context";
-
 const undoKey = (entry: UndoEntry) => entry.key;
 
 export function useListsStore(initial: ListsSnapshot | null, userId: number): ListsStore {

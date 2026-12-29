@@ -15,7 +15,7 @@ import { HeartIcon } from "../../heart-icon";
 import { LogSheet } from "../../log-sheet";
 import { MovieArt } from "../../movie-art";
 import { Action, Notice, cx } from "../../ui";
-import { usePress } from "../../use-press";
+import { usePress } from "@/components/motion/use-press";
 import { useServerState } from "@/lib/use-server-state";
 
 export interface MovieDetailClientProps {

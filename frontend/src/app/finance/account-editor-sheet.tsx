@@ -16,7 +16,7 @@ import { AccountIcon, accountColorClass, accountShapePaths } from "./account-ico
 import { usePop } from "./account-pop";
 import { Sheet } from "./sheet";
 import { Action, Notice, cx, errorText, fieldLabelClass, inputClass } from "./ui";
-import { usePress } from "./use-press";
+import { usePress } from "@/components/motion/use-press";
 
 /** Name, shape and colour editor for one account (design: the "icon" sheet). */
 export function AccountEditorSheet({

@@ -157,10 +157,6 @@ export function taskOfSubtask(tasks: TodoTask[], subtaskId: number): TodoTask | 
   return tasks.find((t) => t.subtasks.some((s) => s.id === subtaskId));
 }
 
-export function categoryById(categories: TodoCategory[], id: number | null): TodoCategory | undefined {
-  return id === null ? undefined : categories.find((c) => c.id === id);
-}
-
 export function projectsOf(projects: TodoProject[], categoryId: number | null): TodoProject[] {
   return categoryId === null
     ? []
