@@ -13,21 +13,26 @@ import {
   type CashflowTradeName,
 } from "@/lib/api";
 import { t } from "@/lib/lang";
+import { invoiceWarnings } from "../invoice-warnings";
 import {
   formFingerprint,
-  invoiceOf,
   type InvoiceLine,
+  invoiceOf,
+  type InvoiceProject,
   type InvoiceValues,
+  isBlankLine,
   lineAmounts,
   linesOf,
   newLine,
+  nextLine,
   toInvoiceInput,
   toTs,
+  usualSender,
   valuesOf,
   withClientRate,
 } from "./invoice-form-utils";
 
-export type InvoiceField = "clientId" | "invoiceNumber" | "datePaid" | "lines";
+export type InvoiceField = "clientId" | "invoiceNumber" | "dateCreated" | "datePaid" | "lines";
 
 const FIELD_OF_ERROR: Record<string, InvoiceField> = {
   "cashflow.invoiceNumberRequired": "invoiceNumber",
@@ -54,6 +59,10 @@ function blankValues(invoiceNumber: string): InvoiceValues {
 
 const FIRST_LINE = "first";
 
+/** The list with this one in it, in place of an older version. */
+const withItem = <T extends { id: number }>(items: T[], item: T) =>
+  items.some(({ id }) => id === item.id) ? items.map((other) => (other.id === item.id ? item : other)) : [...items, item];
+
 /** The state and the rules of the invoice form. */
 export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNumber, startWith }: {
   invoice: CashflowInvoiceFull | null;
@@ -69,30 +78,35 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
   const clientOf = (id: number | "") => allClients.find((client) => client.id === Number(id));
   const projectOf = (id: number | "") => projects.find((project) => project.id === Number(id));
 
-  /** Who sent the last invoice to this client. With one trade name there is nothing to choose. */
-  const usualSender = (of: CashflowClient | null | undefined): number | "" =>
-    of?.lastTradeNameId ?? (allTradeNames.length === 1 ? allTradeNames[0].id : "");
-
-  const [initial] = useState((): { values: InvoiceValues; lines: InvoiceLine[] } => {
+  const [initial] = useState(() => {
     if (invoice) {
-      const savedRate = clientOf(invoice.clientId)?.standardRate;
-      const savedLines = linesOf(invoice.lines, savedRate);
-      return { values: valuesOf(invoice), lines: savedLines.length > 0 ? savedLines : [newLine(savedRate, FIRST_LINE)] };
+      const values = valuesOf(invoice);
+      const client = clientOf(invoice.clientId);
+      const savedLines = linesOf(invoice.lines, client?.standardRate);
+      return {
+        values,
+        lines: savedLines.length > 0 ? savedLines : [newLine(client?.standardRate, FIRST_LINE)],
+        choseSender: values.tradeNameId !== "" && values.tradeNameId !== usualSender(allTradeNames, client, projectOf(values.projectId)),
+      };
     }
     const project = projectOf(startWith.projectId ?? "");
     const client = clientOf(project?.clientId ?? startWith.clientId ?? "");
     return {
       values: {
         ...blankValues(nextNumber),
-        clientId: client?.id ?? "",
-        projectId: project?.id ?? "",
-        tradeNameId: project?.tradeNameId ?? usualSender(client),
+        clientId: client?.id ?? ("" as const),
+        projectId: project?.id ?? ("" as const),
+        tradeNameId: usualSender(allTradeNames, client, project),
       },
       lines: [newLine(client?.standardRate, FIRST_LINE)],
+      choseSender: false,
     };
   });
-  const [values, setValues] = useState(initial.values);
-  const [lines, setLines] = useState(initial.lines);
+  const [values, setValues] = useState<InvoiceValues>(initial.values);
+  const [lines, setLines] = useState<InvoiceLine[]>(initial.lines);
+  const [openLine, setOpenLine] = useState(() => (isBlankLine(initial.lines[0]) ? initial.lines[0].localId : null));
+  /** Chosen by hand. Any other sender follows the client and the project. */
+  const [choseSender, setChoseSender] = useState(initial.choseSender);
   const [savedAs, setSavedAs] = useState(() => formFingerprint(initial.values, initial.lines));
   const [savedInvoice, setSavedInvoice] = useState(invoice);
   const [errors, setErrors] = useState<Partial<Record<InvoiceField, string>>>({});
@@ -107,65 +121,97 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
   const keepsDueDate =
     !!savedInvoice && keepsPaymentDueDate(savedInvoice, { clientId: Number(values.clientId), dateCreated: invoiceDate });
   const paymentDueDate = keepsDueDate ? savedInvoice.paymentDueDate : computePaymentDueDate(invoiceDate, paymentTermDays);
-  const total = sumAmounts(amounts);
+
+  const offered: (InvoiceProject & { clientName: string })[] = projects.filter(
+    (project) => !values.clientId || project.clientId === values.clientId,
+  );
+  // An invoice can have a project that the list does not offer, such as one of another client.
+  if (savedInvoice?.projectId && savedInvoice.clientId === values.clientId && !offered.some(({ id }) => id === savedInvoice.projectId)) {
+    const { projectId: id, projectName, projectLocation: location, clientName } = savedInvoice;
+    offered.push({ id, name: projectName ?? "", location, clientName });
+  }
+  const project = offered.find(({ id }) => id === values.projectId);
+  const tradeName = allTradeNames.find(({ id }) => id === values.tradeNameId);
+  const preview = () => invoiceOf(values, lines, { id: savedInvoice?.id ?? 0, client, project, tradeName, paymentDueDate });
 
   function set(change: Partial<InvoiceValues>) {
     setValues((current) => ({ ...current, ...change }));
     setErrors((shown) => Object.fromEntries(Object.entries(shown).filter(([field]) => !(field in change))));
   }
 
+  const senderFor = (of: CashflowClient | null | undefined, on: CashflowProject | null | undefined) =>
+    choseSender ? values.tradeNameId : usualSender(allTradeNames, of, on);
+
   function chooseClient(next: CashflowClient | null) {
-    const project = projectOf(values.projectId);
-    const isOwnChoice = values.tradeNameId !== "" && values.tradeNameId !== usualSender(client);
+    const isSame = next?.id === values.clientId;
+    const kept = isSame || (next && projectOf(values.projectId)?.clientId === next.id);
     set({
       clientId: next?.id ?? "",
-      projectId: project && project.clientId === next?.id ? project.id : "",
-      tradeNameId: isOwnChoice ? values.tradeNameId : usualSender(next) || values.tradeNameId,
+      projectId: kept ? values.projectId : "",
+      tradeNameId: senderFor(next, kept ? projectOf(values.projectId) : null),
     });
     if (next) setLines((current) => withClientRate(current, next.standardRate));
   }
 
   function chooseProject(id: number | "") {
-    const project = projectOf(id);
-    if (!project) return set({ projectId: "" });
-    if (project.clientId !== values.clientId) setLines((current) => withClientRate(current, clientOf(project.clientId)?.standardRate));
-    set({ projectId: project.id, clientId: project.clientId, tradeNameId: project.tradeNameId ?? values.tradeNameId });
+    const next = projectOf(id);
+    // Only a project that is offered for want of a client brings its own.
+    if (!next || values.clientId) return set({ projectId: id, tradeNameId: senderFor(client, next) });
+    const itsClient = clientOf(next.clientId);
+    setLines((current) => withClientRate(current, itsClient?.standardRate));
+    set({ projectId: next.id, clientId: next.clientId, tradeNameId: senderFor(itsClient, next) });
   }
 
-  function clientCreated(created: CashflowClient) {
-    setAllClients((current) => [...current, created]);
-    chooseClient(created);
+  function chooseSender(tradeNameId: number | "") {
+    setChoseSender(true);
+    set({ tradeNameId });
   }
 
-  function tradeNameCreated(created: CashflowTradeName) {
-    setAllTradeNames((current) => [...current, created]);
-    set({ tradeNameId: created.id });
+  /** A new client is chosen at once; of a changed one the rate and the payment term count from now on. */
+  function clientSaved(saved: CashflowClient) {
+    setAllClients((current) => withItem(current, saved));
+    chooseClient(saved);
+  }
+
+  function tradeNameSaved(saved: CashflowTradeName) {
+    setAllTradeNames((current) => withItem(current, saved));
+    if (saved.id !== values.tradeNameId) chooseSender(saved.id);
+  }
+
+  function setLine(change: (current: InvoiceLine[]) => InvoiceLine[]) {
+    setLines(change);
+    setErrors((shown) => ({ ...shown, lines: undefined }));
   }
 
   function addLine(): string {
-    const line = newLine(rate);
-    setLines((current) => [...current, line]);
-    setErrors((shown) => ({ ...shown, lines: undefined }));
+    const line = nextLine(lines, rate);
+    setLine((current) => [...current, line]);
+    setOpenLine(line.localId);
     return line.localId;
   }
 
-  function changeLine(localId: string, change: (line: InvoiceLine) => InvoiceLine) {
-    setLines((current) => current.map((line) => (line.localId === localId ? change(line) : line)));
-    setErrors((shown) => ({ ...shown, lines: undefined }));
-  }
-
-  function removeLine(localId: string) {
-    setLines((current) => (current.length > 1 ? current.filter((line) => line.localId !== localId) : [newLine(rate)]));
+  /** There is always a line to fill in. Gives the one that took the place of the removed line. */
+  function removeLine(localId: string): string {
+    const position = lines.findIndex((line) => line.localId === localId);
+    const left = lines.filter((line) => line.localId !== localId);
+    if (left.length === 0) left.push(newLine(rate));
+    setLine(() => left);
+    const next = left[Math.min(position, left.length - 1)];
+    setOpenLine(isBlankLine(next) ? next.localId : null);
+    return next.localId;
   }
 
   /** Null when it was not saved; the reason is then shown. */
   async function save({ toSend = false } = {}): Promise<CashflowInvoiceFull | null> {
     const input = toInvoiceInput(values, lines);
+    const isPaid = values.status === "paid";
     const missing: typeof errors = {
       ...(!values.clientId && { clientId: t("Selecteer een klant.") }),
-      ...(!input.invoiceNumber && { invoiceNumber: t("Factuurnummer is verplicht.") }),
-      ...(values.status === "paid" && values.datePaid > today() && { datePaid: t("cashflow.paidInFuture") }),
       ...((toSend || values.status !== "draft") && input.lines?.length === 0 && { lines: t("cashflow.linesRequired") }),
+      ...(!input.invoiceNumber && { invoiceNumber: t("Factuurnummer is verplicht.") }),
+      ...(toSend && !values.dateCreated && { dateCreated: t("cashflow.dateNeeded") }),
+      ...(isPaid && !values.datePaid && { datePaid: t("cashflow.paidDateRequired") }),
+      ...(isPaid && values.datePaid > today() && { datePaid: t("cashflow.paidInFuture") }),
     };
     setError("");
     setErrors(missing);
@@ -195,11 +241,16 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
     set,
     lines,
     amounts,
-    total,
+    total: sumAmounts(amounts),
     rate,
+    openLine,
+    setOpenLine,
+    client,
     clients: allClients,
+    tradeName,
     tradeNames: allTradeNames,
-    projects: projects.filter((project) => !values.clientId || project.clientId === values.clientId),
+    project,
+    projects: offered,
     errors,
     error,
     saving,
@@ -209,23 +260,20 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
     paymentDueHint: keepsDueDate
       ? t("cashflow.paymentDueKept")
       : t("cashflow.paymentDueHint", { days: String(paymentTermDays) }),
+    /** What the client would miss on it as it is now. */
+    gaps: new Set(invoiceWarnings(preview()).map(({ key }) => key)),
     chooseClient,
     chooseProject,
-    clientCreated,
-    tradeNameCreated,
+    chooseSender,
+    clientSaved,
+    tradeNameSaved,
     addLine,
-    changeLine,
+    changeLine: (localId: string, change: (line: InvoiceLine) => InvoiceLine) =>
+      setLine((current) => current.map((line) => (line.localId === localId ? change(line) : line))),
     removeLine,
     save,
     /** What would be saved now, to show it before that. */
-    preview: () =>
-      invoiceOf(values, lines, {
-        id: savedInvoice?.id ?? 0,
-        client,
-        project: projectOf(values.projectId),
-        tradeName: allTradeNames.find((tradeName) => tradeName.id === values.tradeNameId),
-        paymentDueDate,
-      }),
+    preview,
   };
 }
 

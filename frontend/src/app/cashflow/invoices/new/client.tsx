@@ -1,27 +1,26 @@
 "use client";
 
-import { Eye, Mail, Trash2 } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import { Eye, Send, Trash2 } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { ActionErrorScope } from "@/components/ui/action-error";
-import { Button } from "@/components/ui/button";
-import { InlineAlert } from "@/components/ui/inline-alert";
 import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
-import { formatEuro } from "../../cashflow-format";
+import { cn } from "@/lib/utils";
 import { focusFirstInvalid, hasWrongNumber } from "../../form-window";
 import { PageHeader } from "../../page-header";
 import { RowMenu } from "../../row-menu";
-import { PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../styles";
+import { PAGE, ROUND_BUTTON } from "../../styles";
 import { useToast } from "../../toast";
 import { useLeaveGuard } from "../../use-leave-guard";
 import { EmailWindow } from "../email-window";
-import { PreviewWindow } from "../invoice-pdf";
 import { InvoiceStatusLabel } from "../invoice-status";
 import { useInvoiceActions } from "../use-invoice-actions";
-import { DetailsSection } from "./details-section";
+import { ClientSection } from "./client-section";
 import { LinesSection } from "./lines-section";
-import { PartySection } from "./party-section";
+import { PreviewWindow } from "./preview-window";
+import { SaveBar } from "./save-bar";
+import { SettingsSection } from "./settings-section";
 import { useInvoiceForm } from "./use-invoice-form";
 
 const LIST = "/cashflow/invoices";
@@ -48,18 +47,28 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
   const { savedInvoice, values, saving } = form;
   const [mailing, setMailing] = useState<CashflowInvoiceFull | null>(null);
   const [preview, setPreview] = useState<CashflowInvoiceFull | null>(null);
-  const guard = useLeaveGuard(() => form.dirty || (formElement.current !== null && hasWrongNumber(formElement.current)));
+  const hasChanges = () => form.dirty || (formElement.current !== null && hasWrongNumber(formElement.current));
+  const guard = useLeaveGuard(hasChanges);
   const { actions, windows } = useInvoiceActions({
     report: actionError.report,
-    onChange: () => {},
+    // Marked as sent from here: its own page shows what comes next. An undo afterwards stays where the user is by then.
+    onChange: (after) => after.status !== "draft" && guard.done(`${LIST}/${after.id}`),
+    onEdit: () => {},
     onRemoved: () => guard.done(LIST),
   });
   const detailHref = savedInvoice && savedInvoice.status !== "draft" ? `${LIST}/${savedInvoice.id}` : null;
 
+  // Counts the saves that were refused. After an answer of the server the message is drawn later than the save ends, so
+  // only an effect can be sure that the wrong field, and the section it is in, are there.
+  const [refused, setRefused] = useState(0);
+  useEffect(() => {
+    if (refused > 0 && formElement.current) focusFirstInvalid(formElement.current);
+  }, [refused]);
+
   async function save(toSend = false) {
     if (saving || !formElement.current) return null;
     const saved = hasWrongNumber(formElement.current) ? null : await form.save({ toSend });
-    if (!saved) focusFirstInvalid(formElement.current);
+    if (!saved) setRefused((count) => count + 1);
     return saved;
   }
 
@@ -81,6 +90,14 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
     setMailing(saved);
   }
 
+  /** What was changed is kept: the invoice that is marked is the one on the screen. */
+  async function markSent() {
+    const saved = hasChanges() ? await save() : savedInvoice;
+    if (!saved) return;
+    if (saved !== savedInvoice) saySaved(saved);
+    actions.markSent(saved);
+  }
+
   function stopMailing(saved: CashflowInvoiceFull) {
     setMailing(null);
     saySaved(saved);
@@ -97,69 +114,48 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
     if (event.currentTarget.contains(event.target)) event.preventDefault();
   }
 
-  const isDraft = values.status === "draft";
-  const mailButton = (
-    <Button
-      type="button"
-      variant={isDraft ? "default" : "outline"}
-      disabled={saving}
-      onClick={() => void saveAndMail()}
-      className={`${isDraft ? PRIMARY_BUTTON : SECONDARY_BUTTON} flex-1 max-[22rem]:px-2 max-[22rem]:[&>svg]:hidden sm:flex-none`}
-    >
-      <Mail aria-hidden="true" />
-      {t(isDraft ? "Versturen" : "cashflow.saveAndMail")}
-    </Button>
-  );
-  const saveButton = (
-    <Button
-      type="submit"
-      variant={isDraft ? "outline" : "default"}
-      disabled={saving}
-      className={`${isDraft ? SECONDARY_BUTTON : PRIMARY_BUTTON} flex-1 max-[22rem]:px-2 max-[22rem]:[&>svg]:hidden sm:flex-none`}
-    >
-      {saving ? t("Bezig met opslaan...") : t(isDraft ? "Opslaan als concept" : "Opslaan")}
-    </Button>
-  );
-
   return (
-    <ActionErrorScope state={actionError} className={PAGE}>
+    <ActionErrorScope state={actionError} className={cn(PAGE, "min-h-[calc(100dvh-5.125rem)] pb-0")}>
       {guard.dialog}
       {windows}
       <PageHeader
         back={detailHref ? { href: detailHref, label: t("cashflow.backToInvoice") } : { href: LIST, label: t("Facturen") }}
-        title={savedInvoice ? t("cashflow.editInvoiceTitle", { number: savedInvoice.invoiceNumber }) : t("Nieuwe factuur")}
+        title={savedInvoice?.invoiceNumber ?? t("Nieuwe factuur")}
         subtitle={savedInvoice && <InvoiceStatusLabel status={savedInvoice.status} />}
       >
-        <Button type="button" variant="outline" onClick={showPreview} className={SECONDARY_BUTTON}>
-          <Eye aria-hidden="true" />
-          {t("PDF-voorbeeld")}
-        </Button>
+        <button type="button" onClick={showPreview} aria-label={t("PDF-voorbeeld")} title={t("PDF-voorbeeld")} className={ROUND_BUTTON}>
+          <Eye className="size-5" aria-hidden="true" />
+        </button>
         {savedInvoice && (
           <RowMenu
             subject={savedInvoice.invoiceNumber}
-            items={[{ icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => actions.remove(savedInvoice) }]}
+            items={[
+              savedInvoice.status === "draft" &&
+                values.status === "draft" && { icon: Send, label: t("cashflow.markSent"), onSelect: () => void markSent() },
+              { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => actions.remove(savedInvoice) },
+            ]}
           />
         )}
       </PageHeader>
 
-      <form ref={formElement} noValidate onSubmit={(event) => void saveAndLeave(event)} onKeyDown={keepTyping} className="space-y-6">
-        <PartySection form={form} />
+      <form
+        ref={formElement}
+        noValidate
+        onSubmit={(event) => void saveAndLeave(event)}
+        onKeyDown={keepTyping}
+        // What gets the focus stays clear of the header and of the bar at the bottom.
+        className="flex flex-1 flex-col gap-6 [&_:is(input,select,button)]:scroll-mt-22 [&_:is(input,select,button)]:scroll-mb-28"
+      >
+        <ClientSection form={form} />
         <LinesSection form={form} />
-        <DetailsSection form={form} />
-        <div className="sticky bottom-0 z-20 -mx-4 space-y-3 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
-          <InlineAlert>{form.error}</InlineAlert>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <p className="flex items-baseline gap-2 max-sm:w-full max-sm:justify-between" aria-live="polite">
-              <span className="text-sm text-muted-foreground">{t("Factuurtotaal")}</span>
-              <span className="text-xl font-semibold text-foreground tabular-nums">{formatEuro(form.total)}</span>
-            </p>
-            <div className="flex gap-2 max-sm:w-full">
-              {!isDraft && mailButton}
-              {saveButton}
-              {isDraft && mailButton}
-            </div>
-          </div>
-        </div>
+        <SettingsSection form={form} />
+        <SaveBar
+          total={form.total}
+          isDraft={values.status === "draft"}
+          saving={saving}
+          error={form.error}
+          onMail={() => void saveAndMail()}
+        />
       </form>
 
       {mailing && (
