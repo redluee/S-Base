@@ -92,6 +92,13 @@
       "when": 1798509932875,
       "tag": "0067_minecraft_template_values",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1798538810927,
+      "tag": "0068_cashflow_mail_log",
+      "breakpoints": true
     }
   ]
 }

@@ -47,6 +47,8 @@ export class CashflowInvoices {
         clientName: cashflowClients.name,
         tradeNameDisplay: cashflowTradeNames.displayName,
         createdAt: cashflowInvoices.createdAt,
+        mailedAt: cashflowInvoices.mailedAt,
+        remindedAt: cashflowInvoices.remindedAt,
         bookedAt: invoiceDate,
         total: sql<number>`(SELECT COALESCE(SUM(total_cost), 0) FROM cashflow_invoice_lines WHERE invoice_id = ${cashflowInvoices.id})`,
       })
@@ -81,6 +83,8 @@ export class CashflowInvoices {
         datePaid: cashflowInvoices.datePaid,
         isKor: cashflowInvoices.isKor,
         createdAt: cashflowInvoices.createdAt,
+        mailedAt: cashflowInvoices.mailedAt,
+        remindedAt: cashflowInvoices.remindedAt,
         projectId: cashflowInvoices.projectId,
         projectName: cashflowProjects.name,
         projectLocation: cashflowProjects.location,
