@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, readdirSync, rmSync } from "fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join } from "path";
+import { basename, join } from "path";
 import { RateLimiter, resolveHost, verifyInternalSecret, getClientIp } from "./security";
 import { createBackup } from "./db/backup";
 import { app } from "./index";
@@ -87,6 +87,27 @@ test("createBackup writes a copy and prunes old ones", () => {
   Bun.sleepSync(5);
   createBackup(sqlite, dir, 1);
   expect(readdirSync(dir).length).toBe(1);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("createBackup keeps the last backup of earlier days when one day has many", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sbase-bk-"));
+  const sqlite = new Database(":memory:");
+  const add = (stamp: string) => writeFileSync(join(dir, `sbase-${stamp}.db`), "");
+  for (const day of ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]) {
+    add(`${day}T08-00-00-000Z`);
+    add(`${day}T20-00-00-000Z`);
+  }
+  for (const hour of ["10", "11", "12", "13"]) add(`2026-01-05T${hour}-00-00-000Z`);
+  writeFileSync(join(dir, "notes.txt"), "");
+  const newest = basename(createBackup(sqlite, dir, 3));
+  expect(readdirSync(dir).sort()).toEqual([
+    "notes.txt",
+    "sbase-2026-01-04T20-00-00-000Z.db",
+    "sbase-2026-01-05T12-00-00-000Z.db",
+    "sbase-2026-01-05T13-00-00-000Z.db",
+    newest,
+  ]);
   rmSync(dir, { recursive: true, force: true });
 });
 

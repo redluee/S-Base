@@ -127,7 +127,7 @@ curl http://127.0.0.1:3001/api/health
 
 ### Operations
 
-- **Backups**: in production the backend writes a daily SQLite snapshot (`VACUUM INTO`) to `BACKUP_DIR` (default `<db dir>/backups`) and keeps the newest `BACKUP_KEEP` files (default 14). Uploaded files (`UPLOADS_DIR`, default `backend/uploads/`: photos, receipts, contracts, evidence) are not in these snapshots. Copy both off the machine regularly.
+- **Backups**: in production the backend writes a daily SQLite snapshot (`VACUUM INTO`) to `BACKUP_DIR` (default `<db dir>/backups`) (also shortly after every start). It keeps the newest `BACKUP_KEEP` files (default 14) and the last one of each of the newest `BACKUP_KEEP` days, so a day with many deploys does not push out the older days. Uploaded files (`UPLOADS_DIR`, default `backend/uploads/`: photos, receipts, contracts, evidence) are not in these snapshots. Copy both off the machine regularly.
 - **Logs**: errors are logged as JSON to stdout/stderr, so `journalctl` works when run under systemd. Clients only see generic 500 responses.
 - **Login rate limiting**: login attempts are limited per IP and per username.
 - **Updating**: `git pull && bun install --frozen-lockfile && bun run build && bun run db:migrate`, then restart the services.
