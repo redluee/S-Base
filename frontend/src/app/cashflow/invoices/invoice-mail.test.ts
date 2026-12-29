@@ -49,37 +49,64 @@ const invoice: CashflowInvoiceFull = {
   total: 300,
 };
 
+const now = new Date("2026-11-10T09:00:00Z");
+const later = new Date("2026-12-10T09:00:00Z");
+const mailedAt = Date.UTC(2026, 10, 5);
+const changed = { mailedAt, changedAt: Date.UTC(2026, 10, 6) };
+
 describe("emailText", () => {
   it("announces an invoice with its subject and payment date", () => {
-    const { subject, message } = emailText(invoice);
+    const { subject, message } = emailText(invoice, false, now);
     expect(subject).toBe("Factuur 2026-014");
     expect(message).toContain("Hierbij ontvangt u factuur 2026-014 voor Nieuwe website");
-    expect(message).toContain("19 november 2026");
+    expect(message).toContain("uiterlijk 19 november 2026");
     expect(message).toEndWith("Voorbeeldstudio");
   });
 
-  it("writes a reminder once the invoice is overdue", () => {
-    const { subject, message } = emailText({ ...invoice, status: "overdue" });
+  it("writes a reminder only when that is asked", () => {
+    const late = { ...invoice, status: "overdue" as const, mailedAt };
+    const { subject, message } = emailText(late, true, later);
     expect(subject).toBe("Herinnering: factuur 2026-014");
-    expect(message).toContain("19 november 2026");
+    expect(message).toContain("De uiterste betaaldatum was 19 november 2026");
     expect(message).not.toContain("Hierbij ontvangt u");
+    expect(message).not.toContain("vervangt");
+
+    const again = emailText(late, false, later);
+    expect(again.subject).toBe("Factuur 2026-014");
+    expect(again.message).toContain("Hierbij ontvangt u");
+    expect(again.message).toContain("De uiterste betaaldatum was 19 november 2026");
+    expect(again.message).not.toContain("uiterlijk");
+  });
+
+  it("asks for payment on the last day itself, and says that it was the last day after that", () => {
+    expect(emailText(invoice, false, new Date("2026-11-19T22:30:00Z")).message).toContain("uiterlijk 19 november 2026");
+    expect(emailText(invoice, false, new Date("2026-11-19T23:30:00Z")).message).not.toContain("uiterlijk");
   });
 });
 
 describe("emailText for a special case", () => {
-  it("says that a second mail replaces the first one", () => {
-    const { subject, message } = emailText({ ...invoice, mailedAt: Date.UTC(2026, 10, 5) });
+  it("says that a mail replaces the earlier version only when the invoice was changed since", () => {
+    expect(emailText({ ...invoice, mailedAt }, false, now)).toEqual(emailText(invoice, false, now));
+    expect(emailText({ ...invoice, changedAt: mailedAt }, false, now)).toEqual(emailText(invoice, false, now));
+
+    const { subject, message } = emailText({ ...invoice, ...changed }, false, now);
     expect(subject).not.toBe("Factuur 2026-014");
     expect(message).toContain("vervangt");
     expect(message).toContain("19 november 2026");
+    expect(emailText({ ...invoice, ...changed, status: "overdue" }, true, later).message).toContain("vervangt");
+  });
+
+  it("is not a new version any more once the changed invoice was mailed", () => {
+    const sentAgain = { ...invoice, ...changed, mailedAt: Date.UTC(2026, 10, 7) };
+    expect(emailText(sentAgain, false, now).message).not.toContain("vervangt");
   });
 
   it("does not ask for money that is coming back or already came in", () => {
-    const credit = emailText({ ...invoice, total: -250 }).message;
+    const credit = emailText({ ...invoice, total: -250 }, false, now).message;
     expect(credit).toContain("€\u00a0250,00");
     expect(credit).not.toContain("€\u00a0-");
     expect(credit).not.toContain("uiterlijk");
-    expect(emailText({ ...invoice, status: "paid" }).message).not.toContain("uiterlijk");
+    expect(emailText({ ...invoice, status: "paid" }, false, now).message).not.toContain("uiterlijk");
   });
 });
 
