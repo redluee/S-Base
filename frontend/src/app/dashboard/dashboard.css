@@ -17,8 +17,23 @@
   }
 }
 
+/* One entrance for the whole page: heading first, then the tiles in reading order. Only transform and
+   opacity move, so it stays fluent while the page is still waking up. */
+.dash-page {
+  --dash-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --dash-rise-time: 0.5s;
+  --dash-first-tile: 0.1s;
+  --dash-step: 45ms;
+}
+.dash-enter {
+  animation: dash-enter var(--dash-rise-time) var(--dash-ease) backwards;
+  animation-delay: calc(var(--order) * 40ms);
+}
+
 .dash-tile {
   --spot: 18rem;
+  /* Capped, so the tiles below the fold do not keep arriving. */
+  --dash-delay: calc(var(--dash-first-tile) + min(var(--index), 9) * var(--dash-step));
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -26,8 +41,8 @@
     radial-gradient(90% 120% at 100% 100%, color-mix(in oklab, var(--module-color) 11%, transparent), transparent 70%),
     var(--card);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 7%);
-  animation: dash-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--index) * 35ms);
+  animation: dash-rise var(--dash-rise-time) var(--dash-ease) backwards;
+  animation-delay: var(--dash-delay);
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dash-tile[data-dragging] {
@@ -120,21 +135,31 @@
 }
 
 .dash-line {
-  animation: dash-draw 1.1s 0.25s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  animation: dash-draw 0.8s calc(var(--dash-delay) + 0.2s) cubic-bezier(0.65, 0, 0.35, 1) backwards;
 }
 .dash-area {
-  animation: dash-fade 0.7s 0.8s ease-out backwards;
+  animation: dash-fade 0.4s calc(var(--dash-delay) + 0.65s) ease-out backwards;
 }
 .dash-bar {
   transform-origin: bottom;
   animation: dash-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(0.2s + var(--bar) * 25ms);
+  animation-delay: calc(var(--dash-delay) + 0.2s + var(--bar) * 25ms);
+}
+
+.dash-settled :is(.dash-tile, .dash-enter, .dash-line, .dash-area, .dash-bar) {
+  animation: none;
 }
 
 @keyframes dash-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(18px) scale(0.96);
+  }
+}
+@keyframes dash-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 @keyframes dash-draw {
@@ -158,6 +183,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dash-tile,
+  .dash-enter {
+    animation-name: dash-fade;
+    animation-duration: 0.2s;
+    animation-delay: 0s;
+  }
   .dash-line,
   .dash-area,
   .dash-bar {
