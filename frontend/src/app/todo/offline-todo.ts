@@ -65,13 +65,6 @@ export function mapTaskId(id: number, idMap: Record<string, number>): number | n
   return idMap[String(id)] ?? null;
 }
 
-const COMPLEMENT: Partial<Record<QueuedOp["kind"], QueuedOp["kind"]>> = {
-  complete: "uncomplete",
-  uncomplete: "complete",
-  remove: "undelete",
-  undelete: "remove",
-};
-
 const STATE_KINDS = new Set<QueuedOp["kind"]>(["complete", "uncomplete", "remove", "undelete"]);
 
 export function opTargetId(op: QueuedOp): number {
@@ -91,14 +84,9 @@ export function enqueueOp(ops: QueuedOp[], op: QueuedOp): QueuedOp[] {
     return last?.kind === "move" && last.id === op.id ? [...ops.slice(0, -1), op] : [...ops, op];
   }
   if (op.kind === "create") return [...ops, op];
-  let last = -1;
-  ops.forEach((o, i) => {
-    if (STATE_KINDS.has(o.kind) && opTargetId(o) === op.id) last = i;
-  });
-  if (last === -1) return [...ops, op];
-  if (ops[last].kind === op.kind) return ops;
-  if (ops[last].kind === COMPLEMENT[op.kind]) return ops.filter((_, i) => i !== last);
-  return [...ops, op];
+  // A change and its undo are both sent: the server may already have the first one, with only its answer lost.
+  const last = ops.findLast((o) => STATE_KINDS.has(o.kind) && opTargetId(o) === op.id);
+  return last?.kind === op.kind ? ops : [...ops, op];
 }
 
 function toHistoryTask(task: TodoTask, snapshot: TodoSnapshot, completedAt: string): TodoHistoryTask {

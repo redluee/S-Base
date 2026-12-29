@@ -42,6 +42,7 @@ function setup(snapshot: TodoSnapshot, online = true) {
     calls: [] as string[],
     keys: [] as (string | undefined)[],
     loseCreateResponse: false,
+    loseRemoveResponse: false,
     slowSnapshot: null as Promise<void> | null,
     snapshot,
   };
@@ -86,9 +87,18 @@ function setup(snapshot: TodoSnapshot, online = true) {
       remove: async (id: number) => {
         guard();
         state.calls.push(`remove:${id}`);
+        if (state.loseRemoveResponse) {
+          state.loseRemoveResponse = false;
+          state.down = true;
+          throw new TypeError("Failed to fetch");
+        }
         return { success: true as const };
       },
-      undelete: async (id: number) => task(id, 0),
+      undelete: async (id: number) => {
+        guard();
+        state.calls.push(`undelete:${id}`);
+        return task(id, 0);
+      },
       restore: async (id: number) => task(id, 0),
     },
     subtasks: {},
@@ -187,6 +197,18 @@ describe("todo engine", () => {
     await engine.sync();
     expect(state.calls).toEqual(["remove:2"]);
     expect(engine.getStatus()).toEqual({ offline: false, pending: false });
+  });
+
+  test("undoing a removal whose answer was lost brings the task back on the server too", async () => {
+    const { engine, state } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.loseRemoveResponse = true;
+    await engine.transport.tasks.remove(2);
+    await engine.sync();
+    await engine.transport.tasks.undelete(2);
+    state.down = false;
+    await engine.sync();
+    expect(state.calls.at(-1)).toBe("undelete:2");
   });
 
   test("a permanent error propagates and nothing is queued", async () => {
