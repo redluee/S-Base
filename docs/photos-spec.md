@@ -77,7 +77,7 @@ JSON unless stated. Types are in `types/photos.ts`. Session cookie with `photos`
 - `GET /api/photos/places` → `PhotoMapPlace[]`; `GET /api/photos/places/search?q` → `PhotoPlace[]` (own places first, then GeoNames cities; `id: null` until used);
   `POST /api/photos/places` `{ name, country?, lat?, lon?, custom }` → `PhotoPlace` (reuses an identical one); `PATCH|DELETE /api/photos/places/:id`
 - `GET /api/photos/people?hidden` → `PhotoPerson[]`; `PATCH /api/photos/people/:id` `{ name?, hidden?, coverFaceId? }`; `POST /api/photos/people/:id/merge` `{ otherId }` → `PhotoPerson`
-- `GET /api/photos/people/review?skip=id,id` → `PhotoFaceReview | null`; `POST /api/photos/faces/:id/answer` `{ personId, same: boolean }` → `Success`;
+- `GET /api/photos/people/review?skip=id,id` → `{ questions: PhotoFaceReview[], remaining }` (the next 8, so the web can show them without waiting); `POST /api/photos/faces/:id/answer` `{ personId, same: boolean }` → `Success`;
   `PUT /api/photos/faces/:id/person` `{ personId? , name? }` (null clears) → `Success`; `GET /api/photos/faces/:id/image` → webp
 - `GET /api/photos/search?q&limit` → `{ assets: PhotoAsset[], chips: { kind: "color"|"person"|"place"|"event"|"kind"|"date"|"content", label }[], semantic: boolean }`
 - `GET /api/photos/events/:id/share` → `PhotoShare | null`; `PUT` `{ allowUpload, allowDownload, expires: boolean }` → `PhotoShare` (creates or updates); `DELETE` revokes; `POST .../share/renew` new token

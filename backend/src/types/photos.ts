@@ -142,6 +142,10 @@ export interface PhotoPerson {
 export interface PhotoFaceReview {
   face: { id: string; assetId: string; takenAt: string };
   person: PhotoPerson;
+}
+
+export interface PhotoFaceReviews {
+  questions: PhotoFaceReview[];
   remaining: number;
 }
 

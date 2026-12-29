@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import db, { sqlite } from "../../db/client";
 import { photoFaceRejections, photoFaces, photoPeople } from "../../db/schema";
-import type { PhotoFaceReview, PhotoPerson } from "../../types/photos";
+import type { PhotoFaceReviews, PhotoPerson } from "../../types/photos";
 import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
 import {
   assignFace,
@@ -20,6 +20,7 @@ import { VISIBLE } from "./photos-load";
 import { dot, FACE_AUTO, FACE_REVIEW, FACE_MIN_CLUSTER_QUALITY } from "./photos-match";
 
 export const PERSON_MIN_FACES = 3;
+export const REVIEW_BATCH = 8;
 
 export class PhotosPeople {
   constructor(readonly faces: PhotosFaces) {}
@@ -77,7 +78,7 @@ export class PhotosPeople {
     return this.get(userId, id);
   }
 
-  review(userId: number, skip: string[] = []): PhotoFaceReview | null {
+  review(userId: number, skip: string[] = []): PhotoFaceReviews {
     const skipped = new Set(skip);
     const people = new Map(this.all(userId).map((person) => [person.id, person]));
     const pending = this.faces.index.suggestions(userId).filter((item) => !skipped.has(item.faceId));
@@ -102,14 +103,14 @@ export class PhotosPeople {
           a.person.id.localeCompare(b.person.id) ||
           Math.abs(a.score - middle) - Math.abs(b.score - middle),
       );
-    const [next] = questions;
-    if (!next) return null;
-    const asset = sqlite
-      .query<{ takenAt: string }, [string]>("SELECT taken_at AS takenAt FROM photo_assets WHERE id = ?")
-      .get(next.face.assetId);
+    const takenAt = sqlite.query<{ takenAt: string }, [string]>(
+      "SELECT taken_at AS takenAt FROM photo_assets WHERE id = ?",
+    );
     return {
-      face: { id: next.face.id, assetId: next.face.assetId, takenAt: asset?.takenAt ?? "" },
-      person: next.person,
+      questions: questions.slice(0, REVIEW_BATCH).map(({ face, person }) => ({
+        face: { id: face.id, assetId: face.assetId, takenAt: takenAt.get(face.assetId)?.takenAt ?? "" },
+        person,
+      })),
       remaining: questions.length,
     };
   }

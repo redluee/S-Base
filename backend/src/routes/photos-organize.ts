@@ -93,7 +93,7 @@ const people = new Elysia({ prefix: "/api/photos" })
   .get("/people", ({ userId, query }) => photos.people.list(userId, query.hidden), {
     query: t.Object({ hidden: t.Optional(t.Boolean()) }),
   })
-  .get("/people/review", ({ userId, query }) => Response.json(photos.people.review(userId, query.skip?.split(","))), {
+  .get("/people/review", ({ userId, query }) => photos.people.review(userId, query.skip?.split(",")), {
     query: t.Object({ skip: t.Optional(t.String({ maxLength: 20_000 })) }),
   })
   .patch("/people/:id", ({ userId, params: { id }, body }) => photos.people.update(userId, id, body), {

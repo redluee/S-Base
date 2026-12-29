@@ -53,7 +53,7 @@ export function PeopleClient({ initial, status }: { initial: PhotoPerson[] | nul
           {t("photos.people.processing", { count: busy.toLocaleString("nl-NL") })}
         </p>
       )}
-      <FaceReview onAnswered={reload} />
+      <FaceReview onSaved={reload} />
       {empty && (
         <p className="max-w-prose text-sm text-pretty text-muted-foreground">
           {t(busy > 0 ? "photos.people.emptyBusy" : status && !status.workerSeenAt ? "photos.people.emptyNoWorker" : "photos.people.empty")}
