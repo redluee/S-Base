@@ -62,6 +62,7 @@ describe("command menu", () => {
     const commands = commandsFor(["recipes", "cashflow"]);
     expect(filterCommands(commands, " ").map((command) => command.id)).toEqual(["cashflow", "recipes"]);
     expect(filterCommands(commands, "nieuwe fact")[0].href).toBe("/cashflow/invoices/new");
+    expect(filterCommands(commands, "factuur nieuwe")[0].href).toBe("/cashflow/invoices/new");
     expect(filterCommands(commands, "bestaat niet")).toEqual([]);
     expect(t("dashboard.search.empty", { query: "x" })).toContain("x");
   });
