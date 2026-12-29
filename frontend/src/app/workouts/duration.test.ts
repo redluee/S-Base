@@ -37,6 +37,22 @@ describe("shiftClockDigits", () => {
     expect(typeClock("01:3", "01:30", true)).toBe("00:13");
   });
 
+  it("adds typed digits at the end, wherever the cursor is", () => {
+    const typeAt = (position: number, shown: string, digits: string) =>
+      [...digits].reduce(
+        (value, digit, index) =>
+          index === 0
+            ? typeClock(value.slice(0, position) + digit + value.slice(position), value, true)
+            : typeClock(digit + value, value, false),
+        shown,
+      );
+    for (const position of [0, 1, 2, 3, 4, 5]) {
+      expect(typeAt(position, "00:00", "130")).toBe("01:30");
+      expect(typeAt(position, "01:30", "45")).toBe("00:45");
+      expect(typeAt(position, "01:30", "130")).toBe("01:30");
+    }
+  });
+
   it("backspace shifts back", () => {
     expect(shiftClockDigits("01:3")).toBe("00:13");
     expect(shiftClockDigits("1:02:0")).toBe("10:20");

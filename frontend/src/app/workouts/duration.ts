@@ -30,10 +30,20 @@ export function formatMinutesSeconds(totalSeconds: number): string {
   return sec > 0 ? `${min}m ${sec}s` : `${min}m`;
 }
 
-/** The first digits typed into a field that was just opened replace its time instead of extending it. */
+/** What was typed or pasted into the shown text, wherever the cursor was. Null when text was removed or replaced. */
+function insertedText(raw: string, shown: string): string | null {
+  const length = raw.length - shown.length;
+  if (length <= 0) return null;
+  let start = 0;
+  while (start < shown.length && raw[start] === shown[start]) start += 1;
+  return raw.slice(start + length) === shown.slice(start) ? raw.slice(start, start + length) : null;
+}
+
+/** Typed digits always come at the end. The first ones in a field that was just opened replace its time. */
 export function typeClock(raw: string, shown: string, justOpened: boolean): string {
-  const typed = justOpened && raw.length > shown.length && raw.startsWith(shown) ? raw.slice(shown.length) : raw;
-  return shiftClockDigits(typed);
+  const typed = insertedText(raw, shown);
+  if (typed === null) return shiftClockDigits(raw);
+  return shiftClockDigits(justOpened ? typed : shown + typed);
 }
 
 export function shiftClockDigits(raw: string): string {

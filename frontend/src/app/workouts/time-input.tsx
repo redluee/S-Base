@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
-import { typeClock } from "@/app/workouts/duration";
+import { useClockField } from "@/app/workouts/use-clock-field";
 import { cn } from "@/lib/utils";
 
 interface TimeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
@@ -11,9 +11,9 @@ interface TimeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement
 }
 
 export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
-  ({ value, onChange, onFocus, className, ...props }, ref) => {
+  ({ value, onChange, onFocus, onClick, className, ...props }, ref) => {
     const [displayValue, setDisplayValue] = useState(value);
-    const justOpened = useRef(false);
+    const clock = useClockField();
 
     useEffect(() => {
       setDisplayValue(value);
@@ -21,8 +21,7 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
-      const replacing = justOpened.current;
-      justOpened.current = false;
+      let formatted = clock.type(raw, displayValue);
 
       if (!raw) {
         setDisplayValue("");
@@ -30,7 +29,6 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
         return;
       }
 
-      let formatted = typeClock(raw, displayValue, replacing);
       if (formatted === "00:00" && raw.length < displayValue.length) formatted = "";
 
       setDisplayValue(formatted);
@@ -47,10 +45,12 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
         value={displayValue}
         onChange={handleChange}
         onFocus={(e) => {
-          const input = e.currentTarget;
-          justOpened.current = true;
-          requestAnimationFrame(() => input.select());
+          clock.open(e.currentTarget);
           onFocus?.(e);
+        }}
+        onClick={(e) => {
+          clock.click(e.currentTarget);
+          onClick?.(e);
         }}
         placeholder="00:00"
         className={cn("tabular-nums tracking-wider", className)}
