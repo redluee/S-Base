@@ -91,8 +91,8 @@ describe("Subscription corrections", () => {
     expect((await http(owner, "/subscriptions/inactive", "PUT", { id: entry.id, inactive: "true" })).status).toBe(400);
   });
   it("reactivates merged irregular subscriptions only for newly imported matching debits", () => {
-    const first = addSubscription(owner, "Sample previous");
-    const second = addSubscription(owner, "Sample current");
+    const first = addSubscription(owner, "Sample previous", -1000, -1);
+    const second = addSubscription(owner, "Sample current", -1000, -1);
     const previousTransaction = service.subscriptions.subscriptionTransactions(owner, first.id).entries[0];
     service.subscriptions.addSubscription(owner, { transactionId: previousTransaction.id, cadence: "irregular" });
     const transaction = service.subscriptions.subscriptionTransactions(owner, second.id).entries[0];
