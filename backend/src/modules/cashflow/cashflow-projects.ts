@@ -1,11 +1,15 @@
-import { and, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowInvoices, cashflowProjects, cashflowTradeNames } from "../../db/schema";
+import { OPEN_INVOICE_STATUSES } from "../../shared/cashflow";
 import { orNotFound, ValidationError } from "../../utils/errors";
 import type { CashflowClients } from "./cashflow-clients";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
 import type { CashflowTradeNames } from "./cashflow-trade-names";
 import type { ProjectInput } from "./cashflow-types";
+
+const invoiceTotal = (condition: SQL) =>
+  sql<number>`(SELECT COALESCE(SUM(il.total_cost), 0) FROM cashflow_invoice_lines il INNER JOIN cashflow_invoices i ON il.invoice_id = i.id WHERE i.project_id = ${cashflowProjects.id} AND ${condition})`;
 
 export class CashflowProjects {
   constructor(
@@ -27,7 +31,8 @@ export class CashflowProjects {
         tradeNameId: cashflowTradeNames.id,
         tradeNameDisplay: cashflowTradeNames.displayName,
         invoiceCount: sql<number>`(SELECT COUNT(*) FROM cashflow_invoices WHERE project_id = ${cashflowProjects.id})`,
-        totalBilled: sql<number>`(SELECT COALESCE(SUM(il.total_cost), 0) FROM cashflow_invoice_lines il INNER JOIN cashflow_invoices i ON il.invoice_id = i.id WHERE i.project_id = ${cashflowProjects.id} AND i.status = 'paid')`,
+        totalBilled: invoiceTotal(sql`i.status = 'paid'`),
+        totalOpen: invoiceTotal(inArray(sql`i.status`, [...OPEN_INVOICE_STATUSES])),
       })
       .from(cashflowProjects)
       .innerJoin(cashflowClients, eq(cashflowProjects.clientId, cashflowClients.id))

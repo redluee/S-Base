@@ -17,6 +17,9 @@ function selectClients(condition: SQL | undefined) {
       ...getTableColumns(cashflowClients),
       invoiceCount: sql<number>`(SELECT COUNT(*) FROM cashflow_invoices WHERE client_id = cashflow_clients.id)`,
       projectCount: sql<number>`(SELECT COUNT(*) FROM cashflow_projects WHERE client_id = cashflow_clients.id)`,
+      lastTradeNameId: sql<
+        number | null
+      >`(SELECT COALESCE(i.trade_name_id, p.trade_name_id) AS sender FROM cashflow_invoices i LEFT JOIN cashflow_projects p ON i.project_id = p.id WHERE i.client_id = cashflow_clients.id AND sender IS NOT NULL ORDER BY i.id DESC LIMIT 1)`,
     })
     .from(cashflowClients)
     .where(condition);

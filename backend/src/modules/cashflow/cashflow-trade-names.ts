@@ -1,22 +1,28 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowTradeNames } from "../../db/schema";
-import { orNotFound, ValidationError } from "../../utils/errors";
+import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
 import { patchText, trimOrNull } from "./cashflow-helpers";
 import type { TradeNameInput } from "./cashflow-types";
 
+function selectTradeNames(condition: SQL | undefined) {
+  return db
+    .select({
+      ...getTableColumns(cashflowTradeNames),
+      invoiceCount: sql<number>`(SELECT COUNT(*) FROM cashflow_invoices i LEFT JOIN cashflow_projects p ON i.project_id = p.id WHERE COALESCE(i.trade_name_id, p.trade_name_id) = cashflow_trade_names.id)`,
+    })
+    .from(cashflowTradeNames)
+    .where(condition);
+}
+
 export class CashflowTradeNames {
   list(userId: number) {
-    return db.select().from(cashflowTradeNames).where(eq(cashflowTradeNames.userId, userId)).all();
+    return selectTradeNames(eq(cashflowTradeNames.userId, userId)).all();
   }
 
   getById(userId: number, id: number) {
     return orNotFound(
-      db
-        .select()
-        .from(cashflowTradeNames)
-        .where(and(eq(cashflowTradeNames.id, id), eq(cashflowTradeNames.userId, userId)))
-        .get(),
+      selectTradeNames(and(eq(cashflowTradeNames.id, id), eq(cashflowTradeNames.userId, userId))).get(),
       "cashflow.tradeNameNotFound",
     );
   }
@@ -28,7 +34,7 @@ export class CashflowTradeNames {
   create(userId: number, data: TradeNameInput) {
     const displayName = data.displayName?.trim();
     if (!displayName) throw new ValidationError("cashflow.displayNameRequired");
-    return db
+    const { id } = db
       .insert(cashflowTradeNames)
       .values({
         userId,
@@ -38,14 +44,14 @@ export class CashflowTradeNames {
         kvkNumber: trimOrNull(data.kvkNumber),
         vatNumber: trimOrNull(data.vatNumber),
       })
-      .returning()
+      .returning({ id: cashflowTradeNames.id })
       .get();
+    return this.getById(userId, id);
   }
 
   update(userId: number, id: number, data: TradeNameInput) {
     const existing = this.getById(userId, id);
-    return db
-      .update(cashflowTradeNames)
+    db.update(cashflowTradeNames)
       .set({
         displayName: data.displayName?.trim() || existing.displayName,
         address: patchText(data.address, existing.address),
@@ -54,12 +60,13 @@ export class CashflowTradeNames {
         vatNumber: patchText(data.vatNumber, existing.vatNumber),
       })
       .where(eq(cashflowTradeNames.id, id))
-      .returning()
-      .get();
+      .run();
+    return this.getById(userId, id);
   }
 
   remove(userId: number, id: number) {
-    this.getById(userId, id);
+    const { invoiceCount } = this.getById(userId, id);
+    if (invoiceCount) throw new ConflictError("cashflow.tradeNameHasInvoices", { count: invoiceCount });
     db.delete(cashflowTradeNames).where(eq(cashflowTradeNames.id, id)).run();
     return { deleted: true };
   }

@@ -1,9 +1,9 @@
-import type { cashflowTradeNames } from "../db/schema";
 import type { CashflowClients } from "../modules/cashflow/cashflow-clients";
 import type { CashflowDashboardStats } from "../modules/cashflow/cashflow-dashboard";
 import type { CashflowExpenses } from "../modules/cashflow/cashflow-expenses";
 import type { CashflowInvoices } from "../modules/cashflow/cashflow-invoices";
 import type { CashflowProjects } from "../modules/cashflow/cashflow-projects";
+import type { CashflowTradeNames } from "../modules/cashflow/cashflow-trade-names";
 
 export type { CashflowDashboardStats };
 export type {
@@ -14,7 +14,7 @@ export type {
   ProjectInput,
   TradeNameInput,
 } from "../modules/cashflow/cashflow-types";
-export type CashflowTradeName = typeof cashflowTradeNames.$inferSelect;
+export type CashflowTradeName = ReturnType<CashflowTradeNames["list"]>[number];
 export type CashflowClient = ReturnType<CashflowClients["list"]>[number];
 export type CashflowProject = ReturnType<CashflowProjects["list"]>[number];
 export type CashflowProjectDetail = ReturnType<CashflowProjects["getById"]>;

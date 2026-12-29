@@ -236,6 +236,71 @@ describe("CashflowService", () => {
     expect(names).toEqual(["Order adam", "Order Émile", "Order Fietsen", "Order zebra"]);
   });
 
+  it("keeps a trade name that is the sender of an invoice, also through its project", () => {
+    const own = cashflow.tradeNames.create(adminId, { displayName: "Own Sender" });
+    const through = cashflow.tradeNames.create(adminId, { displayName: "Project Sender" });
+    const unused = cashflow.tradeNames.create(adminId, { displayName: "Unused Sender" });
+    const client = cashflow.clients.create(adminId, { name: "Sender Client" });
+    const project = cashflow.projects.create(adminId, {
+      clientId: client.id,
+      tradeNameId: through.id,
+      name: "Sender Project",
+    });
+    const first = cashflow.invoiceWrites.create(adminId, {
+      clientId: client.id,
+      tradeNameId: own.id,
+      invoiceNumber: "TN-1",
+    });
+    const second = cashflow.invoiceWrites.create(adminId, { projectId: project.id, invoiceNumber: "TN-2" });
+    cashflow.invoiceWrites.update(adminId, second.id, { tradeNameId: null });
+
+    const counts = new Map(cashflow.tradeNames.list(adminId).map((entry) => [entry.id, entry.invoiceCount]));
+    expect([own, through, unused].map((entry) => counts.get(entry.id))).toEqual([1, 1, 0]);
+    for (const used of [own, through]) {
+      expectError(() => cashflow.tradeNames.remove(adminId, used.id), ConflictError, "cashflow.tradeNameHasInvoices");
+    }
+    expect(cashflow.invoices.getById(adminId, first.id).tradeNameDisplay).toBe("Own Sender");
+    expect(cashflow.tradeNames.remove(adminId, unused.id)).toEqual({ deleted: true });
+  });
+
+  it("knows who sent the last invoice of a client", () => {
+    const [first, second] = ["Older Sender", "Newer Sender"].map((displayName) =>
+      cashflow.tradeNames.create(adminId, { displayName }),
+    );
+    const client = cashflow.clients.create(adminId, { name: "Repeat Client" });
+    expect(client.lastTradeNameId).toBeNull();
+    for (const [index, tradeName] of [first, second].entries()) {
+      cashflow.invoiceWrites.create(adminId, {
+        clientId: client.id,
+        tradeNameId: tradeName.id,
+        invoiceNumber: `LAST-${index}`,
+      });
+    }
+    cashflow.invoiceWrites.create(adminId, { clientId: client.id, invoiceNumber: "LAST-NONE" });
+    expect(cashflow.clients.getById(adminId, client.id).lastTradeNameId).toBe(second.id);
+  });
+
+  it("tells what of a project was paid and what is still open", () => {
+    const client = cashflow.clients.create(adminId, { name: "Open Client" });
+    const project = cashflow.projects.create(adminId, { clientId: client.id, name: "Open Project" });
+    for (const [status, unitPrice] of [
+      ["paid", 100],
+      ["sent", 250],
+      ["draft", 900],
+    ] as const) {
+      cashflow.invoiceWrites.create(adminId, {
+        projectId: project.id,
+        invoiceNumber: `OPEN-${status}`,
+        status,
+        lines: [{ taskDescription: "Work", quantity: 1, unitPrice, type: "service" }],
+      });
+    }
+    expect(cashflow.projects.list(adminId).find((entry) => entry.id === project.id)).toMatchObject({
+      totalBilled: 100,
+      totalOpen: 250,
+    });
+  });
+
   it("answers a saved project the way the list shows it", () => {
     const tradeName = cashflow.tradeNames.create(adminId, { displayName: "Studio" });
     const client = cashflow.clients.create(adminId, { name: "First Client" });
