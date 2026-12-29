@@ -23,6 +23,7 @@ export const todoRoutes = new Elysia().group("/api/todo", (app) =>
         categoryId: t.Optional(nullableId),
         projectId: t.Optional(nullableId),
         dueDate: t.Optional(dueDate),
+        clientKey: t.Optional(t.String({ minLength: 8, maxLength: 64 })),
       }),
     })
     .patch("/tasks/:id", ({ userId, params: { id }, body }) => todo.tasks.update(userId, id, body), {

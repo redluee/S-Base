@@ -34,7 +34,16 @@ function memoryStorage(): TodoStorage & { data: Map<string, string> } {
 }
 
 function setup(snapshot: TodoSnapshot, online = true) {
-  const state = { online, down: false, error: null as Error | null, calls: [] as string[], snapshot };
+  const state = {
+    online,
+    down: false,
+    error: null as Error | null,
+    calls: [] as string[],
+    keys: [] as (string | undefined)[],
+    loseCreateResponse: false,
+    slowSnapshot: null as Promise<void> | null,
+    snapshot,
+  };
   const guard = () => {
     if (state.error) throw state.error;
     if (state.down) throw new TypeError("Failed to fetch");
@@ -43,13 +52,20 @@ function setup(snapshot: TodoSnapshot, online = true) {
   const api = {
     snapshot: async () => {
       guard();
-      return state.snapshot;
+      const answer = state.snapshot;
+      if (state.slowSnapshot) await state.slowSnapshot;
+      return answer;
     },
     tasks: {
       get: async (id: number) => task(id, 0),
-      create: async (input: { title: string }) => {
+      create: async (input: { title: string; clientKey?: string }) => {
         guard();
         state.calls.push(`create:${input.title}`);
+        state.keys.push(input.clientKey);
+        if (state.loseCreateResponse) {
+          state.loseCreateResponse = false;
+          throw new TypeError("Failed to fetch");
+        }
         nextId += 1;
         return task(nextId, -5, input.title);
       },
@@ -62,6 +78,7 @@ function setup(snapshot: TodoSnapshot, online = true) {
       complete: async (id: number) => {
         guard();
         state.calls.push(`complete:${id}`);
+        state.snapshot = { ...state.snapshot, tasks: state.snapshot.tasks.filter((t) => t.id !== id) };
         return { task: task(id, 0), completedCount: 99 };
       },
       uncomplete: async (id: number) => ({ task: task(id, 0), completedCount: 0 }),
@@ -86,6 +103,7 @@ function setup(snapshot: TodoSnapshot, online = true) {
     isOnline: () => state.online,
     events: () => ({ onRemap: (a, t) => void remaps.push([a, t.id]), onSynced: () => void (synced += 1) }),
     now: () => "2026-01-01T10:00:00.000Z",
+    retryDelayMs: 5,
   });
   return { engine, state, storage, remaps, synced: () => synced };
 }
@@ -169,6 +187,44 @@ describe("todo engine", () => {
     const { engine, state } = setup(SNAPSHOT, false);
     await expect(engine.transport.categories.create({ name: "x", color: "violet" })).rejects.toBeInstanceOf(ApiError);
     expect(state.calls).toEqual([]);
+  });
+
+  test("an older answer does not bring back a task that was completed meanwhile", async () => {
+    const { engine, state } = setup(SNAPSHOT);
+    let release = () => {};
+    state.slowSnapshot = new Promise((resolve) => {
+      release = resolve;
+    });
+    const loading = engine.transport.snapshot();
+    await engine.transport.tasks.complete(1);
+    release();
+    expect((await loading).tasks.map((t) => t.id)).toEqual([2]);
+    engine.dispose();
+  });
+
+  test("a create whose answer got lost is repeated with the same key", async () => {
+    const { engine, state } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.loseCreateResponse = true;
+    await engine.transport.tasks.create({ title: "Melk" });
+    await engine.sync();
+    expect(state.calls).toEqual(["create:Melk", "create:Melk"]);
+    expect(state.keys[0]).toBeString();
+    expect(state.keys[1]).toBe(state.keys[0]);
+    engine.dispose();
+  });
+
+  test("tries again by itself when the server was unreachable", async () => {
+    const { engine, state } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.down = true;
+    await engine.transport.tasks.complete(1);
+    expect(engine.getStatus()).toEqual({ offline: true, pending: true });
+    state.down = false;
+    await Bun.sleep(40);
+    expect(state.calls).toEqual(["complete:1"]);
+    expect(engine.getStatus()).toEqual({ offline: false, pending: false });
+    engine.dispose();
   });
 
   test("a 401 clears the cache and queue", async () => {

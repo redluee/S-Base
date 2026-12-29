@@ -68,14 +68,16 @@ describe("enqueueOp coalescing", () => {
     ]);
   });
 
-  test("only the last move per task survives", () => {
+  test("moves in a row for one task merge, a move in between keeps the order", () => {
     let ops: QueuedOp[] = [];
     ops = enqueueOp(ops, { kind: "move", id: 1, move: { afterId: 2, beforeId: null } });
     ops = enqueueOp(ops, { kind: "move", id: 3, move: { afterId: null, beforeId: 1 } });
     ops = enqueueOp(ops, { kind: "move", id: 1, move: { afterId: 4, beforeId: null } });
+    ops = enqueueOp(ops, { kind: "move", id: 1, move: { afterId: 5, beforeId: null } });
     expect(ops).toEqual([
+      { kind: "move", id: 1, move: { afterId: 2, beforeId: null } },
       { kind: "move", id: 3, move: { afterId: null, beforeId: 1 } },
-      { kind: "move", id: 1, move: { afterId: 4, beforeId: null } },
+      { kind: "move", id: 1, move: { afterId: 5, beforeId: null } },
     ]);
   });
 

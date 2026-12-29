@@ -16,6 +16,7 @@ import type { TodoCategories } from "./todo-categories";
 import type { TodoLinks } from "./todo-links";
 import {
   completedCount,
+  findRowByClientKey,
   findTaskRow,
   hydrateHistory,
   hydrateTasks,
@@ -26,8 +27,8 @@ import {
   nowIso,
   openTask,
   recentCompletedRows,
-  type TaskRow,
   topPosition,
+  type TaskRow,
 } from "./todo-records";
 import type { TodoSubtasks } from "./todo-subtasks";
 
@@ -108,6 +109,9 @@ export class TodoTasks {
   }
 
   create(userId: number, input: TodoTaskInput): TodoTask {
+    const clientKey = input.clientKey ?? null;
+    const known = clientKey ? findRowByClientKey(userId, clientKey) : undefined;
+    if (known) return hydrateTasks([known])[0];
     const title = checkTitle(input.title);
     const dueDate = checkDate(input.dueDate ?? null);
     const { categoryId, projectId } = checkClassification(userId, input.categoryId ?? null, input.projectId ?? null);
@@ -120,6 +124,7 @@ export class TodoTasks {
         categoryId,
         projectId,
         dueDate,
+        clientKey,
         position: topPosition(userId),
         createdAt: at,
         lastEditedAt: at,

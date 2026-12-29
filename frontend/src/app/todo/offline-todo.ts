@@ -86,7 +86,10 @@ export function enqueueOp(ops: QueuedOp[], op: QueuedOp): QueuedOp[] {
     const merged: QueuedOp = { kind: "update", id: op.id, patch: { ...existing.patch, ...op.patch } };
     return ops.map((o, i) => (i === index ? merged : o));
   }
-  if (op.kind === "move") return [...ops.filter((o) => !(o.kind === "move" && o.id === op.id)), op];
+  if (op.kind === "move") {
+    const last = ops.at(-1);
+    return last?.kind === "move" && last.id === op.id ? [...ops.slice(0, -1), op] : [...ops, op];
+  }
   if (op.kind === "create") return [...ops, op];
   let last = -1;
   ops.forEach((o, i) => {

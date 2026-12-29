@@ -1,5 +1,6 @@
 import type { TodoCompletionResult, TodoSnapshot, TodoTask } from "@backend/types/todo";
 import { ApiError } from "@/lib/api/core";
+import { newId } from "@/lib/ids";
 import {
   applyOp,
   classifyTodoError,
@@ -33,6 +34,7 @@ export interface TodoEngineDeps {
   isOnline: () => boolean;
   events: () => TodoTransportEvents;
   now?: () => string;
+  retryDelayMs?: number;
 }
 
 export interface TodoEngineStatus {
@@ -41,6 +43,7 @@ export interface TodoEngineStatus {
 }
 
 const REFRESH_DELAY_MS = 800;
+const RETRY_DELAY_MS = 15_000;
 
 export function createTodoEngine(deps: TodoEngineDeps) {
   const { api, storage } = deps;
@@ -51,6 +54,9 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   let flushing: Promise<void> | null = null;
   let networkDown = false;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let changes = 0;
+  const running = new Set<Promise<unknown>>();
   let status: TodoEngineStatus = { offline: false, pending: queue.ops.length > 0 };
   const listeners = new Set<() => void>();
 
@@ -66,6 +72,13 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   };
   const setNetworkDown = (down: boolean) => {
     networkDown = down;
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = down
+      ? setTimeout(() => {
+          retryTimer = null;
+          void sync();
+        }, deps.retryDelayMs ?? RETRY_DELAY_MS)
+      : null;
     emit();
   };
   const setQueue = (next: QueueState) => {
@@ -86,11 +99,31 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   };
   const unavailable = () => new ApiError("todo.saveFailed", 503);
 
+  async function track<T>(work: () => Promise<T>): Promise<T> {
+    changes += 1;
+    const request = work();
+    running.add(request);
+    try {
+      return await request;
+    } finally {
+      running.delete(request);
+      changes += 1;
+    }
+  }
+
+  // An answer that was on its way while something changed may still hold the old state, and
+  // would bring back a task that was just completed. Then it asks again.
   async function fetchSnapshot(): Promise<TodoSnapshot> {
-    const snapshot = await api.snapshot();
-    setView({ snapshot, trash: view?.trash ?? [] });
-    setNetworkDown(false);
-    return snapshot;
+    for (;;) {
+      await Promise.allSettled(running);
+      if (queue.ops.length > 0 && view) return view.snapshot;
+      const before = changes;
+      const snapshot = await api.snapshot();
+      setNetworkDown(false);
+      if (before !== changes) continue;
+      setView({ snapshot, trash: view?.trash ?? [] });
+      return snapshot;
+    }
   }
 
   function failure(err: unknown): "transient" | "permanent" {
@@ -114,6 +147,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
           deps.events().onRemap(tempId, task);
         },
         onProgress: (progress) => {
+          changes += 1;
           frozen = Math.max(0, frozen - 1);
           setQueue({ idMap: progress.idMap, ops: queue.ops.slice(1) });
         },
@@ -167,6 +201,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
     const value = result(applied);
     if (value === null) throw unavailable();
     setView(applied);
+    changes += 1;
     enqueue(op);
     void flush();
     return value;
@@ -181,7 +216,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   ): Promise<T> {
     if (queue.ops.length > 0 || !deps.isOnline() || ids.some(isTempTaskId)) return queueOp(op(), result);
     try {
-      const value = await send();
+      const value = await track(send);
       setNetworkDown(false);
       if (view) setView(writeThrough(view, value));
       return value;
@@ -194,7 +229,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   async function onlineOnly<T>(ids: number[], send: () => Promise<T>): Promise<T> {
     if (!deps.isOnline() || ids.some(isTempTaskId)) throw unavailable();
     try {
-      const value = await send();
+      const value = await track(send);
       setNetworkDown(false);
       scheduleRefresh();
       return value;
@@ -220,8 +255,9 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   const tasks: TodoTransport["tasks"] = {
     get: (id) => onlineOnly([id], () => api.tasks.get(id)),
     restore: (id) => onlineOnly([id], () => api.tasks.restore(id)),
-    create: (input) => {
+    create: (values) => {
       const tempId = createTempTaskId();
+      const input = { ...values, clientKey: values.clientKey ?? newId() };
       return mutate(
         () => ({ kind: "create", tempId, input }),
         [],
@@ -280,6 +316,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
     },
     dispose: () => {
       if (refreshTimer) clearTimeout(refreshTimer);
+      if (retryTimer) clearTimeout(retryTimer);
     },
   };
 }
