@@ -4,7 +4,6 @@ export const dashboardNl: Record<string, string> = {
   "dashboard.greeting.afternoon": "Goedemiddag, {name}",
   "dashboard.greeting.evening": "Goedenavond, {name}",
   "dashboard.signals": "Aandachtspunten",
-  "dashboard.signal.none": "Niets dat je aandacht vraagt.",
   "dashboard.signal.tasksOverdue.one": "1 taak te laat",
   "dashboard.signal.tasksOverdue.many": "{count} taken te laat",
   "dashboard.signal.tasksToday.one": "1 taak voor vandaag",
