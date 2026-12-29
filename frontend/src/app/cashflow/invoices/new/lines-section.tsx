@@ -1,39 +1,35 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useId } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { CARD, SECONDARY_BUTTON, SECTION_TITLE } from "../../styles";
-import { LINE_COLUMNS, LineRow } from "./line-row";
+import { GROUP, SECTION_TITLE, TEXT_BUTTON } from "../../styles";
+import { isBlankLine } from "./invoice-form-utils";
+import { LineRow } from "./line-row";
 import type { InvoiceForm } from "./use-invoice-form";
 
-const COLUMNS = ["Type", "Datum", "Omschrijving", "Aantal", "cashflow.unitPrice", "Totaal"];
-
-function focusLine(localId: string) {
-  requestAnimationFrame(() =>
-    document.getElementById(`line-${localId}`)?.querySelector<HTMLElement>("[data-line-description]")?.focus(),
-  );
+/** Brings a line into view once it has its new height, and gives the focus to the part of it that `target` finds. */
+function showLine(localId: string, target?: string) {
+  requestAnimationFrame(() => {
+    const line = document.getElementById(`line-${localId}`);
+    if (target) line?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+    line?.scrollIntoView({ block: "nearest" });
+    // On a low screen not all of it fits: then at least where it starts.
+    line?.querySelector("button")?.scrollIntoView({ block: "nearest" });
+  });
 }
 
+/** What is charged. One line is open at a time; the others say what they are. */
 export function LinesSection({ form }: { form: InvoiceForm }) {
-  const { lines, amounts, rate, errors } = form;
+  const { lines, amounts, rate, errors, openLine, setOpenLine } = form;
+  const titleId = useId();
   return (
-    <section aria-labelledby="invoice-form-lines" className={cn(CARD, "p-4 sm:p-5")}>
-      <h2 id="invoice-form-lines" className={SECTION_TITLE}>
+    <section aria-labelledby={titleId} className="flex flex-col gap-2">
+      <h2 id={titleId} className={cn(SECTION_TITLE, "px-1")}>
         {t("Factuurregels")}
       </h2>
-      <div
-        aria-hidden="true"
-        className={cn("mt-3 hidden gap-2 border-b border-border pb-2 text-[0.8125rem] font-medium text-muted-foreground lg:grid", LINE_COLUMNS)}
-      >
-        {COLUMNS.map((label, index) => (
-          <span key={label} className={cn(index >= 3 && "text-right")}>
-            {t(label)}
-          </span>
-        ))}
-      </div>
-      <ul className="divide-y divide-border lg:divide-y-0 lg:pt-1">
+      <ul aria-labelledby={titleId} className={GROUP}>
         {lines.map((line, index) => (
           <LineRow
             key={line.localId}
@@ -42,20 +38,25 @@ export function LinesSection({ form }: { form: InvoiceForm }) {
             amount={amounts[index]}
             rate={rate}
             error={index === 0 ? errors.lines : undefined}
+            open={openLine === line.localId}
+            onToggle={(open) => {
+              setOpenLine(open ? line.localId : null);
+              if (open) showLine(line.localId);
+            }}
+            onFocusInside={() => setOpenLine(line.localId)}
             onChange={(change) => form.changeLine(line.localId, change)}
-            onRemove={() => form.removeLine(line.localId)}
+            onRemove={lines.length > 1 || !isBlankLine(line) ? () => showLine(form.removeLine(line.localId), "button") : undefined}
           />
         ))}
       </ul>
-      <Button
+      <button
         type="button"
-        variant="outline"
-        onClick={() => focusLine(form.addLine())}
-        className={cn(SECONDARY_BUTTON, "mt-1 max-sm:w-full")}
+        onClick={() => showLine(form.addLine(), "[data-line-description]")}
+        className={cn(TEXT_BUTTON, "self-start")}
       >
-        <Plus aria-hidden="true" />
+        <Plus className="size-4" aria-hidden="true" />
         {t("Regel toevoegen")}
-      </Button>
+      </button>
     </section>
   );
 }
