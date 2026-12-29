@@ -96,7 +96,7 @@ function lastMail({ mailedAt, remindedAt }: Pick<CashflowInvoiceFull, "mailedAt"
 export function statusSummary(values: InvoiceValues, saved: Pick<CashflowInvoiceFull, "mailedAt" | "remindedAt"> | null): Summary {
   const name = t(STATUS_NAMES[values.status]);
   if (values.status !== "paid") return { value: facts(name, saved && lastMail(saved)) };
-  return values.datePaid ? { value: facts(name, formatDate(toTs(values.datePaid))) } : { attention: t("cashflow.missing") };
+  return values.datePaid ? { value: facts(name, formatDate(toTs(values.datePaid))) } : { attention: t("cashflow.paidDateMissing") };
 }
 
 /** What misses about the sender. Until a client is chosen nobody has to be it: that often follows from the client. */

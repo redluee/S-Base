@@ -64,7 +64,7 @@ export const createCashflowApi = (request: Fetcher) => ({
     update: (id: number, data: InvoiceInput) => request<CashflowInvoiceFull>(`/cashflow/invoices/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     delete: (id: number) => request<{ deleted: boolean }>(`/cashflow/invoices/${id}`, { method: "DELETE" }),
     markAsPaid: (id: number, datePaid?: number) => request<CashflowInvoiceFull>(`/cashflow/invoices/${id}/paid`, { method: "PATCH", body: datePaid !== undefined ? JSON.stringify({ datePaid }) : undefined }),
-    sendEmail: (id: number, data: { to: string; subject: string; message: string; pdfBase64: string }) =>
+    sendEmail: (id: number, data: { to: string; subject: string; message: string; pdfBase64: string; reminder?: boolean }) =>
       request<{ sent: boolean; invoice: CashflowInvoiceFull }>(`/cashflow/invoices/${id}/send-email`, { method: "POST", body: JSON.stringify(data) }),
   },
   expenses: {
