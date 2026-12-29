@@ -1,6 +1,14 @@
 import { ensureDefaultModules } from "../auth/modules";
 import { handleError, cliState } from "./user-manager-shared";
-import { listUsers, createUser, deleteUser, changePassword, renameUser, setEmail } from "./user-manager-users";
+import {
+  listUsers,
+  createUser,
+  deleteUser,
+  changePassword,
+  renameUser,
+  setEmail,
+  setPaused,
+} from "./user-manager-users";
 import {
   listPermissions,
   grantPermission,
@@ -22,6 +30,8 @@ Acties:
   create <username> <password> [email] [modules] Maak een nieuwe gebruiker aan met optioneel e-mailadres en module-selectie (komma-gescheiden, 'all' of 'none')
   delete <username|id>                           Verwijder een gebruiker en diens permissies/sessies
   change-password <username|id> <new-password>   Wijzig het wachtwoord van een gebruiker
+  pause <username|id>                            Pauzeer een gebruiker en beëindig diens sessies
+  unpause <username|id>                          Activeer een gepauzeerde gebruiker weer
   rename <old-username|id> <new-username>        Wijzig de gebruikersnaam van een gebruiker
   set-email <username|id> <email>                Wijzig het e-mailadres van een gebruiker
   permissions <username|id>                      Bekijk de module-permissies van een gebruiker
@@ -76,6 +86,15 @@ async function main() {
       }
       const [, identifier, newPassword] = args;
       await changePassword(identifier, newPassword);
+      break;
+    }
+    case "pause":
+    case "unpause": {
+      if (args.length < 2) {
+        handleError(`Fout: Gebruik: bun run db:user ${action} <username|id>`);
+        break;
+      }
+      await setPaused(args[1], action === "pause");
       break;
     }
     case "rename": {

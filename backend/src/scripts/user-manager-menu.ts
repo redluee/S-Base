@@ -79,7 +79,10 @@ export async function interactiveMenu() {
             if (modInput.toLowerCase() === "geen" || modInput.toLowerCase() === "none") {
               selectedModules = [];
             } else if (modInput.length > 0 && modInput.toLowerCase() !== "alle" && modInput.toLowerCase() !== "all") {
-              selectedModules = modInput.split(",").map((s) => s.trim());
+              selectedModules = modInput
+                .split(",")
+                .map((s) => s.trim())
+                .map((s) => allModules[Number(s) - 1]?.moduleName ?? s);
             }
           }
 
