@@ -190,7 +190,7 @@ export function MinorSprintImportModal({
           <button
             type="button"
             onClick={onClose}
-            className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+            className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
           >
@@ -251,7 +251,7 @@ export function MinorSprintImportModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-zinc-400 hover:text-zinc-200 flex items-center gap-1 font-medium cursor-pointer text-xs"
+                  className="max-sm:min-h-11 text-zinc-400 hover:text-zinc-200 flex items-center gap-1 font-medium cursor-pointer text-xs"
                 >
                   <Upload className="size-3 text-zinc-400" />
                   <span>{t("Bestand kiezen (.json)")}</span>
@@ -259,7 +259,7 @@ export function MinorSprintImportModal({
                 <button
                   type="button"
                   onClick={handlePasteClipboard}
-                  className="text-zinc-400 hover:text-white flex items-center gap-1 font-medium cursor-pointer text-xs"
+                  className="max-sm:min-h-11 text-zinc-400 hover:text-white flex items-center gap-1 font-medium cursor-pointer text-xs"
                 >
                   <Copy className="size-3 text-zinc-400" />
                   <span>{t("Plakken vanuit klembord")}</span>
@@ -373,14 +373,14 @@ export function MinorSprintImportModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer transition-colors"
+              className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer transition-colors"
             >
               {t("Annuleren")}
             </button>
             <button
               type="submit"
               disabled={isImporting || !jsonText.trim()}
-              className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
             >
               <Download className="size-3.5" />
               <span>{isImporting ? t("Importeren...") : t("Importeren")}</span>

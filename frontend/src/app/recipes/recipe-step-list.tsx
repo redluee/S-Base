@@ -101,7 +101,7 @@ export function RecipeStepList({ steps, onChange }: RecipeStepListProps) {
                   aria-label={t("recipes.moveUp", { name: `${t("Step")} ${i + 1}` })}
                   onClick={() => move(i, i - 1)}
                   disabled={i === 0}
-                  className="h-8 w-8 flex items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 disabled:pointer-events-none transition-colors hover:bg-white/5"
+                  className="max-sm:size-11 h-8 w-8 flex items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 disabled:pointer-events-none transition-colors hover:bg-white/5"
                 >
                   <ChevronUp className="size-4" />
                 </button>
@@ -110,7 +110,7 @@ export function RecipeStepList({ steps, onChange }: RecipeStepListProps) {
                   aria-label={t("recipes.moveDown", { name: `${t("Step")} ${i + 1}` })}
                   onClick={() => move(i, i + 1)}
                   disabled={i === steps.length - 1}
-                  className="h-8 w-8 flex items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 disabled:pointer-events-none transition-colors hover:bg-white/5"
+                  className="max-sm:size-11 h-8 w-8 flex items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 disabled:pointer-events-none transition-colors hover:bg-white/5"
                 >
                   <ChevronDown className="size-4" />
                 </button>

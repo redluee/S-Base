@@ -44,7 +44,7 @@ export function PresentationBottomBar({
         type="button"
         onClick={onPrev}
         disabled={currentSlideIndex === 0}
-        className="p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
+        className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
         title={t("Vorige dia")}
       >
         <ChevronLeft className="size-5" />
@@ -53,7 +53,7 @@ export function PresentationBottomBar({
       <button
         type="button"
         onClick={() => onOpenOverview()}
-        className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold text-zinc-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+        className="max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-mono font-bold text-zinc-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
         title={t("Klik voor overzicht")}
       >
         <span style={{ color: currentAccentColor }}>
@@ -66,7 +66,7 @@ export function PresentationBottomBar({
         type="button"
         onClick={onNext}
         disabled={currentSlideIndex === totalSlides - 1}
-        className="p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
+        className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent transition-all cursor-pointer"
         title={t("Volgende dia")}
       >
         <ChevronRight className="size-5" />
@@ -78,7 +78,7 @@ export function PresentationBottomBar({
         <button
           type="button"
           onClick={() => onViewCriteria()}
-          className={`p-2 rounded-xl transition-colors cursor-pointer ${
+          className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-xl transition-colors cursor-pointer ${
             criteriaOpen
               ? "text-brand bg-brand/15"
               : "text-zinc-400 hover:text-white hover:bg-white/10"
@@ -93,7 +93,7 @@ export function PresentationBottomBar({
         <button
           type="button"
           onClick={() => onEdit()}
-          className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           title={t("Show & Tell content bewerken")}
         >
           <Edit3 className="size-4" />
@@ -105,7 +105,7 @@ export function PresentationBottomBar({
         <button
           type="button"
           onClick={() => onToggleNotes()}
-          className={`p-2 rounded-xl transition-colors cursor-pointer ${
+          className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-xl transition-colors cursor-pointer ${
             showNotes
               ? "text-amber-400 bg-amber-400/15"
               : "text-zinc-400 hover:text-white hover:bg-white/10"

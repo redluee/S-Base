@@ -75,7 +75,7 @@ export function SlideStory({
             <button
               type="button"
               onClick={onOpenCriteria}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-zinc-900 border border-white/10 hover:border-brand/40 text-zinc-200 hover:text-white transition-all cursor-pointer shadow-sm group"
+              className="max-sm:min-h-11 flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-zinc-900 border border-white/10 hover:border-brand/40 text-zinc-200 hover:text-white transition-all cursor-pointer shadow-sm group"
               title={t("Acceptatie- en kwaliteitscriteria inzien")}
             >
               <ListChecks className="size-4 text-brand group-hover:scale-110 transition-transform" />

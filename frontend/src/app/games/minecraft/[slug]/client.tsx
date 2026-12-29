@@ -305,21 +305,21 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
         </div>
       </div>
       <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        <Link href={`/games/minecraft/${slug}`} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-100 text-sm font-semibold whitespace-nowrap">
+        <Link href={`/games/minecraft/${slug}`} className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center px-4 py-2 rounded-lg bg-zinc-800 text-zinc-100 text-sm font-semibold whitespace-nowrap">
           {t("Server Dashboard")}
         </Link>
         {hasFullAccess && (
           <>
-            <Link href={`/games/minecraft/${slug}/properties`} className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
+            <Link href={`/games/minecraft/${slug}/properties`} className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
               <FileText className="size-4" /> {t("Properties")}
             </Link>
-            <Link href={`/games/minecraft/${slug}/files`} className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
+            <Link href={`/games/minecraft/${slug}/files`} className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
               <Folder className="size-4" /> {t("File Manager")}
             </Link>
           </>
         )}
         {server.hasMap && (
-          <Link href={`/games/minecraft/${slug}/map`} className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
+          <Link href={`/games/minecraft/${slug}/map`} className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
             <Map className="size-4 text-emerald-400" /> {t("World Map")}
           </Link>
         )}

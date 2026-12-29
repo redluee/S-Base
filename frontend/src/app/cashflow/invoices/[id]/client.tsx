@@ -67,7 +67,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
       {dialog}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <Link href="/cashflow/invoices" className="flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-300 mb-2 transition-colors">
+          <Link href="/cashflow/invoices" className="-mt-3 inline-flex min-h-11 items-center gap-1 text-xs text-zinc-400 transition-colors hover:text-zinc-200">
             <ArrowLeft className="size-3" />{t("Terug naar facturen")}
           </Link>
           <div className="flex items-center gap-2.5 flex-wrap">

@@ -24,7 +24,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => addAcceptanceCriterion(0)}
-                  className="text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                 >
                   <Plus className="size-4" />
                   <span>{t("Criterium")}</span>
@@ -33,7 +33,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => addAcceptanceCriterion(1)}
-                  className="text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                   title={t("Subtaak toevoegen")}
                 >
                   <CornerDownRight className="size-3.5" />
@@ -74,7 +74,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                           );
                         }}
                         placeholder={isSub ? t("Subtaak omschrijving...") : t("Criterium omschrijving...")}
-                        className="flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
+                        className="max-sm:min-h-11 flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
                       />
                       <button
                         type="button"
@@ -84,7 +84,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                           );
                         }}
                         title={isSub ? t("Terugspringen naar hoofdtaak") : t("Inspringen als subtaak")}
-                        className={`p-2 rounded transition-colors cursor-pointer shrink-0 ${
+                        className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded transition-colors cursor-pointer shrink-0 ${
                           isSub
                             ? "text-brand bg-brand/10 hover:bg-brand/20"
                             : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5"
@@ -95,7 +95,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                       <button
                         type="button"
                         onClick={() => setAcceptanceCriteria((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                        className="max-sm:min-h-11 text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                         aria-label={t("Verwijderen")}
                       >
                         ✕
@@ -119,7 +119,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => setQualityCriteria(getDefaultQualityCriteriaForType(storyTypeCode))}
-                  className="text-xs text-zinc-400 hover:text-brand hover:underline transition-colors cursor-pointer mr-1"
+                  className="max-sm:min-h-11 text-xs text-zinc-400 hover:text-brand hover:underline transition-colors cursor-pointer mr-1"
                   title={t("Herlaad de standaard kwaliteitscriteria voor dit story type")}
                 >
                   {t("Standaard herladen")}
@@ -127,7 +127,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => addQualityCriterion(0)}
-                  className="text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                 >
                   <Plus className="size-4" />
                   <span>{t("Criterium")}</span>
@@ -136,7 +136,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => addQualityCriterion(1)}
-                  className="text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                   title={t("Subtaak toevoegen")}
                 >
                   <CornerDownRight className="size-3.5" />
@@ -177,7 +177,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                           );
                         }}
                         placeholder={isSub ? t("Sub-kwaliteitseis...") : t("Kwaliteitseis omschrijving...")}
-                        className="flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
+                        className="max-sm:min-h-11 flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
                       />
                       <button
                         type="button"
@@ -187,7 +187,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                           );
                         }}
                         title={isSub ? t("Terugspringen naar hoofdtaak") : t("Inspringen als subtaak")}
-                        className={`p-2 rounded transition-colors cursor-pointer shrink-0 ${
+                        className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded transition-colors cursor-pointer shrink-0 ${
                           isSub
                             ? "text-brand bg-brand/10 hover:bg-brand/20"
                             : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5"
@@ -198,7 +198,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                       <button
                         type="button"
                         onClick={() => setQualityCriteria((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                        className="max-sm:min-h-11 text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                         aria-label={t("Verwijderen")}
                       >
                         ✕

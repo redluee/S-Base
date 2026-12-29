@@ -55,7 +55,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
             <button
               type="button"
               onClick={() => onClose()}
-              className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+              className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
               title={t("Sluiten")}
               aria-label={t("Sluiten")}
             >
@@ -87,7 +87,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                   value={newStoryNumber}
                   onChange={(e) => setNewStoryNumber(e.target.value)}
                   placeholder="US 1.1"
-                  className="w-full bg-zinc-950 border border-white/10 rounded-xl p-2.5 text-zinc-200 text-xs font-mono focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-xl p-2.5 text-zinc-200 text-xs font-mono focus:outline-none focus:border-brand"
                 />
               </label>
 
@@ -116,7 +116,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                 value={newStoryTitle}
                 onChange={(e) => setNewStoryTitle(e.target.value)}
                 placeholder={t("bv. Recepten filteren op bereidingstijd")}
-                className="w-full bg-zinc-950 border border-white/10 rounded-xl p-2.5 text-white text-xs sm:text-sm focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-xl p-2.5 text-white text-xs sm:text-sm focus:outline-none focus:border-brand"
               />
             </label>
 
@@ -131,21 +131,21 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                   value={newAsA}
                   onChange={(e) => setNewAsA(e.target.value)}
                   placeholder={t("Als [rol/gebruiker], bv. thuiskok")}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
                 />
                 <input aria-label={t("wil ik [wens/functionaliteit], bv. recepten kunnen sorteren op kooktijd")}
                   type="text"
                   value={newIWant}
                   onChange={(e) => setNewIWant(e.target.value)}
                   placeholder={t("wil ik [wens/functionaliteit], bv. recepten kunnen sorteren op kooktijd")}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
                 />
                 <input aria-label={t("zodat [doel/waarde], bv. ik snel een recept kan vinden dat past bij mijn beschikbare tijd")}
                   type="text"
                   value={newSoThat}
                   onChange={(e) => setNewSoThat(e.target.value)}
                   placeholder={t("zodat [doel/waarde], bv. ik snel een recept kan vinden dat past bij mijn beschikbare tijd")}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
@@ -165,7 +165,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                           prev.includes(lu) ? prev.filter((x) => x !== lu) : [...prev, lu]
                         );
                       }}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
+                      className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
                         selected
                           ? "bg-brand/20 border-brand/40 text-brand"
                           : "bg-zinc-950 border-white/10 text-zinc-400 hover:text-white"
@@ -202,7 +202,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                 <button
                   type="button"
                   onClick={() => setNewAcceptanceCriteria((prev) => [...prev, { text: "", isCompleted: false, indent: 0 }])}
-                  className="text-xs text-brand hover:underline cursor-pointer"
+                  className="max-sm:min-h-11 text-xs text-brand hover:underline cursor-pointer"
                 >
                   + {t("Criterium toevoegen")}
                 </button>
@@ -217,13 +217,13 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                       setNewAcceptanceCriteria((prev) => prev.map((item, idx) => (idx === i ? { ...item, text: val } : item)));
                     }}
                     placeholder={t("bv. Er is een sorteerknop beschikbaar op de receptenpagina")}
-                    className="flex-1 bg-zinc-950 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-brand"
+                    className="max-sm:min-h-11 flex-1 bg-zinc-950 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-brand"
                   />
                   <button
                     type="button"
                     aria-label={t("Verwijderen")}
                         onClick={() => setNewAcceptanceCriteria((prev) => prev.filter((_, idx) => idx !== i))}
-                    className="text-zinc-500 hover:text-red-400 p-1.5 cursor-pointer"
+                    className="max-sm:min-h-11 text-zinc-500 hover:text-red-400 p-1.5 cursor-pointer"
                   >
                     ✕
                   </button>
@@ -235,14 +235,14 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
               <button
                 type="button"
                 onClick={() => onClose()}
-                className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
+                className="max-sm:min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
               >
                 {t("Annuleren")}
               </button>
               <button
                 type="submit"
                 disabled={savingNewStory || !newStoryTitle.trim()}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                className="max-sm:min-h-11 flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm disabled:opacity-50"
               >
                 <Check className="size-4" />
                 <span>{savingNewStory ? t("Aanmaken...") : t("Story Aanmaken")}</span>

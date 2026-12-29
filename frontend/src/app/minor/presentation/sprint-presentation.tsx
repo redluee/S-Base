@@ -372,7 +372,7 @@ export function SprintPresentation({
               type="button"
               aria-label={t("Sluiten")}
               onClick={() => setShowNotes(false)}
-              className="text-amber-400 hover:text-amber-200 p-1 cursor-pointer"
+              className="max-sm:min-h-11 text-amber-400 hover:text-amber-200 p-1 cursor-pointer"
             >
               ✕
             </button>

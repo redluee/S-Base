@@ -27,7 +27,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab("general")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeSettingsTab === "general" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -37,7 +37,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab("gameplay")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeSettingsTab === "gameplay" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -47,7 +47,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab("world")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeSettingsTab === "world" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -57,7 +57,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab("performance")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeSettingsTab === "performance" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >

@@ -29,7 +29,7 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
           <div className="flex items-center gap-2">
             <button
               onClick={handleAutoPopulateEvals}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
+              className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
               title={t("Automatisch vullen op basis van voltooide stories en bewijslast")}
               aria-label={t("Automatisch invullen")}
             >
@@ -42,7 +42,7 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
               disabled={savingEvals}
               title={savingEvals ? t("Opslaan...") : evalSaveSuccess ? t("Opgeslagen!") : t("Wijzigingen opslaan")}
               aria-label={t("Wijzigingen opslaan")}
-              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+              className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
             >
               <Save className="size-3.5" />
               <span className="hidden sm:inline">{savingEvals ? t("Opslaan...") : evalSaveSuccess ? t("Opgeslagen!") : t("Wijzigingen opslaan")}</span>
@@ -187,7 +187,7 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                     <button
                       type="button"
                       onClick={() => handlePopulateSingleLuEvidence(luNum)}
-                      className="flex items-center gap-1 px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-[11px] font-medium border border-white/10 transition-colors cursor-pointer"
+                      className="max-sm:min-h-11 flex items-center gap-1 px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-[11px] font-medium border border-white/10 transition-colors cursor-pointer"
                       title={t("Vul aan met verantwoording uit voltooide stories van LU {lu}", { lu: String(luNum) })}
                     >
                       <Sparkles className="size-3 text-brand" />
@@ -236,7 +236,7 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                             <button
                               type="button"
                               onClick={() => handleAppendEvidenceToLu(luNum, ev)}
-                              className="ml-1 text-[10px] text-brand hover:text-brand-hover hover:underline cursor-pointer font-medium"
+                              className="max-sm:min-h-11 ml-1 text-[10px] text-brand hover:text-brand-hover hover:underline cursor-pointer font-medium"
                               title={t("Invoegen in tekst")}
                             >
                               + {t("Invoegen")}
@@ -265,7 +265,7 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                       );
                     }}
                     placeholder={t("Eventuele opmerkingen of voorwaarden van de docent...")}
-                    className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-brand"
+                    className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-brand"
                   />
                 </label>
               </div>

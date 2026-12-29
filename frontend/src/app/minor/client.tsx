@@ -104,7 +104,7 @@ export function MinorDashboardClient({ initialStats, initialSprints }: MinorDash
             href="/minor/sprints"
             title={t("Alle sprints bekijken")}
             aria-label={t("Alle sprints bekijken")}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
           >
             <Layers className="size-3.5" />
             <span className="hidden sm:inline">{t("Alle sprints")}</span>
@@ -113,7 +113,7 @@ export function MinorDashboardClient({ initialStats, initialSprints }: MinorDash
             href="/minor/export"
             title={t("Exporteer Portfolio")}
             aria-label={t("Exporteer Portfolio")}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer"
           >
             <Upload className="size-3.5" />
             <span className="hidden sm:inline">{t("Exporteer Portfolio")}</span>

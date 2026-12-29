@@ -29,7 +29,7 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
             disabled={savingReflection}
             title={savingReflection ? t("Opslaan...") : refSaveSuccess ? t("Opgeslagen!") : t("Reflectie opslaan")}
             aria-label={t("Reflectie opslaan")}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
           >
             <Save className="size-3.5" />
             <span className="hidden sm:inline">{savingReflection ? t("Opslaan...") : refSaveSuccess ? t("Opgeslagen!") : t("Reflectie opslaan")}</span>
@@ -43,7 +43,7 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
               type="date"
               value={reflection.date}
               onChange={(e) => setReflection({ date: e.target.value })}
-              className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+              className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
           </label>
@@ -113,7 +113,7 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
                         )
                       );
                     }}
-                    className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`max-sm:min-h-11 flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       isPassed
                         ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                         : "bg-zinc-950/60 border-white/5 text-zinc-400 hover:border-white/15"

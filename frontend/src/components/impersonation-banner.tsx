@@ -57,7 +57,7 @@ export function ImpersonationBanner({ username, impersonatedBy }: ImpersonationB
         <button
           onClick={handleStopImpersonation}
           disabled={isStopping}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          className="max-sm:min-h-11 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50 shrink-0"
         >
           {isStopping ? (
             <>

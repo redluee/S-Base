@@ -37,7 +37,7 @@ export function LinkStoryModal({ storyTypes, data, editor, linking }: LinkStoryM
           <button
             type="button"
             onClick={() => setIsLinkStoryModalOpen(false)}
-            className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+            className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
           >
@@ -56,7 +56,7 @@ export function LinkStoryModal({ storyTypes, data, editor, linking }: LinkStoryM
             value={linkSearchQuery}
             onChange={(e) => setLinkSearchQuery(e.target.value)}
             placeholder={t("Zoek op titel, nummer of rol...")}
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand transition-colors"
+            className="max-sm:min-h-11 w-full pl-9 pr-4 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand transition-colors"
           />
         </div>
 
@@ -86,7 +86,7 @@ export function LinkStoryModal({ storyTypes, data, editor, linking }: LinkStoryM
                   setIsLinkStoryModalOpen(false);
                   openCreateStoryModal();
                 }}
-                className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5"
+                className="max-sm:min-h-11 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Plus className="size-3.5" />
                 <span>{t("Nieuwe story aanmaken")}</span>
@@ -146,7 +146,7 @@ export function LinkStoryModal({ storyTypes, data, editor, linking }: LinkStoryM
                     type="button"
                     disabled={linkingStoryId === st.id}
                     onClick={() => handleLinkStory(st.id)}
-                    className="px-3 py-2 rounded-lg bg-brand text-zinc-950 hover:bg-brand-hover text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer disabled:opacity-50 w-full sm:w-auto"
+                    className="max-sm:min-h-11 px-3 py-2 rounded-lg bg-brand text-zinc-950 hover:bg-brand-hover text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer disabled:opacity-50 w-full sm:w-auto"
                   >
                     <Link2 className="size-3.5" />
                     <span>{linkingStoryId === st.id ? t("Koppelen...") : t("Koppelen")}</span>
@@ -160,7 +160,7 @@ export function LinkStoryModal({ storyTypes, data, editor, linking }: LinkStoryM
           <button
             type="button"
             onClick={() => setIsLinkStoryModalOpen(false)}
-            className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
+            className="max-sm:min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
           >
             {t("Sluiten")}
           </button>

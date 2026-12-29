@@ -196,7 +196,7 @@ export function RecipeIngredientList({
                   aria-label={t("recipes.moveUp", { name: ing.name || t("Ingredient") })}
                   onClick={() => move(i, i - 1)}
                   disabled={i === 0}
-                  className="h-9 w-9 flex items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                  className="max-sm:size-11 h-9 w-9 flex items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 disabled:pointer-events-none transition-colors"
                 >
                   <ChevronUp className="size-4" />
                 </button>
@@ -205,7 +205,7 @@ export function RecipeIngredientList({
                   aria-label={t("recipes.moveDown", { name: ing.name || t("Ingredient") })}
                   onClick={() => move(i, i + 1)}
                   disabled={i === ingredients.length - 1}
-                  className="h-9 w-9 flex items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                  className="max-sm:size-11 h-9 w-9 flex items-center justify-center rounded text-muted-foreground/60 hover:text-foreground disabled:opacity-20 disabled:pointer-events-none transition-colors"
                 >
                   <ChevronDown className="size-4" />
                 </button>

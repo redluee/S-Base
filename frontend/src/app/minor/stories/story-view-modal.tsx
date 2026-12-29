@@ -27,7 +27,7 @@ export function StoryViewModal({ sprints, viewingStory, handleLinkStoryToSprint,
         sprintHref ? (
           <Link
             href={sprintHref}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs sm:text-sm font-semibold transition-all"
+            className="max-sm:min-h-11 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs sm:text-sm font-semibold transition-all"
           >
             <span>{viewingStory.sprintNumber || t("Sprint")}</span>
             <ExternalLink className="size-3.5 text-brand" />
@@ -69,14 +69,14 @@ export function StoryViewModal({ sprints, viewingStory, handleLinkStoryToSprint,
           <button
             type="button"
             onClick={rest.onClose}
-            className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer"
+            className="max-sm:min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer"
           >
             {t("Sluiten")}
           </button>
           {sprintHref ? (
             <Link
               href={sprintHref}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
+              className="max-sm:min-h-11 flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
             >
               <span>{t("Sprint openen")}</span>
               <ExternalLink className="size-4" />

@@ -222,7 +222,7 @@ export function RecipeForm({
                     type="button"
                     aria-pressed={status === s}
                     onClick={() => setStatus(s)}
-                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all active:scale-[0.97] ${
+                    className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all active:scale-[0.97] ${
                       status === s ? STATUS_SELECTED[s] : STATUS_IDLE
                     }`}
                   >

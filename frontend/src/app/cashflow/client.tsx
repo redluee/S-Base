@@ -132,7 +132,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
           </Link>
           <Link
             href="/cashflow/invoices/new"
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all"
+            className="max-sm:min-h-11 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all"
           >
             <Plus className="size-4" />
             {t("Nieuwe factuur")}

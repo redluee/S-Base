@@ -22,8 +22,8 @@ export function RecordsPage({ icon: Icon, title, subtitle, addLabel, onAdd, form
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
       <InlineAlert>{error}</InlineAlert>
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-xl font-bold text-white">
             <Icon className="size-5 text-blue-400" />
             {title}

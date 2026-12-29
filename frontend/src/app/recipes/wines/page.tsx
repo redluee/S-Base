@@ -30,7 +30,7 @@ export default async function WinesPage({
           <div>
             <Link
               href="/recipes"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted-foreground hover:text-brand transition-colors mb-2 group"
+              className="group -mt-3 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-brand sm:text-sm"
             >
               <svg className="size-4 transition-transform group-hover:-translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
@@ -64,10 +64,10 @@ export default async function WinesPage({
             if (sortOrder) params.set("sortOrder", sortOrder);
             if (q) params.set("q", q);
             return (
-              <Link key={wt} href={`/recipes/wines${params.toString() ? `?${params.toString()}` : ""}`}>
+              <Link key={wt} href={`/recipes/wines${params.toString() ? `?${params.toString()}` : ""}`} aria-current={(type ?? "") === wt ? "true" : undefined}>
                 <Badge
                   variant="outline"
-                  className={`shrink-0 cursor-pointer transition-all text-xs sm:text-sm h-7 px-3 leading-none ${
+                  className={`shrink-0 cursor-pointer transition-all h-11 min-w-11 rounded-full px-3.5 text-xs leading-none sm:h-7 sm:px-3 sm:text-sm ${
                     (type ?? "") === wt
                       ? "bg-brand text-zinc-900 border-brand font-medium shadow-sm"
                       : "text-muted-foreground border-border hover:text-foreground hover:border-foreground/30"
@@ -93,7 +93,8 @@ export default async function WinesPage({
               <Link
                 key={field.key}
                 href={`/recipes/wines?${params.toString()}`}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
+                aria-current={isActive ? "true" : undefined}
+                className={`max-sm:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
                   isActive
                     ? "bg-brand/15 text-brand ring-1 ring-brand/30"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"

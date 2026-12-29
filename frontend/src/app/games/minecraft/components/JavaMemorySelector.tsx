@@ -273,7 +273,7 @@ export function JavaMemorySelector({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleSelectPreset(preset.id)}
-                className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
+                className={`max-sm:min-h-11 p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
                   isSelected
                     ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.3)]"
                     : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"
@@ -305,7 +305,7 @@ export function JavaMemorySelector({
             type="button"
             disabled={disabled}
             onClick={() => handleSelectPreset("custom")}
-            className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
+            className={`max-sm:min-h-11 p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
               selectedPreset === "custom"
                 ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.3)]"
                 : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"
@@ -346,7 +346,7 @@ export function JavaMemorySelector({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleSelectGcProfile(profile.id)}
-                className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 disabled:opacity-50 ${
+                className={`max-sm:min-h-11 p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 disabled:opacity-50 ${
                   isSelected
                     ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.25)]"
                     : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"

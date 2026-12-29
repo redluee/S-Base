@@ -40,7 +40,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
               onClick={openLinkStoryModal}
               title={t("Bestaande concept story koppelen")}
               aria-label={t("Bestaande concept story koppelen")}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 transition-all cursor-pointer"
+              className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 transition-all cursor-pointer"
             >
               <Link2 className="size-3.5 text-zinc-400" />
               <span className="hidden sm:inline">{t("Koppelen")}</span>
@@ -54,7 +54,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
               }}
               title={t("Story importeren (JSON)")}
               aria-label={t("Story importeren (JSON)")}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 transition-all cursor-pointer"
+              className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900 border border-white/10 hover:border-white/20 transition-all cursor-pointer"
             >
               <Download className="size-3.5 text-zinc-400" />
               <span className="hidden sm:inline">{t("Importeren")}</span>
@@ -63,7 +63,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
               onClick={openCreateStoryModal}
               title={t("Nieuwe Story")}
               aria-label={t("Nieuwe Story")}
-              className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
+              className="max-sm:min-h-11 flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
             >
               <Plus className="size-3.5" />
               <span>{t("Nieuwe Story")}</span>
@@ -81,7 +81,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
                 onClick={openLinkStoryModal}
                 title={t("Bestaande concept story koppelen")}
                 aria-label={t("Bestaande concept story koppelen")}
-                className="p-2 rounded-lg text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 transition-all cursor-pointer flex items-center justify-center"
+                className="max-sm:size-11 p-2 rounded-lg text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 transition-all cursor-pointer flex items-center justify-center"
               >
                 <Link2 className="size-3.5" />
               </button>
@@ -94,13 +94,13 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
                 }}
                 title={t("Story importeren (JSON)")}
                 aria-label={t("Story importeren (JSON)")}
-                className="p-2 rounded-lg text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 transition-all cursor-pointer flex items-center justify-center"
+                className="max-sm:size-11 p-2 rounded-lg text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 transition-all cursor-pointer flex items-center justify-center"
               >
                 <Download className="size-3.5" />
               </button>
               <button
                 onClick={openCreateStoryModal}
-                className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all cursor-pointer"
+                className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all cursor-pointer"
               >
                 {t("Voeg je eerste story toe")}
               </button>
@@ -244,7 +244,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
                               e.stopPropagation();
                               moveStoryUpDirect(stIdx);
                             }}
-                            className="p-1 rounded-md text-muted-foreground hover:text-brand hover:bg-white/5 disabled:opacity-20 disabled:hover:text-muted-foreground disabled:hover:bg-transparent transition-colors cursor-pointer"
+                            className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1 rounded-md text-muted-foreground hover:text-brand hover:bg-white/5 disabled:opacity-20 disabled:hover:text-muted-foreground disabled:hover:bg-transparent transition-colors cursor-pointer"
                             title={t("Move Up")}
                             aria-label={t("Move Up")}
                           >
@@ -257,7 +257,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
                               e.stopPropagation();
                               moveStoryDownDirect(stIdx);
                             }}
-                            className="p-1 rounded-md text-muted-foreground hover:text-brand hover:bg-white/5 disabled:opacity-20 disabled:hover:text-muted-foreground disabled:hover:bg-transparent transition-colors cursor-pointer"
+                            className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1 rounded-md text-muted-foreground hover:text-brand hover:bg-white/5 disabled:opacity-20 disabled:hover:text-muted-foreground disabled:hover:bg-transparent transition-colors cursor-pointer"
                             title={t("Move Down")}
                             aria-label={t("Move Down")}
                           >
@@ -270,7 +270,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => setEditingPresentationStory(st)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-brand hover:bg-brand/10 transition-all cursor-pointer"
+                          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 rounded-lg text-zinc-400 hover:text-brand hover:bg-brand/10 transition-all cursor-pointer"
                           title={t("Show & Tell content bewerken")}
                           aria-label={t("Show & Tell content bewerken")}
                         >
@@ -279,7 +279,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
 
                         <button
                           onClick={() => openEditStoryModal(st)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
+                          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
                           title={t("Bewerken")}
                           aria-label={t("Bewerken")}
                         >

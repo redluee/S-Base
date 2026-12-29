@@ -106,7 +106,7 @@ export default function NewTemplatePage() {
     <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-8">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/games/minecraft/templates" aria-label={t("minecraft.backToTemplates")} className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
+          <Link href="/games/minecraft/templates" aria-label={t("minecraft.backToTemplates")} className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
             <ArrowLeft className="size-5" />
           </Link>
           <div className="size-10 rounded-xl bg-brand/15 border border-brand/30 flex items-center justify-center text-brand">

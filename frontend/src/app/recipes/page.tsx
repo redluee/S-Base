@@ -59,10 +59,10 @@ export default async function RecipesPage({
             if (sortOrder) params.set("sortOrder", sortOrder);
             if (q) params.set("q", q);
             return (
-              <Link key={s} href={`/recipes${params.toString() ? `?${params.toString()}` : ""}`}>
+              <Link key={s} href={`/recipes${params.toString() ? `?${params.toString()}` : ""}`} aria-current={(status ?? "") === s ? "true" : undefined}>
                 <Badge
                   variant="outline"
-                  className={`shrink-0 cursor-pointer transition-colors text-xs sm:text-sm px-2.5 sm:px-3 py-1 ${
+                  className={`shrink-0 cursor-pointer transition-colors h-11 min-w-11 rounded-full px-3.5 text-xs sm:h-7 sm:px-3 sm:text-sm ${
                     (status ?? "") === s
                       ? "bg-brand text-zinc-900 border-brand"
                       : "text-muted-foreground border-border hover:text-foreground hover:border-foreground/20"
@@ -88,7 +88,8 @@ export default async function RecipesPage({
               <Link
                 key={field.key}
                 href={`/recipes?${params.toString()}`}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
+                aria-current={isActive ? "true" : undefined}
+                className={`max-sm:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
                   isActive
                     ? "bg-brand/15 text-brand ring-1 ring-brand/30"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"

@@ -255,7 +255,7 @@ export function ExpensesClient({
           <p className="text-sm">{t("Geen uitgaven gevonden.")}</p>
           <button
             onClick={() => setShowForm(true)}
-            className="mt-3 text-xs text-blue-400 hover:text-blue-300 cursor-pointer"
+            className="max-sm:min-h-11 mt-3 text-xs text-blue-400 hover:text-blue-300 cursor-pointer"
           >
             {t("Voeg je eerste uitgave toe")}
           </button>

@@ -15,7 +15,7 @@ export function VacationSection({ vacations, onCreate, onEdit, onDelete }: Vacat
   return (
     <>
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Calendar className="size-5 text-brand" />
           <h2 className="text-lg font-bold text-white tracking-tight">
@@ -26,7 +26,7 @@ export function VacationSection({ vacations, onCreate, onEdit, onDelete }: Vacat
           onClick={onCreate}
           title={t("Vakantie toevoegen")}
           aria-label={t("Vakantie toevoegen")}
-          className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer"
+          className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer"
         >
           <Plus className="size-3.5" />
           <span className="hidden sm:inline">{t("Vakantie toevoegen")}</span>
@@ -47,7 +47,7 @@ export function VacationSection({ vacations, onCreate, onEdit, onDelete }: Vacat
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => onEdit(v)}
-                      className="text-zinc-400 hover:text-white p-1.5 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
+                      className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-400 hover:text-white p-1.5 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
                       title={t("Bewerken")}
                       aria-label={t("Bewerken")}
                     >
@@ -55,7 +55,7 @@ export function VacationSection({ vacations, onCreate, onEdit, onDelete }: Vacat
                     </button>
                     <button
                       onClick={() => onDelete(v.id)}
-                      className="text-zinc-500 hover:text-red-400 p-1.5 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
+                      className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-500 hover:text-red-400 p-1.5 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
                       title={t("Verwijderen")}
                       aria-label={t("Verwijderen")}
                     >
@@ -98,7 +98,7 @@ export function VacationSection({ vacations, onCreate, onEdit, onDelete }: Vacat
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => onEdit(v)}
-                          className="text-zinc-400 hover:text-white p-1 rounded transition-colors cursor-pointer"
+                          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-400 hover:text-white p-1 rounded transition-colors cursor-pointer"
                           title={t("Bewerken")}
                           aria-label={t("Bewerken")}
                         >
@@ -106,7 +106,7 @@ export function VacationSection({ vacations, onCreate, onEdit, onDelete }: Vacat
                         </button>
                         <button
                           onClick={() => onDelete(v.id)}
-                          className="text-zinc-500 hover:text-red-400 p-1 rounded transition-colors cursor-pointer"
+                          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-500 hover:text-red-400 p-1 rounded transition-colors cursor-pointer"
                           title={t("Verwijderen")}
                           aria-label={t("Verwijderen")}
                         >

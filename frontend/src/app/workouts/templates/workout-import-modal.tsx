@@ -179,7 +179,7 @@ export function WorkoutImportModal() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="size-12 inline-flex items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="max-sm:flex max-sm:size-11 size-12 inline-flex items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         title={t("workout.Import Template")}
         aria-label={t("workout.Import Template")}
       >

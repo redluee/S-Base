@@ -296,7 +296,7 @@ export function MinorStoriesClient({ initialStories, sprints, storyTypes }: Mino
             onClick={() => setGroupBySprint(!groupBySprint)}
             title={groupBySprint ? t("Gegroepeerd per sprint") : t("Vlakke lijst")}
             aria-label={groupBySprint ? t("Gegroepeerd per sprint") : t("Vlakke lijst")}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
+            className={`max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
               groupBySprint
                 ? "bg-zinc-800 border-white/20 text-white"
                 : "bg-zinc-900/60 border-white/5 text-zinc-400 hover:text-white"
@@ -311,7 +311,7 @@ export function MinorStoriesClient({ initialStories, sprints, storyTypes }: Mino
             onClick={openCreateStoryModal}
             title={t("Nieuwe Story")}
             aria-label={t("Nieuwe Story")}
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
           >
             <Plus className="size-3.5" />
             <span className="hidden sm:inline">{t("Nieuwe Story")}</span>

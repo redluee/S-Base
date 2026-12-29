@@ -139,7 +139,7 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
               </div>
               <button
                 onClick={() => setDeleteModalProject(null)}
-                className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800"
+                className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800"
                 aria-label={t("Sluiten")}
               >
                 <X className="size-4" />

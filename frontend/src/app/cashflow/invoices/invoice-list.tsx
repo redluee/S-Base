@@ -34,7 +34,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("number")}
-          className={`flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "number" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "number" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Nummer")}</span>
           <SortHeaderIcon field="number" sortBy={sortBy} sortOrder={sortOrder} />
@@ -42,7 +42,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("client")}
-          className={`flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "client" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "client" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Klant / Project")}</span>
           <SortHeaderIcon field="client" sortBy={sortBy} sortOrder={sortOrder} />
@@ -50,7 +50,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("date")}
-          className={`flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "date" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "date" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Datum")}</span>
           <SortHeaderIcon field="date" sortBy={sortBy} sortOrder={sortOrder} />
@@ -58,7 +58,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("dueDate")}
-          className={`flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "dueDate" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "dueDate" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Vervaldatum")}</span>
           <SortHeaderIcon field="dueDate" sortBy={sortBy} sortOrder={sortOrder} />
@@ -66,7 +66,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("total")}
-          className={`flex items-center justify-end gap-1 hover:text-zinc-300 transition-colors text-right cursor-pointer group ${sortBy === "total" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center justify-end gap-1 hover:text-zinc-300 transition-colors text-right cursor-pointer group ${sortBy === "total" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Totaal")}</span>
           <SortHeaderIcon field="total" sortBy={sortBy} sortOrder={sortOrder} />

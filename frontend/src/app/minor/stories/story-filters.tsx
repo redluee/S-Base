@@ -33,7 +33,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t("Zoek op titel, nummer, criterium, rol...")}
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-brand transition-colors"
+            className="max-sm:min-h-11 w-full pl-9 pr-4 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-brand transition-colors"
           />
         </div>
 
@@ -79,7 +79,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
         <span className="text-[11px] font-semibold text-zinc-500 mr-1">{t("Leeruitkomst:")}</span>
         <button
           onClick={() => setSelectedLU("all")}
-          className={`px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+          className={`max-sm:min-h-11 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
             selectedLU === "all"
               ? "bg-brand/20 border border-brand/40 text-brand"
               : "bg-zinc-950 border border-white/5 text-zinc-400 hover:text-zinc-200"
@@ -91,7 +91,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
           <button
             key={lu}
             onClick={() => setSelectedLU(selectedLU === String(lu) ? "all" : String(lu))}
-            className={`px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+            className={`max-sm:min-h-11 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
               selectedLU === String(lu)
                 ? "bg-brand/20 border border-brand/40 text-brand"
                 : "bg-zinc-950 border border-white/5 text-zinc-400 hover:text-zinc-200"
@@ -110,7 +110,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
               setSelectedStatus("all");
               setSelectedLU("all");
             }}
-            className="text-[11px] text-zinc-500 hover:text-red-400 ml-auto cursor-pointer"
+            className="max-sm:min-h-11 text-[11px] text-zinc-500 hover:text-red-400 ml-auto cursor-pointer"
           >
             {t("Filters resetten")}
           </button>

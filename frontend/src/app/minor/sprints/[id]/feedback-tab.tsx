@@ -33,7 +33,7 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
                 type="date"
                 value={fbDate}
                 onChange={(e) => setFbDate(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                 required
               />
             </label>
@@ -44,7 +44,7 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
                 placeholder={t("bijv. Docent Jan / Peer Lisa")}
                 value={fbFromWhom}
                 onChange={(e) => setFbFromWhom(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                 required
               />
             </label>
@@ -55,7 +55,7 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
                 placeholder={t("Wat was de opmerking?")}
                 value={fbText}
                 onChange={(e) => setFbText(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                 required
               />
             </label>
@@ -67,14 +67,14 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
                   placeholder={t("Wat ga je hiermee doen?")}
                   value={fbAction}
                   onChange={(e) => setFbAction(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                   required
                 />
                 <button
                   type="submit"
                   disabled={addingFeedback}
             aria-label={t("Toevoegen")}
-                  className="px-3.5 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all shrink-0 cursor-pointer disabled:opacity-50"
+                  className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center px-3.5 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all shrink-0 cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="size-3.5" />
                 </button>
@@ -99,7 +99,7 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
                     </div>
                     <button
                       onClick={() => handleDeleteFeedback(fb.id)}
-                      className="text-zinc-500 hover:text-red-400 p-1.5 rounded transition-colors cursor-pointer"
+                      className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-500 hover:text-red-400 p-1.5 rounded transition-colors cursor-pointer"
                       title={t("Verwijderen")}
                       aria-label={t("Verwijderen")}
                     >
@@ -149,7 +149,7 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
                       <td className="py-3 px-4 text-right">
                         <button
                           onClick={() => handleDeleteFeedback(fb.id)}
-                          className="text-zinc-500 hover:text-red-400 p-1 rounded transition-colors cursor-pointer"
+                          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-500 hover:text-red-400 p-1 rounded transition-colors cursor-pointer"
                           title={t("Verwijderen")}
                           aria-label={t("Verwijderen")}
                         >

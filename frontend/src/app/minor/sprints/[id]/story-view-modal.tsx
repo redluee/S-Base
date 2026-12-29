@@ -29,7 +29,7 @@ export function StoryViewModal({ storyTypes, viewingStory, setViewingStoryId, se
             <button
               type="button"
               onClick={() => handleDeleteStory(viewingStory.id)}
-              className="flex items-center justify-center p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+              className="max-sm:size-11 flex items-center justify-center p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
               title={t("Verwijderen")}
               aria-label={t("Verwijderen")}
             >
@@ -38,7 +38,7 @@ export function StoryViewModal({ storyTypes, viewingStory, setViewingStoryId, se
             <button
               type="button"
               onClick={() => handleExportStoryDirect(viewingStory)}
-              className="flex items-center justify-center p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              className="max-sm:size-11 flex items-center justify-center p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
               title={t("Exporteer story als JSON naar klembord")}
               aria-label={t("Exporteer story als JSON naar klembord")}
             >
@@ -51,7 +51,7 @@ export function StoryViewModal({ storyTypes, viewingStory, setViewingStoryId, se
                 setViewingStoryId(null);
                 setEditingPresentationStory(stToEdit);
               }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 text-zinc-200 hover:text-white hover:bg-zinc-700 transition-all cursor-pointer border border-white/10"
+              className="max-sm:min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 text-zinc-200 hover:text-white hover:bg-zinc-700 transition-all cursor-pointer border border-white/10"
               title={t("Show & Tell content bewerken")}
             >
               <Presentation className="size-3.5 text-brand" />
@@ -63,7 +63,7 @@ export function StoryViewModal({ storyTypes, viewingStory, setViewingStoryId, se
             <button
               type="button"
               onClick={() => setViewingStoryId(null)}
-              className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer"
+              className="max-sm:min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer"
             >
               {t("Sluiten")}
             </button>
@@ -74,7 +74,7 @@ export function StoryViewModal({ storyTypes, viewingStory, setViewingStoryId, se
                 setViewingStoryId(null);
                 openEditStoryModal(stToEdit);
               }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
+              className="max-sm:min-h-11 flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
             >
               <Edit3 className="size-4" />
               <span>{t("Story Bewerken")}</span>

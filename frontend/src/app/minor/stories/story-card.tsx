@@ -55,7 +55,7 @@ export function StoryCard({
             {story.sprintNumber ? (
               <Link
                 href={`/minor/sprints/${story.sprintId}`}
-                className="relative z-10 text-xs font-mono font-semibold px-2 py-0.5 rounded bg-zinc-950 border border-white/10 text-zinc-400 hover:text-white hover:border-brand/40 transition-all flex items-center gap-1 shrink-0"
+                className="max-sm:min-h-11 relative z-10 text-xs font-mono font-semibold px-2 py-0.5 rounded bg-zinc-950 border border-white/10 text-zinc-400 hover:text-white hover:border-brand/40 transition-all flex items-center gap-1 shrink-0"
                 title={story.sprintName || undefined}
               >
                 <span>{story.sprintNumber}</span>
@@ -213,7 +213,7 @@ export function StoryCard({
                     href={toExternalHref(ev.url)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-xs sm:text-sm text-zinc-300 hover:text-white hover:border-brand/40 transition-colors"
+                    className="max-sm:min-h-11 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-xs sm:text-sm text-zinc-300 hover:text-white hover:border-brand/40 transition-colors"
                   >
                     <span className="break-all">{ev.title}</span>
                     <ExternalLink className="size-3.5 text-zinc-500 shrink-0" />

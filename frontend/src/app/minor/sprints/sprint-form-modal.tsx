@@ -41,7 +41,7 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
             <button
               type="button"
               onClick={() => onClose()}
-              className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+              className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
               title={t("Sluiten")}
               aria-label={t("Sluiten")}
             >
@@ -58,7 +58,7 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                   placeholder={t("bijv. 1 of 2b")}
                   value={sprintNumber}
                   onChange={(e) => setSprintNumber(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
                   required
                 />
               </label>
@@ -71,7 +71,7 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                   required
                 />
               </label>
@@ -83,7 +83,7 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                   max={60}
                   value={durationDays}
                   onChange={(e) => setDurationDays(Number(e.target.value))}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
                   required
                 />
               </label>
@@ -133,7 +133,7 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                 <button
                   type="button"
                   onClick={() => handleDeleteSprint(editingSprint.id)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors text-xs font-medium cursor-pointer"
+                  className="max-sm:min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors text-xs font-medium cursor-pointer"
                 >
                   <Trash2 className="size-3.5" />
                   <span>{t("Verwijderen")}</span>
@@ -145,14 +145,14 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                 <button
                   type="button"
                   onClick={() => onClose()}
-                  className="px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
+                  className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
                 >
                   {t("Annuleren")}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+                  className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
                 >
                   {saving ? t("Opslaan...") : t("Opslaan")}
                 </button>

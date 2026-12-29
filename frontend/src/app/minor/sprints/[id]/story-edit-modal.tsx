@@ -38,7 +38,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
           <button
             type="button"
             onClick={() => setIsStoryModalOpen(false)}
-            className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+            className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
           >
@@ -86,7 +86,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                 placeholder={t("bijv. US 1.1")}
                 value={storyNumber}
                 onChange={(e) => setStoryNumber(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-brand"
               />
             </label>
             <label className="block">
@@ -96,7 +96,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                 placeholder={t("Korte omschrijving")}
                 value={storyTitle}
                 onChange={(e) => setStoryTitle(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
                 required
               />
             </label>
@@ -116,7 +116,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                   placeholder={t("bijv. beheerder, gebruiker...")}
                   value={asA}
                   onChange={(e) => setAsA(e.target.value)}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
                 />
               </label>
               <label className="block">
@@ -126,7 +126,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                   placeholder={t("bijv. kunnen inloggen met wachtwoord...")}
                   value={iWant}
                   onChange={(e) => setIWant(e.target.value)}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
                 />
               </label>
               <label className="block">
@@ -136,7 +136,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                   placeholder={t("bijv. alleen geautoriseerde personen toegang hebben...")}
                   value={soThat}
                   onChange={(e) => setSoThat(e.target.value)}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
                 />
               </label>
             </div>
@@ -159,7 +159,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                         isChecked ? prev.filter((x) => x !== lu) : [...prev, lu].sort((a, b) => a - b)
                       );
                     }}
-                    className={`px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+                    className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
                       isChecked
                         ? "bg-brand/15 border-brand/40 text-brand"
                         : "bg-zinc-950 border-white/10 text-zinc-400 hover:text-white"
@@ -204,7 +204,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                   <button
                     type="button"
                     onClick={() => handleDeleteStory(editingStory.id)}
-                    className="flex items-center justify-center p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                    className="max-sm:size-11 flex items-center justify-center p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
                     title={t("Verwijderen")}
                     aria-label={t("Verwijderen")}
                   >
@@ -217,7 +217,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                       setIsStoryModalOpen(false);
                       openUnlinkStoryModal(stToUnlink);
                     }}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-amber-400 hover:bg-amber-500/10 transition-colors text-xs sm:text-sm font-medium cursor-pointer"
+                    className="max-sm:min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-lg text-amber-400 hover:bg-amber-500/10 transition-colors text-xs sm:text-sm font-medium cursor-pointer"
                     title={t("Ontkoppel of verplaats story")}
                   >
                     <Unlink className="size-4" />
@@ -228,7 +228,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
               <button
                 type="button"
                 onClick={handleExportStoryJson}
-                className="flex items-center justify-center p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="max-sm:size-11 flex items-center justify-center p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
                 title={t("Exporteer story als JSON naar klembord")}
                 aria-label={t("Exporteer story als JSON naar klembord")}
               >
@@ -239,14 +239,14 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
               <button
                 type="button"
                 onClick={() => setIsStoryModalOpen(false)}
-                className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer"
+                className="max-sm:min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer"
               >
                 {t("Annuleren")}
               </button>
               <button
                 type="submit"
                 disabled={savingStory}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                className="max-sm:min-h-11 flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm disabled:opacity-50"
               >
                 <Check className="size-4" />
                 <span>{savingStory ? t("Opslaan...") : editingStory ? t("Opslaan") : t("Story Aanmaken")}</span>

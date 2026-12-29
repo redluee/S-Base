@@ -198,7 +198,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t("Sluiten")}
-                className="size-10 flex items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                className="max-sm:size-11 size-10 flex items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
               >
                 <X className="size-4" />
               </button>

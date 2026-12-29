@@ -55,7 +55,7 @@ export function PresentationOverview({
         <button
           type="button"
           onClick={() => goToSlide(0)}
-          className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+          className={`max-sm:min-h-11 p-3 rounded-xl border text-left cursor-pointer transition-all ${
             currentSlideIndex === 0
               ? "bg-brand/10 border-brand text-white shadow-lg"
               : "bg-zinc-950 border-white/10 hover:border-white/30 text-zinc-400"
@@ -80,7 +80,7 @@ export function PresentationOverview({
               type="button"
               key={st.id}
               onClick={() => goToSlide(slideNum)}
-              className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+              className={`max-sm:min-h-11 p-3 rounded-xl border text-left cursor-pointer transition-all ${
                 isCurrent
                   ? "bg-zinc-800 border-white/50 text-white shadow-lg"
                   : "bg-zinc-950 border-white/10 hover:border-white/30 text-zinc-400"
@@ -118,7 +118,7 @@ export function PresentationOverview({
         <button
           type="button"
           onClick={() => goToSlide(totalSlides - 1)}
-          className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+          className={`max-sm:min-h-11 p-3 rounded-xl border text-left cursor-pointer transition-all ${
             currentSlideIndex === totalSlides - 1
               ? "bg-brand/10 border-brand text-white shadow-lg"
               : "bg-zinc-950 border-white/10 hover:border-white/30 text-zinc-400"

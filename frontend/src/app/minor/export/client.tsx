@@ -182,7 +182,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
           <button
             onClick={handleExportPDF}
             disabled={exportingPdf || selectedSprintIds.length === 0}
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
           >
             <Download className="size-4 shrink-0" />
             <span>{exportingPdf ? t("PDF genereren...") : t("Download PDF")}</span>
@@ -205,7 +205,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
           <button
             onClick={handleExportExcel}
             disabled={exportingExcel}
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
           >
             <Download className="size-4 text-zinc-400 shrink-0" />
             <span>{exportingExcel ? t("Excel genereren...") : t("Download Excel")}</span>
@@ -228,7 +228,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
           <button
             onClick={handleExportJson}
             disabled={exportingJson || selectedSprintIds.length === 0}
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
           >
             <Download className="size-4 text-zinc-400 shrink-0" />
             <span>{exportingJson ? t("JSON genereren...") : t("Download JSON")}</span>
@@ -247,7 +247,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
 
           <button
             onClick={handleToggleAll}
-            className="text-xs text-brand hover:underline font-semibold cursor-pointer"
+            className="max-sm:min-h-11 text-xs text-brand hover:underline font-semibold cursor-pointer"
           >
             {selectedSprintIds.length === sprints.length ? t("Niets selecteren") : t("Alles selecteren")}
           </button>
@@ -345,14 +345,14 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
                   setExportIssues([]);
                   setPendingExcelSprints(null);
                 }}
-                className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer text-center"
+                className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer text-center"
               >
                 {t("Annuleren")}
               </button>
               <button
                 type="button"
                 onClick={handleConfirmIgnoreIssues}
-                className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer text-center"
+                className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer text-center"
               >
                 {t("Negeren en downloaden")}
               </button>

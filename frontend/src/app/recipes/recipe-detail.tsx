@@ -65,7 +65,7 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 		<div>
 			<Link
 				href="/recipes"
-				className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6 group"
+				className="group -mt-3 mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
 			>
 				<ArrowLeft className="size-4 transition-transform duration-150 ease-out group-hover:-translate-x-0.5" />
 				{t("Taste tracker")}

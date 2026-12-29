@@ -50,7 +50,7 @@ export default async function WorkoutsPage() {
               href="/workouts/new"
               aria-label={t("New Template")}
               title={t("New Template")}
-              className="size-12 inline-flex items-center justify-center rounded-full bg-white/[0.06] text-brand hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="max-sm:flex max-sm:size-11 size-12 inline-flex items-center justify-center rounded-full bg-white/[0.06] text-brand hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <Plus className="size-5" />
             </Link>

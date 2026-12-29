@@ -27,7 +27,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
           onClick={onCreate}
           title={t("Story Type toevoegen")}
           aria-label={t("Story Type toevoegen")}
-          className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
+          className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
         >
           <Plus className="size-3.5" />
           <span className="hidden sm:inline">{t("Story Type toevoegen")}</span>
@@ -68,7 +68,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                     <button
                       type="button"
                       onClick={() => onEdit(st)}
-                      className={`text-zinc-400 ${STORY_TYPE_HOVER_TEXT} p-1 rounded hover:bg-zinc-800 transition-all cursor-pointer`}
+                      className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-400 ${STORY_TYPE_HOVER_TEXT} p-1 rounded hover:bg-zinc-800 transition-all cursor-pointer`}
                       title={t("Story type en kwaliteitscriteria bewerken")}
                     >
                       <Edit2 className="size-3.5 transition-all group-hover:stroke-[2.75]" />
@@ -77,7 +77,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                       <button
                         type="button"
                         onClick={() => onDelete(st.id)}
-                        className="text-zinc-500 hover:text-red-400 p-1 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
+                        className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-500 hover:text-red-400 p-1 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
                         title={t("Verwijderen")}
                       >
                         <Trash2 className="size-3.5" />

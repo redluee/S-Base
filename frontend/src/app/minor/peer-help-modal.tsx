@@ -65,7 +65,7 @@ export function PeerHelpModal({
           <button
             type="button"
             onClick={onClose}
-            className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+            className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
           >
@@ -134,13 +134,13 @@ export function PeerHelpModal({
           <InlineAlert>{error}</InlineAlert>
 
           <div className="pt-2 flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer">
+            <button type="button" onClick={onClose} className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer">
               {t("Annuleren")}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+              className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
             >
               {saving ? t("Opslaan...") : t("Opslaan")}
             </button>

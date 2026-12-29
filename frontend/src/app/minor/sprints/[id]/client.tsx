@@ -104,7 +104,7 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: Mi
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as "planning" | "feedback" | "self_eval" | "reflection")}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`max-sm:min-h-11 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 active
                   ? "bg-brand/15 text-brand border border-brand/30"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"

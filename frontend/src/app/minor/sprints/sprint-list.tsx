@@ -22,7 +22,7 @@ export function SprintList({ filteredSprints, copiedSprintId, openCreateModal, o
           <p>{t("Geen sprints gevonden voor dit filter.")}</p>
           <button
             onClick={openCreateModal}
-            className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all cursor-pointer"
+            className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all cursor-pointer"
           >
             {t("Maak een nieuwe sprint aan")}
           </button>
@@ -102,7 +102,7 @@ export function SprintList({ filteredSprints, copiedSprintId, openCreateModal, o
                     e.stopPropagation();
                     handleExportSprint(s);
                   }}
-                  className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
+                  className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
                   title={copiedSprintId === s.id ? t("Gekopieerd naar klembord!") : t("Sprint kopiëren naar klembord")}
                   aria-label={t("Sprint kopiëren naar klembord")}
                 >
@@ -119,7 +119,7 @@ export function SprintList({ filteredSprints, copiedSprintId, openCreateModal, o
                     e.stopPropagation();
                     openEditModal(s);
                   }}
-                  className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
+                  className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
                   title={t("Bewerken")}
                   aria-label={t("Bewerken")}
                 >
