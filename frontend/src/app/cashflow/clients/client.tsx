@@ -32,6 +32,8 @@ import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useServerState } from "@/lib/use-server-state";
+import { Field } from "@/app/cashflow/field";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 function ClientContractModal({
   client,
@@ -68,28 +70,24 @@ function ClientContractModal({
           <div className="flex items-center gap-2 shrink-0">
             <a
               href={client.contractPdfPath}
+              aria-label={t("Downloaden")}
               download={client.contractPdfName || "contract.pdf"}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors"
             >
               <Download className="size-3.5" />
               <span className="hidden sm:inline">{t("Downloaden")}</span>
             </a>
             <a
               href={client.contractPdfPath}
+              aria-label={t("Openen in nieuw tabblad")}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors"
             >
               <ExternalLink className="size-3.5" />
               <span className="hidden sm:inline">{t("Openen in nieuw tabblad")}</span>
             </a>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
-              aria-label={t("Sluiten")}
-            >
-              <X className="size-5" />
-            </button>
+            <IconAction icon={X} label={t("Sluiten")} onClick={onClose} />
           </div>
         </div>
 
@@ -180,27 +178,21 @@ function ClientForm({
     <form onSubmit={handleSubmit} className="space-y-5 p-5 bg-zinc-900 border border-zinc-800 rounded-xl">
       <h2 className="text-sm font-semibold text-white">{initial?.id ? t("Klant bewerken") : t("Klant aanmaken")}</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs text-zinc-400">{t("Klantnaam")}</Label>
+        <Field label={t("Klantnaam")} error={error} className="sm:col-span-2">
           <Input value={name} onChange={e => setName(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder={t("Bedrijfsnaam of naam")} />
-          {error && <p className="text-xs text-rose-400">{error}</p>}
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs text-zinc-400">{t("Klantadres")}</Label>
+        </Field>
+        <Field label={t("Klantadres")} className="sm:col-span-2">
           <Input value={address} onChange={e => setAddress(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder={t("Straatnaam 1, 1234 AB Stad")} />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("Klantemail")}</Label>
+        </Field>
+        <Field label={t("Klantemail")}>
           <Input type="email" value={email} onChange={e => setEmail(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder="info@bedrijf.nl" />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("KVK-nummer")} <span className="text-zinc-500 font-normal">({t("optioneel")})</span></Label>
+        </Field>
+        <Field label={t("KVK-nummer")} optional>
           <Input value={kvkNumber} onChange={e => setKvkNumber(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder="12345678" />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("Standaardtarief (€/uur)")}</Label>
+        </Field>
+        <Field label={t("Standaardtarief (€/uur)")}>
           <Input type="number" min="0" step="0.01" value={standardRate} onChange={e => setStandardRate(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder="75.00" />
-        </div>
+        </Field>
         <div className="space-y-1.5">
           <Label htmlFor="client-payment-term" className="text-xs text-zinc-400">{t("Betaaltermijn (dagen)")}</Label>
           <Input
@@ -217,10 +209,10 @@ function ClientForm({
         </div>
 
         <div className="space-y-2 sm:col-span-2 pt-2 border-t border-zinc-800/80">
-          <Label className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
+          <p className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
             <FileText className="size-3.5 text-blue-400" />
             {t("Contract / Overeenkomst (PDF)")}
-          </Label>
+          </p>
 
           {contractPdfPath ? (
             <div className="flex items-center justify-between p-3 bg-zinc-800/80 border border-zinc-700 rounded-xl">
@@ -235,33 +227,10 @@ function ClientForm({
                   <p className="text-[11px] text-zinc-400">{t("PDF document gekoppeld")}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <a
-                  href={contractPdfPath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700 transition-colors"
-                  title={t("Contract bekijken")}
-                >
-                  <Eye className="size-3.5" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingContract}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-400 hover:bg-zinc-700 transition-colors cursor-pointer"
-                  title={t("Contract wijzigen")}
-                >
-                  <Upload className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRemoveContract}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-700 transition-colors cursor-pointer"
-                  title={t("Contract verwijderen")}
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
+              <div className="flex shrink-0 items-center">
+                <IconAction icon={Eye} label={t("Contract bekijken")} href={contractPdfPath} newTab />
+                <IconAction icon={Upload} label={t("Contract wijzigen")} tone="view" onClick={() => fileInputRef.current?.click()} disabled={uploadingContract} />
+                <IconAction icon={Trash2} label={t("Contract verwijderen")} tone="danger" onClick={handleRemoveContract} />
               </div>
             </div>
           ) : (
@@ -303,7 +272,7 @@ function ClientForm({
         <Button type="button" onClick={onCancel} className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs px-3 py-1.5">
           <X className="size-3.5 mr-1" />{t("Annuleer")}
         </Button>
-        <Button type="submit" disabled={loading || uploadingContract} className="bg-blue-500 hover:bg-blue-400 text-white text-xs px-3 py-1.5">
+        <Button type="submit" disabled={loading || uploadingContract} className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5">
           <Check className="size-3.5 mr-1" />{loading ? t("Bezig met opslaan...") : t("Save")}
         </Button>
       </div>
@@ -359,7 +328,7 @@ export function ClientsClient({ initialItems }: { initialItems: CashflowClient[]
           <p className="text-xs text-zinc-400 mt-0.5">{items.length} klant{items.length !== 1 ? "en" : ""}</p>
         </div>
         {!showForm && !editing && (
-          <Button onClick={() => setShowForm(true)} className="bg-blue-500 hover:bg-blue-400 text-white text-xs px-3 py-1.5">
+          <Button onClick={() => setShowForm(true)} className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5">
             <Plus className="size-3.5 mr-1" />{t("Nieuwe klant")}
           </Button>
         )}
@@ -390,7 +359,7 @@ export function ClientsClient({ initialItems }: { initialItems: CashflowClient[]
                         <button
                           type="button"
                           onClick={() => setViewingContractClient(item)}
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-medium transition-colors cursor-pointer"
+                          className="relative inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-500/10 after:absolute after:inset-x-0 after:-inset-y-3 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-medium transition-colors cursor-pointer"
                           title={t("Contract bekijken")}
                         >
                           <FileText className="size-3 shrink-0" />
@@ -427,29 +396,9 @@ export function ClientsClient({ initialItems }: { initialItems: CashflowClient[]
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {item.contractPdfPath && (
-                      <button
-                        onClick={() => setViewingContractClient(item)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-400 hover:bg-zinc-800 transition-colors cursor-pointer"
-                        title={t("Contract bekijken")}
-                      >
-                        <Eye className="size-4" />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => setEditing(item)}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
-                    >
-                      <Pencil className="size-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      disabled={deleting === item.id}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
+                  <div className="flex shrink-0 items-center">
+                    <IconAction icon={Pencil} label={t("Bewerken")} subject={item.name} onClick={() => setEditing(item)} />
+                    <IconAction icon={Trash2} label={t("Verwijderen")} subject={item.name} tone="danger" onClick={() => handleDelete(item.id)} disabled={deleting === item.id} />
                   </div>
                 </div>
               )}

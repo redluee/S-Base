@@ -9,6 +9,7 @@ import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { buildInvoicePDFBlob } from "./cashflow-pdf";
 import { formatEuro, formatDate } from "./cashflow-format";
 import { textToHtml } from "@backend/shared/mail-html";
+import { Field } from "@/app/cashflow/field";
 
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -117,7 +118,7 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
           </div>
           <button
             onClick={onClose}
-            className="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+            className="-m-2 flex size-11 items-center justify-center text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
             aria-label={t("Sluiten")}
           >
             <X className="size-4" />
@@ -126,8 +127,7 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
 
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
           <div className="lg:w-[380px] shrink-0 p-5 space-y-4 overflow-y-auto border-b lg:border-b-0 lg:border-r border-zinc-800">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-400">{t("Aan")}</label>
+            <Field label={t("Aan")}>
               <input
                 type="email"
                 value={to}
@@ -135,30 +135,28 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
                 className="w-full text-sm bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand"
                 placeholder={t("naam@bedrijf.nl")}
               />
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-400">{t("Onderwerp")}</label>
+            <Field label={t("Onderwerp")}>
               <input
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 className="w-full text-sm bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand"
               />
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-400">{t("Bericht")}</label>
+            <Field label={t("Bericht")}>
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={8}
                 className="w-full text-sm bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand resize-none"
               />
-            </div>
+            </Field>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-400">{t("Voorbeeld van bericht")}</label>
+              <p className="text-xs font-medium text-zinc-400">{t("Voorbeeld van bericht")}</p>
               <div
                 className="w-full text-sm bg-zinc-950/60 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-300 break-words [&_a]:text-brand [&_a]:underline"
                 onClick={openPreviewLinkInNewTab}
@@ -170,7 +168,7 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
               {t("De factuur wordt als PDF-bijlage meegestuurd.")}
             </p>
 
-            {error && <p className="text-xs text-rose-400">{error}</p>}
+            {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
           </div>
 
           <div className="flex-1 min-h-0 bg-zinc-950/40 p-3 sm:p-4">
@@ -189,14 +187,14 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
         <div className="flex justify-end gap-2 px-5 py-4 border-t border-zinc-800 shrink-0">
           <button
             onClick={onClose}
-            className="px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer"
+            className="min-h-11 px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer"
           >
             {t("Annuleren")}
           </button>
           <button
             onClick={handleSend}
             disabled={sending}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-black bg-brand hover:bg-brand/90 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+            className="flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-black bg-brand hover:bg-brand/90 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
           >
             {sending ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
             {sending ? t("Verzenden...") : t("Verzenden")}
@@ -243,11 +241,11 @@ export function CashflowEmailInvoiceButton({ invoice: initialInvoice, invoiceId,
 
   const buttonClass = iconOnly
     ? "p-1.5 rounded-lg text-zinc-400 hover:text-brand hover:bg-brand/10 transition-colors cursor-pointer disabled:opacity-60"
-    : "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all disabled:opacity-60 cursor-pointer";
+    : "flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all disabled:opacity-60 cursor-pointer";
 
   return (
     <div className={iconOnly ? "inline-flex items-center" : ""}>
-      <button onClick={handleClick} disabled={loading} title={t("Factuur e-mailen")} className={buttonClass}>
+      <button onClick={handleClick} disabled={loading} title={t("Factuur e-mailen")} aria-label={t("Factuur e-mailen")} className={buttonClass}>
         {loading ? (
           <div className="size-3.5 rounded-full border-2 border-brand border-t-transparent animate-spin" />
         ) : (

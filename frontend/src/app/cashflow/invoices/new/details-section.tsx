@@ -9,6 +9,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { INVOICE_STATUSES, type InvoiceStatus } from "@backend/shared/cashflow";
 import { formatDate } from "../../cashflow-format";
 import { toTs } from "./invoice-form-utils";
+import { Field } from "@/app/cashflow/field";
 
 export function DetailsSection({
   automaticServicePeriod,
@@ -55,8 +56,7 @@ export function DetailsSection({
         <div className="space-y-4 p-5 bg-zinc-900 border border-zinc-800 rounded-xl">
           <h2 className="text-sm font-semibold text-zinc-300">{t("Factuurdetails")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs text-zinc-400">{t("Factuurnummer")}</Label>
+            <Field label={t("Factuurnummer")} error={fieldErrors.invoiceNumber}>
               <Input
                 value={invoiceNumber}
                 onChange={e => {
@@ -65,10 +65,7 @@ export function DetailsSection({
                 }}
                 className={`bg-zinc-800 border-zinc-700 font-mono ${fieldErrors.invoiceNumber ? "border-rose-500 focus:border-rose-500 focus:ring-1 focus:ring-rose-500" : ""}`}
               />
-              {fieldErrors.invoiceNumber && (
-                <p className="text-xs text-rose-400 mt-1 font-medium">{fieldErrors.invoiceNumber}</p>
-              )}
-            </div>
+            </Field>
             <div className="space-y-1.5">
               <Label htmlFor="invoice-date" className="text-xs text-zinc-400">{t("Factuurdatum")}</Label>
               <Input id="invoice-date" type="date" value={dateCreated} onChange={e => setDateCreated(e.target.value)} className="min-h-11 bg-zinc-800 border-zinc-700" />
@@ -107,8 +104,7 @@ export function DetailsSection({
                 {t("cashflow.paymentDueHint", { days: String(paymentTermDays) })}
               </p>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs text-zinc-400">{t("Status")}</Label>
+            <Field label={t("Status")}>
               <select
                 value={status}
                 onChange={e => {
@@ -126,22 +122,21 @@ export function DetailsSection({
                 <option value="sent">{t("Verzonden / Openstaand")}</option>
                 <option value="paid">{t("Betaald")}</option>
               </select>
-            </div>
+            </Field>
             {status === "paid" && (
-              <div className="space-y-1.5">
-                <Label className="text-xs text-zinc-400">{t("Datum van betaling")}</Label>
+              <Field label={t("Datum van betaling")}>
                 <Input
                   type="date"
                   value={datePaid}
                   onChange={e => setDatePaid(e.target.value)}
                   className="bg-zinc-800 border-zinc-700"
                 />
-              </div>
+              </Field>
             )}
             <div className="space-y-1.5 flex flex-col justify-end">
-              <Label className="text-xs text-zinc-400">{t("KOR (Kleineondernemersregeling)")}</Label>
+              <p id="kor-heading" className="text-xs font-medium leading-none text-zinc-400">{t("KOR (Kleineondernemersregeling)")}</p>
               <div className="flex items-center gap-2 h-9">
-                <Switch checked={isKor} onCheckedChange={setIsKor} id="kor-toggle" />
+                <Switch checked={isKor} onCheckedChange={setIsKor} id="kor-toggle" aria-labelledby="kor-heading" />
                 <label htmlFor="kor-toggle" className="text-sm text-zinc-300 cursor-pointer">
                   {isKor ? t("Van toepassing") : t("Niet van toepassing")}
                 </label>

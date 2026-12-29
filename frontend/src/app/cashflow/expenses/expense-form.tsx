@@ -7,7 +7,6 @@ import { api, apiErrorMessage } from "@/lib/api";
 import type { CashflowExpense, CashflowTradeName } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Trash2,
   X,
@@ -19,6 +18,8 @@ import {
 } from "lucide-react";
 import { DEFAULT_CATEGORIES } from "./expense-utils";
 import { DEFAULT_EXPENSE_CATEGORY } from "@backend/shared/cashflow";
+import { Field } from "@/app/cashflow/field";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 export function ExpenseForm({
   initial,
@@ -116,19 +117,16 @@ export function ExpenseForm({
       </h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs text-zinc-400">{t("Omschrijving")}</Label>
+        <Field label={t("Omschrijving")} error={error} className="sm:col-span-2">
           <Input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className="bg-zinc-800 border-zinc-700"
             placeholder={t("bijv. Server hosting, Adobe abonnement, Monitor")}
           />
-          {error && <p className="text-xs text-rose-400">{error}</p>}
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("Bedrag (€)")}</Label>
+        <Field label={t("Bedrag (€)")}>
           <Input
             type="number"
             min="0"
@@ -138,20 +136,19 @@ export function ExpenseForm({
             className="bg-zinc-800 border-zinc-700"
             placeholder="0.00"
           />
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("Datum")}</Label>
+        <Field label={t("Datum")}>
           <Input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             className="bg-zinc-800 border-zinc-700"
           />
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("Categorie")}</Label>
+        <div>
+          <Field label={t("Categorie")}>
           <select
             value={isCustomCategory ? "__custom__" : category}
             onChange={(e) => {
@@ -171,18 +168,19 @@ export function ExpenseForm({
             ))}
             <option value="__custom__">+ {t("Aangepaste categorie...")}</option>
           </select>
+          </Field>
           {isCustomCategory && (
             <Input
               value={customCategory}
               onChange={(e) => setCustomCategory(e.target.value)}
               className="mt-2 bg-zinc-800 border-zinc-700"
+              aria-label={t("Aangepaste categorie...")}
               placeholder={t("Typ aangepaste categorie...")}
             />
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("Handelsnaam")}</Label>
+        <Field label={t("Handelsnaam")}>
           <select
             value={tradeNameId}
             onChange={(e) => setTradeNameId(e.target.value)}
@@ -195,24 +193,23 @@ export function ExpenseForm({
               </option>
             ))}
           </select>
-        </div>
+        </Field>
 
         {/* Notes */}
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs text-zinc-400">{t("Notities (optioneel)")}</Label>
+        <Field label={t("Notities (optioneel)")} className="sm:col-span-2">
           <Input
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="bg-zinc-800 border-zinc-700"
             placeholder={t("Extra details of referentienummer...")}
           />
-        </div>
+        </Field>
 
         <div className="space-y-2 sm:col-span-2 pt-2 border-t border-zinc-800/80">
-          <Label className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
+          <p className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
             <FileText className="size-3.5 text-blue-400" />
             {t("Bon / Factuur (PDF of afbeelding)")}
-          </Label>
+          </p>
 
           {receiptPdfPath ? (
             <div className="flex items-center justify-between p-3 bg-zinc-800/80 border border-zinc-700 rounded-xl">
@@ -227,39 +224,18 @@ export function ExpenseForm({
                   <p className="text-[11px] text-zinc-400">{t("Bijlage gekoppeld")}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <a
-                  href={receiptPdfPath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700 transition-colors"
-                  title={t("Bon bekijken")}
-                >
-                  <Eye className="size-3.5" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingReceipt}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-400 hover:bg-zinc-700 transition-colors cursor-pointer"
-                  title={t("Bon wijzigen")}
-                >
-                  <Upload className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRemoveReceipt}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-700 transition-colors cursor-pointer"
-                  title={t("Bon verwijderen")}
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
+              <div className="flex shrink-0 items-center">
+                <IconAction icon={Eye} label={t("Bon bekijken")} href={receiptPdfPath} newTab />
+                <IconAction icon={Upload} label={t("Bon wijzigen")} tone="view" onClick={() => fileInputRef.current?.click()} disabled={uploadingReceipt} />
+                <IconAction icon={Trash2} label={t("Bon verwijderen")} tone="danger" onClick={handleRemoveReceipt} />
               </div>
             </div>
           ) : (
-            <div
+            <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="group flex flex-col items-center justify-center p-4 border border-dashed border-zinc-700 hover:border-blue-500/60 rounded-xl bg-zinc-800/40 hover:bg-zinc-800/70 transition-all cursor-pointer text-center"
+              disabled={uploadingReceipt}
+              className="group flex w-full flex-col items-center justify-center p-4 border border-dashed border-zinc-700 hover:border-blue-500/60 rounded-xl bg-zinc-800/40 hover:bg-zinc-800/70 transition-all cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             >
               {uploadingReceipt ? (
                 <div className="flex items-center gap-2 text-xs text-blue-400">
@@ -277,7 +253,7 @@ export function ExpenseForm({
                   </p>
                 </div>
               )}
-            </div>
+            </button>
           )}
 
           <input
@@ -302,7 +278,7 @@ export function ExpenseForm({
         <Button
           type="submit"
           disabled={loading || uploadingReceipt}
-          className="bg-blue-500 hover:bg-blue-400 text-white text-xs px-3 py-1.5"
+          className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5"
         >
           <Check className="size-3.5 mr-1" />
           {loading ? t("Bezig met opslaan...") : t("Save")}

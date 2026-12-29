@@ -6,11 +6,13 @@ import { api } from "@/lib/api";
 import type { CashflowTradeName } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Building2, Plus, Pencil, Trash2, X, Check, CreditCard, Hash } from "lucide-react";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useServerState } from "@/lib/use-server-state";
+import { Field } from "@/app/cashflow/field";
+import { IconAction } from "@/app/cashflow/icon-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 function TradeNameForm({
   initial,
@@ -41,33 +43,27 @@ function TradeNameForm({
     <form onSubmit={handleSubmit} className="space-y-4 p-5 bg-zinc-900 border border-zinc-800 rounded-xl">
       <h2 className="text-sm font-semibold text-white">{initial?.id ? t("Handelsnaam bewerken") : t("Handelsnaam aanmaken")}</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs text-zinc-400">{t("Handelsnaam")}</Label>
+        <Field label={t("Handelsnaam")} error={error} className="sm:col-span-2">
           <Input value={displayName} onChange={e => setDisplayName(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder={t("bijv. Mijn Bedrijf")} />
-          {error && <p className="text-xs text-rose-400">{error}</p>}
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label className="text-xs text-zinc-400">{t("Adres")}</Label>
+        </Field>
+        <Field label={t("Adres")} className="sm:col-span-2">
           <Input value={address} onChange={e => setAddress(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder={t("Straatnaam 1, 1234 AB Stad")} />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("IBAN")}</Label>
+        </Field>
+        <Field label={t("IBAN")}>
           <Input value={iban} onChange={e => setIban(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder={t("NL00 BANK 0000 0000 00")} />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("KVK-nummer")}</Label>
+        </Field>
+        <Field label={t("KVK-nummer")}>
           <Input value={kvkNumber} onChange={e => setKvkNumber(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder="12345678" />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs text-zinc-400">{t("BTW-nummer")}</Label>
+        </Field>
+        <Field label={t("BTW-nummer")}>
           <Input value={vatNumber} onChange={e => setVatNumber(e.target.value)} className="bg-zinc-800 border-zinc-700" placeholder="NL000000000B01" />
-        </div>
+        </Field>
       </div>
       <div className="flex gap-2 justify-end">
         <Button type="button" onClick={onCancel} className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs px-3 py-1.5">
           <X className="size-3.5 mr-1" />{t("Annuleer")}
         </Button>
-        <Button type="submit" disabled={loading} className="bg-blue-500 hover:bg-blue-400 text-white text-xs px-3 py-1.5">
+        <Button type="submit" disabled={loading} className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5">
           <Check className="size-3.5 mr-1" />{loading ? t("Bezig met opslaan...") : t("Opslaan als concept")}
         </Button>
       </div>
@@ -77,6 +73,7 @@ function TradeNameForm({
 
 export function TradeNamesClient({ initialItems }: { initialItems: CashflowTradeName[] }) {
   const { error: actionError, report } = useActionError();
+  const { confirm, dialog } = useConfirm();
   const [items, setItems] = useServerState<CashflowTradeName[]>(initialItems);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -101,6 +98,7 @@ export function TradeNamesClient({ initialItems }: { initialItems: CashflowTrade
   }
 
   async function handleDelete(id: number) {
+    if (!(await confirm(t("Deze handelsnaam verwijderen?")))) return;
     setDeleting(id);
     try {
       await api.cashflow.tradeNames.delete(id);
@@ -113,13 +111,14 @@ export function TradeNamesClient({ initialItems }: { initialItems: CashflowTrade
   return (
     <div className="px-4 sm:px-6 py-6 max-w-3xl mx-auto space-y-5">
       <InlineAlert>{actionError}</InlineAlert>
+      {dialog}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2"><Building2 className="size-5 text-blue-400" />{t("Handelsnamen")}</h1>
           <p className="text-xs text-zinc-400 mt-0.5">{t("Jouw handelsnamen voor op facturen")}</p>
         </div>
         {!showForm && !editing && (
-          <Button onClick={() => setShowForm(true)} className="bg-blue-500 hover:bg-blue-400 text-white text-xs px-3 py-1.5">
+          <Button onClick={() => setShowForm(true)} className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5">
             <Plus className="size-3.5 mr-1" />{t("Nieuwe handelsnaam")}
           </Button>
         )}
@@ -159,13 +158,9 @@ export function TradeNamesClient({ initialItems }: { initialItems: CashflowTrade
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-1">
-                    <button onClick={() => setEditing(item)} className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer">
-                      <Pencil className="size-3.5" />
-                    </button>
-                    <button onClick={() => handleDelete(item.id)} disabled={deleting === item.id} className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer">
-                      <Trash2 className="size-3.5" />
-                    </button>
+                  <div className="flex">
+                    <IconAction icon={Pencil} label={t("Bewerken")} subject={item.displayName} onClick={() => setEditing(item)} />
+                    <IconAction icon={Trash2} label={t("Verwijderen")} subject={item.displayName} tone="danger" onClick={() => handleDelete(item.id)} disabled={deleting === item.id} />
                   </div>
                 </div>
               )}

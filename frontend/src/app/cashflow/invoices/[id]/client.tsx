@@ -17,6 +17,7 @@ import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useServerState } from "@/lib/use-server-state";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 
 function paidDateOf(invoice: CashflowInvoiceFull): string {
@@ -79,43 +80,35 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {invoice.status !== "paid" && (
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex w-full items-center gap-1.5 sm:w-auto">
               <input
                 type="date"
                 value={paidDateInput}
                 onChange={e => setPaidDateInput(e.target.value)}
                 aria-label={t("Datum van betaling")}
-                className="text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-white focus:outline-none focus:border-brand"
+                className="min-h-11 min-w-0 flex-1 text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-white focus:outline-none focus:border-brand"
               />
               <button
                 onClick={() => handleMarkPaid()}
                 disabled={markingPaid}
-                title={t("Markeer als betaald")}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 border border-brand/20 text-brand text-xs font-semibold hover:bg-brand/20 transition-all cursor-pointer whitespace-nowrap"
+                className="flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 border border-brand/20 text-brand text-xs font-semibold hover:bg-brand/20 transition-all cursor-pointer whitespace-nowrap"
               >
                 <Check className="size-3.5" />
-                <span className="hidden sm:inline">{t("Markeer als betaald")}</span>
+                <span>{t("Markeer als betaald")}</span>
               </button>
             </div>
           )}
           <Link
             href={`/cashflow/invoices/new?edit=${invoice.id}`}
-            title={t("Edit")}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all"
+            aria-label={t("Edit")}
+            className="flex min-h-11 min-w-11 justify-center items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all"
           >
             <Pencil className="size-3.5" />
             <span className="hidden sm:inline">{t("Edit")}</span>
           </Link>
           <CashflowPDFButton invoice={invoice} />
           <CashflowEmailInvoiceButton invoice={invoice} onSent={setInvoice} />
-          <button
-            onClick={handleDelete}
-            disabled={deleting}
-            title={t("Delete")}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-800 transition-all cursor-pointer disabled:opacity-50"
-          >
-            <Trash2 className="size-3.5" />
-          </button>
+          <IconAction icon={Trash2} label={t("Delete")} tone="danger" onClick={handleDelete} disabled={deleting} />
         </div>
       </div>
 

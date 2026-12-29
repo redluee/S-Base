@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Download,
 } from "lucide-react";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 export function ExpenseReceiptModal({
   expense,
@@ -46,28 +47,24 @@ export function ExpenseReceiptModal({
           <div className="flex items-center gap-2 shrink-0">
             <a
               href={expense.receiptPdfPath}
+              aria-label={t("Downloaden")}
               download={expense.receiptPdfName || "bon.pdf"}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors"
             >
               <Download className="size-3.5" />
               <span className="hidden sm:inline">{t("Downloaden")}</span>
             </a>
             <a
               href={expense.receiptPdfPath}
+              aria-label={t("Openen in nieuw tabblad")}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors"
             >
               <ExternalLink className="size-3.5" />
               <span className="hidden sm:inline">{t("Openen in nieuw tabblad")}</span>
             </a>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
-              aria-label={t("Sluiten")}
-            >
-              <X className="size-5" />
-            </button>
+            <IconAction icon={X} label={t("Sluiten")} onClick={onClose} />
           </div>
         </div>
 

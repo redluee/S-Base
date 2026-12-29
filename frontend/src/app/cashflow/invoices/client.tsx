@@ -224,12 +224,10 @@ export function InvoicesClient({
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <FileText className="size-5 text-blue-400" />{t("Facturen")}
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">{filtered.length} facturen · {formatEuro(totalVisible)}</p>
+          <p className="text-xs text-zinc-400 mt-0.5">{t(filtered.length === 1 ? "cashflow.invoiceCountOne" : "cashflow.invoiceCount", { count: String(filtered.length) })} · {formatEuro(totalVisible)}</p>
         </div>
-        <Link href="/cashflow/invoices/new">
-          <button className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold transition-all shadow-lg shadow-blue-500/20 cursor-pointer">
-            <Plus className="size-4" />{t("Nieuwe factuur")}
-          </button>
+        <Link href="/cashflow/invoices/new" className="flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all">
+          <Plus className="size-4" />{t("Nieuwe factuur")}
         </Link>
       </div>
 
@@ -244,7 +242,8 @@ export function InvoicesClient({
             <select
               value={selectedClientId ?? ""}
               onChange={e => handleClientChange(e.target.value)}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
+              aria-label={t("Klant")}
+              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="">{t("Alle klanten")}</option>
               {clients.map(c => (
@@ -257,7 +256,8 @@ export function InvoicesClient({
             <select
               value={selectedProjectId ?? ""}
               onChange={e => handleProjectChange(e.target.value)}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
+              aria-label={t("Project")}
+              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="">{t("Alle projecten")}</option>
               {availableProjects.map(p => (
@@ -270,7 +270,8 @@ export function InvoicesClient({
             <select
               value={selectedYear}
               onChange={e => handleYearChange(e.target.value)}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
+              aria-label={t("Jaar")}
+              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="">{t("Alle jaren")}</option>
               {yearsInInvoices.map(y => (
@@ -297,11 +298,12 @@ export function InvoicesClient({
             <span className="shrink-0">{t("Sorteer op")}:</span>
             <select
               value={`${sortBy}-${sortOrder}`}
+              aria-label={t("Sorteer op")}
               onChange={e => {
                 const [newBy, newOrder] = e.target.value.split("-") as [SortField, SortOrder];
                 handleSortChange(newBy, newOrder);
               }}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
+              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="date-desc">{t("Aanmaakdatum (nieuwste eerst)")}</option>
               <option value="date-asc">{t("Aanmaakdatum (oudste eerst)")}</option>
@@ -321,8 +323,9 @@ export function InvoicesClient({
           {statusPills.map(sp => (
             <button
               key={sp.value}
+              aria-pressed={filterStatus === sp.value}
               onClick={() => handleStatusChange(sp.value)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+              className={`min-h-11 px-3 py-1 rounded-full text-xs sm:min-h-0 font-semibold border transition-all cursor-pointer ${
                 filterStatus === sp.value
                   ? sp.color
                   : "bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700"

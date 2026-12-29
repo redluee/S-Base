@@ -124,14 +124,15 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
         <div className="flex items-center gap-2">
           <Link
             href="/cashflow/expenses"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold transition-all border border-zinc-700"
+            aria-label={t("Uitgaven")}
+            className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold transition-all border border-zinc-700"
           >
             <Receipt className="size-4 text-rose-400" />
             <span className="hidden sm:inline">{t("Uitgaven")}</span>
           </Link>
           <Link
             href="/cashflow/invoices/new"
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold transition-all shadow-lg shadow-blue-500/20"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all"
           >
             <Plus className="size-4" />
             {t("Nieuwe factuur")}

@@ -10,6 +10,7 @@ import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { buildInvoicePDFBlob } from "./cashflow-pdf-builder";
 import { invoicePdfFilename } from "@backend/shared/cashflow";
 import { downloadBlob } from "@/lib/download";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 export { buildInvoicePDFBlob };
 
@@ -170,18 +171,13 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
   if (iconOnly) {
     return (
       <div className="inline-flex items-center">
-        <button
+        <IconAction
+          icon={Download}
+          label={loading ? t("PDF genereren...") : t("PDF downloaden")}
+          tone="view"
           onClick={handleClick}
-          disabled={loading}
-          title={loading ? t("PDF genereren...") : t("PDF downloaden")}
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-400 hover:bg-blue-500/10 transition-colors cursor-pointer disabled:opacity-60"
-        >
-          {loading ? (
-            <div className="size-3.5 rounded-full border-2 border-blue-400 border-t-transparent animate-spin" />
-          ) : (
-            <Download className="size-3.5" />
-          )}
-        </button>
+          busy={loading}
+        />
         {error && <p className="text-xs text-rose-400 mt-1">{error}</p>}
         {modal}
       </div>
@@ -193,8 +189,8 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
       <button
         onClick={handleClick}
         disabled={loading}
-        title={loading ? t("PDF genereren...") : t("PDF downloaden")}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all disabled:opacity-60 cursor-pointer"
+        aria-label={loading ? t("PDF genereren...") : t("PDF downloaden")}
+        className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all disabled:opacity-60 cursor-pointer"
       >
         <Download className="size-3.5" />
         <span className="hidden sm:inline">{loading ? t("PDF genereren...") : t("PDF downloaden")}</span>
