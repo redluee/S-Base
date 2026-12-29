@@ -3,6 +3,8 @@ import { isRecord, type OfflineStorage, readJson, removeKey, writeJson } from ".
 
 export interface QueuedChange {
   key?: string;
+  /** The keys of the older changes that this one contains. */
+  merged?: string[];
 }
 
 export interface StoredQueue<Op> {
@@ -16,7 +18,7 @@ export interface StoredQueue<Op> {
  */
 export function createOfflineQueue<Op extends QueuedChange>(storage: OfflineStorage | null, name: string) {
   const known = new Set<string>();
-  const inherited = new Set<string>();
+  const shared = new Set<string>();
 
   function read(): StoredQueue<Op> {
     const data = readJson(storage, name);
@@ -24,10 +26,18 @@ export function createOfflineQueue<Op extends QueuedChange>(storage: OfflineStor
     return { ops: data.ops as Op[], idMap: isRecord(data.idMap) ? (data.idMap as Record<string, number>) : {} };
   }
 
+  /** A change that was in the storage and is gone from it was sent, or merged with a newer one, by another tab. */
+  const isGone = ({ key }: Op, stored: Op[]) =>
+    key !== undefined && shared.has(key) && !stored.some((op) => op.key === key);
+
+  function share(ops: Op[]) {
+    for (const { key } of ops) if (key) shared.add(key);
+  }
+
   return {
     load(): StoredQueue<Op> {
       const { ops, idMap } = read();
-      for (const { key } of ops) if (key) inherited.add(key);
+      share(ops);
       const own = ops.map((op) => (op.key ? op : withKey(op)));
       for (const { key } of own) if (key) known.add(key);
       return { ops: own, idMap };
@@ -37,15 +47,24 @@ export function createOfflineQueue<Op extends QueuedChange>(storage: OfflineStor
       for (const { key } of ops) if (key) known.add(key);
       const stored = read();
       const others = stored.ops.filter(({ key }) => key !== undefined && !known.has(key));
-      if (others.length + ops.length === 0) return removeKey(storage, name);
-      writeJson(storage, name, { ops: [...others, ...ops], idMap: { ...stored.idMap, ...idMap } });
+      const own = ops.filter((op) => !isGone(op, stored.ops));
+      if (others.length + own.length === 0) return removeKey(storage, name);
+      if (writeJson(storage, name, { ops: [...others, ...own], idMap: { ...stored.idMap, ...idMap } })) share(own);
     },
 
-    /** A change taken over from another tab that is gone from the storage was sent by that tab. */
-    isSentElsewhere({ key }: Op): boolean {
-      return key !== undefined && inherited.has(key) && !read().ops.some((op) => op.key === key);
+    isSentElsewhere(op: Op): boolean {
+      const { ops } = read();
+      return isGone(op, ops) && !ops.some(({ merged }) => op.key !== undefined && merged?.includes(op.key));
     },
   };
+}
+
+const MERGED_KEPT = 50;
+
+/** The key of a change that takes the place of an older one. */
+export function mergedKeys(older: QueuedChange, newer: QueuedChange): QueuedChange {
+  const merged = [...(older.merged ?? []), ...(older.key ? [older.key] : [])].slice(-MERGED_KEPT);
+  return { key: newer.key, ...(merged.length > 0 && { merged }) };
 }
 
 export const withKey = <Op extends QueuedChange>(op: Op): Op => ({ ...op, key: newId() });

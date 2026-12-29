@@ -42,10 +42,13 @@ export function readJson(storage: OfflineStorage | null, key: string): unknown {
 }
 
 /** A full or blocked storage may not stop the app: the change is still in memory and on its way to the server. */
-export function writeJson(storage: OfflineStorage | null, key: string, value: unknown): void {
+export function writeJson(storage: OfflineStorage | null, key: string, value: unknown): boolean {
   try {
     storage?.set(key, JSON.stringify(value));
-  } catch {}
+    return storage !== null;
+  } catch {
+    return false;
+  }
 }
 
 export function removeKey(storage: OfflineStorage | null, key: string): void {
