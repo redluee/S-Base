@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { ApiError, apiErrorMessage } from "@/lib/api";
+import { errorFromBody } from "@/lib/api/core";
 
 describe("API error keys", () => {
   it("translates a backend error key through t()", () => {
@@ -15,6 +16,15 @@ describe("API error keys", () => {
 
   it("keeps untranslated legacy messages as they are", () => {
     expect(new ApiError("Something legacy", 400).message).toBe("Something legacy");
+  });
+
+  it("does not show the text of a server or proxy error page", () => {
+    const message = "Er ging iets mis op de server. Probeer het opnieuw.";
+    expect(errorFromBody(502, "Bad Gateway", "<!DOCTYPE html><h1>Bad gateway</h1>").message).toBe(message);
+    expect(errorFromBody(500, "Internal Server Error", "Internal Server Error").message).toBe(message);
+    expect(errorFromBody(500, "", '{"error":"Internal Server Error"}').message).toBe(message);
+    expect(errorFromBody(413, "Payload Too Large", "<html></html>").message).toBe("Bestand is te groot.");
+    expect(errorFromBody(404, "", '{"error":"common.notFound"}').message).toBe("Niet gevonden.");
   });
 
   it("falls back to a translated key for non-API errors", () => {

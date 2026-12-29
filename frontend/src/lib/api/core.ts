@@ -34,10 +34,13 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
   }
 }
 
+// An answer without a JSON body comes from something in between (Next, Cloudflare), so its text
+// or HTML page is not meant for the user.
 export function errorFromBody(status: number, statusText: string, text: string): ApiError {
   const json = parseJsonObject(text);
   if (json) return new ApiError(typeof json.error === "string" ? json.error : statusText, status, json);
-  return new ApiError(text || statusText, status);
+  if (status === 413) return new ApiError("upload.tooLarge", status);
+  return new ApiError(status >= 500 || !statusText ? "common.serverError" : statusText, status);
 }
 
 export type Fetcher = <T>(path: string, init?: RequestInit) => Promise<T>;

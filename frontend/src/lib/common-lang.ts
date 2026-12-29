@@ -2,6 +2,8 @@ export const commonNl: Record<string, string> = {
   "common.notFound": "Niet gevonden.",
   "common.invalidRequest": "Ongeldige invoer.",
   "common.unauthorized": "Je bent niet ingelogd.",
+  "common.serverError": "Er ging iets mis op de server. Probeer het opnieuw.",
+  "Internal Server Error": "Er ging iets mis op de server. Probeer het opnieuw.",
   "by {admin}": "door {admin}",
   "common.accountMenu": "Accountmenu van {username}",
   "common.forbidden": "Je hebt geen toegang tot deze module.",
