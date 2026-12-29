@@ -4,10 +4,10 @@ import { useState, useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { api, apiErrorMessage } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { ChevronRight, Loader2, Box, ArrowLeft } from "lucide-react";
+import { Loader2, Box, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, LabelText } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from "next/link";
 import { defaultMotd, type Engine, type FolderType, UPLOAD_EXTENSIONS } from "@backend/shared/minecraft";
@@ -15,6 +15,7 @@ import { ServerSettingsStep } from "../../components/ServerSettingsStep";
 import { settingsToProperties, useServerSettings } from "../../components/useServerSettings";
 import { FilesStep } from "./FilesStep";
 import type { StagedFile } from "./staged-files";
+import { WizardSteps } from "@/app/games/minecraft/components/wizard-steps";
 
 const emptySubscribe = () => () => {};
 
@@ -106,7 +107,7 @@ export default function NewTemplatePage() {
     <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-8">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/games/minecraft/templates" className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
+          <Link href="/games/minecraft/templates" aria-label={t("minecraft.backToTemplates")} className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
             <ArrowLeft className="size-5" />
           </Link>
           <div className="size-10 rounded-xl bg-brand/15 border border-brand/30 flex items-center justify-center text-brand">
@@ -118,27 +119,19 @@ export default function NewTemplatePage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs font-semibold overflow-x-auto pb-1">
-        <span className={`px-2.5 py-1 rounded-md transition-colors ${step >= 1 ? "bg-brand text-zinc-950" : "bg-zinc-800 text-zinc-400"}`}>1. {t("Basic Info")}</span>
-        <ChevronRight className="size-3 text-zinc-600 shrink-0" />
-        <span className={`px-2.5 py-1 rounded-md transition-colors ${step >= 2 ? "bg-brand text-zinc-950" : "bg-zinc-800 text-zinc-400"}`}>2. {t("Engine & Version")}</span>
-        <ChevronRight className="size-3 text-zinc-600 shrink-0" />
-        <span className={`px-2.5 py-1 rounded-md transition-colors ${step >= 3 ? "bg-brand text-zinc-950" : "bg-zinc-800 text-zinc-400"}`}>3. {t("Settings")}</span>
-        <ChevronRight className="size-3 text-zinc-600 shrink-0" />
-        <span className={`px-2.5 py-1 rounded-md transition-colors ${step >= 4 ? "bg-brand text-zinc-950" : "bg-zinc-800 text-zinc-400"}`}>4. {t("Mods & Files")}</span>
-      </div>
+      <WizardSteps current={step} steps={[t("Basic Info"), t("Engine & Version"), t("Settings"), t("Mods & Files")]} />
 
       <form onSubmit={handleSubmit} className="p-6 rounded-2xl bg-zinc-900 border border-white/10 space-y-6">
         {error && (
-          <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-sm">
+          <div role="alert" className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-sm">
             {error}
           </div>
         )}
 
         {step === 1 && (
           <div className="space-y-4 animate-in fade-in">
-            <div className="space-y-2">
-              <Label>{t("Template name")}</Label>
+            <label className="block space-y-2">
+              <LabelText>{t("Template name")}</LabelText>
               <Input
                 value={name}
                 onChange={(e) => {
@@ -150,23 +143,23 @@ export default function NewTemplatePage() {
                 required
                 autoFocus
               />
-            </div>
-            <div className="space-y-2">
-              <Label>{t("Notes")}</Label>
+            </label>
+            <label className="block space-y-2">
+              <LabelText>{t("Notes")}</LabelText>
               <Input
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t("Optionele beschrijving of instructies voor dit sjabloon...")}
                 maxLength={256}
               />
-            </div>
+            </label>
           </div>
         )}
 
         {step === 2 && (
           <div className="space-y-4 animate-in fade-in">
-            <div className="space-y-2">
-              <Label>{t("Game version")}</Label>
+            <label className="block space-y-2">
+              <LabelText>{t("Game version")}</LabelText>
               <Select value={mcVersion} onValueChange={(v) => setMcVersion(v ?? "")}>
                 <SelectTrigger>
                   <SelectValue placeholder={t("Game version")} />
@@ -177,7 +170,7 @@ export default function NewTemplatePage() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </label>
 
             <div className="space-y-2">
               <Label>{t("Engine")}</Label>
@@ -186,7 +179,7 @@ export default function NewTemplatePage() {
                   type="button"
                   variant={engine === "vanilla" ? "default" : "outline"}
                   onClick={() => setEngine("vanilla")}
-                  className={engine === "vanilla" ? "bg-emerald-500 hover:bg-emerald-600 text-white" : ""}
+                  className={engine === "vanilla" ? "bg-emerald-500 hover:bg-emerald-400 text-zinc-950" : ""}
                 >
                   {t("Vanilla")}
                 </Button>

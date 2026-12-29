@@ -205,7 +205,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
 
                   <Button
                     size="sm"
-                    className="bg-emerald-500 hover:bg-emerald-600 text-white gap-1.5 font-semibold"
+                    className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 gap-1.5 font-semibold"
                     onClick={() => setIsFullscreen(true)}
                   >
                     <Maximize2 className="size-3.5" />
@@ -260,7 +260,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
             <Button
               size="sm"
               variant="ghost"
-              onClick={handleRefreshMap}
+              onClick={handleRefreshMap} aria-label={t("Restart")}
               className="h-8 px-2.5 text-zinc-300 hover:text-white"
             >
               <RotateCw className="size-4" />
@@ -319,7 +319,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
                 <Button
                   onClick={handleStartServer}
                   disabled={startingServer}
-                  className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold gap-2"
+                  className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold gap-2"
                 >
                   {startingServer ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current" />}
                   {t("Start")} Server

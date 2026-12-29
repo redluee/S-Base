@@ -29,10 +29,10 @@ export function GeneralSection({ activeTab, props, isRunning, handleChange, hand
               {matchesSearch("motd", "Message of the Day (MOTD)") && (
                 <div className="md:col-span-2 space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Message of the Day (MOTD)")}</Label>
+                    <Label htmlFor="prop-motd" className="text-zinc-200">{t("Message of the Day (MOTD)")}</Label>
                     {renderStatusBadge("motd")}
                   </div>
-                  <Input
+                  <Input id="prop-motd"
                     value={props["motd"] ?? DEFAULT_MOTD_PREFIX}
                     onChange={(e) => handleChange("motd", e.target.value)}
                     disabled={isRunning}
@@ -47,10 +47,10 @@ export function GeneralSection({ activeTab, props, isRunning, handleChange, hand
               {matchesSearch("server-port", "Server Port") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Server Port")}</Label>
+                    <Label htmlFor="prop-server-port" className="text-zinc-200">{t("Server Port")}</Label>
                     {renderStatusBadge("server-port")}
                   </div>
-                  <Input
+                  <Input id="prop-server-port"
                     type="number"
                     min={1}
                     max={65535}
@@ -68,10 +68,10 @@ export function GeneralSection({ activeTab, props, isRunning, handleChange, hand
               {matchesSearch("max-players", "Max Players") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Max Players")}</Label>
+                    <Label htmlFor="prop-max-players" className="text-zinc-200">{t("Max Players")}</Label>
                     {renderStatusBadge("max-players")}
                   </div>
-                  <Input
+                  <Input id="prop-max-players"
                     type="number"
                     min={1}
                     max={99999}

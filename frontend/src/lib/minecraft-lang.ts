@@ -1,4 +1,5 @@
 export const minecraftNl: Record<string, string> = {
+  "minecraft.backToTemplates": "Terug naar sjablonen",
   "minecraft.serverNotFound": "Server niet gevonden",
   "minecraft.templateNotFound": "Sjabloon niet gevonden.",
   "minecraft.templateFileMissing": "Een of meer sjabloonbestanden ontbreken op de server. Upload ze opnieuw.",
@@ -296,7 +297,6 @@ export const minecraftNl: Record<string, string> = {
   "mijn-server": "mijn-server",
   "Vuur verspreidt zich en dooft uit (doFireTick)": "Vuur verspreidt zich en dooft uit (doFireTick)",
   "Willekeurig (Random)": "Willekeurig (Random)",
-  "2. Versie & Engine": "2. Versie & Engine",
   "3-32 tekens (alleen kleine letters, cijfers en koppeltekens)": "3-32 tekens (alleen kleine letters, cijfers en koppeltekens)",
   "Sleep bestanden hierheen of klik om te uploaden": "Sleep bestanden hierheen of klik om te uploaden",
   "bijv. Survival Multiplayer, Speedrun Base": "bijv. Survival Multiplayer, Speedrun Base",

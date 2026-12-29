@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, LabelText } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { JavaMemorySelector } from "@/app/games/minecraft/components/JavaMemorySelector";
 
@@ -265,7 +265,7 @@ export default function ImportServerPage() {
           <div className="space-y-2">
             <Label>{t("Folder path on server")}</Label>
             <div className="flex gap-2">
-              <Input
+              <Input aria-label={t("Folder path on server")}
                 value={serverDir}
                 onChange={(e) => setServerDir(e.target.value)}
                 placeholder={t("e.g. /home/stevo/minecraft/servers/my-server")}
@@ -348,8 +348,8 @@ export default function ImportServerPage() {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t("Server name")}</Label>
+          <label className="block space-y-2">
+            <LabelText>{t("Server name")}</LabelText>
             <Input
               value={displayName}
               onChange={(e) => {
@@ -362,10 +362,10 @@ export default function ImportServerPage() {
               maxLength={64}
               required
             />
-          </div>
+          </label>
 
-          <div className="space-y-2">
-            <Label>{t("Server slug")}</Label>
+          <label className="block space-y-2">
+            <LabelText>{t("Server slug")}</LabelText>
             <Input
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, SLUG_MAX_LENGTH))}
@@ -377,12 +377,12 @@ export default function ImportServerPage() {
               required
             />
             <p className="text-[10px] text-zinc-500">{t("Slug must be 3-32 chars, lowercase, hyphens only.")}</p>
-          </div>
+          </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t("Game version")}</Label>
+          <label className="block space-y-2">
+            <LabelText>{t("Game version")}</LabelText>
             <Select value={mcVersion} onValueChange={(v) => setMcVersion(v ?? "")}>
               <SelectTrigger>
                 <SelectValue placeholder={t("Game version")} />
@@ -393,7 +393,7 @@ export default function ImportServerPage() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </label>
 
           <div className="space-y-2">
             <Label>{t("Engine")}</Label>
@@ -402,7 +402,7 @@ export default function ImportServerPage() {
                 type="button"
                 variant={engine === "vanilla" ? "default" : "outline"}
                 onClick={() => setEngine("vanilla")}
-                className={`flex-1 ${engine === "vanilla" ? "bg-emerald-500 hover:bg-emerald-600 text-white font-bold" : ""}`}
+                className={`flex-1 ${engine === "vanilla" ? "bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold" : ""}`}
               >
                 {t("Vanilla")}
               </Button>
@@ -422,8 +422,8 @@ export default function ImportServerPage() {
           <JavaMemorySelector value={javaArgs} onChange={setJavaArgs} engine={engine} />
         </div>
 
-        <div className="space-y-2">
-          <Label>{t("Folder path on server")}</Label>
+        <label className="block space-y-2">
+          <LabelText>{t("Folder path on server")}</LabelText>
           <Input
             value={serverDir}
             onChange={(e) => setServerDir(e.target.value)}
@@ -431,7 +431,7 @@ export default function ImportServerPage() {
             className="font-mono text-xs"
             required
           />
-        </div>
+        </label>
 
         <div className="flex justify-end pt-4 border-t border-white/5">
           <Button

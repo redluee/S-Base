@@ -297,7 +297,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
               )}
             </>
           ) : (
-            <Button size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-white" onClick={() => handleAction("start")} disabled={!!loadingAction}>
+            <Button size="sm" className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950" onClick={() => handleAction("start")} disabled={!!loadingAction}>
               {loadingAction === "start" ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 mr-1.5 fill-current" />}
               {t("Start")}
             </Button>

@@ -223,7 +223,7 @@ export default function FileManagerPage() {
         
         <div className="flex flex-wrap items-center gap-2">
           <Select value={sourceSlug} onValueChange={(v) => handleSourceSlugChange(v ?? "")}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger aria-label={t("Copy from server")} className="w-[180px]">
               <SelectValue placeholder={t("Copy from server")} />
             </SelectTrigger>
             <SelectContent>
@@ -236,7 +236,7 @@ export default function FileManagerPage() {
           {sourceSlug && sourceFiles.length > 0 && (
             <>
               <Select value={selectedSourceFile} onValueChange={(v) => setSelectedSourceFile(v ?? "")}>
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger aria-label={t("Select file")} className="w-[200px]">
                   <SelectValue placeholder={t("Select file")} />
                 </SelectTrigger>
                 <SelectContent>
