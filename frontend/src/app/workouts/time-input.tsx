@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
-import { shiftClockDigits } from "@/app/workouts/duration";
+import { typeClock } from "@/app/workouts/duration";
 import { cn } from "@/lib/utils";
 
 interface TimeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
@@ -13,6 +13,7 @@ interface TimeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement
 export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
   ({ value, onChange, onFocus, className, ...props }, ref) => {
     const [displayValue, setDisplayValue] = useState(value);
+    const justOpened = useRef(false);
 
     useEffect(() => {
       setDisplayValue(value);
@@ -20,14 +21,16 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
-      
+      const replacing = justOpened.current;
+      justOpened.current = false;
+
       if (!raw) {
         setDisplayValue("");
         onChange("");
         return;
       }
 
-      let formatted = shiftClockDigits(raw);
+      let formatted = typeClock(raw, displayValue, replacing);
       if (formatted === "00:00" && raw.length < displayValue.length) formatted = "";
 
       setDisplayValue(formatted);
@@ -45,7 +48,8 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
         onChange={handleChange}
         onFocus={(e) => {
           const input = e.currentTarget;
-          requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+          justOpened.current = true;
+          requestAnimationFrame(() => input.select());
           onFocus?.(e);
         }}
         placeholder="00:00"

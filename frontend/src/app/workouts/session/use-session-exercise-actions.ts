@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { applyExerciseDraft, setsFromDraft } from "@/app/workouts/session/edit-exercise";
 import { createTempExerciseId, setExerciseAssisted } from "@/app/workouts/session/offline-workout";
-import { resolveTempExerciseId } from "@/app/workouts/session/offline-sync-coordination";
+import { findExerciseIndex } from "@/app/workouts/session/offline-sync-coordination";
 import type { ExerciseRowData } from "@/app/workouts/(main)/exercises/exercise-edit-block";
 import {
   buildEditDraft,
@@ -45,9 +45,8 @@ export function useSessionExerciseActions({ session, sessionRef, setSession, sav
   const [editing, setEditing] = useState<EditingExercise | null>(null);
   const [editingExerciseDraft, setEditingExerciseDraft] = useState<ExerciseRowData | null>(null);
 
-  const editingId = editing && session ? resolveTempExerciseId(session.sessionId, editing.id) : null;
-  const editingPosition = (session?.exercises ?? []).findIndex((ex) => ex.sessionExerciseId === editingId);
-  const editingExerciseIdx = editing && editingPosition >= 0 ? editingPosition : null;
+  const editingPosition = session && editing ? findExerciseIndex(session.sessionId, session.exercises ?? [], editing.id) : -1;
+  const editingExerciseIdx = editingPosition >= 0 ? editingPosition : null;
 
   function stopEditing() {
     setEditing(null);
@@ -242,9 +241,8 @@ export function useSessionExerciseActions({ session, sessionRef, setSession, sav
         : defaultSetList(3, 10, defaultWeight, defaultDistance, defaultDuration);
 
     const current = sessionRef.current ?? session;
-    const currentId = resolveTempExerciseId(current.sessionId, exerciseId);
     const exercises = [...(current.exercises ?? [])];
-    const idx = exercises.findIndex((ex) => ex.sessionExerciseId === currentId);
+    const idx = findExerciseIndex(current.sessionId, exercises, exerciseId);
     if (idx === -1) return;
     exercises[idx] = {
       ...exercises[idx],

@@ -24,6 +24,13 @@ export function resolveTempExerciseId(sessionId: number, id: number | null | und
   return resolvedTempIds.get(sessionId)?.get(id) ?? id;
 }
 
+/** The position of an exercise, also when only one side already knows the id the server gave it. */
+export function findExerciseIndex(sessionId: number, exercises: SessionExercise[], id: number | null): number {
+  const wanted = resolveTempExerciseId(sessionId, id);
+  if (wanted == null) return -1;
+  return exercises.findIndex((ex) => resolveTempExerciseId(sessionId, ex.sessionExerciseId) === wanted);
+}
+
 export function resolveExerciseIds(sessionId: number, exercises: SessionExercise[]): SessionExercise[] {
   const map = resolvedTempIds.get(sessionId);
   if (!map || map.size === 0) return exercises;

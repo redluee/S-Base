@@ -30,6 +30,12 @@ export function formatMinutesSeconds(totalSeconds: number): string {
   return sec > 0 ? `${min}m ${sec}s` : `${min}m`;
 }
 
+/** The first digits typed into a field that was just opened replace its time instead of extending it. */
+export function typeClock(raw: string, shown: string, justOpened: boolean): string {
+  const typed = justOpened && raw.length > shown.length && raw.startsWith(shown) ? raw.slice(shown.length) : raw;
+  return shiftClockDigits(typed);
+}
+
 export function shiftClockDigits(raw: string): string {
   const digits = raw.replace(/\D/g, "").replace(/^0+/, "").slice(-6).padStart(4, "0");
   const hours = digits.slice(0, -4);

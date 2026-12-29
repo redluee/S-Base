@@ -17,7 +17,7 @@ import { RepTimerModal } from "@/app/workouts/session/rep-timer-modal";
 import { SessionConflictDialog } from "@/app/workouts/session/session-conflict-dialog";
 import { parseSessionConflict, sessionPath, type ActiveSessionInfo } from "@/app/workouts/session/session-conflict";
 import type { FullWorkoutSession } from "@backend/types/shared";
-import { rememberSession, restoreSession } from "@/app/workouts/session/session-memory";
+import { leavePage, rememberSession, restoreSession } from "@/app/workouts/session/session-memory";
 import { calculateTotalVolume } from "@/app/workouts/session/workout-session-helpers";
 import { areAllExercisesFinished } from "@/app/workouts/session/workout-exercise-card-utils";
 import { WorkoutSessionHeader } from "@/app/workouts/session/workout-session-header";
@@ -48,6 +48,7 @@ export function WorkoutSessionLive({ session, autoFinish }: WorkoutSessionProps)
   const hydrated = useHydrated();
   const [opened] = useState(session);
   const restored = useMemo(() => (hydrated && opened ? restoreSession(opened) : opened), [hydrated, opened]);
+  useEffect(() => () => void (opened && leavePage(opened)), [opened]);
   return <LiveSession key={restored === opened ? "page" : "device"} session={restored} autoFinish={autoFinish} />;
 }
 
@@ -147,14 +148,17 @@ function LiveSession({ session: initialSession, autoFinish = false }: WorkoutSes
   });
   const { summaryNotes, setSummaryNotes } = finish;
 
-  // Sync name and notes only when a different session is loaded, never on set updates
+  // A newer version from the server replaces the name and notes, but not text that is being typed
+  const savedName = session?.name || t("Workout Session");
+  const savedNotes = session?.notes || "";
+  const filled = useRef<{ name: string; notes: string } | null>(null);
   useEffect(() => {
-    const current = sessionRef.current;
-    if (current) {
-      setSessionName(current.name || t("Workout Session"));
-      setSummaryNotes(current.notes || "");
-    }
-  }, [loadedSessionId, setSummaryNotes]);
+    if (!loadedSessionId) return;
+    const before = filled.current;
+    filled.current = { name: savedName, notes: savedNotes };
+    setSessionName((typed) => (!before || typed === before.name ? savedName : typed));
+    setSummaryNotes((typed) => (!before || typed === before.notes ? savedNotes : typed));
+  }, [loadedSessionId, savedName, savedNotes, setSummaryNotes]);
 
   const setActions = useSessionSetActions({
     session,

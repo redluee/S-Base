@@ -127,6 +127,7 @@ export function useSessionFinish({
       }
       updatePayload.notes = summaryNotes.trim();
       await api.workouts.sessions.update(session.sessionId, updatePayload);
+      setSession((prev) => (prev ? { ...prev, ...updatePayload } : prev));
       await syncPromiseChain.current;
       bypassWarningRef.current = true;
       router.push(`/workouts/history/${session.sessionId}`);

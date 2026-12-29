@@ -4,7 +4,7 @@ import type { FullWorkoutSession, SessionExercise } from "@backend/types/shared"
 import { getOfflineSession, saveOfflineSession } from "./offline-workout";
 import { resetSessionSyncCoordination } from "./offline-sync-coordination";
 import { stageExerciseEdit } from "./session-edit-sync";
-import { forgetSession, rememberSession, restoreSession } from "./session-memory";
+import { forgetSession, leavePage, rememberSession, restoreSession } from "./session-memory";
 
 function exercise(id: number, completed: number): SessionExercise {
   return { sessionExerciseId: id, exerciseName: "Squat", sortOrder: 0, sets: [{ setNumber: 1, reps: 5, completed }] };
@@ -115,12 +115,21 @@ describe("saving an edited workout", () => {
     expect(getOfflineSession(7)).toBeNull();
   });
 
-  it("restores the last known version instead of the props of an earlier visit", () => {
+  it("restores the last known version when the browser shows an earlier page again", () => {
     const earlier = session();
     expect(restoreSession(earlier)).toBe(earlier);
     rememberSession(session({ exercises: [exercise(50, 1)] }));
+    leavePage(earlier);
     expect(restoreSession(earlier).exercises[0].sets[0].completed).toBe(1);
+  });
+
+  it("prefers a new version from the server over what this tab knew, but not over unsent changes", () => {
+    const opened = session({ notes: "N1" });
+    rememberSession(opened);
+    leavePage(opened);
+    const visit = session({ notes: "N2", exercises: [exercise(50, 1), exercise(51, 0)] });
+    expect(restoreSession(visit)).toBe(visit);
     saveOfflineSession(session({ name: "nog niet verstuurd" }));
-    expect(restoreSession(earlier).name).toBe("nog niet verstuurd");
+    expect(restoreSession(visit).name).toBe("nog niet verstuurd");
   });
 });

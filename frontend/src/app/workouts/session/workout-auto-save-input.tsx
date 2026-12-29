@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { parseDecimal, parseInteger, sanitizeDecimalInput, sanitizeIntegerInput } from "@/app/workouts/number-input";
-import { formatClockInput, parseClock, shiftClockDigits } from "@/app/workouts/duration";
+import { formatClockInput, parseClock, typeClock } from "@/app/workouts/duration";
 import type { InputKind } from "@/app/workouts/session/workout-exercise-card-utils";
 
 interface AutoSaveInputProps
@@ -23,6 +23,7 @@ function sameInputValue(kind: InputKind, a: string, b: string): boolean {
 
 export function AutoSaveInput({ kind, value, onSave, className, ...props }: AutoSaveInputProps) {
   const [{ localValue, edited }, setDraft] = useState({ localValue: value, edited: false });
+  const justOpened = useRef(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -45,7 +46,8 @@ export function AutoSaveInput({ kind, value, onSave, className, ...props }: Auto
     if (kind !== "time") return;
     const input = e.currentTarget;
     if (!edited) setDraft({ localValue: formatClockInput(parseClock(localValue)) || "00:00", edited: false });
-    requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+    justOpened.current = true;
+    requestAnimationFrame(() => input.select());
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -56,9 +58,11 @@ export function AutoSaveInput({ kind, value, onSave, className, ...props }: Auto
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
+    const replacing = justOpened.current;
+    justOpened.current = false;
     const sanitized = kind === "decimal" ? sanitizeDecimalInput(raw)
       : kind === "integer" ? sanitizeIntegerInput(raw)
-        : shiftClockDigits(raw);
+        : typeClock(raw, localValue, replacing);
     setDraft({ localValue: sanitized, edited: true });
   };
 
