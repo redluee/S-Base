@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import { Loader2, Save, FileText, ArrowLeft, Search, Plus, Trash2, Settings, Swords, Globe, Gauge, Sliders, CheckCircle2, X, Lock, AlertTriangle, Radio } from "lucide-react";
@@ -192,7 +192,7 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
       {dialog}
-      <InlineAlert>{error}</InlineAlert>
+      <PageAlert>{error}</PageAlert>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Link

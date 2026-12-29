@@ -18,7 +18,7 @@ import {
 import { YearSelector } from "./year-selector";
 import { formatEuro } from "./cashflow-format";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { useServerState } from "@/lib/use-server-state";
 
 
@@ -45,7 +45,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
   const [statsByYear, setStatsByYear] = useServerState<Record<number, CashflowDashboardStats>>(
     useMemo(() => ({ [initialYear]: initialStats }), [initialYear, initialStats])
   );
-  const { error: loadError, report } = useActionError();
+  const { error: loadError, report, clear } = useActionError();
   const [activeMonthTooltip, setActiveMonthTooltip] = useState<string | null>(null);
 
   const currentYear = new Date().getFullYear();
@@ -56,6 +56,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
   const loading = !stats;
 
   const handleYearChange = (year: number) => {
+    clear();
     setSelectedYear(Math.max(minYear, Math.min(maxYear, year)));
   };
 
@@ -115,7 +116,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
 
   return (
     <div className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-6">
-      <InlineAlert>{loadError}</InlineAlert>
+      <PageAlert>{loadError}</PageAlert>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">{t("Cashflow")}</h1>

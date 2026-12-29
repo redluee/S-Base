@@ -9,7 +9,7 @@ import Link from "next/link";
 import { ArrowLeft, Play, Upload, Check } from "lucide-react";
 import { useStartTemplate } from "@/app/workouts/templates/use-start-template";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { InlineAlert, PageAlert } from "@/components/ui/inline-alert";
 import { formatNumberNl } from "@/app/workouts/number-input";
 import { trackingKind } from "@backend/shared/workout";
 import { formatClock } from "@/app/workouts/duration";
@@ -125,7 +125,7 @@ export function WorkoutTemplateDetail({ template }: { template: FullWorkoutTempl
         </div>
       </div>
 
-      <InlineAlert className="mb-4">{actionError}</InlineAlert>
+      <PageAlert className="mb-4">{actionError}</PageAlert>
 
       <ConfirmDialog
         open={showDeleteConfirm}

@@ -16,7 +16,7 @@ import { PeerHelpModal } from "./peer-help-modal";
 import { SprintFormModal } from "./sprints/sprint-form-modal";
 import { useSprintDates } from "./sprints/use-sprint-dates";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { TOTAL_REQUIRED_PASSES } from "@/app/minor/learning-outcomes";
 import { today } from "@backend/shared/dates";
 import { DEFAULT_SPRINT_DAYS, passProgress } from "@backend/shared/minor";
@@ -28,7 +28,8 @@ interface MinorDashboardClientProps {
 }
 
 export function MinorDashboardClient({ initialStats, initialSprints }: MinorDashboardClientProps) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const [stats, setStats] = useServerState<MinorDashboardStats>(initialStats);
   const [sprints, setSprints] = useServerState<MinorSprint[]>(initialSprints);
   const [isPeerModalOpen, setIsPeerModalOpen] = useState(false);
@@ -88,8 +89,7 @@ export function MinorDashboardClient({ initialStats, initialSprints }: MinorDash
   const projectedPercentage = Math.min(100, Math.round((totalProjected / TOTAL_REQUIRED_PASSES) * 100));
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
@@ -189,6 +189,6 @@ export function MinorDashboardClient({ initialStats, initialSprints }: MinorDash
           onSubmit={handleSaveSprint}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

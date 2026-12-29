@@ -12,7 +12,7 @@ import { SprintList } from "./sprint-list";
 import { SprintFormModal } from "./sprint-form-modal";
 import { useSprintDates } from "./use-sprint-dates";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { today } from "@backend/shared/dates";
 import { DEFAULT_SPRINT_DAYS, formatDate } from "@backend/shared/minor";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -24,7 +24,8 @@ interface MinorSprintsClientProps {
 
 export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) {
   const { confirm, dialog } = useConfirm();
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const router = useRouter();
   const [sprints, setSprints] = useServerState<MinorSprint[]>(initialSprints);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -131,9 +132,8 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {dialog}
-      <InlineAlert>{actionError}</InlineAlert>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
@@ -226,6 +226,6 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
           router.push(`/minor/sprints/${imported.id}`);
         }}
       />
-    </div>
+    </ActionErrorScope>
   );
 }

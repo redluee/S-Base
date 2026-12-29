@@ -24,7 +24,7 @@ import {
 } from "./invoice-utils";
 import { OPEN_INVOICE_STATUSES } from "@backend/shared/cashflow";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useServerState } from "@/lib/use-server-state";
 
@@ -38,7 +38,8 @@ export function InvoicesClient({
   clients: CashflowClient[];
   projects: CashflowProject[];
 }) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const { confirm, dialog } = useConfirm();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -216,8 +217,7 @@ export function InvoicesClient({
   ];
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
       {dialog}
       <div className="flex items-center justify-between">
         <div>
@@ -355,7 +355,7 @@ export function InvoicesClient({
           handleDelete={handleDelete}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }
 

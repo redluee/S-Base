@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { api, ApiError, type McServerDetail, type McServerStatus } from "@/lib/api";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import Link from "next/link";
@@ -227,7 +227,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {dialog}
-      <InlineAlert>{actionError.error ?? pollError}</InlineAlert>
+      <PageAlert>{actionError.error ?? pollError}</PageAlert>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-zinc-900 border border-white/10">
         <div className="flex items-center gap-4">
           <div className="size-12 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shadow-[0_0_1.5rem_-0.25rem_rgba(14,165,233,0.4)]">

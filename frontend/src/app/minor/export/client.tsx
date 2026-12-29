@@ -17,7 +17,7 @@ import { api, type MinorSprint, type MinorSprintFull } from "@/lib/api";
 import { downloadLogboek, downloadSprintsJson, logboekOwner } from "@/app/minor/export-files";
 import { validateSprintForExport } from "@/app/minor/export-validation";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 
 interface MinorExportClientProps {
@@ -138,7 +138,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <InlineAlert>{error}</InlineAlert>
+      <PageAlert>{error}</PageAlert>
       <div>
         <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
           {t("Verzamelexport Portfolio")}

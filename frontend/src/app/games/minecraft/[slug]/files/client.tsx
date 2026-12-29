@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { FOLDER_TYPES, type FolderType } from "@backend/shared/minecraft";
 import { api, type McFileInfo, type McServer } from "@/lib/api";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formatFileSize } from "../../file-size";
 import { t } from "@/lib/lang";
@@ -187,7 +187,7 @@ export default function FileManagerPage() {
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
       {dialog}
-      <InlineAlert>{error ?? notice}</InlineAlert>
+      <PageAlert>{error ?? notice}</PageAlert>
       <div className="flex items-center gap-4 mb-6">
         <Link href={`/games/minecraft/${slug}`} aria-label={t("Back")} className="flex size-11 items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
           <ArrowLeft className="size-5" />

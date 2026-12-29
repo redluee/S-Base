@@ -14,7 +14,7 @@ import { CashflowEmailInvoiceButton } from "../../cashflow-email-modal";
 import { formatEuro, formatDate } from "../../cashflow-format";
 import { statusConfig } from "../invoice-utils";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useServerState } from "@/lib/use-server-state";
 import { IconAction } from "@/app/cashflow/icon-action";
@@ -25,7 +25,8 @@ function paidDateOf(invoice: CashflowInvoiceFull): string {
 }
 
 export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: CashflowInvoiceFull }) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const { confirm, dialog } = useConfirm();
   const router = useRouter();
   const [invoice, setInvoice] = useServerState<CashflowInvoiceFull>(initialInvoice);
@@ -62,8 +63,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
   const cfg = statusConfig[invoice.status];
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-3xl mx-auto space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-3xl mx-auto space-y-6">
       {dialog}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
@@ -328,6 +328,6 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
           </div>
         </div>
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

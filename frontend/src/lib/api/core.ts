@@ -1,6 +1,7 @@
 import { USER_CHANGED_KEY } from "@backend/shared/session";
 import { t } from "../lang";
 import { markPageUserChanged, pageUserHeaders } from "./page-user";
+import { announceSaved, startRequest } from "./saved-signal";
 
 export class ApiError extends Error {
   status: number;
@@ -54,6 +55,7 @@ export function errorFromBody(status: number, statusText: string, text: string):
 export type Fetcher = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const startedAt = startRequest();
   const res = await fetch(`/api${path}`, {
     credentials: "include",
     ...init,
@@ -67,6 +69,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const text = await res.text().catch(() => "");
     throw errorFromBody(res.status, res.statusText, text);
   }
+  if (init?.method && init.method !== "GET") announceSaved(startedAt);
   return res.json();
 }
 
@@ -76,6 +79,7 @@ export async function fetchBlob(url: string): Promise<Blob | null> {
 }
 
 export async function requestForm<T>(path: string, body: FormData): Promise<T> {
+  const startedAt = startRequest();
   const res = await fetch(`/api${path}`, {
     method: "POST",
     body,
@@ -86,6 +90,7 @@ export async function requestForm<T>(path: string, body: FormData): Promise<T> {
     const text = await res.text().catch(() => "");
     throw errorFromBody(res.status, res.statusText, text);
   }
+  announceSaved(startedAt);
   return res.json();
 }
 

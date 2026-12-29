@@ -25,7 +25,7 @@ import { LinkStoryModal } from "./link-story-modal";
 import { UnlinkStoryModal } from "./unlink-story-modal";
 import { ExportWarningModal } from "./export-warning-modal";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 
 interface MinorSprintDetailClientProps {
   initialSprint: MinorSprintFull;
@@ -34,7 +34,8 @@ interface MinorSprintDetailClientProps {
 }
 
 export function MinorSprintDetailClient({ initialSprint, initialStoryTypes, startPresenting }: MinorSprintDetailClientProps) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const data = useSprintData(initialSprint, report);
   const { sprint, setSprint, reloadSprint, getCurrentFullSprint, selfEvals, handleSaveEvalsAndAssessments, handleSaveReflection } = data;
   const [activeTab, setActiveTab] = useState<Tab>("planning");
@@ -81,8 +82,7 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes, star
   const missingLU5 = !uniqueLUsInSprint.has(5);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <SprintHeader setIsPresentationOpen={setIsPresentationOpen} data={data} exporter={exporter} />
 
       <SprintBanners hasFewLUs={hasFewLUs} missingLU5={missingLU5} uniqueLUsInSprint={uniqueLUsInSprint} data={data} />
@@ -185,6 +185,6 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes, star
         />
       )}
       {editor.confirmDialog}
-    </div>
+    </ActionErrorScope>
   );
 }

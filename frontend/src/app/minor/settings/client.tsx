@@ -9,7 +9,7 @@ import { StoryTypeSection } from "./story-type-section";
 import { VacationModal } from "./vacation-modal";
 import { StoryTypeModal } from "./story-type-modal";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useServerState } from "@/lib/use-server-state";
 
@@ -21,7 +21,8 @@ interface MinorSettingsClientProps {
 
 export function MinorSettingsClient({ initialVacations, initialStoryTypes, initialSettings }: MinorSettingsClientProps) {
   const { confirm, dialog } = useConfirm();
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const [vacations, setVacations] = useServerState<MinorVacation[]>(initialVacations);
   const [storyTypes, setStoryTypes] = useServerState<MinorStoryType[]>(initialStoryTypes);
 
@@ -201,9 +202,8 @@ export function MinorSettingsClient({ initialVacations, initialStoryTypes, initi
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       {dialog}
-      <InlineAlert>{actionError}</InlineAlert>
       <div>
         <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
           {t("Minor Instellingen")}
@@ -273,6 +273,6 @@ export function MinorSettingsClient({ initialVacations, initialStoryTypes, initi
           onSubmit={handleSaveStoryType}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

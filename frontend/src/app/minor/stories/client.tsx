@@ -16,7 +16,7 @@ import { StoryList } from "./story-list";
 import { StoryViewModal } from "./story-view-modal";
 import { StoryCreateModal } from "./story-create-modal";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useServerState } from "@/lib/use-server-state";
 
 interface MinorStoriesClientProps {
@@ -26,7 +26,8 @@ interface MinorStoriesClientProps {
 }
 
 export function MinorStoriesClient({ initialStories, sprints, storyTypes }: MinorStoriesClientProps) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const [stories, setStories] = useServerState<MinorStoryWithSprint[]>(initialStories);
   const [viewingStoryId, setViewingStoryId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -279,8 +280,7 @@ export function MinorStoriesClient({ initialStories, sprints, storyTypes }: Mino
   }, [filteredStories, sprints, groupBySprint]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
@@ -403,6 +403,6 @@ export function MinorStoriesClient({ initialStories, sprints, storyTypes }: Mino
           onSubmit={handleSaveNewStory}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

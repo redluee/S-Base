@@ -22,7 +22,7 @@ import { formatDate, formatEuro } from "../cashflow-format";
 import { DocumentModal } from "@/app/cashflow/document-modal";
 import { ExpenseForm } from "./expense-form";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DEFAULT_EXPENSE_CATEGORY } from "@backend/shared/cashflow";
 import { useServerState } from "@/lib/use-server-state";
@@ -37,7 +37,8 @@ export function ExpensesClient({
   initialYear: number;
   tradeNames: CashflowTradeName[];
 }) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report, clear } = actionError;
   const { confirm, dialog } = useConfirm();
   const [items, setItems] = useServerState<CashflowExpense[]>(initialItems);
   const [loading, setLoading] = useState(false);
@@ -60,6 +61,7 @@ export function ExpensesClient({
     }
     let active = true;
     setLoading(true);
+    clear();
     api.cashflow.expenses
       .list({ year: selectedYear })
       .then((res) => {
@@ -74,7 +76,7 @@ export function ExpensesClient({
     return () => {
       active = false;
     };
-  }, [selectedYear, setItems, report]);
+  }, [selectedYear, setItems, report, clear]);
 
   async function handleSave(
     data: Omit<CashflowExpense, "id" | "userId" | "tradeNameDisplay" | "createdAt">
@@ -131,8 +133,7 @@ export function ExpensesClient({
   const categoriesList = Array.from(new Set(items.map((i) => i.category || DEFAULT_EXPENSE_CATEGORY)));
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-4xl mx-auto space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-4xl mx-auto space-y-6">
       {dialog}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -338,6 +339,6 @@ export function ExpensesClient({
           onClose={() => setViewingReceiptExpense(null)}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

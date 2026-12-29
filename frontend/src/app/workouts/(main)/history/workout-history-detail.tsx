@@ -13,7 +13,7 @@ import { parseDateString } from "@backend/shared/dates";
 import type { FullWorkoutSession, SessionSet } from "@backend/types/shared";
 import { isTimedExercise } from "@/app/workouts/session/workout-exercise-card";
 import { getOfflineSession, syncOfflineSession } from "@/app/workouts/session/offline-workout";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatNumberNl } from "@/app/workouts/number-input";
 import { formatSessionDuration } from "@/app/workouts/workout-time";
@@ -240,7 +240,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
         </div>
       </div>
 
-      <InlineAlert className="mb-4">{actionError}</InlineAlert>
+      <PageAlert className="mb-4">{actionError}</PageAlert>
 
       {session.notes && (
         <div className="bg-card ring-1 ring-white/[0.06] rounded-[1.75rem] p-4 mb-6">

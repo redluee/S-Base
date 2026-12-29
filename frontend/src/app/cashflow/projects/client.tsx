@@ -10,13 +10,14 @@ import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { FolderOpen, Plus, Pencil, Trash2, FileText, Euro, AlertTriangle, X } from "lucide-react";
 import { formatEuro } from "../cashflow-format";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useServerState } from "@/lib/use-server-state";
 import { IconAction } from "@/app/cashflow/icon-action";
 
 
 export function ProjectsClient({ initialProjects, initialClients }: { initialProjects: CashflowProject[]; initialClients: CashflowClient[] }) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const [projects, setProjects] = useServerState<CashflowProject[]>(initialProjects);
   const clients = initialClients;
   const [filterClient, setFilterClient] = useState("");
@@ -52,8 +53,7 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
   });
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2"><FolderOpen className="size-5 text-blue-400" />{t("Projecten")}</h1>
@@ -208,7 +208,7 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
           </div>
         </ModalOverlay>
       )}
-    </div>
+    </ActionErrorScope>
   );
 }
 

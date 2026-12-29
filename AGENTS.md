@@ -101,7 +101,7 @@ Apply these to new code and to code you touch. Do not rewrite untouched modules.
 9. Module code lives in `app/<module>/`: `page.tsx` (server fetch), `client.tsx` (interactivity), plus its own components, hooks and helpers. Only genuinely shared code goes in `components/` and `lib/`.
 10. Server code uses `server-api.ts`, client code uses `lib/api/`. No raw `fetch`.
     - Data from the page that the client also changes: `useServerState` (`lib/use-server-state.ts`), so a refresh replaces it. Forms: `key={dataKey(data)}`, so a refresh with the same data keeps what is being typed.
-    - Actions: `useActionError()` for the message, `useConfirm()` before anything that cannot be undone, `ModalOverlay` or `BottomSheet` for dialogs (both hold the focus and close on Escape), `FormOverlay` for a form in a dialog (asks before a stray Escape or click discards what was typed).
+    - Actions: `useActionError()` for the message and `ActionErrorScope` as the outer element of the page, so the message also shows inside an open window, `useConfirm()` before anything that cannot be undone, `ModalOverlay` or `BottomSheet` for dialogs (both hold the focus and close on Escape), `FormOverlay` for a form in a dialog (asks before a stray Escape or click discards what was typed).
     - Every field has a label and every icon button a name (`aria-label`); check it with the keyboard.
     - Offline data goes through `lib/offline-storage.ts` and `lib/offline-queue.ts`, never straight to `localStorage`.
 11. One lang file per domain, all strings via `t()`.

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
+import { WindowActionError } from "@/components/ui/action-error"
 import { cn } from "@/lib/utils"
 
 interface ModalOverlayProps {
@@ -64,9 +65,10 @@ function ModalOverlay({
           <DialogPrimitive.Popup
             aria-label={labelledBy ? undefined : label}
             aria-labelledby={labelledBy}
-            className={cn("pointer-events-auto outline-none", popupClassName)}
+            className={cn("pointer-events-auto min-w-0 outline-none", popupClassName)}
           >
             {children}
+            <WindowActionError open={open} />
           </DialogPrimitive.Popup>
         </div>
       </DialogPrimitive.Portal>

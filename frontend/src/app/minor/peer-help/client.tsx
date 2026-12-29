@@ -7,7 +7,7 @@ import { Plus, Trash2, Edit2, ExternalLink, Search } from "lucide-react";
 import { t } from "@/lib/lang";
 import { api, type MinorPeerHelp, type MinorSprint } from "@/lib/api";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { PeerHelpModal } from "@/app/minor/peer-help-modal";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useServerState } from "@/lib/use-server-state";
@@ -18,7 +18,8 @@ interface MinorPeerHelpClientProps {
 }
 
 export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }: MinorPeerHelpClientProps) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const { confirm, dialog } = useConfirm();
   const [peerHelpList, setPeerHelpList] = useServerState<MinorPeerHelp[]>(initialPeerHelp);
   const [searchQuery, setSearchQuery] = useState("");
@@ -62,8 +63,7 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
   );
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {dialog}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -167,7 +167,7 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
       {isModalOpen && (
         <PeerHelpModal entry={editingEntry} sprints={sprints} onClose={() => setIsModalOpen(false)} onSaved={handleSaved} />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }
 
