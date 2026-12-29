@@ -113,7 +113,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
           required
-          className="bg-background"
+          className="h-9 bg-background"
         />
       </div>
 
@@ -130,7 +130,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
               scanned.current.type = "";
             }}
             required
-            className="w-full h-10 px-3 text-sm leading-none rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="w-full h-9 px-2.5 text-sm leading-none rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
             {WINE_TYPES.map((wt) => (
               <option key={wt} value={wt}>
@@ -150,7 +150,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
             value={variety}
             onChange={(e) => setVariety(e.target.value)}
             required
-            className="bg-background"
+            className="h-9 bg-background"
           />
         </div>
       </div>
@@ -168,7 +168,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
             onChange={(e) => setVintage(e.target.value)}
             min={WINE_VINTAGE_RANGE.min}
             max={WINE_VINTAGE_RANGE.max}
-            className="bg-background"
+            className="h-9 bg-background"
           />
         </div>
 
@@ -181,7 +181,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
             placeholder={t("recipes.wineRegionExample")}
             value={countryRegion}
             onChange={(e) => setCountryRegion(e.target.value)}
-            className="bg-background"
+            className="h-9 bg-background"
           />
         </div>
       </div>
@@ -194,7 +194,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
           id="purchaseLocation"
           value={purchaseLocation}
           onChange={(e) => setPurchaseLocation(e.target.value)}
-          className="w-full h-10 px-3 text-sm leading-none rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="w-full h-9 px-2.5 text-sm leading-none rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="">-- {t("Select location")} --</option>
           {PURCHASE_LOCATIONS.map((loc) => (
