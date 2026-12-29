@@ -87,6 +87,7 @@ describe("cashflow invoice email", () => {
       clientId: client.id,
       status: "sent",
       dateCreated: Date.now() - 60 * 86_400_000,
+      lines: [{ taskDescription: "Work", quantity: 1, unitPrice: 100, type: "service" }],
     });
     expect(late.status).toBe("overdue");
     const reminded = await email.send(adminId, late.id, full);

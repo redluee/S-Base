@@ -8,6 +8,10 @@ export function isOpenInvoice(status: InvoiceStatus): boolean {
   return OPEN_INVOICE_STATUSES.includes(status);
 }
 
+export function isReminder(invoice: { status: InvoiceStatus; total: number }): boolean {
+  return invoice.status === "overdue" && invoice.total > 0;
+}
+
 export const INVOICE_LINE_TYPES = ["hours", "service", "travel_costs", "discount"] as const;
 export type InvoiceLineType = (typeof INVOICE_LINE_TYPES)[number];
 export const DISCOUNT_TYPES = ["percentage", "amount"] as const;

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowInvoices } from "../../db/schema";
 import { sendMail } from "../../lib/mailer";
-import { computeInvoiceStatus, computePaymentDueDate, invoicePdfFilename } from "../../shared/cashflow";
+import { computePaymentDueDate, invoicePdfFilename, isReminder } from "../../shared/cashflow";
 import { today } from "../../shared/dates";
 import { AppError, ValidationError } from "../../utils/errors";
 import type { CashflowClients } from "./cashflow-clients";
@@ -19,7 +19,7 @@ export class CashflowInvoiceEmail {
   ) {}
 
   async send(userId: number, id: number, data: InvoiceEmailInput) {
-    const invoice = this.invoices.requireOwned(userId, id);
+    const invoice = this.invoices.getById(userId, id);
     const to = data.to.trim();
     const subject = data.subject.trim();
     if (!to) throw new ValidationError("cashflow.emailRecipientRequired");
@@ -47,16 +47,15 @@ export class CashflowInvoiceEmail {
     }
 
     const now = Date.now();
-    const status = computeInvoiceStatus(invoice.status, invoice.paymentDueDate, invoice.dateCreated, now);
     db.update(cashflowInvoices)
-      .set(status === "overdue" ? { remindedAt: now } : { mailedAt: now })
+      .set(isReminder(invoice) ? { remindedAt: now } : { mailedAt: now })
       .where(eq(cashflowInvoices.id, id))
       .run();
-    if (status === "draft") this.markSent(userId, invoice);
+    if (invoice.status === "draft") this.markSent(userId, invoice);
     return { sent: true, invoice: this.invoices.getById(userId, id) };
   }
 
-  private markSent(userId: number, invoice: typeof cashflowInvoices.$inferSelect) {
+  private markSent(userId: number, invoice: ReturnType<CashflowInvoices["getById"]>) {
     const dateCreated = invoice.dateCreated ?? Date.parse(`${today()}T00:00:00Z`);
     const paymentDueDate =
       invoice.paymentDueDate ??
