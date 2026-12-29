@@ -69,6 +69,23 @@ export function defaultMotd(serverName: string): string {
   return `${DEFAULT_MOTD_PREFIX}: ${serverName}`;
 }
 
+export const PROPERTY_LIMITS = {
+  "server-port": { min: 1, max: 65535 },
+  "max-players": { min: 1, max: 99999 },
+  "spawn-protection": { min: 0, max: 1000 },
+  "view-distance": { min: 3, max: 32 },
+  "simulation-distance": { min: 3, max: 32 },
+  "player-idle-timeout": { min: 0, max: 1440 },
+  "entity-broadcast-range-percentage": { min: 10, max: 500 },
+} as const;
+
+export function brokenPropertyLimit(key: string, value: string): { min: number; max: number } | null {
+  const limits = Object.entries(PROPERTY_LIMITS).find(([name]) => name === key)?.[1];
+  if (!limits || value === "") return null;
+  const allowed = /^\d+$/.test(value) && Number(value) >= limits.min && Number(value) <= limits.max;
+  return allowed ? null : limits;
+}
+
 export const LIVE_PROPERTIES: readonly string[] = [
   "difficulty",
   "gamemode",

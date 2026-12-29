@@ -1,7 +1,7 @@
 import * as http from "../test-http";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import { mkdir, readFile, rm } from "fs/promises";
+import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { minecraft } from "../context";
 import db from "../db/client";
@@ -167,6 +167,27 @@ describe("minecraft routes error contract", () => {
     const cmd = await call(cookie, "POST", `/servers/${SLUG}/console`, { command: ";`" });
     expect(cmd.status).toBe(400);
     expect(await cmd.json()).toEqual({ error: "minecraft.commandRequired" });
+  });
+
+  it("refuses a changed number outside its range, not one that was already there", async () => {
+    const patch = (props: Record<string, string>) => call(cookie, "PATCH", `/servers/${SLUG}/properties`, props);
+    for (const value of ["-5", "0", "100000", "2.5", "abc"]) {
+      const res = await patch({ "max-players": value });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error: "minecraft.propertyOutOfRange",
+        property: "max-players",
+        min: 1,
+        max: 99999,
+      });
+    }
+    for (const value of ["1", "99999", ""]) expect((await patch({ "max-players": value })).status).toBe(200);
+
+    await patch({ "max-players": "20" });
+    const path = join(serverDir, "server.properties");
+    await writeFile(path, (await readFile(path, "utf-8")).replace("max-players=20", "max-players=-1"));
+    expect((await patch({ "max-players": "-1", motd: "Same" })).status).toBe(200);
+    expect((await patch({ "max-players": "-2" })).status).toBe(400);
   });
 
   it("removes a property when its value is null", async () => {

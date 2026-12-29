@@ -1,4 +1,4 @@
-import { DEFAULT_MOTD_PREFIX, DEFAULT_SERVER_PORT } from "@backend/shared/minecraft";
+import { DEFAULT_MOTD_PREFIX, DEFAULT_SERVER_PORT, PROPERTY_LIMITS } from "@backend/shared/minecraft";
 import { Settings } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,8 +52,7 @@ export function GeneralSection({ activeTab, props, isRunning, handleChange, hand
                   </div>
                   <Input id="prop-server-port"
                     type="number"
-                    min={1}
-                    max={65535}
+                    {...PROPERTY_LIMITS["server-port"]}
                     step={1}
                     inputMode="numeric"
                     value={props["server-port"] ?? String(DEFAULT_SERVER_PORT)}
@@ -73,8 +72,7 @@ export function GeneralSection({ activeTab, props, isRunning, handleChange, hand
                   </div>
                   <Input id="prop-max-players"
                     type="number"
-                    min={1}
-                    max={99999}
+                    {...PROPERTY_LIMITS["max-players"]}
                     step={1}
                     inputMode="numeric"
                     value={props["max-players"] ?? "20"}

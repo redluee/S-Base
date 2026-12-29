@@ -10,6 +10,7 @@ export const minecraftNl: Record<string, string> = {
   "minecraft.invalidFilename": "Ongeldige bestandsnaam.",
   "minecraft.invalidFileExtension": "Ongeldig bestandstype: alleen .jar en .zip zijn toegestaan.",
   "minecraft.invalidProperty": "Ongeldige serverinstelling: {property}",
+  "minecraft.propertyOutOfRange": "{property}: kies een heel getal van {min} tot en met {max}.",
   "minecraft.invalidPath": "Ongeldig pad.",
   "minecraft.unsupportedEngine": "Niet-ondersteunde engine: kies vanilla of fabric.",
   "minecraft.displayNameRequired": "Weergavenaam is verplicht.",

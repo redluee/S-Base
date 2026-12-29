@@ -1,5 +1,5 @@
 import { readFile, writeFile } from "fs/promises";
-import { defaultMotd, liveCommands } from "../../shared/minecraft";
+import { brokenPropertyLimit, defaultMotd, liveCommands } from "../../shared/minecraft";
 import { ValidationError } from "../../utils/errors";
 import type { MinecraftService } from "./index";
 import { propertiesPath } from "./server-layout";
@@ -20,6 +20,11 @@ export class MinecraftProperties {
   }
 
   async update(slug: string, props: PropertyChanges) {
+    const current = await this.read(slug);
+    for (const [key, value] of Object.entries(props)) {
+      const limits = value === null || value === current[key] ? null : brokenPropertyLimit(key, value);
+      if (limits) throw new ValidationError("minecraft.propertyOutOfRange", { property: key, ...limits });
+    }
     await this.write(slug, props);
     return { ok: true };
   }

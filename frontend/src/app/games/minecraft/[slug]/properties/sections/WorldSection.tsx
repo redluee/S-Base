@@ -1,3 +1,4 @@
+import { PROPERTY_LIMITS } from "@backend/shared/minecraft";
 import { Globe } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -95,8 +96,7 @@ export function WorldSection({ activeTab, props, isRunning, handleChange, handle
                   </div>
                   <Input id="prop-spawn-protection"
                     type="number"
-                    min={0}
-                    max={1000}
+                    {...PROPERTY_LIMITS["spawn-protection"]}
                     step={1}
                     inputMode="numeric"
                     value={props["spawn-protection"] ?? "16"}

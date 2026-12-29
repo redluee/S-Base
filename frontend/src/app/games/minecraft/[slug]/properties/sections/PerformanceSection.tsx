@@ -1,3 +1,4 @@
+import { PROPERTY_LIMITS } from "@backend/shared/minecraft";
 import { Gauge } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,8 +55,7 @@ export function PerformanceSection({ activeTab, props, isRunning, handleChange, 
                   </div>
                   <Input id="prop-view-distance"
                     type="number"
-                    min={3}
-                    max={32}
+                    {...PROPERTY_LIMITS["view-distance"]}
                     step={1}
                     inputMode="numeric"
                     value={props["view-distance"] ?? "10"}
@@ -75,8 +75,7 @@ export function PerformanceSection({ activeTab, props, isRunning, handleChange, 
                   </div>
                   <Input id="prop-simulation-distance"
                     type="number"
-                    min={3}
-                    max={32}
+                    {...PROPERTY_LIMITS["simulation-distance"]}
                     step={1}
                     inputMode="numeric"
                     value={props["simulation-distance"] ?? "10"}
@@ -96,8 +95,7 @@ export function PerformanceSection({ activeTab, props, isRunning, handleChange, 
                   </div>
                   <Input id="prop-player-idle-timeout"
                     type="number"
-                    min={0}
-                    max={1440}
+                    {...PROPERTY_LIMITS["player-idle-timeout"]}
                     step={1}
                     inputMode="numeric"
                     value={props["player-idle-timeout"] ?? "0"}
@@ -116,8 +114,7 @@ export function PerformanceSection({ activeTab, props, isRunning, handleChange, 
                   </div>
                   <Input id="prop-entity-broadcast-range-percentage"
                     type="number"
-                    min={10}
-                    max={500}
+                    {...PROPERTY_LIMITS["entity-broadcast-range-percentage"]}
                     step={5}
                     inputMode="numeric"
                     value={props["entity-broadcast-range-percentage"] ?? "100"}
