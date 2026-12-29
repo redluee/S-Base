@@ -36,17 +36,17 @@ function MonthTable({ months }: { months: MonthFigures[] }) {
   const cell = "py-2 pl-2 text-right whitespace-nowrap tabular-nums sm:pl-3";
   return (
     <div role="group" aria-label={t("cashflow.chartTitle")} tabIndex={0} className={cn("overflow-x-auto rounded-md", FOCUS)}>
-      <table className="w-full text-[0.8125rem] sm:text-sm">
+      <table className="w-full text-fin-meta sm:text-sm">
         <caption className="sr-only">{t("cashflow.chartTitle")}</caption>
         <thead>
-          <tr className="border-b border-border text-muted-foreground">
+          <tr className="border-b border-fin-hairline text-fin-muted">
             <th scope="col" className="py-2 text-left font-medium">{t("cashflow.month")}</th>
             {SERIES.map(({ key, label }) => (
               <th key={key} scope="col" className="py-2 pl-2 text-right font-medium sm:pl-3">{t(label)}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-fin-divider">
           {months.map((entry) => (
             <tr key={entry.month}>
               <th scope="row" className="py-2 text-left font-normal">{shortMonth(entry.month)}</th>
@@ -57,8 +57,8 @@ function MonthTable({ months }: { months: MonthFigures[] }) {
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t border-foreground/30 font-medium">
-            <th scope="row" className="py-2 text-left font-medium">{t("Totaal")}</th>
+          <tr className="border-t border-fin-dash font-semibold">
+            <th scope="row" className="py-2 text-left font-semibold">{t("Totaal")}</th>
             {SERIES.map(({ key }) => (
               <td key={key} className={cell}>{formatEuro(total(key))}</td>
             ))}
@@ -110,7 +110,7 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
         <>
           <div aria-live="polite" className="space-y-1">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-foreground first-letter:uppercase">{formatMonth(shown.month)}</p>
+              <p className="text-fin-body font-semibold text-fin-fg first-letter:uppercase">{formatMonth(shown.month)}</p>
               {/* The columns are narrower than a fingertip on a phone. */}
               <div className="-mr-3 flex sm:hidden">
                 {STEPS.map(({ by, label, icon: Icon }) => (
@@ -120,27 +120,27 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
                     aria-label={t(label)}
                     disabled={!months[chosen + by]}
                     onClick={() => setChosen(chosen + by)}
-                    className={cn("flex size-11 items-center justify-center rounded-lg text-muted-foreground disabled:opacity-40", FOCUS)}
+                    className={cn("flex size-11 items-center justify-center rounded-full text-fin-subtle disabled:text-fin-ring", FOCUS)}
                   >
-                    <Icon className="size-4" aria-hidden="true" />
+                    <Icon className="size-[18px]" aria-hidden="true" />
                   </button>
                 ))}
               </div>
             </div>
-            <dl className="grid grid-cols-3 gap-x-3 sm:flex sm:gap-x-8">
+            <dl className="grid grid-cols-[1fr_auto_1fr] gap-x-2 min-[360px]:grid-cols-3 sm:flex sm:gap-x-8">
               {SERIES.map(({ key, label }) => (
                 <div key={key} className="min-w-0">
-                  <dt className="flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
+                  <dt className="flex items-center gap-1.5 text-fin-meta font-medium text-fin-muted">
                     <span className={cn("size-2.5 shrink-0 rounded-[3px]", MARKS[key])} aria-hidden="true" />
                     {t(label)}
                   </dt>
-                  <dd className="text-sm font-medium text-foreground tabular-nums sm:text-base">{formatEuro(shown[key])}</dd>
+                  <dd className="fin-num text-sm wrap-anywhere text-fin-fg sm:text-base">{formatEuro(shown[key])}</dd>
                 </div>
               ))}
             </dl>
           </div>
           <div className="flex">
-            <div aria-hidden="true" className="relative mr-2 h-44 w-9 shrink-0 text-right text-xs text-muted-foreground tabular-nums sm:w-11">
+            <div aria-hidden="true" className="relative mr-2 h-44 w-9 shrink-0 text-right text-xs text-fin-subtle tabular-nums sm:w-11">
               {ticks.map((tick) => (
                 <span key={tick} className="absolute right-0 translate-y-1/2" style={{ bottom: share(tick) }}>
                   {formatWhole(tick)}
@@ -150,7 +150,7 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
             <div className="relative min-w-0 flex-1">
               <div aria-hidden="true" className="absolute inset-x-0 top-0 h-44">
                 {ticks.map((tick) => (
-                  <span key={tick} className={cn("absolute inset-x-0 border-t", tick === 0 ? "border-foreground/30" : "border-border")} style={{ bottom: share(tick) }} />
+                  <span key={tick} className={cn("absolute inset-x-0 border-t", tick === 0 ? "border-fin-cursor" : "border-fin-grid")} style={{ bottom: share(tick) }} />
                 ))}
               </div>
               <div onPointerDown={showMonthAt} onPointerMove={showMonthAt} className="relative cursor-pointer touch-pan-y select-none">
@@ -168,8 +168,8 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
                       onFocus={() => setChosen(index)}
                       onClick={() => setChosen(index)}
                       className={cn(
-                        "flex h-44 min-w-0 cursor-pointer items-end justify-center gap-0.5 rounded-t-md px-0.5 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset sm:px-1.5",
-                        index === chosen && "bg-foreground/5",
+                        "flex h-44 min-w-0 cursor-pointer items-end justify-center gap-0.5 rounded-t-md px-0.5 outline-none focus-visible:ring-2 focus-visible:ring-fin-accent focus-visible:ring-inset sm:px-1.5",
+                        index === chosen && "bg-fin-raised",
                       )}
                     >
                       <span className="flex h-full max-w-6 min-w-0 flex-1 flex-col justify-end gap-0.5">
@@ -184,14 +184,14 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
                     </button>
                   ))}
                 </div>
-                <div aria-hidden="true" className="grid grid-cols-12 text-center text-xs sm:text-[0.8125rem]">
+                <div aria-hidden="true" className="grid grid-cols-12 text-center text-xs sm:text-fin-meta">
                   {months.map((entry, index) => (
                     <span
                       key={entry.month}
                       className={cn(
                         "flex min-h-8 items-center justify-center rounded-b-md",
-                        index === chosen && "bg-foreground/5",
-                        entry.month === currentMonth ? "font-semibold text-foreground" : "text-muted-foreground",
+                        index === chosen && "bg-fin-raised",
+                        entry.month === currentMonth ? "font-semibold text-fin-fg" : "text-fin-subtle",
                       )}
                     >
                       <span className="sm:hidden">{shortMonth(entry.month).slice(0, 1).toUpperCase()}</span>
