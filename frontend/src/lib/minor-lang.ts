@@ -5,6 +5,7 @@ export const minorNl: Record<string, string> = {
   "minor.discardHint": "Als je nu sluit, gaan je wijzigingen verloren.",
   "minor.discardConfirm": "Sluiten zonder opslaan",
   "minor.discardCancel": "Verder bewerken",
+  "minor.peerHelpNoMatch": "Geen registraties gevonden voor deze zoekopdracht.",
   "minor.importJson": "JSON om te importeren",
   "minor.actionFailed": "Actie mislukt. Probeer het opnieuw.",
   "minor.exportFailed": "Exporteren mislukt.",

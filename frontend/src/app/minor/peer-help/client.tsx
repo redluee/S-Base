@@ -1,6 +1,7 @@
 "use client";
 
 import { toExternalHref } from "@/lib/uri";
+import { normalizeSearchString } from "@backend/shared/search";
 import { useState } from "react";
 import { Plus, Trash2, Edit2, ExternalLink, Search } from "lucide-react";
 import { t } from "@/lib/lang";
@@ -51,15 +52,14 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
     }
   }
 
-  const filteredList = peerHelpList.filter((item) => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return true;
-    return (
-      item.peerName.toLowerCase().includes(q) ||
-      item.description.toLowerCase().includes(q) ||
-      (item.links && item.links.toLowerCase().includes(q))
-    );
-  });
+  const query = normalizeSearchString(searchQuery);
+  const rows = peerHelpList
+    .filter((item) => [item.peerName, item.description, item.links ?? ""].some((text) => normalizeSearchString(text).includes(query)))
+    .map((item) => ({ item, sprintName: sprints.find((sprint) => sprint.id === item.sprintId)?.name }));
+  const emptyText = t(query ? "minor.peerHelpNoMatch" : "Geen kennisdeling geregistreerd.");
+  const rowActions = (item: MinorPeerHelp) => (
+    <RowActions subject={item.peerName} onEdit={() => openEditModal(item)} onDelete={() => handleDelete(item.id)} />
+  );
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -79,7 +79,7 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
           onClick={openCreateModal}
           title={t("Nieuwe hulp registratie")}
           aria-label={t("Nieuwe hulp registratie")}
-          className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer self-start sm:self-auto"
+          className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer self-start sm:self-auto"
         >
           <Plus className="size-4" />
           <span className="hidden sm:inline">{t("Nieuwe hulp registratie")}</span>
@@ -94,73 +94,39 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
           placeholder={t("Zoek op naam, omschrijving of link...")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-zinc-900 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-brand"
+          className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-brand"
         />
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-zinc-900/60 overflow-hidden text-xs">
         <div className="block md:hidden divide-y divide-white/5">
-          {filteredList.length === 0 ? (
-            <div className="py-12 text-center text-zinc-500 italic">
-              {t("Geen kennisdeling geregistreerd.")}
-            </div>
-          ) : (
-            filteredList.map((item) => {
-              const linkedSprint = sprints.find((s) => s.id === item.sprintId);
-              return (
-                <div key={item.id} className="p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-semibold text-white text-sm truncate">{item.peerName}</span>
-                      {linkedSprint && (
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-white/5 shrink-0">
-                          {linkedSprint.name}
-                        </span>
-                      )}
-                    </div>
-                    <span className="font-mono text-zinc-400 text-[11px] shrink-0">{item.date}</span>
-                  </div>
-
-                  <p className="text-zinc-300 leading-relaxed break-words">{item.description}</p>
-
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/5">
-                    {item.links ? (
-                      <a
-                        href={toExternalHref(item.links)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sky-400 hover:underline text-xs truncate max-w-[200px]"
-                      >
-                        <ExternalLink className="size-3 shrink-0" />
-                        <span className="truncate">{t("Link naar bewijs")}</span>
-                      </a>
-                    ) : (
-                      <span className="text-zinc-500 text-[11px] italic">{t("Geen link")}</span>
-                    )}
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => openEditModal(item)}
-                        className="text-zinc-400 hover:text-white p-2 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
-                        title={t("Bewerken")}
-                        aria-label={t("Bewerken")}
-                      >
-                        <Edit2 className="size-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(item.id)}
-                        className="text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
-                        title={t("Verwijderen")}
-                        aria-label={t("Verwijderen")}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </div>
-                  </div>
+          {rows.length === 0 && <div className="py-12 text-center text-zinc-400 italic">{emptyText}</div>}
+          {rows.map(({ item, sprintName }) => (
+            <div key={item.id} className="space-y-2.5 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm font-semibold text-white">{item.peerName}</span>
+                  {sprintName && (
+                    <span className="shrink-0 rounded border border-white/5 bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-zinc-300">
+                      {sprintName}
+                    </span>
+                  )}
                 </div>
-              );
-            })
-          )}
+                <span className="shrink-0 font-mono text-[11px] text-zinc-400">{item.date}</span>
+              </div>
+
+              <p className="leading-relaxed break-words text-zinc-300">{item.description}</p>
+
+              <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-1">
+                {item.links ? (
+                  <EvidenceLink href={item.links} text={t("Link naar bewijs")} />
+                ) : (
+                  <span className="text-[11px] text-zinc-500 italic">{t("Geen link")}</span>
+                )}
+                {rowActions(item)}
+              </div>
+            </div>
+          ))}
         </div>
 
         <div className="hidden md:block overflow-x-auto">
@@ -172,70 +138,27 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
                 <th className="py-3 px-4">{t("Toelichting geboden hulp")}</th>
                 <th className="py-3 px-4 w-36">{t("Sprint")}</th>
                 <th className="py-3 px-4 w-44">{t("Links")}</th>
-                <th className="py-3 px-4 w-20 text-right"></th>
+                <th className="py-3 px-4 w-24"><span className="sr-only">{t("Acties")}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {filteredList.length === 0 ? (
+              {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-zinc-500 italic">
-                    {t("Geen kennisdeling geregistreerd.")}
+                  <td colSpan={6} className="py-12 text-center text-zinc-400 italic">
+                    {emptyText}
                   </td>
                 </tr>
-              ) : (
-                filteredList.map((item) => {
-                  const linkedSprint = sprints.find((s) => s.id === item.sprintId);
-                  return (
-                    <tr key={item.id} className="hover:bg-zinc-900/80 transition-colors">
-                      <td className="py-3.5 px-4 font-mono text-zinc-400">{item.date}</td>
-                      <td className="py-3.5 px-4 font-semibold text-white">{item.peerName}</td>
-                      <td className="py-3.5 px-4 text-zinc-300 max-w-md break-words">{item.description}</td>
-                      <td className="py-3.5 px-4 text-zinc-400">
-                        {linkedSprint ? (
-                          <span className="font-mono text-zinc-300">{linkedSprint.name}</span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        {item.links ? (
-                          <a
-                            href={toExternalHref(item.links)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-sky-400 hover:underline max-w-xs truncate"
-                          >
-                            <ExternalLink className="size-3 shrink-0" />
-                            <span className="truncate">{item.links}</span>
-                          </a>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => openEditModal(item)}
-                            className="text-zinc-400 hover:text-white p-1.5 rounded transition-colors cursor-pointer"
-                            title={t("Bewerken")}
-                            aria-label={t("Bewerken")}
-                          >
-                            <Edit2 className="size-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(item.id)}
-                            className="text-zinc-500 hover:text-red-400 p-1.5 rounded transition-colors cursor-pointer"
-                            title={t("Verwijderen")}
-                            aria-label={t("Verwijderen")}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
               )}
+              {rows.map(({ item, sprintName }) => (
+                <tr key={item.id} className="transition-colors hover:bg-zinc-900/80">
+                  <td className="px-4 py-3.5 font-mono text-zinc-400">{item.date}</td>
+                  <td className="px-4 py-3.5 font-semibold text-white">{item.peerName}</td>
+                  <td className="max-w-md px-4 py-3.5 break-words text-zinc-300">{item.description}</td>
+                  <td className="px-4 py-3.5 font-mono text-zinc-300">{sprintName ?? "-"}</td>
+                  <td className="px-4 py-3.5">{item.links ? <EvidenceLink href={item.links} text={item.links} /> : "-"}</td>
+                  <td className="px-4 py-3.5">{rowActions(item)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -244,6 +167,46 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
       {isModalOpen && (
         <PeerHelpModal entry={editingEntry} sprints={sprints} onClose={() => setIsModalOpen(false)} onSaved={handleSaved} />
       )}
+    </div>
+  );
+}
+
+function EvidenceLink({ href, text }: { href: string; text: string }) {
+  return (
+    <a
+      href={toExternalHref(href)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-11 max-w-xs min-w-0 items-center gap-1.5 text-sky-400 hover:underline md:min-h-0"
+    >
+      <ExternalLink className="size-3 shrink-0" />
+      <span className="truncate">{text}</span>
+    </a>
+  );
+}
+
+function RowActions({ subject, onEdit, onDelete }: { subject: string; onEdit: () => void; onDelete: () => void }) {
+  const base = "flex size-11 cursor-pointer items-center justify-center rounded transition-colors hover:bg-zinc-800 md:size-8";
+  return (
+    <div className="flex shrink-0 items-center justify-end">
+      <button
+        type="button"
+        onClick={onEdit}
+        className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center ${base} text-zinc-400 hover:text-white`}
+        title={t("Bewerken")}
+        aria-label={`${t("Bewerken")}: ${subject}`}
+      >
+        <Edit2 className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center ${base} text-zinc-500 hover:text-red-400`}
+        title={t("Verwijderen")}
+        aria-label={`${t("Verwijderen")}: ${subject}`}
+      >
+        <Trash2 className="size-3.5" />
+      </button>
     </div>
   );
 }
