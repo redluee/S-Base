@@ -10,6 +10,7 @@ import { t } from "@/lib/lang";
 import Link from "next/link";
 import { Play, Square, RotateCw, Terminal, FileText, Folder, Loader2, Gamepad2, AlertTriangle, ArrowLeft, Copy, Check, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Input } from "@/components/ui/input";
 import { PlayerPanel, type PlayerLists, type PlayerRef } from "./player-panel";
 
@@ -214,10 +215,10 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
             </p>
           </div>
           <div className="pt-2">
-            <Button render={<Link href="/games/minecraft" />} variant="outline" className="gap-2">
+            <ButtonLink href="/games/minecraft" variant="outline" className="gap-2">
               <ArrowLeft className="size-4" />
               {t("Back to server overview")}
-            </Button>
+            </ButtonLink>
           </div>
         </div>
       </div>

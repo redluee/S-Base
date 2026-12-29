@@ -6,6 +6,7 @@ import { api, apiErrorMessage } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import {
   AlertDialogRoot,
@@ -107,13 +108,13 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 					</div>
 				</div>
 				<div className="flex gap-2 shrink-0">
-					<Button
-						render={<Link href={`/recipes/${recipe.recipeId}/edit`} />}
+					<ButtonLink
+						href={`/recipes/${recipe.recipeId}/edit`}
 						variant="outline"
 						size="sm"
 					>
 						{t("Edit")}
-					</Button>
+					</ButtonLink>
 				<AlertDialogRoot open={open} onOpenChange={setOpen}>
 					<AlertDialogTrigger
 						render={

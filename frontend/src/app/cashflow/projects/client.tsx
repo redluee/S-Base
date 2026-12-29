@@ -6,6 +6,7 @@ import { t } from "@/lib/lang";
 import { api } from "@/lib/api";
 import type { CashflowProject, CashflowClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { FolderOpen, Plus, Pencil, Trash2, FileText, Euro, AlertTriangle, X } from "lucide-react";
 import { formatEuro } from "../cashflow-format";
@@ -59,12 +60,12 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
           <h1 className="text-xl font-bold text-white flex items-center gap-2"><FolderOpen className="size-5 text-blue-400" />{t("Projecten")}</h1>
           <p className="text-xs text-zinc-400 mt-0.5">{t(filtered.length === 1 ? "cashflow.projectCountOne" : "cashflow.projectCount", { count: String(filtered.length) })}</p>
         </div>
-        <Button
-          render={<Link href="/cashflow/projects/new" />}
+        <ButtonLink
+          href="/cashflow/projects/new"
           className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5"
         >
           <Plus className="size-3.5 mr-1" />{t("Nieuw project")}
-        </Button>
+        </ButtonLink>
       </div>
 
       <div className="flex flex-wrap gap-3">

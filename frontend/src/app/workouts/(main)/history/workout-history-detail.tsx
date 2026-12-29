@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import Link from "next/link";
 import { ArrowLeft, Trash2, Pencil, FileText, Upload, Check, CopyPlus } from "lucide-react";
 import confetti from "canvas-confetti";
@@ -209,8 +210,8 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
             </span>
           </Button>
           {canSaveAsTemplate && (
-            <Button
-              render={<Link href={`/workouts/new?vanSessie=${session.sessionId}`} />}
+            <ButtonLink
+              href={`/workouts/new?vanSessie=${session.sessionId}`}
               variant="outline"
               title={t("Save as template")}
               aria-label={t("Save as template")}
@@ -218,16 +219,16 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
             >
               <CopyPlus className="size-4" />
               <span className="hidden sm:inline">{t("Template")}</span>
-            </Button>
+            </ButtonLink>
           )}
-          <Button
-            render={<Link href={`/workouts/session/${session.sessionId}`} />}
+          <ButtonLink
+            href={`/workouts/session/${session.sessionId}`}
             variant="outline"
             className="rounded-full px-4 min-h-11 border-brand/40 text-brand hover:bg-brand/10 hover:text-brand"
           >
             <Pencil className="size-4 mr-1.5" />
             {t("Edit")}
-          </Button>
+          </ButtonLink>
           <Button
             variant="outline"
             onClick={() => setShowDeleteConfirm(true)}

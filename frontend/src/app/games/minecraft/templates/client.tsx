@@ -10,6 +10,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import { ArrowLeft, Box, Loader2, Zap, Trash2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,13 +78,13 @@ export default function TemplatesPage({ initialTemplates }: { initialTemplates: 
           </h1>
         </div>
 
-        <Button
-          render={<Link href="/games/minecraft/templates/new" />}
+        <ButtonLink
+          href="/games/minecraft/templates/new"
           className="min-h-11 px-4 bg-brand text-zinc-950 font-bold hover:bg-brand/90 flex items-center gap-2"
         >
           <Plus className="size-4" />
           {t("New Template")}
-        </Button>
+        </ButtonLink>
       </div>
 
       {templates.length === 0 ? (

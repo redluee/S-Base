@@ -21,6 +21,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 
 export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean }) {
   const params = useParams<{ slug: string }>();
@@ -131,10 +132,10 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
             </p>
           </div>
           <div className="pt-2">
-            <Button render={<Link href="/games/minecraft" />} variant="outline" className="gap-2">
+            <ButtonLink href="/games/minecraft" variant="outline" className="gap-2">
               <ArrowLeft className="size-4" />
               {t("Back to server overview")}
-            </Button>
+            </ButtonLink>
           </div>
         </div>
       </div>

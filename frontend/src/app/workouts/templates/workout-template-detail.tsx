@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import Link from "next/link";
 import { ArrowLeft, Play, Upload, Check } from "lucide-react";
 import { useStartTemplate } from "@/app/workouts/templates/use-start-template";
@@ -108,13 +109,13 @@ export function WorkoutTemplateDetail({ template }: { template: FullWorkoutTempl
               {copied ? t("Copied!") : t("Export")}
             </span>
           </Button>
-          <Button
-            render={<Link href={`/workouts/t/${template.templateId}/edit`} />}
+          <ButtonLink
+            href={`/workouts/t/${template.templateId}/edit`}
             variant="outline"
             className="rounded-full px-4 min-h-11"
           >
             {t("Edit")}
-          </Button>
+          </ButtonLink>
           <Button
             variant="outline"
             onClick={() => setShowDeleteConfirm(true)}
