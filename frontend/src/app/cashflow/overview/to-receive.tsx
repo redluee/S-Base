@@ -7,7 +7,7 @@ import type { CashflowInvoiceSummary } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatCount, formatEuro } from "../cashflow-format";
-import { InvoiceRows } from "../invoices/invoice-rows";
+import { InvoiceRow } from "../invoices/invoice-rows";
 import { openInvoices } from "../invoices/invoice-utils";
 import type { InvoiceActions } from "../invoices/use-invoice-actions";
 import { CARD, ROW_FOCUS, SECTION_TITLE } from "../styles";
@@ -35,7 +35,7 @@ function FooterLink({ href, label, detail }: { href: string; label: string; deta
 }
 
 /** The invoices that still have to be paid, whatever year they are from, and the ones that still have to be sent. */
-export function ToReceive({ invoices, actions }: { invoices: CashflowInvoiceSummary[]; actions: InvoiceActions }) {
+export function ToReceive({ invoices }: { invoices: CashflowInvoiceSummary[]; actions: InvoiceActions }) {
   const open = openInvoices(invoices);
   const drafts = invoices.filter((invoice) => invoice.status === "draft");
   const overdue = open.filter((invoice) => invoice.status === "overdue").length;
@@ -54,9 +54,11 @@ export function ToReceive({ invoices, actions }: { invoices: CashflowInvoiceSumm
         </p>
       </div>
       {open.length > 0 ? (
-        <div className="border-t border-border">
-          <InvoiceRows invoices={open.slice(0, SHOWN)} actions={actions} label={t("cashflow.toReceive")} />
-        </div>
+        <ul aria-label={t("cashflow.toReceive")} className="divide-y divide-border border-t border-border">
+          {open.slice(0, SHOWN).map((invoice) => (
+            <InvoiceRow key={invoice.id} invoice={invoice} />
+          ))}
+        </ul>
       ) : (
         <p className="px-4 pb-4 text-sm text-muted-foreground">{t("cashflow.allPaid")}</p>
       )}
