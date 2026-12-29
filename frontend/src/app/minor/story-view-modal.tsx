@@ -37,6 +37,7 @@ export function StoryViewModal({
         open
         onClose={() => onClose()}
         label={viewingStory.storyNumber ? `${t("Story")} ${viewingStory.storyNumber}` : t("Story details")}
+        popupClassName="max-sm:w-full"
         className="p-3 sm:p-4 overflow-y-auto"
       >
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-7 max-w-3xl w-full space-y-4 sm:space-y-5 shadow-2xl my-4 sm:my-8 max-h-[calc(100dvh-2rem)] overflow-y-auto">

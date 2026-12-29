@@ -30,7 +30,7 @@ export function CriteriaList({
   if (criteria.length === 0) return <p className="py-1 text-sm text-zinc-400 italic">{t("Geen criteria opgegeven.")}</p>;
   return (
     <div style={{ ["--criterion" as string]: accent }}>
-      {criteria.map((criterion) => {
+      {criteria.map((criterion, index) => {
         const Icon = criterion.isCompleted ? CheckSquare : Square;
         const isSub = (criterion.indent ?? 0) > 0;
         return (
@@ -42,7 +42,7 @@ export function CriteriaList({
             onClick={() => onToggle(criterion.id, !criterion.isCompleted)}
             className={cn(
               "group/criterion flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-lg py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset sm:min-h-0 sm:py-1",
-              isSub && "pl-6 sm:pl-8",
+              isSub && "relative pl-6 before:absolute before:inset-y-0 before:left-2 before:w-0.5 before:bg-[color-mix(in_oklab,var(--criterion)_40%,transparent)] sm:pl-8",
             )}
           >
             <Icon
@@ -57,6 +57,7 @@ export function CriteriaList({
                 criterion.isCompleted ? "text-zinc-400 line-through" : "text-zinc-200",
               )}
             >
+              <span className="mr-1.5 font-mono text-xs text-zinc-400">{isSub ? "↳" : `${index + 1}.`}</span>
               {criterion.text}
             </span>
           </button>

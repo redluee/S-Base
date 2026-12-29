@@ -39,11 +39,11 @@ export function StoryViewModal({ sprints, viewingStory, handleLinkStoryToSprint,
         )
       }
       beforeNarrative={
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-950 border border-white/5">
+        <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-950 border border-white/5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="flex items-center gap-2 text-xs text-zinc-300">
             <Link2 className="size-4 text-brand" />
             <span className="font-semibold">{t("Gekoppelde sprint")}:</span>
-            <span className="text-zinc-400">
+            <span className="hidden text-zinc-400 sm:inline">
               {viewingStory.sprintNumber
                 ? `${viewingStory.sprintNumber}: ${viewingStory.sprintName || ""}`
                 : t("Geen sprint (Concept / Backlog)")}
@@ -53,7 +53,7 @@ export function StoryViewModal({ sprints, viewingStory, handleLinkStoryToSprint,
             aria-label={t("Sprint Koppeling")}
             value={viewingStory.sprintId ? String(viewingStory.sprintId) : ""}
             onChange={(e) => handleLinkStoryToSprint(viewingStory.id, e.target.value ? Number(e.target.value) : null)}
-            className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand cursor-pointer"
+            className="min-w-0 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand cursor-pointer sm:max-w-xs"
           >
             <option value="">{t("Geen sprint (Concept)")}</option>
             {sprints.map((sp) => (
