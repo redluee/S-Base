@@ -156,8 +156,8 @@ describe.skipIf(process.platform !== "linux")("Minecraft processes", () => {
     const link = join(FIXTURE_DIR, "processes-link");
     mkdirSync(join(dir, "logs"), { recursive: true });
     symlinkSync(dir, link);
-    symlinkSync("/bin/sleep", join(dir, "java"));
-    const java = Bun.spawn([join(dir, "java"), "30"], { cwd: dir });
+    symlinkSync(process.execPath, join(dir, "java"));
+    const java = Bun.spawn([join(dir, "java"), "-e", "await Bun.sleep(30_000)"], { cwd: dir });
     const shell = Bun.spawn(["sleep", "30"], { cwd: dir });
     const tail = Bun.spawn(["tail", "-F", join(dir, "logs", "latest.log")], { stdout: "ignore", stderr: "ignore" });
     try {
@@ -165,6 +165,7 @@ describe.skipIf(process.platform !== "linux")("Minecraft processes", () => {
       const { processes } = new MinecraftService();
       expect(processes.findPids(dir)).toEqual([java.pid]);
       expect(processes.findPids(link)).toEqual([java.pid]);
+      expect(java.exitCode).toBeNull();
     } finally {
       for (const proc of [java, shell, tail]) proc.kill();
     }
