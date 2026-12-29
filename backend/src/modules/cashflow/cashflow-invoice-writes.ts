@@ -103,7 +103,8 @@ export class CashflowInvoiceWrites {
       data.datePaid !== undefined ? data.datePaid : becamePaid ? Date.now() : leftPaid ? null : existing.datePaid;
     const client = this.clients.getById(userId, data.clientId ?? existing.clientId);
     const dateCreated = patch(data.dateCreated, existing.dateCreated);
-    const recomputeDueDate = data.clientId !== undefined || data.dateCreated !== undefined;
+    const recomputeDueDate =
+      client.id !== existing.clientId || dateCreated !== existing.dateCreated || existing.paymentDueDate === null;
 
     db.update(cashflowInvoices)
       .set({

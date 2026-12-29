@@ -102,11 +102,8 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
   );
 
   const paid = stats?.statusTotals.find((s) => s.status === "paid");
-  const sent = stats?.statusTotals.find((s) => s.status === "sent");
-  const overdue = stats?.statusTotals.find((s) => s.status === "overdue");
-
-  const outstanding = (sent?.total ?? 0) + (overdue?.total ?? 0);
-  const outstandingCount = (sent?.count ?? 0) + (overdue?.count ?? 0);
+  const outstanding = stats?.open.total ?? 0;
+  const outstandingCount = stats?.open.count ?? 0;
 
   const totalExpenses = stats?.totalExpenses12m ?? 0;
   const netProfit = stats?.netProfit12m ?? 0;

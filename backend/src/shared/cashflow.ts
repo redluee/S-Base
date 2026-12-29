@@ -39,14 +39,21 @@ export function effectiveUnitPrice(line: PricedLine): number {
   return line.type === "discount" ? 0 : (line.unitPrice ?? 0);
 }
 
+export function roundToCents(amount: number): number {
+  return Math.round(Number((amount * 100).toPrecision(12))) / 100;
+}
+
+export function sumAmounts(amounts: number[]): number {
+  return roundToCents(amounts.reduce((sum, amount) => sum + amount, 0));
+}
+
 export function lineTotals<T extends PricedLine>(lines: T[]): number[] {
-  const subtotal = lines
-    .filter((l) => l.type !== "discount")
-    .reduce((sum, l) => sum + effectiveQuantity(l) * effectiveUnitPrice(l), 0);
+  const amountOf = (l: T) => roundToCents(effectiveQuantity(l) * effectiveUnitPrice(l));
+  const subtotal = sumAmounts(lines.filter((l) => l.type !== "discount").map(amountOf));
   return lines.map((l) => {
-    if (l.type !== "discount") return effectiveQuantity(l) * effectiveUnitPrice(l);
+    if (l.type !== "discount") return amountOf(l);
     const value = l.discountValue ?? 0;
-    return 0 - (l.discountType === "percentage" ? (subtotal * value) / 100 : Math.abs(value));
+    return 0 - roundToCents(l.discountType === "percentage" ? (subtotal * value) / 100 : Math.abs(value));
   });
 }
 

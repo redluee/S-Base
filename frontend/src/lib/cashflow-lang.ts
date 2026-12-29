@@ -1,6 +1,7 @@
 export const cashflowNl: Record<string, string> = {
   "cashflow.tradeNameNotFound": "Handelsnaam niet gevonden.",
   "cashflow.clientNotFound": "Klant niet gevonden.",
+  "cashflow.clientHasInvoices": "Deze klant heeft nog facturen ({count}). Verwijder die eerst, of koppel ze aan een andere klant.",
   "cashflow.projectNotFound": "Project niet gevonden.",
   "cashflow.invoiceNotFound": "Factuur niet gevonden.",
   "cashflow.expenseNotFound": "Uitgave niet gevonden.",

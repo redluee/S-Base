@@ -35,11 +35,13 @@ export function ExpenseForm({
 }) {
   const [description, setDescription] = useState(initial?.description ?? "");
   const [amount, setAmount] = useState(initial?.amount?.toString() ?? "");
-  const [category, setCategory] = useState(initial?.category ?? DEFAULT_CATEGORIES[0]);
-  const [customCategory, setCustomCategory] = useState("");
-  const [isCustomCategory, setIsCustomCategory] = useState(
-    initial?.category ? !DEFAULT_CATEGORIES.includes(initial.category) : false
+  const initialCustomCategory =
+    initial?.category && !DEFAULT_CATEGORIES.includes(initial.category) ? initial.category : "";
+  const [category, setCategory] = useState(
+    initialCustomCategory ? DEFAULT_CATEGORIES[0] : (initial?.category ?? DEFAULT_CATEGORIES[0])
   );
+  const [customCategory, setCustomCategory] = useState(initialCustomCategory);
+  const [isCustomCategory, setIsCustomCategory] = useState(initialCustomCategory !== "");
   const [date, setDate] = useState(() => {
     if (initial?.date) {
       return new Date(initial.date).toISOString().slice(0, 10);

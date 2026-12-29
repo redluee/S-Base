@@ -18,6 +18,10 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
 
+function paidDateOf(invoice: CashflowInvoiceFull): string {
+  return invoice.datePaid ? new Date(invoice.datePaid).toISOString().split("T")[0] : today();
+}
+
 export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: CashflowInvoiceFull }) {
   const { error: actionError, report } = useActionError();
   const { confirm, dialog } = useConfirm();
@@ -25,9 +29,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
   const [invoice, setInvoice] = useState<CashflowInvoiceFull>(initialInvoice);
   const [markingPaid, setMarkingPaid] = useState(false);
   const [editingPaidDate, setEditingPaidDate] = useState(false);
-  const [paidDateInput, setPaidDateInput] = useState(() =>
-    initialInvoice.datePaid ? new Date(initialInvoice.datePaid).toISOString().split("T")[0] : today()
-  );
+  const [paidDateInput, setPaidDateInput] = useState(() => paidDateOf(initialInvoice));
 
   const [deleting, setDeleting] = useState(false);
 
@@ -43,24 +45,10 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
     }
   }
 
-  async function handleMarkPaid(customDateTs?: number) {
+  async function handleMarkPaid() {
     setMarkingPaid(true);
     try {
-      const ts = customDateTs ?? (paidDateInput ? new Date(paidDateInput).getTime() : Date.now());
-      const updated = await api.cashflow.invoices.markAsPaid(invoice.id, ts);
-      setInvoice(updated);
-      setEditingPaidDate(false);
-    } catch (err) {
-      report(err, "cashflow.actionFailed");
-    } finally { setMarkingPaid(false); }
-  }
-
-  async function handleUpdatePaidDate(dateStr: string) {
-    if (!dateStr) return;
-    const ts = new Date(dateStr).getTime();
-    setMarkingPaid(true);
-    try {
-      const updated = await api.cashflow.invoices.markAsPaid(invoice.id, ts);
+      const updated = await api.cashflow.invoices.markAsPaid(invoice.id, new Date(paidDateInput || today()).getTime());
       setInvoice(updated);
       setEditingPaidDate(false);
     } catch (err) {
@@ -95,6 +83,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
                 type="date"
                 value={paidDateInput}
                 onChange={e => setPaidDateInput(e.target.value)}
+                aria-label={t("Datum van betaling")}
                 className="text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-white focus:outline-none focus:border-brand"
               />
               <button
@@ -152,23 +141,43 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
                   {t("Datum van betaling")}
                   <button
                     type="button"
-                    onClick={() => setEditingPaidDate(!editingPaidDate)}
-                    className="p-1 text-zinc-500 hover:text-white transition-colors cursor-pointer"
-                    title={t("Betaaldatum wijzigen")}
+                    onClick={() => {
+                      setPaidDateInput(paidDateOf(invoice));
+                      setEditingPaidDate(!editingPaidDate);
+                    }}
+                    className="-my-3 flex size-11 items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer sm:my-0 sm:size-6"
+                    aria-label={t("Betaaldatum wijzigen")}
+                    aria-expanded={editingPaidDate}
                   >
                     <Pencil className="size-3" />
                   </button>
                 </dt>
                 <dd className="text-xs text-zinc-200 text-right">
                   {editingPaidDate ? (
-                    <div className="flex items-center gap-1">
+                    <form
+                      className="flex items-center gap-1"
+                      onSubmit={e => {
+                        e.preventDefault();
+                        void handleMarkPaid();
+                      }}
+                    >
                       <input
                         type="date"
-                        defaultValue={invoice.datePaid ? new Date(invoice.datePaid).toISOString().split("T")[0] : today()}
-                        onChange={e => handleUpdatePaidDate(e.target.value)}
-                        className="text-xs bg-zinc-800 border border-zinc-700 rounded px-1.5 py-0.5 text-white focus:outline-none focus:border-brand"
+                        required
+                        value={paidDateInput}
+                        onChange={e => setPaidDateInput(e.target.value)}
+                        aria-label={t("Datum van betaling")}
+                        className="min-h-11 text-xs bg-zinc-800 border border-zinc-700 rounded px-1.5 py-0.5 text-white focus:outline-none focus:border-brand sm:min-h-0"
                       />
-                    </div>
+                      <button
+                        type="submit"
+                        disabled={markingPaid}
+                        aria-label={t("Save")}
+                        className="flex size-11 items-center justify-center rounded-lg border border-brand/20 bg-brand/10 text-brand hover:bg-brand/20 disabled:opacity-50 cursor-pointer sm:size-7"
+                      >
+                        <Check className="size-3.5" />
+                      </button>
+                    </form>
                   ) : (
                     <span className="font-semibold text-brand">{formatDate(invoice.datePaid, "long")}</span>
                   )}

@@ -30,13 +30,11 @@ export class DashboardMoney {
 
   cashflow(userId: number, now: Date): DashboardCashflow {
     const stats = this.cashflowService.dashboard.getStats(userId);
-    const sent = stats.statusTotals.find((entry) => entry.status === "sent");
-    const overdue = stats.statusTotals.find((entry) => entry.status === "overdue");
     const paid = new Map(stats.monthlyIncome.map((entry) => [entry.month, entry.paid]));
     return {
-      openTotal: (sent?.total ?? 0) + (overdue?.total ?? 0),
-      openCount: (sent?.count ?? 0) + (overdue?.count ?? 0),
-      overdueCount: overdue?.count ?? 0,
+      openTotal: stats.open.total,
+      openCount: stats.open.count,
+      overdueCount: stats.open.overdueCount,
       paidTotal: stats.totalPaid12m,
       months: lastMonths(today(now), DASHBOARD_CASHFLOW_MONTHS).map((month) => ({
         month,

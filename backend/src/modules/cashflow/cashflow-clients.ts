@@ -1,8 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import db from "../../db/client";
-import { cashflowClients } from "../../db/schema";
+import { cashflowClients, cashflowInvoices } from "../../db/schema";
 import { DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm } from "../../shared/cashflow";
-import { orNotFound, ValidationError } from "../../utils/errors";
+import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
 import type { ClientInput } from "./cashflow-types";
 
@@ -70,6 +70,12 @@ export class CashflowClients {
 
   remove(userId: number, id: number) {
     this.getById(userId, id);
+    const invoices = db
+      .select({ count: count() })
+      .from(cashflowInvoices)
+      .where(eq(cashflowInvoices.clientId, id))
+      .get();
+    if (invoices?.count) throw new ConflictError("cashflow.clientHasInvoices", invoices);
     db.delete(cashflowClients).where(eq(cashflowClients.id, id)).run();
     return { deleted: true };
   }

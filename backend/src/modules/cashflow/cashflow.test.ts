@@ -543,4 +543,69 @@ describe("CashflowService", () => {
     await expect(failing.send(adminId, other.id, full)).rejects.toMatchObject({ key: "cashflow.emailSendFailed" });
     expect(cashflow.invoices.getById(adminId, other.id).status).toBe("draft");
   });
+
+  it("refuses to delete a client that still has invoices", () => {
+    const client = cashflow.clients.create(adminId, { name: "Client with invoice" });
+    const invoice = cashflow.invoiceWrites.create(adminId, { clientId: client.id, invoiceNumber: "KEEP-1" });
+    expectError(() => cashflow.clients.remove(adminId, client.id), ConflictError, "cashflow.clientHasInvoices");
+    expect(cashflow.invoices.getById(adminId, invoice.id).invoiceNumber).toBe("KEEP-1");
+    cashflow.invoices.remove(adminId, invoice.id);
+    expect(cashflow.clients.remove(adminId, client.id)).toEqual({ deleted: true });
+  });
+
+  it("keeps the agreed due date when an edit does not change the client or the invoice date", () => {
+    const client = cashflow.clients.create(adminId, { name: "Terms", paymentTermDays: 14 });
+    const dateCreated = Date.UTC(2026, 2, 1);
+    const { id, paymentDueDate } = cashflow.invoiceWrites.create(adminId, {
+      clientId: client.id,
+      invoiceNumber: "DUE-1",
+      dateCreated,
+    });
+    cashflow.clients.update(adminId, client.id, { paymentTermDays: 30 });
+    const edit = { clientId: client.id, dateCreated, name: "New name" };
+    expect(cashflow.invoiceWrites.update(adminId, id, edit).paymentDueDate).toBe(paymentDueDate);
+    const moved = cashflow.invoiceWrites.update(adminId, id, { ...edit, dateCreated: dateCreated + 86_400_000 });
+    expect(moved.paymentDueDate).toBe(dateCreated + 31 * 86_400_000);
+  });
+
+  it("rounds every line to cents so the lines add up to the total", () => {
+    const client = cashflow.clients.create(adminId, { name: "Rounding" });
+    const trip = { type: "travel_costs" as const, taskDescription: "Trip", quantity: 12.5, unitPrice: 0.23 };
+    const invoice = cashflow.invoiceWrites.create(adminId, {
+      clientId: client.id,
+      invoiceNumber: "ROUND-1",
+      lines: [
+        trip,
+        trip,
+        trip,
+        { type: "discount", taskDescription: "Discount", discountType: "percentage", discountValue: 5 },
+      ],
+    });
+    expect(invoice.lines.map((line) => line.totalCost)).toEqual([2.88, 2.88, 2.88, -0.43]);
+    expect(invoice.total).toBe(8.21);
+  });
+
+  it("counts open invoices of every year", () => {
+    const user = testerId;
+    const before = cashflow.dashboard.openInvoices(user);
+    const client = cashflow.clients.create(user, { name: "Slow payer" });
+    const day = 86_400_000;
+    for (const [invoiceNumber, daysAgo] of [
+      ["OPEN-1", 800],
+      ["OPEN-2", 1],
+    ] as const) {
+      cashflow.invoiceWrites.create(user, {
+        clientId: client.id,
+        invoiceNumber,
+        dateCreated: Date.now() - daysAgo * day,
+        status: "sent",
+        lines: [{ type: "hours", taskDescription: "Work", quantity: 1, unitPrice: 100 }],
+      });
+    }
+    expect(cashflow.dashboard.getStats(user, new Date().getFullYear()).open).toEqual({
+      total: before.total + 200,
+      count: before.count + 2,
+      overdueCount: before.overdueCount + 1,
+    });
+  });
 });

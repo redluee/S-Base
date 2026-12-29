@@ -63,13 +63,16 @@ export function ExpensesClient({
       .then((res) => {
         if (active) setItems(res);
       })
+      .catch((err) => {
+        if (active) report(err, "cashflow.actionFailed");
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [selectedYear]);
+  }, [selectedYear, report]);
 
   async function handleSave(
     data: Omit<CashflowExpense, "id" | "userId" | "tradeNameDisplay" | "createdAt">
@@ -85,6 +88,7 @@ export function ExpensesClient({
       }
       setShowForm(false);
       setEditing(null);
+      if (data.date) setSelectedYear(new Date(data.date).getUTCFullYear());
     } catch (err) {
       report(err, "cashflow.actionFailed");
     } finally {
