@@ -100,6 +100,31 @@ describe("PulseShutdown", () => {
     expect(host.calls).toEqual([]);
   });
 
+  it("waits for a running system update and shuts down right after it", async () => {
+    let updating = true;
+    const waiting = new PulseShutdown(host.power, host.minecraft, () => updating);
+    waiting.updateSchedule({ time: "02:00", enabled: true });
+    await waiting.checkScheduleTick(localTime(10, 2, 0));
+    await waiting.checkScheduleTick(localTime(10, 2, 20));
+    expect(host.calls).toEqual([]);
+    updating = false;
+    await waiting.checkScheduleTick(localTime(10, 2, 21));
+    await waiting.checkScheduleTick(localTime(10, 2, 22));
+    expect(host.calls).toEqual(["stopAll", "powerOff"]);
+  });
+
+  it("drops a postponed shutdown when the schedule is changed in the meantime", async () => {
+    let updating = true;
+    const waiting = new PulseShutdown(host.power, host.minecraft, () => updating);
+    waiting.updateSchedule({ time: "02:00", enabled: true });
+    await waiting.checkScheduleTick(localTime(10, 2, 0));
+    waiting.blockShutdown(localTime(10, 2, 10));
+    waiting.unblockShutdown(localTime(10, 2, 11));
+    updating = false;
+    await waiting.checkScheduleTick(localTime(10, 2, 21));
+    expect(host.calls).toEqual([]);
+  });
+
   it("stops Minecraft before a manual power off or reboot, even when stopping fails", async () => {
     await shutdown.powerOff();
     await shutdown.reboot();

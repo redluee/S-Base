@@ -27,12 +27,18 @@ export class PulseService {
 
   constructor(options: PulseOptions) {
     this.users = new PulseUsers(options.minecraft.permissions);
-    this.shutdown = new PulseShutdown(options.power ?? systemPower, options.minecraft.lifecycle);
     this.systemUpdate = new PulseSystemUpdate(options.spawnUpdate);
+    this.shutdown = new PulseShutdown(options.power ?? systemPower, options.minecraft.lifecycle, () =>
+      this.systemUpdate.isRunning(),
+    );
+  }
+
+  private requireNoUpdate() {
+    if (this.systemUpdate.isRunning()) throw new ConflictError("pulse.updateRunning");
   }
 
   reboot() {
-    if (this.systemUpdate.isRunning()) throw new ConflictError("pulse.updateRunning");
+    this.requireNoUpdate();
     this.shutdown.reboot().catch((err) => {
       console.error("[Pulse] Reboot failed:", err);
     });
@@ -40,6 +46,7 @@ export class PulseService {
   }
 
   shutdownNow() {
+    this.requireNoUpdate();
     this.shutdown.powerOff().catch((err) => {
       console.error("[Pulse] Manual shutdown failed:", err);
     });

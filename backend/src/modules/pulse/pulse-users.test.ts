@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach } from "bun:test";
+import { AuthService } from "../../auth";
 import { setupTestDb } from "../../test-utils";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/errors";
 import { MinecraftPermissions } from "../minecraft/minecraft-permissions";
@@ -35,6 +36,33 @@ describe("PulseUsers", () => {
 
     const unpaused = pulse.updateStatus(testerId, 0);
     expect(unpaused?.isPaused).toBe(0);
+  });
+
+  it("keeps at least one active admin", () => {
+    const modulesOf = (userId: number) => pulse.getUser(userId).modules;
+    const [adminModules, testerModules] = [modulesOf(adminId), modulesOf(testerId)];
+    const lastAdmin = expect.objectContaining({ key: "pulse.lastAdmin", status: 409 });
+    try {
+      pulse.updateModules(testerId, ["recipes"]);
+      expect(() => pulse.updateStatus(adminId, 1)).toThrow(lastAdmin);
+      expect(() => pulse.updateModules(adminId, ["recipes"])).toThrow(lastAdmin);
+      expect(pulse.getUser(adminId)).toMatchObject({ isPaused: 0, modules: adminModules });
+
+      pulse.updateModules(testerId, ["pulse"]);
+      expect(pulse.updateStatus(adminId, 1).isPaused).toBe(1);
+      expect(() => pulse.updateStatus(testerId, 1)).toThrow(lastAdmin);
+    } finally {
+      pulse.updateStatus(adminId, 0);
+      pulse.updateModules(testerId, testerModules);
+    }
+  });
+
+  it("ends the sessions of a paused user", async () => {
+    const auth = new AuthService();
+    const { sessionId } = await auth.login("tester", "tester", "203.0.113.9");
+    pulse.updateStatus(testerId, 1);
+    pulse.updateStatus(testerId, 0);
+    expect(() => auth.currentUser(sessionId)).toThrow(expect.objectContaining({ status: 401 }));
   });
 
   it("applies the same email rules on update as on create", () => {

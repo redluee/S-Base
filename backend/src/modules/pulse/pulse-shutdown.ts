@@ -47,10 +47,12 @@ export class PulseShutdown {
   private currentCycleKey: string | null = null;
   private sentWarnings = new Set<number>();
   private shutdownTriggeredCycles = new Set<string>();
+  private postponed = false;
 
   constructor(
     private readonly power: PowerControl,
     private readonly minecraft?: ShutdownTarget,
+    private readonly isBusy: () => boolean = () => false,
   ) {}
 
   startScheduler(intervalMs = TICK_INTERVAL_MS) {
@@ -73,6 +75,7 @@ export class PulseShutdown {
   }
 
   private saveConfig(config: ShutdownScheduleConfig) {
+    this.postponed = false;
     const value = JSON.stringify(config);
     const updatedAt = new Date().toISOString();
     db.insert(systemSettings)
@@ -158,6 +161,10 @@ export class PulseShutdown {
     const inShutdownWindow = remainingMs <= SHUTDOWN_WINDOW.from && remainingMs >= SHUTDOWN_WINDOW.until;
     if (inShutdownWindow && !this.shutdownTriggeredCycles.has(cycleKey)) {
       this.shutdownTriggeredCycles.add(cycleKey);
+      this.postponed = true;
+    }
+    if (this.postponed && !this.isBusy()) {
+      this.postponed = false;
       await this.powerOff();
     }
   }
