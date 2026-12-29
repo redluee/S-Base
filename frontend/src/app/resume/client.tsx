@@ -64,9 +64,9 @@ export function ResumeListClient({ initialResumes, libraryCount }: { initialResu
       {libraryCount === 0 && (
         <div className="bg-zinc-900 border border-border rounded-2xl p-4 text-sm text-zinc-300 flex flex-wrap items-center gap-3">
           <span>{t("Begin met je profiel, ervaring en opleidingen invullen.")}</span>
-          <Link href="/resume/profile" className="text-fuchsia-300 font-semibold hover:underline">{t("Profiel")}</Link>
-          <Link href="/resume/experience" className="text-fuchsia-300 font-semibold hover:underline">{t("Ervaring")}</Link>
-          <Link href="/resume/education" className="text-fuchsia-300 font-semibold hover:underline">{t("Opleidingen")}</Link>
+          <Link href="/resume/profile" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Profiel")}</Link>
+          <Link href="/resume/experience" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Ervaring")}</Link>
+          <Link href="/resume/education" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Opleidingen")}</Link>
         </div>
       )}
 

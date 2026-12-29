@@ -45,8 +45,8 @@ export function BodyEditCard({
       <div className="absolute inset-0 bg-brand/5 pointer-events-none" />
       <form onSubmit={onSubmit} className="space-y-4 relative z-10">
         <div className="flex items-center justify-between gap-4">
-          <div className="flex flex-col gap-1.5 w-full sm:w-auto">
-            <label className="text-[10px] font-bold text-muted-foreground uppercase">{t("Date")}</label>
+          <label className="flex flex-col gap-1.5 w-full sm:w-auto">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase">{t("Date")}</span>
             <input
               type="date"
               required
@@ -54,14 +54,15 @@ export function BodyEditCard({
               onChange={(e) => onDateChange(e.target.value)}
               className="bg-background border border-border rounded-2xl px-3 min-h-11 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-brand focus:border-brand transition-colors"
             />
-          </div>
+          </label>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {mainFields.map((f) => (
             <div key={f.key} className={mainBoxClass}>
-              <label className={mainLabelClass}>{f.label}</label>
+              <label htmlFor={`body-${f.key}`} className={mainLabelClass}>{f.label}</label>
               <input
+                id={`body-${f.key}`}
                 type="number"
                 step="any"
                 min="0"
@@ -74,8 +75,9 @@ export function BodyEditCard({
             </div>
           ))}
           <div className={mainBoxClass}>
-            <label className={mainLabelClass}>{t("Fat Mass")}</label>
+            <label htmlFor="body-fatMass" className={mainLabelClass}>{t("Fat Mass")}</label>
             <input
+              id="body-fatMass"
               type="number"
               step="any"
               disabled
@@ -105,8 +107,8 @@ export function BodyEditCard({
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {circumferenceLabels().map((f) => (
-                  <div key={f.key} className="bg-background border border-border/60 rounded-xl p-2">
-                    <label className="block text-[10px] text-muted-foreground uppercase font-bold mb-1">{f.label}</label>
+                  <label key={f.key} className="block bg-background border border-border/60 rounded-xl p-2">
+                    <span className="block text-[10px] text-muted-foreground uppercase font-bold mb-1">{f.label}</span>
                     <input
                       type="number"
                       step="any"
@@ -117,7 +119,7 @@ export function BodyEditCard({
                       onChange={(e) => onFieldChange(f.key, e.target.value)}
                       className="w-full bg-transparent border-none text-xs text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
                     />
-                  </div>
+                  </label>
                 ))}
               </div>
             </div>

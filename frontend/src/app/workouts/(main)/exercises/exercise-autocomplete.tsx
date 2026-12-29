@@ -232,7 +232,7 @@ export function ExerciseAutocomplete({
 
   return (
     <div ref={containerRef} className="relative">
-      <Input
+      <Input aria-label={placeholder ?? t("Exercise")}
         ref={inputRef}
         role="combobox"
         aria-autocomplete="list"

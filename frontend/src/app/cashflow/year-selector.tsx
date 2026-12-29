@@ -81,6 +81,7 @@ export function YearSelector({
 
       {isEditing ? (
         <input
+          aria-label={t("Jaar")}
           ref={inputRef}
           type="number"
           min={minYear}

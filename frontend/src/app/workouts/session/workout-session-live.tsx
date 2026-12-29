@@ -334,7 +334,7 @@ function LiveSession({ session: initialSession, autoFinish = false }: WorkoutSes
             <FileText className="size-3.5 text-brand" />
             <span>{t("Notes")}</span>
           </div>
-          <Textarea
+          <Textarea aria-label={t("Write session feedback, how you felt, details...")}
             value={summaryNotes}
             onChange={(e) => setSummaryNotes(e.target.value)}
             placeholder={t("Write session feedback, how you felt, details...")}

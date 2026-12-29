@@ -126,7 +126,7 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
       <Section title={t("Profielfoto")}>
         <div className="flex items-center gap-4">
           <div
-            className={`size-24 bg-zinc-800 border border-border overflow-hidden shrink-0 flex items-center justify-center text-zinc-600 text-xs ${
+            className={`size-24 bg-zinc-800 border border-border overflow-hidden shrink-0 flex items-center justify-center text-zinc-300 text-xs ${
               p.photoShape === "circle" ? "rounded-full" : "rounded-md"
             }`}
           >
@@ -248,7 +248,7 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
         {p.sections.map((s: ResumeSection) => (
           <div key={s.id} className="space-y-1.5 border border-border rounded-xl p-3">
             <div className="flex items-center gap-2">
-              <input
+              <input aria-label={t("Titel van de sectie")}
                 className={`${inputCls} flex-1`}
                 placeholder={t("Titel van de sectie")}
                 value={s.title}
@@ -265,6 +265,7 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
               </button>
             </div>
             <textarea
+              aria-label={s.title || t("resume.sectionItems")}
               rows={4}
               className={`${inputCls} py-2 resize-y`}
               value={sectionItemsText[s.id] ?? ""}

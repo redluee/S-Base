@@ -1,4 +1,5 @@
 export const resumeNl: Record<string, string> = {
+  "resume.sectionItems": "Punten in deze sectie",
   "resume.notFound": "CV niet gevonden.",
   "resume.experienceNotFound": "Ervaring niet gevonden.",
   "resume.educationNotFound": "Opleiding niet gevonden.",

@@ -149,7 +149,7 @@ export function ExerciseMergeModal({
               </div>
             ) : (
               <div className="space-y-2">
-                <input
+                <input aria-label={t("Target exercise")}
                   type="text"
                   value={targetName}
                   onChange={(e) => setTargetName(e.target.value)}

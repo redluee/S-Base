@@ -315,7 +315,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
         {lib.length === 0 ? (
           <p className="text-xs text-zinc-500">
             {t("Nog niets in je bibliotheek.")}{" "}
-            <Link href={kind === "experience" ? "/resume/experience" : "/resume/education"} className="text-fuchsia-300 hover:underline">
+            <Link href={kind === "experience" ? "/resume/experience" : "/resume/education"} className="text-fuchsia-300 underline underline-offset-2 hover:text-fuchsia-200">
               {t("Toevoegen")}
             </Link>
           </p>
@@ -397,7 +397,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
         </div>
         <p className="text-xs text-zinc-500">
           {t("Foto, persoonsgegevens, vaardigheden, talen en hobby's beheer je op de")}{" "}
-          <Link href="/resume/profile" className="text-fuchsia-300 hover:underline">{t("profielpagina")}</Link>.
+          <Link href="/resume/profile" className="text-fuchsia-300 underline underline-offset-2 hover:text-fuchsia-200">{t("profielpagina")}</Link>.
         </p>
       </section>
       {renderGroup("experience", t("Ervaring"), experiences)}
