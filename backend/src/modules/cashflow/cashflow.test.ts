@@ -207,4 +207,38 @@ describe("CashflowService", () => {
     cashflow.invoices.remove(adminId, invoice.id);
     expect(cashflow.clients.remove(adminId, client.id)).toEqual({ deleted: true });
   });
+
+  it("counts the invoices and projects of a client, so deleting one can say what goes with it", () => {
+    const client = cashflow.clients.create(adminId, { name: "Counted Client" });
+    const other = cashflow.clients.create(adminId, { name: "Empty Client" });
+    expect(client).toMatchObject({ invoiceCount: 0, projectCount: 0 });
+
+    const project = cashflow.projects.create(adminId, { clientId: client.id, name: "Counted Project" });
+    cashflow.invoiceWrites.create(adminId, { clientId: client.id, projectId: project.id, invoiceNumber: "C-1" });
+    cashflow.invoiceWrites.create(adminId, { clientId: client.id, invoiceNumber: "C-2" });
+
+    const listed = cashflow.clients.list(adminId);
+    expect(listed.find((c) => c.id === client.id)).toMatchObject({ invoiceCount: 2, projectCount: 1 });
+    expect(listed.find((c) => c.id === other.id)).toMatchObject({ invoiceCount: 0, projectCount: 0 });
+    expect(cashflow.clients.update(adminId, client.id, { name: "Renamed" })).toMatchObject({
+      name: "Renamed",
+      invoiceCount: 2,
+    });
+  });
+
+  it("answers a saved project the way the list shows it", () => {
+    const tradeName = cashflow.tradeNames.create(adminId, { displayName: "Studio" });
+    const client = cashflow.clients.create(adminId, { name: "First Client" });
+    const next = cashflow.clients.create(adminId, { name: "Second Client" });
+    const project = cashflow.projects.create(adminId, {
+      clientId: client.id,
+      tradeNameId: tradeName.id,
+      name: "Listed",
+    });
+    expect(project).toMatchObject({ clientName: "First Client", tradeNameDisplay: "Studio", invoiceCount: 0 });
+    expect(cashflow.projects.list(adminId, client.id)).toEqual([project]);
+
+    const moved = cashflow.projects.update(adminId, project.id, { clientId: next.id });
+    expect(moved).toMatchObject({ name: "Listed", clientName: "Second Client", totalBilled: 0 });
+  });
 });

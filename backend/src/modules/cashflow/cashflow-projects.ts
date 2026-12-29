@@ -13,10 +13,7 @@ export class CashflowProjects {
     private readonly tradeNames: CashflowTradeNames,
   ) {}
 
-  list(userId: number, clientId?: number) {
-    const conditions: SQL[] = [eq(cashflowClients.userId, userId)];
-    if (clientId) conditions.push(eq(cashflowProjects.clientId, clientId));
-
+  private select(userId: number, condition?: SQL) {
     return db
       .select({
         id: cashflowProjects.id,
@@ -35,9 +32,17 @@ export class CashflowProjects {
       .from(cashflowProjects)
       .innerJoin(cashflowClients, eq(cashflowProjects.clientId, cashflowClients.id))
       .leftJoin(cashflowTradeNames, eq(cashflowProjects.tradeNameId, cashflowTradeNames.id))
-      .where(and(...conditions))
+      .where(and(eq(cashflowClients.userId, userId), condition));
+  }
+
+  list(userId: number, clientId?: number) {
+    return this.select(userId, clientId ? eq(cashflowProjects.clientId, clientId) : undefined)
       .orderBy(desc(cashflowProjects.createdAt))
       .all();
+  }
+
+  private summary(userId: number, id: number) {
+    return orNotFound(this.select(userId, eq(cashflowProjects.id, id)).get(), "cashflow.projectNotFound");
   }
 
   getById(userId: number, id: number) {
@@ -82,7 +87,7 @@ export class CashflowProjects {
     const name = data.name?.trim();
     if (!name) throw new ValidationError("cashflow.projectNameRequired");
     if (data.clientId === undefined) throw new ValidationError("cashflow.clientRequired");
-    return db
+    const { id } = db
       .insert(cashflowProjects)
       .values({
         clientId: this.clients.getById(userId, data.clientId).id,
@@ -91,14 +96,14 @@ export class CashflowProjects {
         description: trimOrNull(data.description),
         location: trimOrNull(data.location),
       })
-      .returning()
+      .returning({ id: cashflowProjects.id })
       .get();
+    return this.summary(userId, id);
   }
 
   update(userId: number, id: number, data: ProjectInput) {
     const existing = this.findRow(userId, id);
-    return db
-      .update(cashflowProjects)
+    db.update(cashflowProjects)
       .set({
         clientId: data.clientId === undefined ? existing.clientId : this.clients.getById(userId, data.clientId).id,
         tradeNameId: patch(
@@ -110,8 +115,8 @@ export class CashflowProjects {
         location: patchText(data.location, existing.location),
       })
       .where(eq(cashflowProjects.id, id))
-      .returning()
-      .get();
+      .run();
+    return this.summary(userId, id);
   }
 
   remove(userId: number, id: number, deleteInvoices: boolean) {

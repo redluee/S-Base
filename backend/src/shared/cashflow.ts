@@ -4,6 +4,10 @@ export const INVOICE_STATUSES = ["draft", "sent", "paid", "overdue"] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 export const OPEN_INVOICE_STATUSES: readonly InvoiceStatus[] = ["sent", "overdue"];
 
+export function isOpenInvoice(status: InvoiceStatus): boolean {
+  return OPEN_INVOICE_STATUSES.includes(status);
+}
+
 export const INVOICE_LINE_TYPES = ["hours", "service", "travel_costs", "discount"] as const;
 export type InvoiceLineType = (typeof INVOICE_LINE_TYPES)[number];
 export const DISCOUNT_TYPES = ["percentage", "amount"] as const;

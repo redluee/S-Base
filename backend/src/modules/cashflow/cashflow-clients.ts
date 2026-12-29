@@ -1,6 +1,6 @@
-import { and, count, eq } from "drizzle-orm";
+import { and, eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import db from "../../db/client";
-import { cashflowClients, cashflowInvoices } from "../../db/schema";
+import { cashflowClients } from "../../db/schema";
 import { DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm } from "../../shared/cashflow";
 import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
@@ -11,18 +11,25 @@ function validPaymentTerm(days: number | undefined) {
   return days;
 }
 
+function selectClients(condition: SQL | undefined) {
+  return db
+    .select({
+      ...getTableColumns(cashflowClients),
+      invoiceCount: sql<number>`(SELECT COUNT(*) FROM cashflow_invoices WHERE client_id = cashflow_clients.id)`,
+      projectCount: sql<number>`(SELECT COUNT(*) FROM cashflow_projects WHERE client_id = cashflow_clients.id)`,
+    })
+    .from(cashflowClients)
+    .where(condition);
+}
+
 export class CashflowClients {
   list(userId: number) {
-    return db.select().from(cashflowClients).where(eq(cashflowClients.userId, userId)).all();
+    return selectClients(eq(cashflowClients.userId, userId)).all();
   }
 
   getById(userId: number, id: number) {
     return orNotFound(
-      db
-        .select()
-        .from(cashflowClients)
-        .where(and(eq(cashflowClients.id, id), eq(cashflowClients.userId, userId)))
-        .get(),
+      selectClients(and(eq(cashflowClients.id, id), eq(cashflowClients.userId, userId))).get(),
       "cashflow.clientNotFound",
     );
   }
@@ -31,7 +38,7 @@ export class CashflowClients {
     const name = data.name?.trim();
     if (!name) throw new ValidationError("cashflow.clientNameRequired");
     const paymentTermDays = validPaymentTerm(data.paymentTermDays) ?? DEFAULT_PAYMENT_TERM_DAYS;
-    return db
+    const { id } = db
       .insert(cashflowClients)
       .values({
         userId,
@@ -44,15 +51,15 @@ export class CashflowClients {
         contractPdfPath: trimOrNull(data.contractPdfPath),
         contractPdfName: trimOrNull(data.contractPdfName),
       })
-      .returning()
+      .returning({ id: cashflowClients.id })
       .get();
+    return this.getById(userId, id);
   }
 
   update(userId: number, id: number, data: ClientInput) {
     const existing = this.getById(userId, id);
     const paymentTermDays = validPaymentTerm(data.paymentTermDays) ?? existing.paymentTermDays;
-    return db
-      .update(cashflowClients)
+    db.update(cashflowClients)
       .set({
         name: data.name?.trim() || existing.name,
         address: patchText(data.address, existing.address),
@@ -64,18 +71,13 @@ export class CashflowClients {
         contractPdfName: patchText(data.contractPdfName, existing.contractPdfName),
       })
       .where(eq(cashflowClients.id, id))
-      .returning()
-      .get();
+      .run();
+    return this.getById(userId, id);
   }
 
   remove(userId: number, id: number) {
-    this.getById(userId, id);
-    const invoices = db
-      .select({ count: count() })
-      .from(cashflowInvoices)
-      .where(eq(cashflowInvoices.clientId, id))
-      .get();
-    if (invoices?.count) throw new ConflictError("cashflow.clientHasInvoices", invoices);
+    const { invoiceCount } = this.getById(userId, id);
+    if (invoiceCount) throw new ConflictError("cashflow.clientHasInvoices", { count: invoiceCount });
     db.delete(cashflowClients).where(eq(cashflowClients.id, id)).run();
     return { deleted: true };
   }
