@@ -30,6 +30,8 @@ export const api = {
       method: "POST",
     }),
 
+  health: () => request<{ status: string }>("/health"),
+
   me: () =>
     request<{ user: AuthUser }>("/auth/me"),
 
