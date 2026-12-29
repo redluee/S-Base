@@ -11,6 +11,7 @@ const stats: CashflowDashboardStats = {
   totalExpenses12m: 80,
   netProfit12m: 1120,
   firstRecordYear: 2026,
+  lastRecordYear: 2026,
 };
 
 describe("monthFigures", () => {

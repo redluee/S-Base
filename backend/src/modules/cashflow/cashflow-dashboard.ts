@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, lte, ne, sql, type SQL } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowExpenses, cashflowInvoiceLines, cashflowInvoices } from "../../db/schema";
 import { computeInvoiceStatus, type InvoiceStatus, OPEN_INVOICE_STATUSES } from "../../shared/cashflow";
@@ -62,6 +62,22 @@ export class CashflowDashboard {
       count: open.reduce((sum, entry) => sum + entry.count, 0),
       overdueCount: totals.get("overdue")?.count ?? 0,
     };
+  }
+
+  private lastRecordYear(userId: number) {
+    const invoice = db
+      .select({ moment: sql<number | null>`MAX(${invoiceDate})` })
+      .from(cashflowInvoices)
+      .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
+      .where(and(eq(cashflowClients.userId, userId), ne(cashflowInvoices.status, "draft")))
+      .get();
+    const expense = db
+      .select({ moment: sql<number | null>`MAX(${expenseDate})` })
+      .from(cashflowExpenses)
+      .where(eq(cashflowExpenses.userId, userId))
+      .get();
+    const latest = Math.max(invoice?.moment ?? 0, expense?.moment ?? 0);
+    return new Date(latest || Date.now()).getFullYear();
   }
 
   getStats(userId: number, targetYear?: number) {
@@ -138,6 +154,7 @@ export class CashflowDashboard {
       totalExpenses12m,
       netProfit12m: totalPaid12m - totalExpenses12m,
       firstRecordYear,
+      lastRecordYear: this.lastRecordYear(userId),
     };
   }
 }

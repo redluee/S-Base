@@ -102,6 +102,21 @@ describe("cashflow dashboard", () => {
     expectError(() => cashflow.expenses.getById(adminId, exp1!.id), NotFoundError, "cashflow.expenseNotFound");
   });
 
+  it("knows the latest year with figures, where a draft does not count yet", () => {
+    const next = new Date().getFullYear() + 1;
+    const lastYear = (year?: number) => cashflow.dashboard.getStats(testerId, year).lastRecordYear;
+    expect(lastYear()).toBe(next - 1);
+    const client = cashflow.clients.create(testerId, { name: "Voorbeeld BV" });
+    const invoice = { clientId: client.id, dateCreated: new Date(next, 5, 1).getTime() };
+    cashflow.invoiceWrites.create(testerId, { ...invoice, invoiceNumber: "N-1", status: "draft" });
+    expect(lastYear()).toBe(next - 1);
+    cashflow.invoiceWrites.create(testerId, { ...invoice, invoiceNumber: "N-2", status: "sent" });
+    expect(lastYear()).toBe(next);
+    const date = new Date(next + 1, 0, 1).getTime();
+    cashflow.expenses.create(testerId, { description: "Hosting", amount: 10, date });
+    expect(lastYear(next)).toBe(next + 1);
+  });
+
   it("computes firstRecordYear correctly based on the earliest invoice or expense record", () => {
     const client = cashflow.clients.create(testerId, { name: "Year Test Client" });
 
