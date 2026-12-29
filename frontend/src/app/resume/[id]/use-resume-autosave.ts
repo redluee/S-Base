@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Resume, ResumeItemInput } from "@backend/types/shared";
 import { api, apiErrorMessage } from "@/lib/api";
 import { createDebouncedSaver, type DebouncedSaver } from "@/components/motion/block-motion";
@@ -12,8 +13,12 @@ export interface ResumeDraft {
   items: ResumeItemInput[];
 }
 
-/** Saves the latest draft shortly after a change, one save at a time, and at once when the page is left. */
+/**
+ * Saves the latest draft shortly after a change, one save at a time, and at once when the page is left. The page
+ * that comes next may have been read before that last save, so it is refreshed after it.
+ */
 export function useResumeAutosave(resumeId: number) {
+  const router = useRouter();
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");
   const saver = useRef<DebouncedSaver<ResumeDraft> | null>(null);
@@ -21,11 +26,13 @@ export function useResumeAutosave(resumeId: number) {
   useEffect(() => {
     let queue = Promise.resolve();
     let latest: ResumeDraft | null = null;
+    let saving = 0;
     const current = createDebouncedSaver<ResumeDraft>((draft) => {
       latest = draft;
+      saving += 1;
       queue = queue.then(async () => {
-        if (draft !== latest) return;
         try {
+          if (draft !== latest) return;
           await Promise.all([
             api.resume.resumes.update(resumeId, draft.settings),
             api.resume.resumes.setItems(resumeId, draft.items),
@@ -36,6 +43,8 @@ export function useResumeAutosave(resumeId: number) {
         } catch (err) {
           setStatus("error");
           setError(apiErrorMessage(err, "Er ging iets mis"));
+        } finally {
+          saving -= 1;
         }
       });
     }, SAVE_DELAY_MS);
@@ -49,8 +58,9 @@ export function useResumeAutosave(resumeId: number) {
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", current.flush);
       current.flush();
+      if (saving > 0) void queue.then(() => router.refresh());
     };
-  }, [resumeId]);
+  }, [resumeId, router]);
 
   const schedule = useCallback((draft: ResumeDraft) => {
     setStatus("saving");
