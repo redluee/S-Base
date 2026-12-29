@@ -11,11 +11,9 @@ import {
   type MinorStoryPresentationLink,
 } from "@/lib/api";
 import {
-  buildInitialDocuments,
-  buildInitialImages,
-  buildInitialWebsites,
   buildPresentationPayload,
   hasPresentationChanges,
+  initialEditorState,
   type EditorBlockKey,
   type PresentationImage,
   type PresentationLayout,
@@ -39,23 +37,15 @@ interface PresentationStoryEditorProps {
 export function PresentationStoryEditor({ story, onSave, onClose, onStage }: PresentationStoryEditorProps) {
   const initialData = useMemo(() => story.presentationData || {}, [story.presentationData]);
 
-  const [enabled, setEnabled] = useState<boolean>(initialData.enabled !== false);
-  const [layout, setLayout] = useState<PresentationLayout>(
-    initialData.layout || "auto"
-  );
-  const [bullets, setBullets] = useState<string[]>(
-    initialData.bullets && initialData.bullets.length > 0 ? initialData.bullets : [""]
-  );
-  const [listStyle, setListStyle] = useState<PresentationListStyle>(
-    initialData.listStyle || "bullets"
-  );
-  const [websites, setWebsites] = useState<MinorStoryPresentationLink[]>(() =>
-    buildInitialWebsites(initialData)
-  );
-  const [documents, setDocuments] = useState<MinorStoryPresentationDocument[]>(() =>
-    buildInitialDocuments(initialData)
-  );
-  const [images, setImages] = useState<PresentationImage[]>(() => buildInitialImages(initialData));
+  const [initial] = useState(() => initialEditorState(initialData));
+
+  const [enabled, setEnabled] = useState<boolean>(initial.enabled);
+  const [layout, setLayout] = useState<PresentationLayout>(initial.layout);
+  const [bullets, setBullets] = useState<string[]>(initial.bullets);
+  const [listStyle, setListStyle] = useState<PresentationListStyle>(initial.listStyle);
+  const [websites, setWebsites] = useState<MinorStoryPresentationLink[]>(initial.websites);
+  const [documents, setDocuments] = useState<MinorStoryPresentationDocument[]>(initial.documents);
+  const [images, setImages] = useState<PresentationImage[]>(initial.images);
 
   const [uploadingPdf, setUploadingPdf] = useState<boolean>(false);
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
