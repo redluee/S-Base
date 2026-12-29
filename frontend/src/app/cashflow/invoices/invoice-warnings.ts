@@ -26,6 +26,10 @@ function lineWarnings(line: CashflowInvoiceFull["lines"][number], needsDate: boo
 /** The app itself calculates no btw, so without the KOR it has to be a line of its own. */
 const hasVatLine = (invoice: CashflowInvoiceFull) => invoice.lines.some((line) => /\bbtw\b/i.test(line.taskDescription ?? ""));
 
+/** Who fills in the address can fill in a missing e-mail address right away, so that is said in one go. */
+const textOf = (key: string, { clientEmail }: CashflowInvoiceFull) =>
+  t(key === "cashflow.missing.clientAddress" && !clientEmail ? "cashflow.missing.clientAddressAndEmail" : key);
+
 /** What a client would miss on this invoice. An empty list means that it is ready to be sent. */
 export function invoiceWarnings(invoice: CashflowInvoiceFull): InvoiceWarning[] {
   const missing: [boolean, InvoiceWarning["where"], string][] = [
@@ -33,13 +37,13 @@ export function invoiceWarnings(invoice: CashflowInvoiceFull): InvoiceWarning[] 
     [!invoice.tradeNameDisplay, "invoice", "cashflow.missing.sender"],
     [!!invoice.tradeNameDisplay && !invoice.tradeNameAddress?.trim(), "sender", "cashflow.missing.senderAddress"],
     [!!invoice.tradeNameDisplay && !invoice.tradeNameIban?.trim(), "sender", "cashflow.missing.iban"],
-    [!invoice.clientAddress?.trim(), "client", invoice.clientEmail ? "cashflow.missing.clientAddress" : "cashflow.missing.clientAddressAndEmail"],
+    [!invoice.clientAddress?.trim(), "client", "cashflow.missing.clientAddress"],
     [!invoice.dateCreated, "invoice", "cashflow.missing.date"],
     [!invoice.isKor && !hasVatLine(invoice), "invoice", "cashflow.missing.vat"],
     [invoice.lines.length === 0, "invoice", "cashflow.missing.lines"],
   ];
   return [
-    ...missing.filter(([applies]) => applies).map(([, where, key]) => ({ key, where, text: t(key) })),
+    ...missing.filter(([applies]) => applies).map(([, where, key]) => ({ key, where, text: textOf(key, invoice) })),
     ...invoice.lines.flatMap((line, index) =>
       lineWarnings(line, !invoice.dateService).map((key) => ({
         key,

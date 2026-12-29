@@ -148,6 +148,8 @@ describe("invoiceWarnings", () => {
     expect(texts({ clientAddress: null, clientEmail: null })).toEqual(["Adres en e-mailadres van de klant ontbreken"]);
     expect(texts({ clientAddress: null, clientEmail: "a@voorbeeld.example" })).toEqual(["Adres van de klant ontbreekt"]);
     expect(texts({ clientEmail: null })).toEqual([]);
+    // The invoice form looks for this key to mark the client.
+    expect(invoiceWarnings({ ...invoice, clientAddress: null, clientEmail: null })[0]?.key).toBe("cashflow.missing.clientAddress");
   });
 
   it("points at the line with a gap", () => {
