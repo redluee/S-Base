@@ -27,7 +27,7 @@ Ids are UUIDs made by the client, so every write is idempotent and can be replay
 - `status` done sets `doneAt`, any other status clears it. Choosing an option (`verdict: chosen`) turns a previously chosen sibling back to `open`; it does not complete the wish.
 - Finishing a run stores a `snapshot` of group names, item titles and checks, so history survives later edits. A finished run rejects checks (`ConflictError`); `finished: false` reopens it and drops the snapshot. A list has at most one open run: creating a second is a `ConflictError`.
 - `day` is `""` for `always` groups, else a date (`YYYY-MM-DD`), so daily and weekday sections start fresh every day.
-- Deleting a group keeps its items (`groupId` null); restoring it does not have to bring them back.
+- Deleting a group keeps its items (`groupId` null); restoring it does not have to bring them back. An item that was deleted before its group goes back into the group when both are restored.
 
 ### Link preview safety
 
