@@ -1,103 +1,34 @@
 ---
-last_mapped_commit: aecd703794ff6d79330d342f131628fb05b007a2
-last_mapped_at: 2026-10-12
+last_mapped_commit: 0e52c35e4d1eb19ae53995c85078b95a2299aba5
+last_mapped_at: 2026-12-29
 ---
 # External Integrations
 
-**Analysis Date:** 2026-10-12
+**Analysis Date:** 2026-12-29
 
-## APIs & External Services
+Every variable is described in `.env.example`. Without its settings an integration is off and the rest keeps working.
 
-**Transactional Email:**
-- Nodemailer SMTP - Invoice emailing in Cashflow module
-  - Client: `nodemailer` (`backend/src/lib/mailer.ts`)
-  - Auth: `SMTP_USER`, `SMTP_PASS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`
+| Service | For | Code | Settings |
+|---------|-----|------|----------|
+| Cloudflare Access | Single sign-on: `proxy.ts` sends a visitor with the Access header to `/api/auth/cf-exchange`, which logs in at the backend with the shared secret | `frontend/src/proxy.ts`, `frontend/src/lib/cf-access.ts`, `frontend/src/app/api/auth/cf-exchange/route.ts`, `backend/src/routes/auth.ts` | `INTERNAL_AUTH_SECRET`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, `CF_DEV_EMAIL` (development) |
+| SMTP | Sending invoices | `backend/src/lib/mailer.ts` | `SMTP_*` |
+| Google Gemini | Recipe import, wine label recognition | `backend/src/lib/gemini.ts` | `GOOGLE_API_KEY`, `GOOGLE_AI_MODEL` |
+| TMDB | Posters, overviews, streaming services | `backend/src/modules/movies/movies-media*.ts`, `movies-providers*.ts` | `TMDB_API_KEY` or `TMDB_READ_ACCESS_TOKEN` |
+| IMDb datasets | Movie catalogue, by hand with `movies:import` | `backend/src/scripts/movies-import.ts` | `MOVIES_CATALOG_PATH` |
+| Google Fonts | Fonts for resumes, stored in the uploads directory | `backend/src/modules/resume/fonts.ts` | |
+| Mojang, Fabric | Server versions and downloads | `backend/src/modules/minecraft/minecraft-downloads.ts` | |
+| Discord | Minecraft bot | `backend/src/modules/minecraft/discord-bot.ts` | `DISCORD_BOT_TOKEN`, `DISCORD_BOT_DEFAULT_SERVER` |
+| n8n, outgoing | Asks to publish the minor site after self-evaluations are saved | `backend/src/modules/minor/publish-notifier.ts` | `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET` |
+| n8n, incoming | Reads the public snapshot and its files with a bearer token, from a container at `172.17.0.1:3001` | `backend/src/routes/minor.ts`, `docs/n8n/` | `MINOR_SNAPSHOT_TOKEN`, `MINOR_PUBLISH_USERNAME` |
+| Any website | Preview of a link in a list | `backend/src/modules/lists/link-*.ts` | |
 
-**Discord Integration:**
-- Discord Bot - Monitoring and remote management of Minecraft instances
-  - Client: `discord.js` Client (`backend/src/modules/minecraft/discord-bot.ts`)
-  - Auth: `DISCORD_BOT_TOKEN`, `DISCORD_BOT_DEFAULT_SERVER`
+## Storage
 
-**n8n Automation & Publishing:**
-- n8n Webhook - Triggers public static site generation for `minor.stevenheijn.nl`
-  - Client: Native `fetch` (`backend/src/modules/minor/publish-notifier.ts`)
-  - Auth: `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`
+- `sbase.db` (`DB_PATH`): all data. Daily `VACUUM INTO` in `BACKUP_DIR`, plus a copy before every deploy.
+- `movies-catalog.db`: catalogue, can always be imported again.
+- `backend/uploads/` (`UPLOADS_DIR`): photos, receipts, contracts and evidence. The prefix of a filename says which module owns it. **Not part of the database backup.**
+- Minecraft servers and templates: `MC_SERVERS_DIR`, `MC_TEMPLATES_DIR`.
 
-**Google Fonts:**
-- Google Web Fonts API - Font binary downloading and caching for Resume PDF exports
-  - Client: Native `fetch` with caching in `backend/src/modules/resume/fonts.ts`
+## CI and deploys
 
-## Data Storage
-
-**Databases:**
-- SQLite (Local Embedded Database)
-  - Connection: `bun:sqlite` (`backend/src/db/client.ts`), defaults to `sbase.db` at repo root or `DB_PATH`
-  - Client: `drizzle-orm/bun-sqlite` with WAL mode enabled (`PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON`, `PRAGMA busy_timeout = 5000`)
-  - Schema: Split per module in `backend/src/db/schema/*.ts`
-
-**File Storage:**
-- Local Filesystem:
-  - Uploaded recipe photos and minor evidence files stored in `backend/uploads/` (`backend/src/utils/uploads.ts`)
-  - Backups stored in `backups/` directory relative to DB path (`backend/src/db/backup.ts`)
-  - Minecraft server directories located in `MC_SERVERS_DIR` (defaults to `~/minecraft/servers`)
-
-**Caching:**
-- In-memory rate limiting and sessions in backend (`backend/src/security.ts`, `backend/src/auth/index.ts`)
-- Client-side IndexedDB / localStorage for offline workouts and draft sessions (`frontend/src/lib/offline-workout.ts`, `frontend/src/lib/template-draft.ts`)
-
-## Authentication & Identity
-
-**Auth Provider:**
-- Custom Session Cookie Authentication with Cloudflare Access Integration
-  - Session Store: SQLite table `sessions` (`backend/src/db/schema/auth.ts`)
-  - Cookie: `session_id` (HTTP-only, 7-day lifetime, secure flag in production)
-  - Module RBAC: Table `usermodulepermissions` (`backend/src/db/schema/auth.ts`), verified via `AuthService.moduleAccessCheck()`
-  - SSO / Zero Trust: Cloudflare Access tunnel forwarding `cf-access-authenticated-user-email` header, exchanged for session via `/api/auth/cf-exchange` (`frontend/src/app/api/auth/cf-exchange/route.ts`)
-
-## Monitoring & Observability
-
-**Error Tracking:**
-- Structured console error logging in backend handlers and client notifications; no external third-party APM/Sentry
-
-**Logs:**
-- Console stdout/stderr captured by Bun process runner or systemd journal
-- Minecraft server console logs captured and streamed via `backend/src/modules/minecraft/index.ts`
-
-**Pulse Module:**
-- Built-in system metrics tracking CPU, memory, uptime, active sessions, and module permissions (`backend/src/modules/pulse/index.ts`)
-
-## CI/CD & Deployment
-
-**Hosting:**
-- Private Linux server (Fedora Linux)
-- Next.js frontend standalone/server on port `:3000`
-- Elysia backend on port `:3001`
-- Cloudflare Tunnel (`cloudflared`) routing external traffic
-
-**CI Pipeline:**
-- Local pre-push hook: `.githooks/pre-push` running `bun run pre-push` (`test:all` + `build`)
-
-## Environment Configuration
-
-**Required env vars:**
-- `INTERNAL_AUTH_SECRET` - Shared secret between Next.js API route and Elysia backend
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` - Required for sending invoices via email
-- `DISCORD_BOT_TOKEN` - Required if Discord Minecraft bot is enabled
-- `MINOR_SNAPSHOT_TOKEN`, `MINOR_PUBLISH_USERNAME` - Required for public minor portfolio snapshot access
-- `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET` - Required for minor automated static site rebuilding
-
-**Secrets location:**
-- System environment variables or deployment secret manager (never committed to repository)
-
-## Webhooks & Callbacks
-
-**Incoming:**
-- `/api/auth/cf-exchange` - Cloudflare Access authentication callback
-- `/api/minor/public-snapshot` - Authenticated Bearer token endpoint queried by publishing worker / n8n
-
-**Outgoing:**
-- n8n Webhook: POST call to `process.env.N8N_WEBHOOK_URL` triggered on Minor portfolio updates (`backend/src/modules/minor/publish-notifier.ts`)
-
----
-
-*Integration audit: 2026-10-12*
+`ci.yml` checks pull requests and other branches. `deploy.yml` checks `main` and then runs `scripts/deploy.sh` on the server. See "Environments & Infrastructure" in `AGENTS.md`.
