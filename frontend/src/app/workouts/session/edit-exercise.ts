@@ -8,7 +8,6 @@ import { buildEditDraft, parseDraftValues } from "@/app/workouts/session/workout
 const EDITED_FIELDS = "reps,weight,distance,duration";
 
 type SetTargets = Pick<SessionSet, "reps" | "weight" | "distance" | "duration">;
-const TARGET_FIELDS = ["reps", "weight", "distance", "duration"] as const;
 
 function draftTargets(draft: ExerciseRowData): SetTargets {
   const { numReps, weightVal, distVal, durationSecs } = parseDraftValues(draft);
@@ -37,7 +36,7 @@ function editedSets(exercise: SessionExercise, draft: ExerciseRowData): SessionS
   const shown = draftTargets(buildEditDraft(exercise));
   const tracked = { reps: "reps", weight: "weight", distance: "distance", duration: "time" } as const;
 
-  const valueFor = (field: (typeof TARGET_FIELDS)[number], current: SessionSet | undefined, done: boolean) => {
+  const valueFor = (field: keyof SetTargets, current: SessionSet | undefined, done: boolean) => {
     if (!draft.trackingFields[tracked[field]]) return null;
     const changed = Math.abs(wanted[field] ?? 0) !== Math.abs(shown[field] ?? 0);
     if (changed && !done) return wanted[field];
@@ -50,9 +49,12 @@ function editedSets(exercise: SessionExercise, draft: ExerciseRowData): SessionS
     const current = existing[i];
     const source = current ?? last;
     const done = current?.completed === 1;
-    const targets = Object.fromEntries(
-      TARGET_FIELDS.map((field) => [field, valueFor(field, source, done)])
-    ) as unknown as SetTargets;
+    const targets: SetTargets = {
+      reps: valueFor("reps", source, done),
+      weight: valueFor("weight", source, done),
+      distance: valueFor("distance", source, done),
+      duration: valueFor("duration", source, done),
+    };
     return current ? { ...current, ...targets, setNumber: i + 1, editedFields: EDITED_FIELDS } : newSet(i + 1, targets);
   });
 }

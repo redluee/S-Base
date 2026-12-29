@@ -87,12 +87,12 @@ export function useSessionExerciseActions({ session, sessionRef, setSession, sav
     const cat = categoryOverride || DEFAULT_CATEGORY;
     const eq = equipmentOverride || (!categoryOverride || categoryOverride === "resistance" ? "dumbbell" : "none");
 
-    let historySessionSets: SessionSet[] | null = (lastSets as unknown as SessionSet[]) || null;
+    let historySessionSets: SessionSet[] | null = lastSets?.map((set) => ({ ...set, completed: 1 })) ?? null;
 
     if (!historySessionSets || historySessionSets.length === 0) {
       try {
         const found = await fetchLastCompletedSets(name);
-        if (found) historySessionSets = found.lastSession.sets as unknown as SessionSet[];
+        if (found) historySessionSets = found.lastSession.sets;
       } catch (err) {
         console.error("Failed to load progress for added exercise", err);
       }
@@ -180,22 +180,18 @@ export function useSessionExerciseActions({ session, sessionRef, setSession, sav
     const trimmedName = name.trim();
 
     let isKnown = Boolean(category);
-    let historySessionSets: SessionSet[] | null = (lastSets as unknown as SessionSet[]) || null;
-    let historyCategory: string | undefined = undefined;
-    let historyEquipment: string | undefined = undefined;
+    let historySessionSets: SessionSet[] | null = lastSets?.map((set) => ({ ...set, completed: 1 })) ?? null;
+    let historyCategory: string | null = null;
+    let historyEquipment: string | null = null;
 
     if (!historySessionSets || historySessionSets.length === 0) {
       try {
         const found = await fetchLastCompletedSets(trimmedName);
         if (found) {
           isKnown = true;
-          historySessionSets = found.lastSession.sets as unknown as SessionSet[];
-          if ((found.res as { category?: string }).category) {
-            historyCategory = (found.res as { category?: string }).category;
-          }
-          if (found.lastSession.equipment) {
-            historyEquipment = found.lastSession.equipment;
-          }
+          historySessionSets = found.lastSession.sets;
+          historyCategory = found.res.category;
+          historyEquipment = found.lastSession.equipment;
         }
       } catch (err) {
         console.error("Failed to fetch progress during exercise replacement", err);
