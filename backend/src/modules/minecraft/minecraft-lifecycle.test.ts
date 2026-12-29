@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { mkdir, rm } from "fs/promises";
-import { join } from "path";
+import { join as joinPath } from "path";
 import db from "../../db/client";
 import { mc_player_sessions, mc_servers } from "../../db/schema/minecraft";
 import { setupTestDb } from "../../test-utils";
 import { MinecraftService } from "./index";
-import { FIXTURE_DIR, mockExternalCalls } from "./minecraft-test-utils";
+import { FIXTURE_DIR, joinPlayer as join, mockExternalCalls } from "./minecraft-test-utils";
 
 describe("Minecraft lifecycle and idle monitor", () => {
   let minecraft: MinecraftService;
@@ -27,27 +27,25 @@ describe("Minecraft lifecycle and idle monitor", () => {
 
   it("records players from the tailed log and restarts tailing on a new start", async () => {
     const slug = "test-server-tracking";
-    const srvDir = join(testDir, slug);
+    const srvDir = joinPath(testDir, slug);
     await mkdir(srvDir, { recursive: true });
     insertServer(slug, srvDir);
 
     const killed: string[] = [];
     const joinLine =
-      "[12:00:00] [User Authenticator #1/INFO]: UUID of player Alex is 11111111-2222-3333-4444-555555555555\n";
-    const fakeProc = {
-      stdout: new ReadableStream({
-        start: (c) => {
-          c.enqueue(new TextEncoder().encode(joinLine));
-          c.close();
-        },
-      }),
+      "[12:00:00] [User Authenticator #1/INFO]: UUID of player Alex is 11111111-2222-3333-4444-555555555555\n" +
+      "[12:00:01] [Server thread/INFO]: Alex joined the game\n";
+    const fakeProc = () => ({
+      stdout: new Blob([joinLine]).stream(),
       kill: () => killed.push("killed"),
-    };
-    const spawnMock = spyOn(Bun, "spawn").mockImplementation(() => fakeProc as unknown as ReturnType<typeof Bun.spawn>);
+    });
+    const spawnMock = spyOn(Bun, "spawn").mockImplementation(
+      () => fakeProc() as unknown as ReturnType<typeof Bun.spawn>,
+    );
     try {
       minecraft.lifecycle.startPlayerTracking(slug, srvDir);
       expect(spawnMock).toHaveBeenCalledWith(
-        ["tail", "-F", "-n", "0", join(srvDir, "logs", "latest.log")],
+        ["tail", "-F", "-n", "0", joinPath(srvDir, "logs", "latest.log")],
         expect.anything(),
       );
       await Bun.sleep(10);
@@ -55,6 +53,7 @@ describe("Minecraft lifecycle and idle monitor", () => {
 
       minecraft.lifecycle.startPlayerTracking(slug, srvDir);
       expect(killed.length).toBe(1);
+      await Bun.sleep(10);
     } finally {
       spawnMock.mockRestore();
       db.delete(mc_servers).where(eq(mc_servers.slug, slug)).run();
@@ -63,12 +62,12 @@ describe("Minecraft lifecycle and idle monitor", () => {
 
   it("closes open sessions and adds their playtime when a server stops", async () => {
     const slug = "test-server-sessions";
-    const srvDir = join(testDir, slug);
+    const srvDir = joinPath(testDir, slug);
     await mkdir(srvDir, { recursive: true });
     insertServer(slug, srvDir);
     try {
-      minecraft.players.parseEvent(slug, "UUID of player Alex is 11111111-2222-3333-4444-555555555555");
-      minecraft.players.parseEvent(slug, "UUID of player Sam is 66666666-2222-3333-4444-555555555555");
+      join(minecraft, slug, "Alex", "11111111-2222-3333-4444-555555555555");
+      join(minecraft, slug, "Sam", "66666666-2222-3333-4444-555555555555");
       const serverId = minecraft.servers.get(slug).serverId;
       db.update(mc_player_sessions)
         .set({ joinedAt: new Date(Date.now() - 90_000).toISOString() })
@@ -86,12 +85,12 @@ describe("Minecraft lifecycle and idle monitor", () => {
   });
 
   it("warns only running servers with players and stops every running server", async () => {
-    const dirs = ["test-busy", "test-empty", "test-offline"].map((slug) => join(testDir, slug));
+    const dirs = ["test-busy", "test-empty", "test-offline"].map((slug) => joinPath(testDir, slug));
     for (const [i, slug] of ["test-busy", "test-empty", "test-offline"].entries()) {
       await mkdir(dirs[i], { recursive: true });
       insertServer(slug, dirs[i]);
     }
-    minecraft.players.parseEvent("test-busy", "UUID of player Alex is 11111111-2222-3333-4444-555555555555");
+    join(minecraft, "test-busy", "Alex", "11111111-2222-3333-4444-555555555555");
     spyOn(minecraft.lifecycle, "isRunning").mockImplementation((slug: string) => slug !== "test-offline");
     const sent: [string, string][] = [];
     spyOn(minecraft.lifecycle, "sendCommand").mockImplementation(async (slug: string, cmd: string) => {
@@ -124,7 +123,7 @@ describe("Minecraft lifecycle and idle monitor", () => {
   });
 
   it("automatically stops server after 15 minutes when no players are online", async () => {
-    const srvDir = join(testDir, "test-server-autostop");
+    const srvDir = joinPath(testDir, "test-server-autostop");
     await mkdir(srvDir, { recursive: true });
 
     db.insert(mc_servers)
@@ -155,7 +154,7 @@ describe("Minecraft lifecycle and idle monitor", () => {
     expect(minecraft.idle.getEmptySince("test-server-autostop")).not.toBeNull();
 
     const playerUuid = "11111111-2222-3333-4444-555555555555";
-    minecraft.players.parseEvent("test-server-autostop", `[12:00:00] [Server]: UUID of player Alice is ${playerUuid}`);
+    join(minecraft, "test-server-autostop", "Alice", playerUuid);
     expect(minecraft.idle.getEmptySince("test-server-autostop")).toBeNull();
 
     minecraft.players.parseEvent("test-server-autostop", `[12:05:00] [Server]: Alice left the game`);

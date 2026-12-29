@@ -6,7 +6,7 @@ import db from "../../db/client";
 import { mc_servers } from "../../db/schema/minecraft";
 import { setupTestDb } from "../../test-utils";
 import { MinecraftService } from "./index";
-import { FIXTURE_DIR, mockExternalCalls } from "./minecraft-test-utils";
+import { FIXTURE_DIR, joinPlayer, mockExternalCalls } from "./minecraft-test-utils";
 
 describe("Minecraft players", () => {
   let minecraft: MinecraftService;
@@ -38,19 +38,13 @@ describe("Minecraft players", () => {
     const playerUuid = "12345678-1234-1234-1234-123456789abc";
     const playerName = "Steve";
 
-    minecraft.players.parseEvent(
-      "test-server-stats",
-      `[20:14:59] [User Authenticator #1/INFO]: UUID of player ${playerName} is ${playerUuid}`,
-    );
+    joinPlayer(minecraft, "test-server-stats", playerName, playerUuid);
     const playersJoined = await minecraft.players.list("test-server-stats");
     expect(playersJoined.online.length).toBe(1);
     expect(playersJoined.online[0].playerUuid).toBe(playerUuid);
     expect(playersJoined.online[0].playerName).toBe(playerName);
 
-    minecraft.players.parseEvent(
-      "test-server-stats",
-      `[20:15:00] [User Authenticator #1/INFO]: UUID of player ${playerName} is ${playerUuid}`,
-    );
+    joinPlayer(minecraft, "test-server-stats", playerName, playerUuid);
     const playersJoinedAgain = await minecraft.players.list("test-server-stats");
     expect(playersJoinedAgain.online.length).toBe(1);
     expect(playersJoinedAgain.online[0].playerName).toBe(playerName);

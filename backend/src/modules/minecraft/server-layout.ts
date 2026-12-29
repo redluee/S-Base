@@ -7,6 +7,10 @@ export function tmuxSession(slug: string): string {
   return `mc-${slug}`;
 }
 
+export function tmuxTarget(slug: string): string {
+  return `=${tmuxSession(slug)}:`;
+}
+
 export function latestLogPath(serverDir: string): string {
   return join(serverDir, "logs", "latest.log");
 }

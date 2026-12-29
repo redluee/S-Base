@@ -95,12 +95,14 @@ if (process.env.NODE_ENV !== "test") {
 
   if (isProduction() && !IN_MEMORY_DB) startBackupSchedule(sqlite);
 
+  minecraft.lifecycle.resumeTracking();
   minecraft.idle.start();
   pulse.shutdown.startScheduler();
   const discordBot = createDiscordBot(minecraft);
 
   const shutdown = () => {
     minecraft.idle.stop();
+    minecraft.lifecycle.stopAllTracking();
     discordBot?.stop();
     closeDatabase();
     process.exit(0);

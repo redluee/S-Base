@@ -108,6 +108,10 @@ export function createDiscordBot(minecraft: MinecraftService) {
     }
   });
 
+  client.on(Events.Error, (err) => {
+    console.error("[Discord Bot] Onverwachte fout:", err);
+  });
+
   client.login(token).catch((err) => {
     console.error("[Discord Bot] Inloggen mislukt (controleer token of netwerkverbinding):", err.message);
   });
