@@ -14,6 +14,7 @@ import { TileAddTask } from "./tile-add-task";
 import { tileContent, Watermark } from "./tile-content";
 import { ReopenButton, TileEditControls, VisibilityMenu } from "./tile-controls";
 import { type PlacedTile, type TileSize, type Visibility, visibilityOf } from "./tile-layout";
+import { useLivePulse } from "./use-live-pulse";
 import { TodoTile } from "./todo-tile";
 import { WorkoutTile } from "./workout-tile";
 
@@ -60,6 +61,7 @@ export function ModuleTile({ tile, index, revision, glances, layout, editing, dr
   const appModule = moduleById(tile.id);
   const title = t(appModule.title);
   const compact = tile.size === "compact";
+  const pulse = useLivePulse(glances.pulse, tile.id === "pulse" && tile.size === "large");
   const money = moneyModule(tile.id, glances);
   const visibility = money ? visibilityOf(layout, money) : "all";
   const add = tile.id === "todo" ? <TileAddTask onAdd={actions.onAddTask} /> : null;
@@ -104,7 +106,7 @@ export function ModuleTile({ tile, index, revision, glances, layout, editing, dr
         ) : tile.id === "workout" && glances.workout ? (
           <WorkoutTile workout={glances.workout} size={tile.size} header={(extra) => <TileHeader module={appModule} size={tile.size}>{extra}</TileHeader>} onChanged={actions.onChanged} />
         ) : (
-          <TileBody module={appModule} size={tile.size} glances={glances} chartOnly={visibility === "chart"}>
+          <TileBody module={appModule} size={tile.size} glances={tile.id === "pulse" ? { ...glances, pulse } : glances} chartOnly={visibility === "chart"}>
             {button}
           </TileBody>
         )}

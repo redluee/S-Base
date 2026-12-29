@@ -48,6 +48,22 @@ describe("dashboard", () => {
     expect((await call("", "GET", "/api/dashboard")).status).toBe(401);
   });
 
+  it("serves the live system figures to pulse users only", async () => {
+    setUserModules(userId, []);
+    expect((await call(await login(USERNAME), "GET", "/api/pulse/glance")).status).toBe(403);
+
+    setUserModules(userId, ["pulse"]);
+    const res = await call(await login(USERNAME), "GET", "/api/pulse/glance");
+    expect(res.status).toBe(200);
+    expect(Object.keys((await res.json()) as object).sort()).toEqual([
+      "loadPercent",
+      "memoryPercent",
+      "pausedUsers",
+      "totalUsers",
+      "uptimeSeconds",
+    ]);
+  });
+
   it("returns only the modules the user may open", async () => {
     expect(await glances([])).toEqual({});
     expect(Object.keys(await glances(["todo", "finance"])).sort()).toEqual(["finance", "todo"]);

@@ -1,5 +1,5 @@
 import { Elysia, t } from "elysia";
-import { auth, pulse, pulseAuth } from "../context";
+import { auth, dashboard, pulse, pulseAuth } from "../context";
 import { writeSessionCookie } from "../auth/session-cookie";
 
 const idParams = t.Object({ id: t.Numeric() });
@@ -19,6 +19,7 @@ export const pulseRoutes = new Elysia().group("/api/pulse", (app) =>
     )
     .get("/modules", () => pulse.users.listModules())
     .get("/stats", () => pulse.users.getStats())
+    .get("/glance", () => dashboard.system.pulse())
     .get("/shutdown-schedule", () => pulse.shutdown.getStatus())
     .post("/shutdown-schedule", ({ body }) => pulse.shutdown.updateSchedule(body), {
       body: t.Object({ time: t.Optional(t.String()), enabled: t.Optional(t.Boolean()) }),
