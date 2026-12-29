@@ -117,6 +117,40 @@ export function Activity(props: ActivityProps) {
   const delay = (index: number): CSSProperties =>
     ({ animationDelay: `${Math.min(Math.max(index - base, 0), ROW_STAGGER) * 28}ms` });
 
+  const typeFilter = (
+    <Segmented
+      label={t("finance.activityScreen.typeLabel")}
+      tone="neutral"
+      value={type}
+      onChange={setType}
+      options={activityTypes.map((value) => ({
+        value,
+        label: t(`finance.activityScreen.type.${value}`),
+        fullLabel: value === "transfer" ? t("finance.activityScreen.type.transferFull") : undefined,
+      }))}
+    />
+  );
+  const viewSelects = (
+    <div className="grid grid-cols-2 gap-2">
+      <label className={fieldLabelClass}>
+        {t("finance.activityScreen.sortLabel")}
+        <Select tone="surface" value={sort} onChange={(event) => setSort(event.target.value as ActivitySort)}>
+          {activitySorts.map((value) => (
+            <option key={value} value={value}>{t(`finance.activityScreen.sort.${value}`)}</option>
+          ))}
+        </Select>
+      </label>
+      <label className={fieldLabelClass}>
+        {t("finance.activityScreen.groupLabel")}
+        <Select tone="surface" value={group} onChange={(event) => setGroup(event.target.value as ActivityGrouping)}>
+          {activityGroupings.map((value) => (
+            <option key={value} value={value}>{t(`finance.activityScreen.group.${value}`)}</option>
+          ))}
+        </Select>
+      </label>
+    </div>
+  );
+
   return (
     <section aria-label={t("finance.transactions")} className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
@@ -133,51 +167,45 @@ export function Activity(props: ActivityProps) {
           {searchOpen ? <X className="size-5" aria-hidden="true" /> : <Search className="size-5" aria-hidden="true" />}
         </RoundButton>
       </div>
-      {searchOpen && (
-        <ActivitySearch value={search} onChange={setSearch} missingMethods={!!entries?.some((entry) => !entry.method)} />
+      {searchOpen ? (
+        <>
+          <ActivitySearch
+            value={search}
+            onChange={setSearch}
+            missingMethods={!!entries?.some((entry) => !entry.method)}
+            direction={typeFilter}
+            directionLabel={type === "all" ? "" : t(`finance.activityScreen.type.${type}`)}
+            view={viewSelects}
+          />
+          {!searching && periodSelector}
+          <p role="status" className="px-1 text-fin-meta font-semibold text-fin-muted tabular-nums">
+            {totals
+              ? t("finance.search.summary", {
+                  count: formatCount(totals.count),
+                  income: formatSignedMoney(totals.inCents),
+                  spending: formatOutgoingMoney(totals.outCents),
+                })
+              : EMPTY_VALUE}
+          </p>
+        </>
+      ) : (
+        <>
+          {periodSelector}
+
+          <div className={cx("grid grid-cols-2 gap-2 transition-opacity duration-300 sm:grid-cols-3", loading && totals && "opacity-60")}>
+            <ActivityStat
+              label={t("finance.activityScreen.count")}
+              value={totals ? formatCount(totals.count) : EMPTY_VALUE}
+              compact
+            />
+            <ActivityStat label={t("finance.activityScreen.in")} value={totals ? formatSignedMoney(totals.inCents) : EMPTY_VALUE} accent />
+            <ActivityStat label={t("finance.activityScreen.out")} value={totals ? formatOutgoingMoney(totals.outCents) : EMPTY_VALUE} />
+          </div>
+
+          {typeFilter}
+          {viewSelects}
+        </>
       )}
-      {!searching && periodSelector}
-
-      <div className={cx("grid grid-cols-2 gap-2 transition-opacity duration-300 sm:grid-cols-3", loading && totals && "opacity-60")}>
-        <ActivityStat
-          label={t("finance.activityScreen.count")}
-          value={totals ? formatCount(totals.count) : EMPTY_VALUE}
-          compact
-        />
-        <ActivityStat label={t("finance.activityScreen.in")} value={totals ? formatSignedMoney(totals.inCents) : EMPTY_VALUE} accent />
-        <ActivityStat label={t("finance.activityScreen.out")} value={totals ? formatOutgoingMoney(totals.outCents) : EMPTY_VALUE} />
-      </div>
-
-      <Segmented
-        label={t("finance.activityScreen.typeLabel")}
-        tone="neutral"
-        value={type}
-        onChange={setType}
-        options={activityTypes.map((value) => ({
-          value,
-          label: t(`finance.activityScreen.type.${value}`),
-          fullLabel: value === "transfer" ? t("finance.activityScreen.type.transferFull") : undefined,
-        }))}
-      />
-
-      <div className="grid grid-cols-2 gap-2">
-        <label className={fieldLabelClass}>
-          {t("finance.activityScreen.sortLabel")}
-          <Select tone="surface" value={sort} onChange={(event) => setSort(event.target.value as ActivitySort)}>
-            {activitySorts.map((value) => (
-              <option key={value} value={value}>{t(`finance.activityScreen.sort.${value}`)}</option>
-            ))}
-          </Select>
-        </label>
-        <label className={fieldLabelClass}>
-          {t("finance.activityScreen.groupLabel")}
-          <Select tone="surface" value={group} onChange={(event) => setGroup(event.target.value as ActivityGrouping)}>
-            {activityGroupings.map((value) => (
-              <option key={value} value={value}>{t(`finance.activityScreen.group.${value}`)}</option>
-            ))}
-          </Select>
-        </label>
-      </div>
 
       {transactions.error && (
         <div className="flex flex-col items-start gap-3">
