@@ -35,7 +35,7 @@ export function SprintHeader({ setIsPresentationOpen, data, exporter }: SprintHe
             </span>
           </div>
           <p className="text-xs text-zinc-400 mt-1">
-            Periode: {sprint.startDate} t/m {sprint.endDate} · Show & Grow:{" "}
+            {t("minor.sprintPeriod", { start: sprint.startDate, end: sprint.endDate })} · {t("Show & Grow")}:{" "}
             <strong className="text-white">{sprint.showAndGrowDate}</strong>
           </p>
         </div>

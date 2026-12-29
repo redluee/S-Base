@@ -81,7 +81,7 @@ export function BodyEditCard({
               type="number"
               step="any"
               disabled
-              placeholder="Auto"
+              placeholder={t("workout.body.calculated")}
               value={form.fatMass}
               className="w-full bg-background/30 border border-border/40 rounded-xl px-2 min-h-11 text-sm text-muted-foreground cursor-not-allowed opacity-75"
             />

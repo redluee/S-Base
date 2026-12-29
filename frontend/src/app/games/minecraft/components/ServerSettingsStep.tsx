@@ -221,7 +221,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
                   <Select value={levelType} onValueChange={(v) => setLevelType(v ?? "minecraft:normal")}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="minecraft:normal">{t("Default")} (normal)</SelectItem>
+                      <SelectItem value="minecraft:normal">{t("Default")}</SelectItem>
                       <SelectItem value="minecraft:flat">{t("Flat")}</SelectItem>
                       <SelectItem value="minecraft:large_biomes">{t("Large Biomes")}</SelectItem>
                       <SelectItem value="minecraft:amplified">{t("Amplified")}</SelectItem>

@@ -91,7 +91,6 @@ export const commonNl: Record<string, string> = {
   "rose": "Rosé",
   "sparkling": "Mousserend",
   "dessert": "Dessertwijn",
-  "Dark": "Donker",
   "Cashflow": "Cashflow",
   "Dashboard": "Dashboard",
   "Concept": "Concept",

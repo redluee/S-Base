@@ -305,7 +305,7 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
             <X className="size-5" />
           </button>
           <div className="max-w-4xl max-h-[85vh] overflow-hidden rounded-xl border border-border bg-card">
-            <img src={activePhotoUrl} alt="Meting groot scherm" className="max-w-full max-h-[85vh] object-contain mx-auto" />
+            <img src={activePhotoUrl} alt={t("workout.body.photoLarge")} className="max-w-full max-h-[85vh] object-contain mx-auto" />
           </div>
         </ModalOverlay>
       )}

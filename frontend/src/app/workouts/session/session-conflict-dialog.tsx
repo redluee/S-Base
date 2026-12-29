@@ -110,7 +110,9 @@ export function SessionConflictDialog({
         </p>
         <p className="text-xs text-muted-foreground">
           {startedLabel ? `${t("Started")} ${startedLabel} · ` : ""}
-          {session.completedSetsCount} {t("sets completed")}
+          {t(session.completedSetsCount === 1 ? "workout.setsCompletedOne" : "workout.setsCompleted", {
+            count: String(session.completedSetsCount),
+          })}
         </p>
         <div className="flex flex-col gap-2">
           <Button

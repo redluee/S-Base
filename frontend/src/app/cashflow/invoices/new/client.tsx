@@ -8,6 +8,7 @@ import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTrad
 import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, type InvoiceStatus } from "@backend/shared/cashflow";
 import { today } from "@backend/shared/dates";
 import { Send } from "lucide-react";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { Button } from "@/components/ui/button";
 import {
   toTs,
@@ -304,7 +305,7 @@ export function NewInvoiceClient({
         total={total}
         updateLine={updateLine}
       />
-      {error && <p className="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-4 py-2">{error}</p>}
+      <InlineAlert>{error}</InlineAlert>
 
       <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
         <Button

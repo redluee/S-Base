@@ -318,19 +318,19 @@ export default function ImportServerPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-white/5 text-[11px]">
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <FileCode className="size-3.5 text-brand" />
-                <span>{inspection.hasProperties ? t("Properties found") : "Geen properties"}</span>
+                <span>{inspection.hasProperties ? t("Properties found") : t("No properties found")}</span>
               </div>
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <HardDrive className="size-3.5 text-brand" />
-                <span>{inspection.hasWorld ? t("World directory found") : "Geen wereldmap"}</span>
+                <span>{inspection.hasWorld ? t("World directory found") : t("No world directory found")}</span>
               </div>
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <Check className="size-3.5 text-brand" />
-                <span>{inspection.hasJar ? t("Jar file found") : "Geen .jar"}</span>
+                <span>{inspection.hasJar ? t("Jar file found") : t("No jar file found")}</span>
               </div>
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <ShieldAlert className="size-3.5 text-brand" />
-                <span>{inspection.eulaAccepted ? t("EULA accepted") : "EULA auto-accept"}</span>
+                <span>{inspection.eulaAccepted ? t("EULA accepted") : t("EULA is accepted on import")}</span>
               </div>
             </div>
           )}

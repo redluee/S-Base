@@ -112,7 +112,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                       ))}
                       {criteriaCount > 3 && (
                         <li className="text-[10px] text-zinc-500 italic pl-2">
-                          +{criteriaCount - 3} {t("overige criteria")}
+                          {t(criteriaCount === 4 ? "minor.moreCriteriaOne" : "minor.moreCriteria", { count: String(criteriaCount - 3) })}
                         </li>
                       )}
                     </ul>

@@ -117,7 +117,7 @@ export function NewProjectClient({
                 onChange={e => setTradeNameId(e.target.value === "" ? "" : Number(e.target.value))}
                 className="w-full text-sm bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
               >
-                <option value="">{t("Selecteer handelsnaam")} (optioneel)</option>
+                <option value="">{t("Selecteer handelsnaam")} ({t("optioneel")})</option>
                 {tradeNames.map(tn => <option key={tn.id} value={tn.id}>{tn.displayName}</option>)}
               </select>
             </Field>

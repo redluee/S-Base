@@ -186,7 +186,9 @@ export function UserRow({
                   {t("Minecraft Server Monitor-toegang")}
                 </h3>
                 <span className="font-mono text-xs text-muted-foreground">
-                  {userServers.length} {t("servers geselecteerd")}
+                  {t(userServers.length === 1 ? "pulse.serversSelectedOne" : "pulse.serversSelected", {
+                    count: String(userServers.length),
+                  })}
                 </span>
               </div>
               {serversList.length === 0 ? (

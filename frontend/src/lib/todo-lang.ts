@@ -13,18 +13,13 @@ export const todoNl: Record<string, string> = {
 
   "todo.filter.flagged": "Gemarkeerd",
   "todo.filter.label": "Filter op categorie",
-  "todo.filter.projects": "Filter op project",
 
   "todo.add": "Taak toevoegen",
   "todo.add.placeholder": "Nieuwe taak",
-  "todo.add.close": "Sluiten",
-  "todo.uncategorised": "Geen categorie",
-  "todo.noProject": "Geen project",
 
   "todo.date.today": "Vandaag",
   "todo.date.tomorrow": "Morgen",
   "todo.date.pick": "Kies datum",
-  "todo.date.clear": "Geen datum",
   "todo.due.yesterday": "Gisteren",
   "todo.due.late": "{days} dagen te laat",
   "todo.summary.open": "{count} open",
@@ -43,15 +38,12 @@ export const todoNl: Record<string, string> = {
   "todo.block.close": "Sluiten",
   "todo.block.title": "Titel",
   "todo.block.category": "Categorie",
-  "todo.block.project": "Project",
-  "todo.block.date": "Datum",
   "todo.block.flag": "Markeren",
   "todo.block.unflag": "Markering weghalen",
   "todo.block.subtasks": "Subtaken",
   "todo.block.addSubtask": "+ Subtaak",
   "todo.block.subtaskPlaceholder": "Nieuwe subtaak",
   "todo.block.subtaskSave": "Subtaak opslaan",
-  "todo.block.deleteSubtask": "Subtaak verwijderen",
   "todo.block.notes": "Notities",
   "todo.block.notesPlaceholder": "Tik om notities toe te voegen",
   "todo.block.source": "Bekijk in {module}",
@@ -69,8 +61,6 @@ export const todoNl: Record<string, string> = {
   "todo.copy.hint": "Kies de subtaken die je wilt kopiëren",
   "todo.copy.cancel": "Annuleer",
 
-  "todo.swipe.delete": "Verwijderen",
-  "todo.swipe.complete": "Voltooien",
 
   "todo.undo": "Ongedaan maken",
   "todo.undo.countdown": "{seconds}s",
@@ -97,11 +87,9 @@ export const todoNl: Record<string, string> = {
 
   "todo.manage.title": "Categorieën",
   "todo.manage.close": "Sluiten",
-  "todo.manage.addCategory": "Categorie toevoegen",
   "todo.manage.categoryName": "Naam categorie",
   "todo.manage.color": "Kleur",
   "todo.manage.projects": "Projecten",
-  "todo.manage.addProject": "Project toevoegen",
   "todo.manage.projectName": "Naam project",
   "todo.manage.deleteCategory": "Categorie verwijderen",
   "todo.manage.deleteProject": "Project verwijderen",
@@ -112,8 +100,6 @@ export const todoNl: Record<string, string> = {
   "todo.manage.systemHelp":
     "Automatische taken verschijnen 7 dagen voor hun datum. Cashflow: verstuurde facturen met een vervaldatum; afvinken zet de factuur op betaald. Minor: Show & Grow voorbereiden per sprint. Titel en datum volgen de bron; verwijderen verbergt de taak voorgoed.",
   "todo.manage.reorder": "Volgorde wijzigen",
-  "todo.manage.moveUp": "Omhoog",
-  "todo.manage.moveDown": "Omlaag",
 
   "todo.manage.newCategory": "Nieuwe categorie",
   "todo.manage.create": "Categorie maken",
@@ -193,5 +179,4 @@ export const todoNl: Record<string, string> = {
   "todo.notCompleted": "Deze taak is nog niet afgerond.",
   "todo.invalidOrder": "Ongeldige volgorde.",
   "todo.invalidCursor": "Ongeldige pagina.",
-  "todo.offline.queued": "Wijziging bewaard; wordt gesynchroniseerd zodra je online bent.",
 };

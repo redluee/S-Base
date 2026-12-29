@@ -301,7 +301,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
         {invoice.isKor && (
           <div className="px-4 py-3 bg-zinc-950/20">
             <p className="text-xs text-zinc-500 italic">
-              Op deze factuur is de KOR (Kleineondernemersregeling) van toepassing.
+              {t("cashflow.korApplies")}
             </p>
           </div>
         )}

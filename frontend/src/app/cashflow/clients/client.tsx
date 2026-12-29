@@ -74,7 +74,7 @@ export function ClientsClient({ initialItems }: { initialItems: CashflowClient[]
               </span>
               {item.standardRate && (
                 <span className="flex items-center gap-1 text-xs text-blue-400">
-                  <Euro className="size-3" />{item.standardRate}/uur
+                  <Euro className="size-3" />{t("cashflow.ratePerHour", { rate: String(item.standardRate) })}
                 </span>
               )}
             </div>
