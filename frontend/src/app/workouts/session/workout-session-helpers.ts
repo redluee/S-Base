@@ -162,7 +162,6 @@ export function parseDraftValues(draft: ExerciseRowData) {
     numSets,
     numReps,
     durationSecs,
-    hasWeightInput: parsedWeight !== null,
     weightVal,
     distVal,
   };

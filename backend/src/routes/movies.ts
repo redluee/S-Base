@@ -12,6 +12,7 @@ import {
   WATCHED_PAGE_SIZE_MAX,
   WATCHLIST_SORTS,
 } from "../shared/movies";
+import { literals, wholeNumber } from "../utils/schema";
 
 const tconstParams = t.Object({ tconst: t.String({ pattern: "^tt\\d{7,9}$" }) });
 const watchParams = t.Object({ id: t.Numeric({ minimum: 1 }) });
@@ -26,8 +27,8 @@ export const movieRoutes = new Elysia().group("/api/movies", (app) =>
     .get("/search", ({ userId, query }) => movies.catalog.search(userId, query.q, query.limit, query.offset), {
       query: t.Object({
         q: t.String({ minLength: 1, maxLength: SEARCH_QUERY_MAX }),
-        limit: t.Optional(t.Numeric({ minimum: 1, maximum: SEARCH_LIMIT_MAX })),
-        offset: t.Optional(t.Numeric({ minimum: 0, maximum: SEARCH_OFFSET_MAX })),
+        limit: t.Optional(wholeNumber(1, SEARCH_LIMIT_MAX)),
+        offset: t.Optional(wholeNumber(0, SEARCH_OFFSET_MAX)),
       }),
     })
     .get("/movie/:tconst", ({ userId, params }) => movies.catalog.detail(userId, params.tconst), {
@@ -45,26 +46,26 @@ export const movieRoutes = new Elysia().group("/api/movies", (app) =>
       {
         query: t.Object({
           genre: t.Optional(t.String({ minLength: 1, maxLength: 60 })),
-          limit: t.Optional(t.Numeric({ minimum: 1, maximum: RECOMMENDATION_LIMIT_MAX })),
-          offset: t.Optional(t.Numeric({ minimum: 0, maximum: RECOMMENDATION_DEPTH })),
+          limit: t.Optional(wholeNumber(1, RECOMMENDATION_LIMIT_MAX)),
+          offset: t.Optional(wholeNumber(0, RECOMMENDATION_DEPTH)),
           listId: t.Optional(t.String({ minLength: 1, maxLength: 40 })),
         }),
       },
     )
     .get("/onboarding", ({ userId, query }) => movies.recommend.onboarding(userId, query.limit), {
-      query: t.Object({ limit: t.Optional(t.Numeric({ minimum: 1, maximum: ONBOARDING_LIMIT_MAX })) }),
+      query: t.Object({ limit: t.Optional(wholeNumber(1, ONBOARDING_LIMIT_MAX)) }),
     })
     .get("/watchlist", ({ userId, query }) => movies.library.watchlist(userId, query.sort ?? "added"), {
-      query: t.Object({ sort: t.Optional(t.UnionEnum(WATCHLIST_SORTS)) }),
+      query: t.Object({ sort: t.Optional(literals(WATCHLIST_SORTS)) }),
     })
     .get("/watched", ({ userId, query }) => movies.library.watched(userId, query), {
       query: t.Object({
-        limit: t.Optional(t.Numeric({ minimum: 1, maximum: WATCHED_PAGE_SIZE_MAX })),
-        offset: t.Optional(t.Numeric({ minimum: 0 })),
+        limit: t.Optional(wholeNumber(1, WATCHED_PAGE_SIZE_MAX)),
+        offset: t.Optional(wholeNumber(0, 1_000_000)),
       }),
     })
     .get("/stats", ({ userId, query }) => movies.library.stats(userId, query.period ?? "all"), {
-      query: t.Object({ period: t.Optional(t.UnionEnum(STATS_PERIODS)) }),
+      query: t.Object({ period: t.Optional(literals(STATS_PERIODS)) }),
     })
     .get("/hidden", ({ userId }) => movies.library.hidden(userId))
     .get("/favourites", ({ userId }) => movies.library.favourites(userId))

@@ -31,7 +31,14 @@ function ConfirmDialog({
 }: ConfirmDialogProps) {
   const titleId = React.useId();
   return (
-    <ModalOverlay open={open} onClose={onCancel} label={title} labelledBy={titleId}>
+    <ModalOverlay
+      open={open}
+      onClose={onCancel}
+      label={title}
+      labelledBy={titleId}
+      className="z-[130]"
+      backdropClassName="z-[130]"
+    >
       <div className="bg-popover ring-1 ring-foreground/10 rounded-xl p-5 w-full max-w-sm flex flex-col gap-4 text-center">
         <h3 id={titleId} className="font-semibold text-lg text-foreground">
           {title}
@@ -68,14 +75,15 @@ interface ConfirmRequest {
   title: string;
   description: string;
   confirmLabel: string;
+  cancelLabel: string;
   resolve: (confirmed: boolean) => void;
 }
 
 function useConfirm() {
   const [request, setRequest] = React.useState<ConfirmRequest | null>(null);
   const confirm = React.useCallback(
-    (title: string, { description = "", confirmLabel = t("Delete") } = {}) =>
-      new Promise<boolean>((resolve) => setRequest({ title, description, confirmLabel, resolve })),
+    (title: string, { description = "", confirmLabel = t("Delete"), cancelLabel = t("Cancel") } = {}) =>
+      new Promise<boolean>((resolve) => setRequest({ title, description, confirmLabel, cancelLabel, resolve })),
     [],
   );
   const settle = (confirmed: boolean) => {
@@ -88,7 +96,7 @@ function useConfirm() {
       title={request?.title ?? ""}
       description={request?.description ?? ""}
       confirmLabel={request?.confirmLabel ?? ""}
-      cancelLabel={t("Cancel")}
+      cancelLabel={request?.cancelLabel ?? ""}
       tone="destructive"
       onConfirm={() => settle(true)}
       onCancel={() => settle(false)}

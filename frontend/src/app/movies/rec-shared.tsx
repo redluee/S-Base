@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { t } from "@/lib/lang";
 import { artSeed, type ArtPalette } from "./art-seed";
 import { cx } from "./ui";
-import { mergePress, usePress, useReducedMotion } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 export function recHref(tconst: string): string {
   return `/movies/movie/${encodeURIComponent(tconst)}`;

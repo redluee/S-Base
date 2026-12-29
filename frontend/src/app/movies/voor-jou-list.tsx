@@ -10,7 +10,7 @@ import { MovieArt } from "./movie-art";
 import { recMeta } from "./rec-meta";
 import { SaveButton, recHref } from "./rec-shared";
 import { cx } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 export interface RecListProps {
   items: Recommendation[];

@@ -1,7 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { buildTemplateMeta, type TemplateMetaForm } from "@/app/workouts/templates/template-payload";
 import { parseDecimal, toInputString } from "@/app/workouts/number-input";
+import type { TemplatePrefill } from "@/app/workouts/templates/session-to-template";
 import { t } from "@/lib/lang";
+import type { FullWorkoutTemplate } from "@backend/types/workout";
 import { DEFAULT_CATEGORY, DEFAULT_REPS, DEFAULT_REST_SECONDS, DEFAULT_SETS, normalizeCategory, normalizeEquipment, type ExerciseCategory } from "@backend/shared/workout";
 import { defaultTracking, type TrackingFields } from "@/app/workouts/(main)/exercises/tracking-fields";
 import { formatClockInput, parseClock } from "@/app/workouts/duration";
@@ -26,16 +27,16 @@ export interface ExerciseRow {
 }
 
 
+type TemplateSource = FullWorkoutTemplate | TemplatePrefill;
+type SourceExercise = TemplateSource["exercises"][number];
 
-export function getInitialTracking(e: any, category: ExerciseCategory): TrackingFields {
+function getInitialTracking(e: SourceExercise, category: ExerciseCategory): TrackingFields {
   const defaults = defaultTracking(category);
-  if (!e) return defaults;
-  
   return {
-    reps: (e.defaultReps !== null && e.defaultReps > 0) ? true : (e.defaultReps === 0 ? false : defaults.reps),
-    time: (e.defaultDuration !== null && e.defaultDuration > 0) ? true : defaults.time,
-    weight: (e.defaultWeight !== null && e.defaultWeight !== undefined) ? true : defaults.weight,
-    distance: (e.defaultDistance !== null && e.defaultDistance > 0) ? true : defaults.distance,
+    reps: e.defaultReps == null ? defaults.reps : e.defaultReps > 0,
+    time: Boolean(e.defaultDuration) || defaults.time,
+    weight: e.defaultWeight != null || defaults.weight,
+    distance: Boolean(e.defaultDistance) || defaults.distance,
   };
 }
 
@@ -60,9 +61,9 @@ export function createBlankExercise(id: string): ExerciseRow {
   };
 }
 
-export function buildInitialExercises(initial: any): ExerciseRow[] {
+export function buildInitialExercises(initial: TemplateSource | undefined): ExerciseRow[] {
   return (
-    initial?.exercises?.map((e: any, i: number) => {
+    initial?.exercises?.map((e: SourceExercise, i: number) => {
       const cat = normalizeCategory(e.category);
       return {
         id: `ex-${i}`,

@@ -2,8 +2,6 @@
 
 import { api, type MinorSprintFull } from "@/lib/api";
 import { downloadBlob } from "@/lib/download";
-import { generateIntegraalSprintLogboekBlob } from "./excel/workbook";
-import { buildLogboekPdfBlob } from "./pdf/portfolio-pdf";
 
 export async function logboekOwner(): Promise<{ baseName: string; portfolioUrl: string | null }> {
   const [{ user }, settings] = await Promise.all([api.me(), api.minor.settings.get()]);
@@ -11,13 +9,16 @@ export async function logboekOwner(): Promise<{ baseName: string; portfolioUrl: 
   return { baseName: `Integraal_Sprint_Logboek_${name}`, portfolioUrl: settings.portfolioUrl ?? null };
 }
 
+/** The PDF and Excel libraries are several times the size of a page, so they only load when they are needed. */
+async function buildLogboek(format: "pdf" | "xlsx", sprints: MinorSprintFull[], portfolioUrl: string | null) {
+  if (format === "pdf") return (await import("./pdf/portfolio-pdf")).buildLogboekPdfBlob(sprints, portfolioUrl);
+  return (await import("./excel/workbook")).generateIntegraalSprintLogboekBlob(sprints, portfolioUrl);
+}
+
 export async function downloadLogboek(format: "pdf" | "xlsx", sprints: MinorSprintFull[], customName?: string) {
   const { baseName, portfolioUrl } = await logboekOwner();
   const name = (customName?.trim() || baseName).replace(/\.(pdf|xlsx)$/i, "");
-  const blob =
-    format === "pdf"
-      ? await buildLogboekPdfBlob(sprints, portfolioUrl)
-      : await generateIntegraalSprintLogboekBlob(sprints, portfolioUrl);
+  const blob = await buildLogboek(format, sprints, portfolioUrl);
   downloadBlob(blob, `${name}.${format}`);
 }
 

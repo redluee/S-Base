@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { ApiError } from "@/lib/api/core";
+import { memoryStorage } from "@/lib/offline-storage";
 import { createListsEngine, type ListsTransport } from "./engine";
 import type { QueuedOp } from "./ops";
-import { LISTS_QUEUE_KEY, loadData, loadQueue, memoryStorage } from "./storage";
+import { LISTS_QUEUE_KEY, loadData } from "./storage";
 import { makeData, makeItem, makeList } from "./test-data";
 
 function fakeApi(fail: () => unknown = () => null) {
@@ -50,7 +51,7 @@ describe("createListsEngine", () => {
     engine.commit([put("a", { listId: list.id, title: "Een" })]);
     await engine.sync();
     expect(engine.getState()).toMatchObject({ pending: true, offline: true });
-    expect(loadQueue(storage)).toHaveLength(1);
+    expect(JSON.parse(storage.get(LISTS_QUEUE_KEY) ?? "{}").ops).toHaveLength(1);
     engine.persist();
     expect(loadData(storage)?.items).toHaveLength(1);
     engine.dispose();
@@ -120,7 +121,7 @@ describe("createListsEngine", () => {
     engine.dispose();
   });
 
-  it("clears everything on 401", async () => {
+  it("clears the screen on 401 but keeps the unsent changes for the next login", async () => {
     const { api } = fakeApi(() => new ApiError("auth.required", 401));
     const storage = memoryStorage();
     const { list, data } = base();
@@ -136,9 +137,16 @@ describe("createListsEngine", () => {
     engine.commit([put("a", { listId: list.id, title: "Een" })]);
     await engine.sync();
     expect(unauthorized).toBe(1);
-    expect(storage.get(LISTS_QUEUE_KEY)).toBeNull();
+    expect(loadData(storage)).toBeNull();
     expect(engine.getState().data.items).toHaveLength(0);
     engine.dispose();
+
+    const { api: later, calls } = fakeApi();
+    const next = createListsEngine({ api: later, storage, isOnline: () => true, initial: data, refreshDelayMs: 99999 });
+    await next.sync();
+    expect(calls).toContain("put items a");
+    expect(storage.get(LISTS_QUEUE_KEY)).toBeNull();
+    next.dispose();
   });
 
   it("overlays queued ops on a stale cache after a reload", () => {
@@ -151,6 +159,46 @@ describe("createListsEngine", () => {
     const second = createListsEngine({ api, storage, isOnline: () => false, initial: makeData({ lists: [list], items: [makeItem(list.id)] }) });
     expect(second.getState().data.items.map((i) => i.title)).toContain("Offline toegevoegd");
     expect(second.getState().pending).toBe(true);
+  });
+
+  it("keeps the unsent changes of two tabs that share the same device", async () => {
+    const { api, calls } = fakeApi();
+    const storage = memoryStorage();
+    const { list, data } = base();
+    const offline = { api, storage, isOnline: () => false, initial: data, refreshDelayMs: 99999 };
+    const left = createListsEngine(offline);
+    const right = createListsEngine(offline);
+    left.commit([put("a", { listId: list.id, title: "Links" })]);
+    right.commit([put("b", { listId: list.id, title: "Rechts" })]);
+    left.dispose();
+    right.dispose();
+    const next = createListsEngine({ ...offline, isOnline: () => true });
+    expect(next.getState().data.items.map((i) => i.title)).toEqual(expect.arrayContaining(["Links", "Rechts"]));
+    await next.sync();
+    expect(calls).toEqual(expect.arrayContaining(["put items a", "put items b"]));
+    expect(storage.get(LISTS_QUEUE_KEY)).toBeNull();
+    next.dispose();
+  });
+
+  it("does not send a change again that another tab already sent", async () => {
+    const { api, calls } = fakeApi();
+    const storage = memoryStorage();
+    const { list, data } = base();
+    let online = false;
+    const deps = { api, storage, isOnline: () => online, initial: data, refreshDelayMs: 99999 };
+    const first = createListsEngine(deps);
+    first.commit([put("a", { listId: list.id, title: "Een" })]);
+    const second = createListsEngine(deps);
+    second.commit([put("a", { note: "Erbij" })]);
+    second.commit([put("b", { listId: list.id, title: "Twee" })]);
+    online = true;
+    await first.sync();
+    await second.sync();
+    expect(calls.filter((c) => c === "put items b")).toHaveLength(1);
+    expect(calls.filter((c) => c === "put items a")).toHaveLength(2);
+    expect(storage.get(LISTS_QUEUE_KEY)).toBeNull();
+    first.dispose();
+    second.dispose();
   });
 
   it("refuses online-only work while ops are queued offline", async () => {

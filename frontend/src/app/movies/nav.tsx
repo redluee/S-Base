@@ -5,7 +5,7 @@ import { t } from "@/lib/lang";
 import { movieTabs, type MovieTab } from "./movie-tabs";
 import { Search } from "lucide-react";
 import { cx } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 function TabIcon({ tab, className = "size-[22px]" }: { tab: MovieTab; className?: string }) {
   return (

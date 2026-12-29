@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { BACKEND_API_URL, cfEmailOf } from "@/lib/backend";
+import { verifiedCfEmail } from "@/lib/cf-access";
 import { getAbsoluteUrl } from "@/lib/request-url";
 import { t } from "@/lib/lang";
 import { postLoginTarget } from "@/lib/login-redirect";
@@ -28,9 +29,13 @@ function noAccountPage(email: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const cfEmail = cfEmailOf(request.headers);
+  const cfEmail = await verifiedCfEmail(request.headers);
   const redirect = postLoginTarget(request.nextUrl.searchParams.get("redirect"));
-  if (!cfEmail) return NextResponse.redirect(getAbsoluteUrl("/", request));
+  if (!cfEmail) {
+    // The login page would send a visitor with this header straight back here.
+    if (cfEmailOf(request.headers)) return new NextResponse(t("auth.notVerified"), { status: 403 });
+    return NextResponse.redirect(getAbsoluteUrl("/", request));
+  }
 
   const resp = await fetch(`${BACKEND_API_URL}/auth/cf-login`, {
     method: "POST",

@@ -12,7 +12,7 @@ import { formatDayMonthYear, formatMoney, formatMonthName, formatOutgoingMoney, 
 import type { AccountsProps } from "./screen-types";
 import { Action, Notice, ScreenTitle, cx } from "./ui";
 import { useAccountsDashboard } from "./use-accounts-dashboard";
-import { usePress } from "./use-press";
+import { usePress } from "@/components/motion/use-press";
 
 function capitalised(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);

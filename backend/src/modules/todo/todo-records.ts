@@ -76,6 +76,14 @@ export function hydrateTasks(rows: TaskRow[]): TodoTask[] {
   return rows.map((row) => toTask(row, subtasks.get(row.id)));
 }
 
+export function findRowByClientKey(userId: number, clientKey: string): TaskRow | undefined {
+  return db
+    .select()
+    .from(todoTasks)
+    .where(and(eq(todoTasks.userId, userId), eq(todoTasks.clientKey, clientKey)))
+    .get();
+}
+
 export function loadTask(userId: number, id: number): TodoTask {
   return hydrateTasks([findTaskRow(userId, id)])[0];
 }

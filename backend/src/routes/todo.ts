@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia";
 import { todo, todoAuth } from "../context";
 import { TODO_COLORS, TODO_ICONS, TODO_SUBTASK_MAX } from "../shared/todo";
+import { wholeNumber } from "../utils/schema";
 
 const idParams = t.Object({ id: t.Numeric() });
 const nullableId = t.Nullable(t.Integer({ minimum: 1 }));
@@ -23,6 +24,7 @@ export const todoRoutes = new Elysia().group("/api/todo", (app) =>
         categoryId: t.Optional(nullableId),
         projectId: t.Optional(nullableId),
         dueDate: t.Optional(dueDate),
+        clientKey: t.Optional(t.String({ minLength: 8, maxLength: 64 })),
       }),
     })
     .patch("/tasks/:id", ({ userId, params: { id }, body }) => todo.tasks.update(userId, id, body), {
@@ -100,7 +102,7 @@ export const todoRoutes = new Elysia().group("/api/todo", (app) =>
         categoryId: optionalId,
         projectId: optionalId,
         cursor: t.Optional(t.String()),
-        limit: t.Optional(t.Numeric({ minimum: 1, maximum: 100 })),
+        limit: t.Optional(wholeNumber(1, 100)),
       }),
     })
     .get("/history/pulse", ({ userId, query }) => todo.history.pulse(userId, query), {

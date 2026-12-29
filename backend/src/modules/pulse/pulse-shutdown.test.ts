@@ -4,7 +4,7 @@ import db from "../../db/client";
 import { systemSettings } from "../../db/schema/system";
 import { setupTestDb } from "../../test-utils";
 import { ValidationError } from "../../utils/errors";
-import type { PowerControl } from "./pulse-power";
+import { type PowerControl, runFirstSuccessful } from "./pulse-power";
 import { PulseShutdown, type ShutdownTarget } from "./pulse-shutdown";
 
 function localTime(day: number, hours: number, minutes: number, seconds = 0) {
@@ -100,6 +100,31 @@ describe("PulseShutdown", () => {
     expect(host.calls).toEqual([]);
   });
 
+  it("waits for a running system update and shuts down right after it", async () => {
+    let updating = true;
+    const waiting = new PulseShutdown(host.power, host.minecraft, () => updating);
+    waiting.updateSchedule({ time: "02:00", enabled: true });
+    await waiting.checkScheduleTick(localTime(10, 2, 0));
+    await waiting.checkScheduleTick(localTime(10, 2, 20));
+    expect(host.calls).toEqual([]);
+    updating = false;
+    await waiting.checkScheduleTick(localTime(10, 2, 21));
+    await waiting.checkScheduleTick(localTime(10, 2, 22));
+    expect(host.calls).toEqual(["stopAll", "powerOff"]);
+  });
+
+  it("drops a postponed shutdown when the schedule is changed in the meantime", async () => {
+    let updating = true;
+    const waiting = new PulseShutdown(host.power, host.minecraft, () => updating);
+    waiting.updateSchedule({ time: "02:00", enabled: true });
+    await waiting.checkScheduleTick(localTime(10, 2, 0));
+    waiting.blockShutdown(localTime(10, 2, 10));
+    waiting.unblockShutdown(localTime(10, 2, 11));
+    updating = false;
+    await waiting.checkScheduleTick(localTime(10, 2, 21));
+    expect(host.calls).toEqual([]);
+  });
+
   it("stops Minecraft before a manual power off or reboot, even when stopping fails", async () => {
     await shutdown.powerOff();
     await shutdown.reboot();
@@ -114,5 +139,20 @@ describe("PulseShutdown", () => {
     host.calls.length = 0;
     await failing.powerOff();
     expect(host.calls).toEqual(["powerOff"]);
+  });
+
+  it("reports a reboot or power off that the system refused", async () => {
+    expect(shutdown.getStatus().powerRequest).toBeNull();
+    await shutdown.reboot();
+    expect(shutdown.getStatus().powerRequest).toEqual({ action: "reboot", failed: false });
+
+    const refused = new PulseShutdown({ reboot: () => runFirstSuccessful([["false"]]), powerOff: async () => {} });
+    await expect(refused.reboot()).rejects.toThrow();
+    expect(refused.getStatus().powerRequest).toEqual({ action: "reboot", failed: true });
+  });
+
+  it("tries the next power command when one fails", async () => {
+    await runFirstSuccessful([["false"], ["/no/such/command"], ["true"]]);
+    await expect(runFirstSuccessful([["/no/such/command"]])).rejects.toThrow();
   });
 });

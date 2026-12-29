@@ -4,14 +4,15 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { api, apiErrorMessage, McTemplate } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { ChevronRight, Loader2, Gamepad2 } from "lucide-react";
+import { Loader2, Gamepad2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { LabelText } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { defaultMotd, SLUG_MAX_LENGTH, SLUG_PATTERN, toServerSlug, type Engine } from "@backend/shared/minecraft";
+import type { Engine } from "@backend/shared/minecraft";
 import { ServerSettingsStep } from "../components/ServerSettingsStep";
 import { settingsToProperties, useServerSettings } from "../components/useServerSettings";
+import { ServerIdentityFields, VersionAndEngineFields } from "@/app/games/minecraft/components/server-fields";
+import { WizardSteps } from "@/app/games/minecraft/components/wizard-steps";
 
 export default function NewServerPage({ initialTemplates: templates }: { initialTemplates: McTemplate[] }) {
   const router = useRouter();
@@ -19,15 +20,14 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [versions, setVersions] = useState<string[]>([]);
-  const [displayName, setDisplayName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [identity, setIdentity] = useState({ displayName: "", slug: "" });
+  const { displayName, slug } = identity;
   const [mcVersion, setMcVersion] = useState("");
   const [engine, setEngine] = useState<Engine>("vanilla");
   const [templateId, setTemplateId] = useState<number | null>(null);
   const [javaArgs, setJavaArgs] = useState<string>("-Xms1G -Xmx2G");
 
   const settings = useServerSettings();
-  const { motd, setMotd, setMaxPlayers, setOnlineMode, setGamemode, setDifficulty, setPvp, setDoFireTick, setViewDistance } = settings;
 
   useEffect(() => {
     api.minecraft.versions().then((vList) => {
@@ -36,19 +36,10 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
     }).catch((err) => setError(apiErrorMessage(err, "minecraft.loadFailed")));
   }, []);
 
-  const handleNameChange = (val: string) => {
-    setDisplayName(val);
-    if (step === 1) {
-      setSlug(toServerSlug(val));
-      if (!motd) {
-        setMotd(defaultMotd(val));
-      }
-    }
-  };
-
   const handleTemplateSelect = (val: string) => {
     if (val === "none") {
       setTemplateId(null);
+      settings.reset();
     } else {
       const id = parseInt(val, 10);
       setTemplateId(id);
@@ -59,18 +50,7 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
         if (tmpl.javaArgs) {
           setJavaArgs(tmpl.javaArgs);
         }
-        if (tmpl.propertiesJson) {
-          const parsed: Record<string, string> = JSON.parse(tmpl.propertiesJson);
-          if (parsed.gamemode) setGamemode(parsed.gamemode);
-          if (parsed.difficulty) setDifficulty(parsed.difficulty);
-          if (parsed.pvp !== undefined) setPvp(parsed.pvp !== "false");
-          if (parsed["online-mode"] !== undefined) setOnlineMode(parsed["online-mode"] !== "false");
-          if (parsed["max-players"]) setMaxPlayers(parsed["max-players"]);
-          if (parsed["view-distance"]) setViewDistance(parsed["view-distance"]);
-          if (parsed["do-fire-tick"] !== undefined || parsed["doFireTick"] !== undefined) {
-            setDoFireTick((parsed["do-fire-tick"] ?? parsed["doFireTick"]) !== "false");
-          }
-        }
+        settings.startFromTemplate(tmpl.name, tmpl.propertiesJson ? JSON.parse(tmpl.propertiesJson) : {});
       }
     }
   };
@@ -115,53 +95,23 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs font-semibold overflow-x-auto pb-1">
-        <span className={`px-2.5 py-1 rounded-md transition-colors ${step >= 1 ? "bg-brand text-zinc-950" : "bg-zinc-800 text-zinc-400"}`}>1. {t("Basic Info")}</span>
-        <ChevronRight className="size-3 text-zinc-600 shrink-0" />
-        <span className={`px-2.5 py-1 rounded-md transition-colors ${step >= 2 ? "bg-brand text-zinc-950" : "bg-zinc-800 text-zinc-400"}`}>{t("2. Versie & Engine")}</span>
-        <ChevronRight className="size-3 text-zinc-600 shrink-0" />
-        <span className={`px-2.5 py-1 rounded-md transition-colors ${step >= 3 ? "bg-brand text-zinc-950" : "bg-zinc-800 text-zinc-400"}`}>3. {t("Properties")}</span>
-      </div>
+      <WizardSteps current={step} steps={[t("Basic Info"), t("Engine & Version"), t("Properties")]} />
 
       <form onSubmit={handleSubmit} className="p-6 rounded-2xl bg-zinc-900 border border-white/10 space-y-6">
         {error && (
-          <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-sm">
+          <div role="alert" className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-sm">
             {error}
           </div>
         )}
         {step === 1 && (
           <div className="space-y-4 animate-in fade-in">
-            <div className="space-y-2">
-              <Label>{t("Server name")}</Label>
-              <Input
-                value={displayName}
-                onChange={(e) => handleNameChange(e.target.value)}
-                placeholder={t("Mijn Minecraft Server")}
-                maxLength={64}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t("Server slug")}</Label>
-              <Input
-                value={slug}
-                onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, SLUG_MAX_LENGTH))}
-                placeholder={t("mijn-server")}
-                pattern={SLUG_PATTERN}
-                minLength={3}
-                maxLength={32}
-                autoComplete="off"
-                title={t("3-32 tekens (alleen kleine letters, cijfers en koppeltekens)")}
-                required
-              />
-              <p className="text-xs text-zinc-500">{t("Slug must be 3-32 chars, lowercase, hyphens only.")}</p>
-            </div>
+            <ServerIdentityFields {...identity} onChange={setIdentity} />
           </div>
         )}
         {step === 2 && (
           <div className="space-y-4 animate-in fade-in">
-            <div className="space-y-2">
-              <Label>{t("Inherits from template")}</Label>
+            <label className="block space-y-2">
+              <LabelText>{t("Inherits from template")}</LabelText>
               <Select value={templateId ? templateId.toString() : "none"} onValueChange={(v) => handleTemplateSelect(v ?? "none")}>
                 <SelectTrigger>
                   <SelectValue placeholder={t("Templates")} />
@@ -175,43 +125,9 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </label>
 
-            <div className="space-y-2">
-              <Label>{t("Game version")}</Label>
-              <Select value={mcVersion} onValueChange={(v) => setMcVersion(v ?? "")}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("Game version")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {versions.map((v) => (
-                    <SelectItem key={v} value={v}>{v}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>{t("Engine")}</Label>
-              <div className="flex gap-4">
-                <Button
-                  type="button"
-                  variant={engine === "vanilla" ? "default" : "outline"}
-                  onClick={() => setEngine("vanilla")}
-                  className={engine === "vanilla" ? "bg-emerald-500 hover:bg-emerald-600 text-white" : ""}
-                >
-                  {t("Vanilla")}
-                </Button>
-                <Button
-                  type="button"
-                  variant={engine === "fabric" ? "default" : "outline"}
-                  onClick={() => setEngine("fabric")}
-                  className={engine === "fabric" ? "bg-amber-500 hover:bg-amber-600 text-white" : ""}
-                >
-                  {t("Fabric")}
-                </Button>
-              </div>
-            </div>
+            <VersionAndEngineFields versions={versions} mcVersion={mcVersion} onVersion={setMcVersion} engine={engine} onEngine={setEngine} />
           </div>
         )}
 

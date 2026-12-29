@@ -22,7 +22,9 @@ describe("Minecraft servers and downloads", () => {
     expect(await minecraft.downloads.listVersions()).toEqual(["1.21.1", "1.21"]);
     expect(await minecraft.downloads.listVersions()).toEqual(["1.21.1", "1.21"]);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-    expect(globalThis.fetch).toHaveBeenCalledWith("https://launchermeta.mojang.com/mc/game/version_manifest_v2.json");
+    expect(globalThis.fetch).toHaveBeenCalledWith("https://launchermeta.mojang.com/mc/game/version_manifest_v2.json", {
+      signal: expect.any(AbortSignal),
+    });
   }, 15000);
   it("reports a failed upstream download as a 502", async () => {
     (globalThis.fetch as unknown as Mock<() => Promise<Response>>).mockImplementationOnce(

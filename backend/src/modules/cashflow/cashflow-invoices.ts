@@ -7,7 +7,7 @@ import {
   cashflowProjects,
   cashflowTradeNames,
 } from "../../db/schema";
-import { computeInvoiceStatus, type InvoiceStatus } from "../../shared/cashflow";
+import { computeInvoiceStatus, type InvoiceStatus, sumAmounts } from "../../shared/cashflow";
 import { NotFoundError, orNotFound } from "../../utils/errors";
 
 export const invoiceDate = sql<number>`COALESCE(${cashflowInvoices.datePaid}, ${cashflowInvoices.dateCreated}, ${cashflowInvoices.dateService}, CAST(strftime('%s', ${cashflowInvoices.createdAt}) AS INTEGER) * 1000)`;
@@ -110,7 +110,7 @@ export class CashflowInvoices {
 
     const status = computeInvoiceStatus(row.status, row.paymentDueDate, row.dateCreated, Date.now());
     const lines = db.select().from(cashflowInvoiceLines).where(eq(cashflowInvoiceLines.invoiceId, id)).all();
-    const total = lines.reduce((sum, l) => sum + l.totalCost, 0);
+    const total = sumAmounts(lines.map((l) => l.totalCost));
     return { ...row, status, lines, total };
   }
 

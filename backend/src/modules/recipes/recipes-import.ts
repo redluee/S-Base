@@ -85,6 +85,25 @@ function practicalQuantity(quantity: number, unit: string): number {
   return quantity;
 }
 
+function mergeRepeated(ingredients: RecipeDraftIngredient[]): RecipeDraftIngredient[] {
+  const merged = new Map<string, RecipeDraftIngredient>();
+  for (const ing of ingredients) {
+    const key = `${ing.name.toLowerCase()}|${ing.unit}`;
+    const known = merged.get(key);
+    merged.set(
+      key,
+      known
+        ? {
+            ...known,
+            quantity: Math.round((known.quantity + ing.quantity) * 100) / 100,
+            isOptional: known.isOptional && ing.isOptional,
+          }
+        : ing,
+    );
+  }
+  return [...merged.values()];
+}
+
 export function toRecipeDraft(raw: unknown): RecipeDraft {
   const data = record(raw);
   const time = positiveNumber(data.cookingTime);
@@ -108,7 +127,7 @@ export function toRecipeDraft(raw: unknown): RecipeDraft {
     description: text(data.description),
     cookingTime: time === null ? null : Math.round(time),
     kitchen: text(data.kitchen) || null,
-    ingredients,
+    ingredients: mergeRepeated(ingredients),
     steps,
   };
 }

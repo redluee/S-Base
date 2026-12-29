@@ -25,15 +25,17 @@ import { LinkStoryModal } from "./link-story-modal";
 import { UnlinkStoryModal } from "./unlink-story-modal";
 import { ExportWarningModal } from "./export-warning-modal";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 
 interface MinorSprintDetailClientProps {
   initialSprint: MinorSprintFull;
   initialStoryTypes: MinorStoryType[];
+  startPresenting: boolean;
 }
 
-export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: MinorSprintDetailClientProps) {
-  const { error: actionError, report } = useActionError();
+export function MinorSprintDetailClient({ initialSprint, initialStoryTypes, startPresenting }: MinorSprintDetailClientProps) {
+  const actionError = useActionError();
+  const { report } = actionError;
   const data = useSprintData(initialSprint, report);
   const { sprint, setSprint, reloadSprint, getCurrentFullSprint, selfEvals, handleSaveEvalsAndAssessments, handleSaveReflection } = data;
   const [activeTab, setActiveTab] = useState<Tab>("planning");
@@ -45,12 +47,7 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: Mi
   const importer = useStoryImport(sprint, reloadSprint, setViewingStoryId, report);
   const exporter = useSprintExport(sprint, selfEvals, getCurrentFullSprint, report);
 
-  const [isPresentationOpen, setIsPresentationOpen] = useState(() => {
-    if (typeof window !== "undefined") {
-      return new URLSearchParams(window.location.search).get("present") === "1";
-    }
-    return false;
-  });
+  const [isPresentationOpen, setIsPresentationOpen] = useState(startPresenting);
   const [editingPresentationStory, setEditingPresentationStory] = useState<MinorStory | null>(null);
 
   const viewingStory = sprint.stories.find((s) => s.id === viewingStoryId) || null;
@@ -85,8 +82,7 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: Mi
   const missingLU5 = !uniqueLUsInSprint.has(5);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <SprintHeader setIsPresentationOpen={setIsPresentationOpen} data={data} exporter={exporter} />
 
       <SprintBanners hasFewLUs={hasFewLUs} missingLU5={missingLU5} uniqueLUsInSprint={uniqueLUsInSprint} data={data} />
@@ -104,7 +100,7 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: Mi
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as "planning" | "feedback" | "self_eval" | "reflection")}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`max-sm:min-h-11 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 active
                   ? "bg-brand/15 text-brand border border-brand/30"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
@@ -162,10 +158,10 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: Mi
           sprint={sprint}
           storyTypes={storyTypes}
           onClose={() => setIsPresentationOpen(false)}
-          onStoryUpdated={(updatedStory) => {
+          onStoryChanged={(storyId, changes) => {
             setSprint((prev) => ({
               ...prev,
-              stories: prev.stories.map((s) => (s.id === updatedStory.id ? updatedStory : s)),
+              stories: prev.stories.map((s) => (s.id === storyId ? { ...s, ...changes(s) } : s)),
             }));
           }}
         />
@@ -189,6 +185,7 @@ export function MinorSprintDetailClient({ initialSprint, initialStoryTypes }: Mi
         />
       )}
       {editor.confirmDialog}
-    </div>
+      {data.confirmDialog}
+    </ActionErrorScope>
   );
 }

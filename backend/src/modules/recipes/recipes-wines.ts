@@ -1,10 +1,10 @@
-import { and, asc, desc, eq, like, or, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, type SQL } from "drizzle-orm";
 import db from "../../db/client";
 import { wines } from "../../db/schema";
 import { NotFoundError, ValidationError } from "../../utils/errors";
-import { normalizeSearchString } from "../../shared/search";
-import { sqlNormalize } from "../../utils/search";
-import { isPurchaseLocation, isRating, isWineType } from "../../shared/recipes";
+import { matchesSearch, sqlSortText } from "../../utils/search";
+import { removeUpload, uploadFilenameOf, uploadOwnerOf } from "../../utils/uploads";
+import { isPurchaseLocation, isRating, isWineType, WINE_VINTAGE_RANGE } from "../../shared/recipes";
 
 export interface WineInput {
   brand?: string;
@@ -26,7 +26,7 @@ export interface WineListQuery {
 }
 
 const SORT_COLUMNS = {
-  brand: wines.brand,
+  brand: sqlSortText(wines.brand),
   rating: wines.rating,
   vintage: wines.vintage,
   createdAt: wines.createdAt,
@@ -35,21 +35,27 @@ const SORT_COLUMNS = {
 
 const trimOrNull = (value: string | null | undefined) => value?.trim() || null;
 
+async function removeUnusedPhoto(imageUrl: string | null) {
+  const filename = imageUrl && uploadFilenameOf(imageUrl);
+  if (!filename || uploadOwnerOf(filename) !== "recipes") return;
+  const used = db.select({ id: wines.wineId }).from(wines).where(eq(wines.imageUrl, imageUrl)).get();
+  if (!used) await removeUpload(filename);
+}
+
 export class RecipeWines {
   list({ type, q, sortBy, sortOrder }: WineListQuery) {
-    const column = SORT_COLUMNS[sortBy as keyof typeof SORT_COLUMNS] ?? wines.brand;
+    const column = SORT_COLUMNS[sortBy as keyof typeof SORT_COLUMNS] ?? SORT_COLUMNS.brand;
     const orderFn = sortOrder === "desc" ? desc : asc;
     const conditions: SQL[] = [];
     if (isWineType(type)) conditions.push(eq(wines.type, type));
     if (q?.trim()) {
-      const pattern = `%${normalizeSearchString(q)}%`;
       conditions.push(
         or(
-          like(sqlNormalize(wines.brand), pattern),
-          like(sqlNormalize(wines.variety), pattern),
-          like(sqlNormalize(wines.countryRegion), pattern),
-          like(sqlNormalize(wines.purchaseLocation), pattern),
-          like(sqlNormalize(wines.notes), pattern),
+          matchesSearch(wines.brand, q),
+          matchesSearch(wines.variety, q),
+          matchesSearch(wines.countryRegion, q),
+          matchesSearch(wines.purchaseLocation, q),
+          matchesSearch(wines.notes, q),
         ) as SQL,
       );
     }
@@ -57,7 +63,7 @@ export class RecipeWines {
       .select()
       .from(wines)
       .where(conditions.length ? and(...conditions) : undefined)
-      .orderBy(orderFn(column))
+      .orderBy(isNull(column), orderFn(column), wines.wineId)
       .all();
   }
 
@@ -68,8 +74,6 @@ export class RecipeWines {
   }
 
   create(userId: number, data: WineInput & { brand: string; type: string; variety: string }) {
-    if (!data.brand.trim()) throw new ValidationError("recipes.wineBrandRequired");
-    if (!data.variety.trim()) throw new ValidationError("recipes.wineVarietyRequired");
     this.assertValid(data);
     return db
       .insert(wines)
@@ -89,10 +93,10 @@ export class RecipeWines {
       .get();
   }
 
-  update(id: number, data: WineInput) {
+  async update(id: number, data: WineInput) {
     const existing = this.getById(id);
     this.assertValid(data);
-    return db
+    const updated = db
       .update(wines)
       .set({
         brand: data.brand !== undefined ? data.brand.trim() : existing.brand,
@@ -109,17 +113,25 @@ export class RecipeWines {
       .where(eq(wines.wineId, id))
       .returning()
       .get();
+    await removeUnusedPhoto(existing.imageUrl);
+    return updated;
   }
 
-  remove(id: number) {
-    this.getById(id);
+  async remove(id: number) {
+    const { imageUrl } = this.getById(id);
     db.delete(wines).where(eq(wines.wineId, id)).run();
+    await removeUnusedPhoto(imageUrl);
     return { success: true };
   }
 
   private assertValid(data: WineInput) {
+    if (data.brand !== undefined && !data.brand.trim()) throw new ValidationError("recipes.wineBrandRequired");
+    if (data.variety !== undefined && !data.variety.trim()) throw new ValidationError("recipes.wineVarietyRequired");
     if (data.type !== undefined && !isWineType(data.type)) throw new ValidationError("recipes.invalidWineType");
     if (data.rating != null && !isRating(data.rating)) throw new ValidationError("recipes.invalidRating");
+    if (data.vintage && (data.vintage < WINE_VINTAGE_RANGE.min || data.vintage > WINE_VINTAGE_RANGE.max)) {
+      throw new ValidationError("recipes.invalidVintage", WINE_VINTAGE_RANGE);
+    }
     if (data.purchaseLocation && !isPurchaseLocation(data.purchaseLocation)) {
       throw new ValidationError("recipes.invalidPurchaseLocation");
     }

@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Document, pdf } from "@react-pdf/renderer";
 import type { MinorSprintFull } from "@/lib/api";
 import { findSprintByNumber } from "@/app/minor/excel/lu";

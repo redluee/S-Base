@@ -27,6 +27,7 @@ import { arrangeTiles, moveTile, neighbour, reopenTile, resetTiles, resizeTile, 
 import { useCover } from "./use-cover";
 import { useTileLayout } from "./use-tile-layout";
 import { useTileMotion } from "./use-tile-motion";
+import { useServerState } from "@/lib/use-server-state";
 
 /** Keeps the shown tasks (so a checked one can be undone) while everything around them updates. */
 function keepTasks(current: DashboardGlances, next: DashboardGlances): DashboardGlances {
@@ -42,7 +43,8 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   initialLayout: DashboardLayout;
 }) {
   const { username, modules: userModules, isImpersonated, impersonatedBy } = user;
-  const [glances, setGlances] = useState(initialGlances);
+  const [checkedOff, setCheckedOff] = useState(false);
+  const [glances, setGlances] = useServerState(initialGlances, checkedOff ? keepTasks : undefined);
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -65,11 +67,13 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
       const next = await api.dashboard.glances();
       if (request !== latestRequest.current) return;
       setGlances((current) => (merge ? merge(current, next) : next));
-      if (!merge) setRevision((current) => current + 1);
+      if (merge) return;
+      setRevision((current) => current + 1);
+      setCheckedOff(false);
     } catch (error) {
       console.error("Could not refresh the dashboard", error);
     }
-  }, []);
+  }, [setGlances]);
 
   const closeAdd = useCallback(() => setAddOrigin(null), []);
   const showAdded = useCallback(() => void refresh((_, next) => next), [refresh]);
@@ -111,7 +115,10 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   };
 
   const actions: TileActions = {
-    onChanged: () => void refresh(keepTasks),
+    onChanged: () => {
+      setCheckedOff(true);
+      void refresh(keepTasks);
+    },
     onVisibility: (id, visibility) => update(setVisibility(layout, id, visibility)),
     onResize: (id, size) => update(size === "reopen" ? reopenTile(layout, id) : resizeTile(layout, id, size)),
     onStep: step,

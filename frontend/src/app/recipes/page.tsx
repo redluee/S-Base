@@ -2,7 +2,7 @@ import { serverApi } from "@/lib/server-api";
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { getFlag } from "@/app/recipes/kitchens";
 import { t } from "@/lib/lang";
 import type { Recipe } from "@backend/types/recipes";
@@ -29,8 +29,8 @@ export default async function RecipesPage({
             {t("Taste tracker")}
           </h1>
           <div className="flex items-center gap-2">
-            <Button
-              render={<Link href="/recipes/wines" />}
+            <ButtonLink
+              href="/recipes/wines"
               variant="outline"
               className="border-border text-foreground hover:bg-muted active:scale-[0.97] transition-all text-sm sm:text-base h-9 sm:h-10 px-3 sm:px-4"
             >
@@ -38,16 +38,16 @@ export default async function RecipesPage({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.037-.501.087-.75.15m.75-.15h4.5m0 0c.25.037.5.087.75.15m-.75-.15v5.714a2.25 2.25 0 0 0 .659 1.591L19 14.5M5 14.5c0 3.038 3.134 5.5 7 5.5s7-2.462 7-5.5M5 14.5h14" />
               </svg>
               {t("Wines")}
-            </Button>
-            <Button
-              render={<Link href="/recipes/new" />}
+            </ButtonLink>
+            <ButtonLink
+              href="/recipes/new"
               className="bg-brand text-zinc-900 hover:bg-brand-hover active:scale-[0.97] transition-all text-sm sm:text-base h-9 sm:h-10 px-3 sm:px-4"
             >
               <svg className="size-4 sm:size-5 mr-1 sm:mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
               {t("New Recipe")}
-            </Button>
+            </ButtonLink>
           </div>
         </div>
 
@@ -59,10 +59,10 @@ export default async function RecipesPage({
             if (sortOrder) params.set("sortOrder", sortOrder);
             if (q) params.set("q", q);
             return (
-              <Link key={s} href={`/recipes${params.toString() ? `?${params.toString()}` : ""}`}>
+              <Link key={s} href={`/recipes${params.toString() ? `?${params.toString()}` : ""}`} aria-current={(status ?? "") === s ? "true" : undefined}>
                 <Badge
                   variant="outline"
-                  className={`shrink-0 cursor-pointer transition-colors text-xs sm:text-sm px-2.5 sm:px-3 py-1 ${
+                  className={`shrink-0 cursor-pointer transition-colors h-11 min-w-11 rounded-full px-3.5 text-xs sm:h-7 sm:px-3 sm:text-sm ${
                     (status ?? "") === s
                       ? "bg-brand text-zinc-900 border-brand"
                       : "text-muted-foreground border-border hover:text-foreground hover:border-foreground/20"
@@ -88,7 +88,8 @@ export default async function RecipesPage({
               <Link
                 key={field.key}
                 href={`/recipes?${params.toString()}`}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
+                aria-current={isActive ? "true" : undefined}
+                className={`max-sm:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
                   isActive
                     ? "bg-brand/15 text-brand ring-1 ring-brand/30"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -110,7 +111,7 @@ export default async function RecipesPage({
             <span>
               {t('Search results for "{q}"', { q })}
             </span>
-            <a
+            <Link
               href={`/recipes?${new URLSearchParams(
                 Object.fromEntries(
                   Object.entries({ status, sortBy, sortOrder }).filter(([, v]) => v !== undefined),
@@ -119,7 +120,7 @@ export default async function RecipesPage({
               className="text-xs text-brand hover:text-brand-hover underline"
             >
               {t("Clear")}
-            </a>
+            </Link>
           </div>
         )}
 
@@ -141,7 +142,7 @@ export default async function RecipesPage({
                   : t("No recipes yet.")}
             </p>
             {q ? (
-              <a
+              <Link
                 href={`/recipes?${new URLSearchParams(
                   Object.fromEntries(
                     Object.entries({ status, sortBy, sortOrder }).filter(([, v]) => v !== undefined),
@@ -150,14 +151,14 @@ export default async function RecipesPage({
                 className="text-sm text-brand hover:text-brand-hover underline"
               >
                 {t("Clear search")}
-              </a>
+              </Link>
             ) : (
-              <Button
-                render={<Link href="/recipes/new" />}
+              <ButtonLink
+                href="/recipes/new"
                 className="bg-brand text-zinc-900 hover:bg-brand-hover text-sm"
               >
                 {t("Create your first recipe")}
-              </Button>
+              </ButtonLink>
             )}
           </div>
         ) : (
@@ -196,7 +197,7 @@ export default async function RecipesPage({
                         {recipe.rating}/10
                       </span>
                     )}
-                    {recipe.cookingTime && (
+                    {recipe.cookingTime != null && recipe.cookingTime > 0 && (
                       <span className="inline-flex items-center gap-1">
                         <svg className="size-3 sm:size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />

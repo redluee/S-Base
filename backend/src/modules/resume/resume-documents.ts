@@ -18,7 +18,7 @@ import {
   type ResumeInput,
   type ResumeSettings,
 } from "./resume-constants";
-import { COLUMN_WIDTH, FONT_SCALE, isInRange } from "../../shared/resume";
+import { COLUMN_WIDTH, FONT_SCALE, isInRange, MAX_DESCRIPTION_LENGTH } from "../../shared/resume";
 import { isValidFontValue } from "./fonts";
 import type { ResumeLibrary } from "./resume-library";
 import type { ResumeProfiles } from "./resume-profile";
@@ -152,20 +152,19 @@ export class ResumeDocuments {
       if (seen.has(key)) throw new ConflictError("resume.duplicateItem");
       seen.add(key);
     }
-    db.delete(resumeItems).where(eq(resumeItems.resumeId, id)).run();
-    items.forEach((item, index) => {
-      const override = typeof item.descriptionOverride === "string" ? str(item.descriptionOverride, 2000) : null;
-      db.insert(resumeItems)
-        .values({
-          resumeId: id,
-          kind: item.kind,
-          refId: item.refId,
-          sortOrder: index,
-          descriptionOverride: override,
-        })
-        .run();
+    const rows = items.map((item, index) => ({
+      resumeId: id,
+      kind: item.kind,
+      refId: item.refId,
+      sortOrder: index,
+      descriptionOverride:
+        typeof item.descriptionOverride === "string" ? str(item.descriptionOverride, MAX_DESCRIPTION_LENGTH) : null,
+    }));
+    db.transaction((tx) => {
+      tx.delete(resumeItems).where(eq(resumeItems.resumeId, id)).run();
+      if (rows.length > 0) tx.insert(resumeItems).values(rows).run();
+      tx.update(resumes).set({ updatedAt: new Date().toISOString() }).where(eq(resumes.id, id)).run();
     });
-    db.update(resumes).set({ updatedAt: new Date().toISOString() }).where(eq(resumes.id, id)).run();
     return this.getSelected(id);
   }
 

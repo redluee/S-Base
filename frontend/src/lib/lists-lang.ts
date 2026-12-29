@@ -105,7 +105,6 @@ export const listsNl: Record<string, string> = {
 
   "lists.row.complete": "Rond {title} af",
   "lists.row.uncheck": "Haal het vinkje bij {title} weg",
-  "lists.row.open": "Open {title}",
   "lists.row.delete": "{title} verwijderen",
   "lists.row.deleteHint": "Verwijderen (Delete)",
 
@@ -147,7 +146,6 @@ export const listsNl: Record<string, string> = {
   "lists.tile.collection.count": "{count} items",
   "lists.tile.stages.busy": "{count} bezig",
 
-  "lists.needsConnection.error": "Dit werkt alleen met internet.",
   "lists.nameRequired": "Geef het lijstje een naam.",
   "lists.nameTooLong": "Die naam is te lang.",
   "lists.titleRequired": "Geef het item een titel.",

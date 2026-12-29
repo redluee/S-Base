@@ -72,6 +72,22 @@ describe("soft delete and restore", () => {
     expectError(() => service.items.upsertItem(adminId, itemId, { groupId }), "lists.groupNotFound");
   });
 
+  it("puts a restored item back in its group, or outside it when the group is gone", () => {
+    const listId = seedList(service, adminId);
+    const groupId = newId();
+    service.catalog.upsertGroup(adminId, groupId, { listId, name: "Groep" });
+    const [first, second] = [newId(), newId()];
+    for (const id of [first, second]) {
+      service.items.upsertItem(adminId, id, { listId, title: "x", groupId });
+      service.lifecycle.remove(adminId, "items", id);
+    }
+    service.lifecycle.remove(adminId, "groups", groupId);
+    expect(service.lifecycle.restore(adminId, "items", first)).toMatchObject({ groupId: null });
+    service.lifecycle.restore(adminId, "groups", groupId);
+    expect(service.lifecycle.restore(adminId, "items", second)).toMatchObject({ groupId });
+    expect(service.lifecycle.restore(adminId, "items", first)).toMatchObject({ groupId: null });
+  });
+
   it("deletes and restores runs, keeping at most one open run", () => {
     const listId = seedList(service, adminId, "checklist");
     const run = service.runs.upsert(adminId, newId(), { listId });

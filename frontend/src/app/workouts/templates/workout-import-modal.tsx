@@ -1,111 +1,15 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Button } from "@/components/ui/button";
 import { formatNumberNl } from "@/app/workouts/number-input";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { Download, Upload, X, AlertCircle, CheckCircle2 } from "lucide-react";
-import { DEFAULT_CATEGORY } from "@backend/shared/workout";
-
-export function normalizeImportedWorkout(data: any) {
-  if (!data || typeof data !== "object") {
-    throw new Error(t("Invalid JSON format"));
-  }
-
-  const name = (data.name || data.title || "").toString().trim();
-  if (!name) {
-    throw new Error(t("Template name is required in JSON"));
-  }
-
-  const rawExercises = Array.isArray(data.exercises) ? data.exercises : [];
-  if (rawExercises.length === 0) {
-    throw new Error(t("At least one exercise is required in JSON"));
-  }
-
-  const exercises = rawExercises.map((ex: any, idx: number) => {
-    const exerciseName = (ex.exerciseName || ex.name || "").toString().trim();
-    if (!exerciseName) {
-      throw new Error(`${t("Exercise")} #${idx + 1}: ${t("Exercise name is required.")}`);
-    }
-
-    let setsCount = 1;
-    let repsCount = 10;
-    let weightVal: number | undefined = undefined;
-    let distanceVal: number | undefined = undefined;
-    let durationVal: number | undefined = undefined;
-
-    if (ex.defaultSets != null) setsCount = Number(ex.defaultSets);
-    else if (ex.sets != null) {
-      if (Array.isArray(ex.sets)) {
-        setsCount = ex.sets.length || 1;
-        const firstSet = ex.sets[0];
-        if (firstSet) {
-          if (firstSet.reps != null) repsCount = Number(firstSet.reps);
-          if (firstSet.weight != null) weightVal = Number(firstSet.weight);
-          if (firstSet.distance != null) distanceVal = Number(firstSet.distance);
-          if (firstSet.duration != null) durationVal = Number(firstSet.duration);
-        }
-      } else {
-        setsCount = Number(ex.sets);
-      }
-    }
-
-    if (ex.defaultReps != null) repsCount = Number(ex.defaultReps);
-    else if (typeof ex.reps === "number") repsCount = Number(ex.reps);
-
-    if (ex.defaultWeight != null) weightVal = Number(ex.defaultWeight);
-    else if (typeof ex.weight === "number") weightVal = Number(ex.weight);
-
-    if (ex.defaultDistance != null) distanceVal = Number(ex.defaultDistance);
-    else if (typeof ex.distance === "number") distanceVal = Number(ex.distance);
-
-    if (ex.defaultDuration != null) durationVal = Number(ex.defaultDuration);
-    else if (typeof ex.duration === "number") durationVal = Number(ex.duration);
-
-    const defaultRestTime = ex.defaultRestTime != null ? Number(ex.defaultRestTime) : undefined;
-    const equipment = ex.equipment ? String(ex.equipment).trim() : undefined;
-    const perSide = ex.perSide ? 1 : 0;
-    const isAssisted = ex.isAssisted != null
-      ? (Number(ex.isAssisted) ? 1 : 0)
-      : (weightVal != null && weightVal < 0 ? 1 : 0);
-    if (weightVal != null && !Number.isNaN(weightVal) && weightVal !== 0) {
-      weightVal = isAssisted ? -Math.abs(weightVal) : Math.abs(weightVal);
-    }
-    const rpeRaw = ex.defaultRpe ?? ex.rpe;
-    const rpe = rpeRaw != null && rpeRaw !== "" ? Number(rpeRaw) : undefined;
-    const heartRateRaw = ex.defaultHeartRate ?? ex.heartRate;
-    const heartRate = heartRateRaw != null && heartRateRaw !== "" ? Number(heartRateRaw) : undefined;
-    const category = ex.category ? String(ex.category).trim() : DEFAULT_CATEGORY;
-
-    return {
-      exerciseName,
-      category,
-      sets: Math.max(1, setsCount),
-      reps: Math.max(0, repsCount),
-      weight: weightVal,
-      distance: distanceVal,
-      duration: durationVal,
-      defaultRestTime,
-      equipment,
-      perSide,
-      isAssisted,
-      rpe,
-      heartRate,
-    };
-  });
-
-  return {
-    name,
-    description: data.description || data.notes || undefined,
-    targetMuscleGroups: data.targetMuscleGroups || undefined,
-    estimatedTime: data.estimatedTime ? Number(data.estimatedTime) : undefined,
-    exercises,
-  };
-}
+import { formatClock } from "@/app/workouts/duration";
+import { parseTemplateJson } from "@/app/workouts/templates/template-json";
 
 export function WorkoutImportModal() {
   const router = useRouter();
@@ -114,15 +18,7 @@ export function WorkoutImportModal() {
   const [error, setError] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
 
-  let parsedPreview: ReturnType<typeof normalizeImportedWorkout> | null = null;
-  if (jsonText.trim()) {
-    try {
-      const data = JSON.parse(jsonText);
-      parsedPreview = normalizeImportedWorkout(data);
-    } catch {
-      // Don't show parse error immediately while typing
-    }
-  }
+  const parsedPreview = jsonText.trim() ? parseTemplateJson(jsonText).template : undefined;
 
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -146,25 +42,23 @@ export function WorkoutImportModal() {
       return;
     }
 
-    try {
-      const data = JSON.parse(jsonText);
-      const normalized = normalizeImportedWorkout(data);
-      setIsImporting(true);
+    const parsed = parseTemplateJson(jsonText);
+    if (!parsed.template) {
+      setError(parsed.error);
+      return;
+    }
 
-      const created = await api.workouts.templates.create(normalized);
+    setIsImporting(true);
+    try {
+      const created = await api.workouts.templates.create(parsed.template);
       setIsOpen(false);
       setJsonText("");
-      setIsImporting(false);
-
-      if (created?.templateId) {
-        router.push(`/workouts/t/${created.templateId}`);
-      } else {
-        router.push("/workouts");
-      }
+      router.push(`/workouts/t/${created.templateId}`);
       router.refresh();
-    } catch (e: any) {
+    } catch (e) {
+      setError(apiErrorMessage(e, "workout.templateImportFailed"));
+    } finally {
       setIsImporting(false);
-      setError(e.message || t("Invalid JSON format"));
     }
   }
 
@@ -179,7 +73,7 @@ export function WorkoutImportModal() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="size-12 inline-flex items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="max-sm:flex max-sm:size-11 size-12 inline-flex items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         title={t("workout.Import Template")}
         aria-label={t("workout.Import Template")}
       >
@@ -218,7 +112,7 @@ export function WorkoutImportModal() {
 
             <div className="flex-1 overflow-y-auto space-y-4 px-1.5 py-1 -mx-1.5">
               {error && (
-                <div className="flex items-start gap-2 p-3 text-xs rounded-xl bg-destructive/10 text-destructive ring-1 ring-destructive/20 m-0.5">
+                <div role="alert" className="flex items-start gap-2 p-3 text-xs rounded-xl bg-destructive/10 text-destructive ring-1 ring-destructive/20 m-0.5">
                   <AlertCircle className="size-4 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -274,11 +168,11 @@ export function WorkoutImportModal() {
                   )}
 
                   <div className="pt-2 border-t border-white/5 space-y-1 max-h-32 overflow-y-auto pr-1">
-                    {parsedPreview.exercises.map((ex: any, idx: number) => (
+                    {parsedPreview.exercises.map((ex, idx) => (
                       <div key={idx} className="flex items-center justify-between text-zinc-300">
                         <span className="truncate font-medium">{ex.exerciseName}</span>
                         <span className="text-muted-foreground text-[11px] shrink-0 ml-2">
-                          {ex.sets}x {ex.reps} {t("reps")} {ex.weight ? `• ${formatNumberNl(ex.weight)} kg` : ""}
+                          {ex.sets}x {ex.reps || !ex.duration ? `${ex.reps} ${t("reps")}` : formatClock(ex.duration)} {ex.weight ? `• ${formatNumberNl(ex.weight)} kg` : ""}
                         </span>
                       </div>
                     ))}

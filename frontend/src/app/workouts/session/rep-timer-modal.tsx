@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Play, Pause, RotateCcw, Check, X, Plus, Minus, Target, Volume2, VolumeX, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
@@ -248,10 +248,10 @@ export function RepTimerModal({
     if (isCountdown) {
       setTargetTime((prev) => Math.max(5, prev + delta));
     } else {
-      accumulatedMsRef.current = Math.max(0, accumulatedMsRef.current + delta * 1000);
-      if (!isRunning) {
-        setElapsedMs(accumulatedMsRef.current);
-      }
+      const now = Date.now();
+      accumulatedMsRef.current = Math.max(0, pauseAccumulate(accumulatedMsRef.current, startTimeRef.current, now) + delta * 1000);
+      if (startTimeRef.current !== null) startTimeRef.current = now;
+      setElapsedMs(accumulatedMsRef.current);
       persist();
     }
   };

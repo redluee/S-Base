@@ -33,3 +33,6 @@ Shared interaction code (sheets, swipe, reorder, completion choreography, undo, 
 | `Chip` / `ChipCount` / `chipClass` (chip.tsx) | `Chip({ active, ...buttonProps })`; `ChipCount({ value, active })` | Filter chip button (`aria-pressed`) and its count badge. |
 | `CategoryIcon` / `CategoryTile` / `CATEGORY_ICONS` (category-icon.tsx) | `CategoryIcon({ icon: TodoIcon \| null, color?, className? })` | Icon from the shared `TODO_ICONS` set (also used by Lijstjes). |
 | `PalettePicker` / `IconPicker` (palette-picker.tsx) | `PalettePicker({ value, onChange, label, colorLabel(color) })`; `IconPicker({ value, color, onChange, label, iconLabel(icon) })` | Colour and icon radio pickers; labels are props. |
+| `usePress` (use-press.ts) | `(disabled = false) => PressProps` | Press feedback: scales the element while it is held, by pointer or keyboard. The element also needs the press class of its module (`fin-press`, `mov-press`). |
+| `useFocusTrap` / `cycleFocus` (use-focus-trap.ts) | `(container: RefObject<HTMLElement \| null>) => void` | For an overlay that only exists while it is open: takes the focus, holds Tab inside, and gives it back afterwards. The container needs `tabIndex={-1}`. |
+| `scrollerOf` (scroller.ts) | `(element: HTMLElement) => Scroller` | The element or window that scrolls a row, for edge scrolling while dragging. |

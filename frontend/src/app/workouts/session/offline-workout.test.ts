@@ -1,5 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from "bun:test";
+import { USER_CHANGED_KEY } from "@backend/shared/session";
 import { api, ApiError } from "@/lib/api";
+import { setPageUser } from "@/lib/api/page-user";
 import type { FullWorkoutSession } from "@backend/types/shared";
 import {
   saveOfflineSession,
@@ -41,6 +43,9 @@ class MockLocalStorage {
     this.store = {};
   }
 }
+
+beforeEach(() => setPageUser(1));
+afterEach(() => setPageUser(null));
 
 describe("Frontend offline workout storage", () => {
   beforeEach(() => {
@@ -198,6 +203,41 @@ describe("Offline sync loop robustness", () => {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);
       else Reflect.deleteProperty(globalThis, name);
     });
+  });
+
+  it("leaves the workout of someone else alone until they are back", async () => {
+    const sent: number[] = [];
+    api.workouts.sessions.update = (async (id: number) => {
+      sent.push(id);
+      return makeSession([assistedExercise]);
+    }) as typeof original;
+    const own = makeSession([assistedExercise]);
+    saveOfflineSession(own);
+
+    setPageUser(own.userId + 1);
+    await syncAllPendingOfflineSessions();
+    expect(sent).toEqual([]);
+    expect(listPendingOfflineSessions()).toEqual([]);
+
+    setPageUser(null);
+    await syncAllPendingOfflineSessions();
+    expect(sent).toEqual([]);
+
+    setPageUser(own.userId);
+    await syncAllPendingOfflineSessions();
+    expect(sent).toEqual([own.sessionId]);
+    expect(getOfflineSession(own.sessionId)).toBeNull();
+  });
+
+  it("keeps the workout when the server says someone else logged in", async () => {
+    api.workouts.sessions.update = (async () => {
+      throw new ApiError(USER_CHANGED_KEY, 409);
+    }) as typeof original;
+    const own = makeSession([assistedExercise]);
+    saveOfflineSession(own);
+    await syncAllPendingOfflineSessions();
+    expect(listRejectedOfflineSessions()).toEqual([]);
+    expect(listPendingOfflineSessions()).toHaveLength(1);
   });
 
   it("keeps pending data and retries on network failure", async () => {

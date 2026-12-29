@@ -1,4 +1,3 @@
-import React from "react";
 import { Page, Text, View } from "@react-pdf/renderer";
 import type { MinorSprintFull } from "@/lib/api";
 import { LU_MASTER_DEFINITIONS, luLevelGrid } from "@/app/minor/excel/lu";

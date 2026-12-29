@@ -7,7 +7,6 @@ import { runBulkLookups, TmdbBackoff } from "./movies-media-bulk";
 import { type TmdbCredentials, type TmdbMovie, type TmdbResult, tmdbFind } from "./movies-media-tmdb";
 
 export type { TmdbCredentials } from "./movies-media-tmdb";
-export { TMDB_API_BASE } from "./movies-media-tmdb";
 export { TmdbBackoff } from "./movies-media-bulk";
 
 export const DETAIL_MEDIA_TIMEOUT_MS = 3000;

@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { t } from "@/lib/lang";
-import { api, type Wine } from "@/lib/api";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { api, apiErrorMessage, type Wine } from "@/lib/api";
 import { PURCHASE_LOCATIONS, WINE_TYPES, type PurchaseLocation, type WineType } from "@backend/shared/recipes";
 
 const wineTypeStyles: Record<WineType, { card: string; badge: string; accent: string }> = {
@@ -52,16 +53,18 @@ export function WineCard({ wine }: { wine: Wine }) {
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const style = wineTypeStyles[WINE_TYPES.find((type) => type === wine.type) ?? "red"];
 
   const handleDelete = async () => {
     try {
       setIsDeleting(true);
+      setError(null);
       await api.wines.delete(wine.wineId);
       router.refresh();
     } catch (err) {
-      console.error("Failed to delete wine:", err);
+      setError(apiErrorMessage(err, "Delete failed"));
       setIsDeleting(false);
       setIsConfirmingDelete(false);
     }
@@ -78,12 +81,13 @@ export function WineCard({ wine }: { wine: Wine }) {
           </Badge>
 
           <div className="flex items-center gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
-            <Button
-              render={<Link href={`/recipes/wines/${wine.wineId}/edit`} />}
+            <ButtonLink
+              href={`/recipes/wines/${wine.wineId}/edit`}
               variant="ghost"
               size="icon"
-              className="size-8 text-zinc-300 hover:text-white hover:bg-white/10 rounded-lg"
+              className="size-11 text-zinc-300 hover:text-white hover:bg-white/10 rounded-lg sm:size-8"
               title={t("Edit")}
+              aria-label={t("recipes.editWine", { name: wine.brand })}
             >
               <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path
@@ -92,7 +96,7 @@ export function WineCard({ wine }: { wine: Wine }) {
                   d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
                 />
               </svg>
-            </Button>
+            </ButtonLink>
 
             {isConfirmingDelete ? (
               <div className="flex items-center gap-1">
@@ -101,7 +105,7 @@ export function WineCard({ wine }: { wine: Wine }) {
                   size="sm"
                   disabled={isDeleting}
                   onClick={handleDelete}
-                  className="h-7 text-[11px] px-2 bg-red-600 hover:bg-red-700"
+                  className="h-11 px-3 text-xs text-white bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-800 sm:h-8"
                 >
                   {isDeleting ? "..." : t("Delete")}
                 </Button>
@@ -109,7 +113,8 @@ export function WineCard({ wine }: { wine: Wine }) {
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsConfirmingDelete(false)}
-                  className="h-7 text-[11px] px-1.5 text-zinc-300 hover:text-white hover:bg-white/10"
+                  className="size-11 text-zinc-300 hover:text-white hover:bg-white/10 sm:size-8"
+                  aria-label={t("Cancel")}
                 >
                   ✕
                 </Button>
@@ -119,8 +124,9 @@ export function WineCard({ wine }: { wine: Wine }) {
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsConfirmingDelete(true)}
-                className="size-8 text-zinc-400 hover:text-red-300 hover:bg-red-500/20 rounded-lg"
+                className="size-11 text-zinc-300 hover:text-red-300 hover:bg-red-500/20 rounded-lg sm:size-8"
                 title={t("Delete")}
+                aria-label={t("recipes.deleteWine", { name: wine.brand })}
               >
                 <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                   <path
@@ -134,6 +140,8 @@ export function WineCard({ wine }: { wine: Wine }) {
           </div>
         </div>
 
+        <InlineAlert className="mb-3">{error}</InlineAlert>
+
         {wine.imageUrl && (
           <div className="relative w-full h-44 mb-3 rounded-xl overflow-hidden bg-black/40 border border-white/10 group-hover:border-white/20 transition-all">
             <Image
@@ -146,10 +154,10 @@ export function WineCard({ wine }: { wine: Wine }) {
           </div>
         )}
 
-        <h3 className="font-display font-semibold text-base sm:text-lg leading-tight text-white mb-1">
+        <h3 className="font-display font-semibold text-base sm:text-lg leading-tight wrap-anywhere text-white mb-1">
           {wine.brand}
         </h3>
-        <p className="text-xs sm:text-sm font-medium text-white/80 mb-2">
+        <p className="text-xs sm:text-sm font-medium wrap-anywhere text-white/80 mb-2">
           {wine.variety}
         </p>
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useFocusTrap } from "@/components/motion/use-focus-trap";
 import { t } from "@/lib/lang";
 import { HistoryFilters } from "./history-filters";
 import { HistoryList } from "./history-list";
@@ -22,6 +23,9 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
   const [scope, setScope] = useState<Pick<HistoryParams, "categoryId" | "projectId">>(() =>
     filterPreselection(store.filter),
   );
+
+  const root = useRef<HTMLDivElement>(null);
+  useFocusTrap(root);
 
   useEffect(() => {
     const timer = setTimeout(() => setQ(search), SEARCH_DEBOUNCE_MS);
@@ -45,7 +49,7 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t("todo.history.title")} className="fixed inset-0 z-50 overflow-y-auto bg-background">
+    <div ref={root} role="dialog" aria-modal="true" aria-label={t("todo.history.title")} tabIndex={-1} className="fixed outline-none inset-0 z-50 overflow-y-auto bg-background">
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-3 px-4 pb-16 lg:max-w-[880px]">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-background py-2">
           <h2 className="text-lg font-medium">{t("todo.history.title")}</h2>

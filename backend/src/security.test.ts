@@ -1,12 +1,36 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, readdirSync } from "fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join } from "path";
-import { RateLimiter, verifyInternalSecret, getClientIp } from "./security";
+import { basename, join } from "path";
+import { RateLimiter, resolveHost, verifyInternalSecret, getClientIp } from "./security";
 import { createBackup } from "./db/backup";
 import { app } from "./index";
 import { setupTestDb } from "./test-utils";
+
+const withEnv = (env: Record<string, string | undefined>, run: () => void) => {
+  const previous = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k];
+  try {
+    run();
+  } finally {
+    for (const [k, v] of Object.entries(previous)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+};
+
+describe("resolveHost", () => {
+  test("listens on every interface in production, where n8n calls it from a container", () => {
+    withEnv({ NODE_ENV: "production", HOST: undefined }, () => expect(resolveHost()).toBe("0.0.0.0"));
+  });
+
+  test("follows HOST", () => {
+    withEnv({ HOST: "127.0.0.1" }, () => expect(resolveHost()).toBe("127.0.0.1"));
+  });
+});
 
 describe("RateLimiter", () => {
   test("blocks after max hits and recovers after window", () => {
@@ -28,20 +52,6 @@ describe("RateLimiter", () => {
 });
 
 describe("verifyInternalSecret", () => {
-  const withEnv = (env: Record<string, string | undefined>, run: () => void) => {
-    const previous = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
-    Object.assign(process.env, env);
-    for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k];
-    try {
-      run();
-    } finally {
-      for (const [k, v] of Object.entries(previous)) {
-        if (v === undefined) delete process.env[k];
-        else process.env[k] = v;
-      }
-    }
-  };
-
   test("requires matching secret when configured", () => {
     withEnv({ INTERNAL_AUTH_SECRET: "s3cret" }, () => {
       expect(verifyInternalSecret("s3cret")).toBe(true);
@@ -77,6 +87,28 @@ test("createBackup writes a copy and prunes old ones", () => {
   Bun.sleepSync(5);
   createBackup(sqlite, dir, 1);
   expect(readdirSync(dir).length).toBe(1);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("createBackup keeps the last backup of earlier days when one day has many", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sbase-bk-"));
+  const sqlite = new Database(":memory:");
+  const add = (stamp: string) => writeFileSync(join(dir, `sbase-${stamp}.db`), "");
+  for (const day of ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]) {
+    add(`${day}T08-00-00-000Z`);
+    add(`${day}T20-00-00-000Z`);
+  }
+  for (const hour of ["10", "11", "12", "13"]) add(`2026-01-05T${hour}-00-00-000Z`);
+  writeFileSync(join(dir, "notes.txt"), "");
+  const newest = basename(createBackup(sqlite, dir, 3));
+  expect(readdirSync(dir).sort()).toEqual([
+    "notes.txt",
+    "sbase-2026-01-04T20-00-00-000Z.db",
+    "sbase-2026-01-05T12-00-00-000Z.db",
+    "sbase-2026-01-05T13-00-00-000Z.db",
+    newest,
+  ]);
+  rmSync(dir, { recursive: true, force: true });
 });
 
 describe("http hardening", () => {

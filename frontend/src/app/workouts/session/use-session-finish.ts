@@ -12,6 +12,7 @@ import {
   syncOfflineSession,
   sendSessionExercises,
 } from "@/app/workouts/session/offline-workout";
+import { forgetSession } from "@/app/workouts/session/session-memory";
 import type { FullWorkoutSession, PersonalRecord, SessionSet } from "@backend/types/shared";
 
 interface FinishArgs {
@@ -126,6 +127,7 @@ export function useSessionFinish({
       }
       updatePayload.notes = summaryNotes.trim();
       await api.workouts.sessions.update(session.sessionId, updatePayload);
+      setSession((prev) => (prev ? { ...prev, ...updatePayload } : prev));
       await syncPromiseChain.current;
       bypassWarningRef.current = true;
       router.push(`/workouts/history/${session.sessionId}`);
@@ -240,9 +242,10 @@ export function useSessionFinish({
       const startedTime = parseDateString(session.startedAt).getTime();
       const finalCompletedAt = new Date(startedTime + finalSecs * 1000).toISOString();
 
+      const name = sessionName.trim() || session.name?.trim() || t("Workout Session");
       const completedSession: FullWorkoutSession = {
         ...session,
-        name: sessionName.trim(),
+        name,
         notes: summaryNotes.trim(),
         completedAt: finalCompletedAt,
       };
@@ -260,7 +263,7 @@ export function useSessionFinish({
       let confirmed = false;
       try {
         await sendSessionExercises(session.sessionId, completedSession.exercises ?? [], {
-          name: sessionName.trim(),
+          name,
           notes: summaryNotes.trim(),
         });
 
@@ -297,6 +300,7 @@ export function useSessionFinish({
     try {
       await api.workouts.sessions.delete(session.sessionId);
       bypassWarningRef.current = true;
+      forgetSession(session.sessionId);
       clearSetTimerSnapshot(session.sessionId);
       clearOfflineSession(session.sessionId);
       setShowDiscardConfirm(false);

@@ -171,6 +171,7 @@ export function ExerciseList({
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:flex-initial min-w-[140px]">
               <select
+                aria-label={t("Category")}
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className={cn(
@@ -192,6 +193,7 @@ export function ExerciseList({
 
             <div className="relative flex-1 sm:flex-initial min-w-[140px]">
               <select
+                aria-label={t("Equipment")}
                 value={selectedEquipment}
                 onChange={(e) => setSelectedEquipment(e.target.value)}
                 className={cn(

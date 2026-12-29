@@ -10,14 +10,16 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import { ArrowLeft, Box, Loader2, Zap, Trash2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { useServerState } from "@/lib/use-server-state";
 
 export default function TemplatesPage({ initialTemplates }: { initialTemplates: McTemplate[] }) {
   const router = useRouter();
-  const [templates, setTemplates] = useState<McTemplate[]>(initialTemplates);
+  const [templates, setTemplates] = useServerState<McTemplate[]>(initialTemplates);
   const [loading, setLoading] = useState(false);
   const { error, report, clear } = useActionError();
   const { confirm, dialog } = useConfirm();
@@ -62,12 +64,12 @@ export default function TemplatesPage({ initialTemplates }: { initialTemplates: 
   if (loading) return <div className="p-12 text-center text-zinc-500">{t("Loading...")}</div>;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       {dialog}
       <InlineAlert>{error}</InlineAlert>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Link href="/games/minecraft" className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
+          <Link href="/games/minecraft" aria-label={t("Back")} className="flex size-11 items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
             <ArrowLeft className="size-5" />
           </Link>
           <h1 className="font-display text-3xl font-black text-brand flex items-center gap-2">
@@ -76,13 +78,13 @@ export default function TemplatesPage({ initialTemplates }: { initialTemplates: 
           </h1>
         </div>
 
-        <Button
-          render={<Link href="/games/minecraft/templates/new" />}
-          className="bg-brand text-zinc-950 font-bold hover:bg-brand/90 flex items-center gap-2"
+        <ButtonLink
+          href="/games/minecraft/templates/new"
+          className="min-h-11 px-4 bg-brand text-zinc-950 font-bold hover:bg-brand/90 flex items-center gap-2"
         >
           <Plus className="size-4" />
           {t("New Template")}
-        </Button>
+        </ButtonLink>
       </div>
 
       {templates.length === 0 ? (
@@ -93,7 +95,7 @@ export default function TemplatesPage({ initialTemplates }: { initialTemplates: 
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {templates.map((tmpl) => (
-            <div key={tmpl.templateId} className="flex flex-col p-5 rounded-2xl bg-zinc-900 border border-white/10 relative group">
+            <div key={tmpl.templateId} className="flex flex-col p-5 rounded-2xl bg-zinc-900 border border-white/10">
               <div className="flex justify-between items-start mb-4">
                 <div>
                   <h2 className="text-lg font-bold text-zinc-100">{tmpl.name}</h2>
@@ -106,7 +108,7 @@ export default function TemplatesPage({ initialTemplates }: { initialTemplates: 
                     </span>
                   </div>
                 </div>
-                <Button size="icon" variant="ghost" className="text-red-400 opacity-0 group-hover:opacity-100 transition-opacity size-8" onClick={() => handleDelete(tmpl.templateId)}>
+                <Button size="icon" variant="ghost" className="size-11 -m-2 text-red-400" aria-label={`${t("Delete")}: ${tmpl.name}`} onClick={() => handleDelete(tmpl.templateId)}>
                   <Trash2 className="size-4" />
                 </Button>
               </div>
@@ -118,9 +120,9 @@ export default function TemplatesPage({ initialTemplates }: { initialTemplates: 
               <Button 
                 onClick={() => {
                   setShowSpeedrunModal(tmpl.templateId);
-                  setSpeedrunName(`${t("Speedrun")} ${new Date().toLocaleDateString()}`);
+                  setSpeedrunName(`${t("Speedrun")} ${new Date().toLocaleDateString("nl-NL")}`);
                 }}
-                className="w-full bg-brand text-zinc-950 font-bold hover:bg-brand/90 group/btn mt-auto"
+                className="min-h-11 w-full bg-brand text-zinc-950 font-bold hover:bg-brand/90 group/btn mt-auto"
               >
                 <Zap className="size-4 mr-2 group-hover/btn:scale-125 group-hover/btn:rotate-12 transition-transform" />
                 {t("1-Click Speedrun")}
@@ -147,8 +149,8 @@ export default function TemplatesPage({ initialTemplates }: { initialTemplates: 
             </div>
 
             <div className="space-y-2">
-              <Label>{t("Server name")}</Label>
-              <Input value={speedrunName} onChange={(e) => setSpeedrunName(e.target.value)} required autoFocus />
+              <Label htmlFor="speedrun-name">{t("Server name")}</Label>
+              <Input id="speedrun-name" value={speedrunName} onChange={(e) => setSpeedrunName(e.target.value)} required autoFocus />
             </div>
 
             <div className="flex justify-end gap-3 pt-4 border-t border-white/10">

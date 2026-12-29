@@ -12,28 +12,28 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
   const { storyTypeCode, acceptanceCriteria, setAcceptanceCriteria, qualityCriteria, setQualityCriteria, focusTarget, setFocusTarget, getDefaultQualityCriteriaForType, addAcceptanceCriterion, addQualityCriterion } = editor;
   return (
         <div className="space-y-4">
-          <div className="space-y-3 p-4 sm:p-5 rounded-xl bg-zinc-950 border border-white/5">
-            <div className="flex items-center justify-between">
+          <div className="space-y-3 p-3 sm:p-5 rounded-xl bg-zinc-950 border border-white/5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-zinc-100 text-sm">{t("Acceptatiecriteria")}</span>
                 <span className="text-xs px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 font-mono font-medium">
                   {acceptanceCriteria.length}
                 </span>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-4 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => addAcceptanceCriterion(0)}
-                  className="text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                 >
                   <Plus className="size-4" />
                   <span>{t("Criterium")}</span>
                 </button>
-                <span className="text-zinc-700">|</span>
+                <span className="hidden text-zinc-700 sm:inline">|</span>
                 <button
                   type="button"
                   onClick={() => addAcceptanceCriterion(1)}
-                  className="text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                   title={t("Subtaak toevoegen")}
                 >
                   <CornerDownRight className="size-3.5" />
@@ -42,7 +42,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
               </div>
             </div>
 
-            <div className="space-y-2 max-h-72 overflow-y-auto overflow-x-hidden pr-2">
+            <div className="space-y-2 max-h-72 overflow-y-auto overflow-x-hidden sm:pr-2">
               {acceptanceCriteria.length === 0 ? (
                 <p className="text-sm text-zinc-500 italic py-1">{t("Geen criteria opgegeven.")}</p>
               ) : (
@@ -51,14 +51,14 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                   return (
                     <div
                       key={idx}
-                      className={`flex items-center gap-2 ${
-                        isSub ? "pl-4 sm:pl-6 border-l-2 border-brand/40 ml-2" : ""
+                      className={`flex items-center gap-1 sm:gap-2 ${
+                        isSub ? "pl-1 sm:pl-6 border-l-2 border-brand/40 ml-2" : ""
                       }`}
                     >
                       <span className="text-zinc-500 font-mono text-xs w-5 shrink-0 text-center">
                         {isSub ? "↳" : `${idx + 1}.`}
                       </span>
-                      <input
+                      <input aria-label={isSub ? t("Subtaak omschrijving...") : t("Criterium omschrijving...")}
                         ref={(el) => {
                           if (focusTarget?.type === "acceptance" && focusTarget.index === idx && el) {
                             el.focus();
@@ -74,7 +74,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                           );
                         }}
                         placeholder={isSub ? t("Subtaak omschrijving...") : t("Criterium omschrijving...")}
-                        className="flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
+                        className="max-sm:min-h-11 flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
                       />
                       <button
                         type="button"
@@ -84,7 +84,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                           );
                         }}
                         title={isSub ? t("Terugspringen naar hoofdtaak") : t("Inspringen als subtaak")}
-                        className={`p-2 rounded transition-colors cursor-pointer shrink-0 ${
+                        className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded transition-colors cursor-pointer shrink-0 ${
                           isSub
                             ? "text-brand bg-brand/10 hover:bg-brand/20"
                             : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5"
@@ -95,8 +95,8 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                       <button
                         type="button"
                         onClick={() => setAcceptanceCriteria((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-                        title={t("Verwijderen")}
+                        className="max-sm:min-h-11 max-sm:min-w-11 text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                        aria-label={t("Verwijderen")}
                       >
                         ✕
                       </button>
@@ -107,7 +107,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
             </div>
           </div>
 
-          <div className="space-y-3 p-4 sm:p-5 rounded-xl bg-zinc-950 border border-white/5">
+          <div className="space-y-3 p-3 sm:p-5 rounded-xl bg-zinc-950 border border-white/5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-zinc-100 text-sm">{t("Kwaliteitscriteria")}</span>
@@ -119,7 +119,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => setQualityCriteria(getDefaultQualityCriteriaForType(storyTypeCode))}
-                  className="text-xs text-zinc-400 hover:text-brand hover:underline transition-colors cursor-pointer mr-1"
+                  className="max-sm:min-h-11 text-xs text-zinc-400 hover:text-brand hover:underline transition-colors cursor-pointer mr-1"
                   title={t("Herlaad de standaard kwaliteitscriteria voor dit story type")}
                 >
                   {t("Standaard herladen")}
@@ -127,16 +127,16 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => addQualityCriterion(0)}
-                  className="text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                 >
                   <Plus className="size-4" />
                   <span>{t("Criterium")}</span>
                 </button>
-                <span className="text-zinc-700">|</span>
+                <span className="hidden text-zinc-700 sm:inline">|</span>
                 <button
                   type="button"
                   onClick={() => addQualityCriterion(1)}
-                  className="text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                   title={t("Subtaak toevoegen")}
                 >
                   <CornerDownRight className="size-3.5" />
@@ -145,7 +145,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
               </div>
             </div>
 
-            <div className="space-y-2 max-h-72 overflow-y-auto overflow-x-hidden pr-2">
+            <div className="space-y-2 max-h-72 overflow-y-auto overflow-x-hidden sm:pr-2">
               {qualityCriteria.length === 0 ? (
                 <p className="text-sm text-zinc-500 italic py-1">{t("Geen criteria opgegeven.")}</p>
               ) : (
@@ -154,14 +154,14 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                   return (
                     <div
                       key={idx}
-                      className={`flex items-center gap-2 ${
-                        isSub ? "pl-4 sm:pl-6 border-l-2 border-brand/40 ml-2" : ""
+                      className={`flex items-center gap-1 sm:gap-2 ${
+                        isSub ? "pl-1 sm:pl-6 border-l-2 border-brand/40 ml-2" : ""
                       }`}
                     >
                       <span className="text-zinc-500 font-mono text-xs w-5 shrink-0 text-center">
                         {isSub ? "↳" : `${idx + 1}.`}
                       </span>
-                      <input
+                      <input aria-label={isSub ? t("Sub-kwaliteitseis...") : t("Kwaliteitseis omschrijving...")}
                         ref={(el) => {
                           if (focusTarget?.type === "quality" && focusTarget.index === idx && el) {
                             el.focus();
@@ -177,7 +177,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                           );
                         }}
                         placeholder={isSub ? t("Sub-kwaliteitseis...") : t("Kwaliteitseis omschrijving...")}
-                        className="flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
+                        className="max-sm:min-h-11 flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
                       />
                       <button
                         type="button"
@@ -187,7 +187,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                           );
                         }}
                         title={isSub ? t("Terugspringen naar hoofdtaak") : t("Inspringen als subtaak")}
-                        className={`p-2 rounded transition-colors cursor-pointer shrink-0 ${
+                        className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded transition-colors cursor-pointer shrink-0 ${
                           isSub
                             ? "text-brand bg-brand/10 hover:bg-brand/20"
                             : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5"
@@ -198,8 +198,8 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                       <button
                         type="button"
                         onClick={() => setQualityCriteria((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-                        title={t("Verwijderen")}
+                        className="max-sm:min-h-11 max-sm:min-w-11 text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                        aria-label={t("Verwijderen")}
                       >
                         ✕
                       </button>

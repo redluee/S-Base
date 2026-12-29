@@ -22,4 +22,14 @@ function InlineAlert({
   );
 }
 
-export { InlineAlert };
+/** The message of a failed action on a page. Stays in view when the page is scrolled down. */
+function PageAlert({ children, className }: { children?: React.ReactNode; className?: string }) {
+  if (!children) return null;
+  return (
+    <div className={cn("sticky top-20 z-30 rounded-lg bg-background shadow-lg", className)}>
+      <InlineAlert>{children}</InlineAlert>
+    </div>
+  );
+}
+
+export { InlineAlert, PageAlert };

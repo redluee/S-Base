@@ -38,7 +38,7 @@ export function DashboardHero({ stats, activeSprint, totalOfficial, totalProject
                 {activeSprint.name}
               </h2>
               {activeSprint.extendedDays > 0 && (
-                <p className="text-xs text-emerald-400/90 mt-1 flex items-center gap-1.5">
+                <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1.5">
                   <Calendar className="size-3.5" />
                   <span>
                     {t("Verlengd met {days} vakantiedagen", { days: String(activeSprint.extendedDays) })} ({activeSprint.extensionReason})

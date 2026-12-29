@@ -8,7 +8,7 @@ export const UPLOAD_EXTENSIONS: readonly string[] = ["jar", "zip"];
 export const MAX_UPLOAD_BYTES = 512 * 1024 * 1024;
 
 export const SLUG_MAX_LENGTH = 32;
-export const SLUG_PATTERN = `^[a-z0-9-]{3,${SLUG_MAX_LENGTH}}$`;
+export const SLUG_PATTERN = `^[a-z0-9\\-]{3,${SLUG_MAX_LENGTH}}$`;
 
 export function isValidSlug(slug: string): boolean {
   return new RegExp(SLUG_PATTERN).test(slug);
@@ -16,9 +16,18 @@ export function isValidSlug(slug: string): boolean {
 
 export function toServerSlug(name: string): string {
   return name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[^a-z0-9-]/g, "-")
-    .replace(/-+/g, "-")
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, SLUG_MAX_LENGTH)
+    .replace(/^-|-$/g, "");
+}
+
+export function cleanTypedSlug(typed: string): string {
+  return typed
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "")
     .slice(0, SLUG_MAX_LENGTH);
 }
 
@@ -58,6 +67,23 @@ export const DEFAULT_MOTD_PREFIX = "A Minecraft Server";
 
 export function defaultMotd(serverName: string): string {
   return `${DEFAULT_MOTD_PREFIX}: ${serverName}`;
+}
+
+export const PROPERTY_LIMITS = {
+  "server-port": { min: 1, max: 65535 },
+  "max-players": { min: 1, max: 99999 },
+  "spawn-protection": { min: 0, max: 1000 },
+  "view-distance": { min: 3, max: 32 },
+  "simulation-distance": { min: 3, max: 32 },
+  "player-idle-timeout": { min: 0, max: 1440 },
+  "entity-broadcast-range-percentage": { min: 10, max: 500 },
+} as const;
+
+export function brokenPropertyLimit(key: string, value: string): { min: number; max: number } | null {
+  const limits = Object.entries(PROPERTY_LIMITS).find(([name]) => name === key)?.[1];
+  if (!limits || value === "") return null;
+  const allowed = /^\d+$/.test(value) && Number(value) >= limits.min && Number(value) <= limits.max;
+  return allowed ? null : limits;
 }
 
 export const LIVE_PROPERTIES: readonly string[] = [

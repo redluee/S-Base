@@ -1,6 +1,9 @@
 import { describe, expect, it, beforeEach } from "bun:test";
+import { existsSync } from "fs";
+import { basename } from "path";
 import { setupTestDb } from "../../test-utils";
 import { NotFoundError, ValidationError } from "../../utils/errors";
+import { removeUpload, saveUpload, uploadPath } from "../../utils/uploads";
 import { RecipesService } from "./index";
 import type { RecipeWines } from "./recipes-wines";
 
@@ -37,7 +40,7 @@ describe("RecipeWines", () => {
     ).toThrow(new ValidationError("recipes.invalidPurchaseLocation"));
   });
 
-  it("creates, retrieves, updates, and deletes wines", () => {
+  it("creates, retrieves, updates, and deletes wines", async () => {
     const wine = wineService.create(adminId, {
       brand: "Rioja Gran Reserva",
       type: "red",
@@ -54,7 +57,7 @@ describe("RecipeWines", () => {
     const fetched = wineService.getById(wine.wineId);
     expect(fetched.vintage).toBe(2016);
 
-    const updated = wineService.update(wine.wineId, {
+    const updated = await wineService.update(wine.wineId, {
       rating: 10,
       notes: "Uitstekende rijpheid",
     });
@@ -64,9 +67,40 @@ describe("RecipeWines", () => {
     const list = wineService.list({ type: "red", q: "Rioja" });
     expect(list.some((w) => w.wineId === wine.wineId)).toBe(true);
 
-    const removeRes = wineService.remove(wine.wineId);
+    const removeRes = await wineService.remove(wine.wineId);
     expect(removeRes).toEqual({ success: true });
     expect(() => wineService.getById(wine.wineId)).toThrow(new NotFoundError("recipes.wineNotFound"));
-    expect(() => wineService.update(wine.wineId, { rating: 1 })).toThrow(NotFoundError);
+    await expect(wineService.update(wine.wineId, { rating: 1 })).rejects.toThrow(NotFoundError);
+  });
+
+  it("checks an update as strictly as a new wine", async () => {
+    const { wineId } = wineService.create(1, { brand: "Huiswijn", type: "white", variety: "Blend" });
+    await expect(wineService.update(wineId, { brand: " " })).rejects.toThrow("recipes.wineBrandRequired");
+    await expect(wineService.update(wineId, { variety: "" })).rejects.toThrow("recipes.wineVarietyRequired");
+    await expect(wineService.update(wineId, { vintage: 19 })).rejects.toThrow("recipes.invalidVintage");
+    expect((await wineService.update(wineId, { vintage: 2019 })).vintage).toBe(2019);
+    expect((await wineService.update(wineId, { vintage: null })).vintage).toBeNull();
+  });
+
+  it("deletes a photo once no wine uses it, and never a file of another module", async () => {
+    const save = async (owner: "recipes" | "cashflow") =>
+      (await saveUpload({ file: new File(["photo"], "a.jpg") }, owner, ["jpg"])).filePath;
+    const onDisk = (url: string) => existsSync(uploadPath(basename(url)));
+    const add = (imageUrl: string) =>
+      wineService.create(adminId, { brand: "A", type: "red", variety: "Merlot", imageUrl }).wineId;
+    const [shared, next, receipt] = [await save("recipes"), await save("recipes"), await save("cashflow")];
+    const [first, second, third] = [add(shared), add(shared), add(receipt)];
+    try {
+      await wineService.update(first, { notes: "Same photo" });
+      await wineService.update(first, { imageUrl: next });
+      expect(onDisk(shared)).toBe(true);
+      await wineService.remove(second);
+      await wineService.remove(third);
+      expect([shared, next, receipt].map(onDisk)).toEqual([false, true, true]);
+      await wineService.update(first, { imageUrl: null });
+      expect(onDisk(next)).toBe(false);
+    } finally {
+      for (const url of [shared, next, receipt]) await removeUpload(basename(url));
+    }
   });
 });

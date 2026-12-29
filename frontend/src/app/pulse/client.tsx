@@ -13,12 +13,14 @@ import {
   type SystemUpdateState,
   apiErrorMessage,
 } from "@/lib/api";
+import { setPageUser } from "@/lib/api/page-user";
 import { Plus, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SystemPanel } from "./system-panel";
 import { UserRow } from "./user-row";
 import { lastLoginTime } from "./pulse-format";
+import { useServerState } from "@/lib/use-server-state";
 
 
 export function PulseClient({
@@ -39,8 +41,8 @@ export function PulseClient({
   initialSystemUpdate?: SystemUpdateState;
 }) {
   const router = useRouter();
-  const [usersList, setUsersList] = useState<PulseUser[]>(initialUsers);
-  const [stats, setStats] = useState<PulseStats>(initialStats);
+  const [usersList, setUsersList] = useServerState<PulseUser[]>(initialUsers);
+  const [stats, setStats] = useServerState<PulseStats>(initialStats);
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
   const [editingEmailUserId, setEditingEmailUserId] = useState<number | null>(null);
@@ -172,7 +174,8 @@ export function PulseClient({
     setLoadingUserId(user.userId);
     try {
       showNotification(t("Switching user..."));
-      await api.pulse.impersonate(user.userId);
+      const switched = await api.pulse.impersonate(user.userId);
+      setPageUser(switched.user.id);
       router.push("/dashboard");
       router.refresh();
     } catch (error) {

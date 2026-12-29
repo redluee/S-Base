@@ -14,20 +14,24 @@ import { CashflowEmailInvoiceButton } from "../../cashflow-email-modal";
 import { formatEuro, formatDate } from "../../cashflow-format";
 import { statusConfig } from "../invoice-utils";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
+import { IconAction } from "@/app/cashflow/icon-action";
 
+function paidDateOf(invoice: CashflowInvoiceFull): string {
+  return today(invoice.datePaid ? new Date(invoice.datePaid) : undefined);
+}
 
 export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: CashflowInvoiceFull }) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const { confirm, dialog } = useConfirm();
   const router = useRouter();
-  const [invoice, setInvoice] = useState<CashflowInvoiceFull>(initialInvoice);
+  const [invoice, setInvoice] = useServerState<CashflowInvoiceFull>(initialInvoice);
   const [markingPaid, setMarkingPaid] = useState(false);
   const [editingPaidDate, setEditingPaidDate] = useState(false);
-  const [paidDateInput, setPaidDateInput] = useState(() =>
-    initialInvoice.datePaid ? new Date(initialInvoice.datePaid).toISOString().split("T")[0] : today()
-  );
+  const [paidDateInput, setPaidDateInput] = useState(() => paidDateOf(initialInvoice));
 
   const [deleting, setDeleting] = useState(false);
 
@@ -43,24 +47,10 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
     }
   }
 
-  async function handleMarkPaid(customDateTs?: number) {
+  async function handleMarkPaid() {
     setMarkingPaid(true);
     try {
-      const ts = customDateTs ?? (paidDateInput ? new Date(paidDateInput).getTime() : Date.now());
-      const updated = await api.cashflow.invoices.markAsPaid(invoice.id, ts);
-      setInvoice(updated);
-      setEditingPaidDate(false);
-    } catch (err) {
-      report(err, "cashflow.actionFailed");
-    } finally { setMarkingPaid(false); }
-  }
-
-  async function handleUpdatePaidDate(dateStr: string) {
-    if (!dateStr) return;
-    const ts = new Date(dateStr).getTime();
-    setMarkingPaid(true);
-    try {
-      const updated = await api.cashflow.invoices.markAsPaid(invoice.id, ts);
+      const updated = await api.cashflow.invoices.markAsPaid(invoice.id, new Date(paidDateInput || today()).getTime());
       setInvoice(updated);
       setEditingPaidDate(false);
     } catch (err) {
@@ -72,12 +62,11 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
   const cfg = statusConfig[invoice.status];
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-3xl mx-auto space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-3xl mx-auto space-y-6">
       {dialog}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <Link href="/cashflow/invoices" className="flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-300 mb-2 transition-colors">
+          <Link href="/cashflow/invoices" className="-mt-3 inline-flex min-h-11 items-center gap-1 text-xs text-zinc-400 transition-colors hover:text-zinc-200">
             <ArrowLeft className="size-3" />{t("Terug naar facturen")}
           </Link>
           <div className="flex items-center gap-2.5 flex-wrap">
@@ -90,42 +79,35 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {invoice.status !== "paid" && (
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex w-full items-center gap-1.5 sm:w-auto">
               <input
                 type="date"
                 value={paidDateInput}
                 onChange={e => setPaidDateInput(e.target.value)}
-                className="text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-white focus:outline-none focus:border-brand"
+                aria-label={t("Datum van betaling")}
+                className="min-h-11 min-w-0 flex-1 text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-white focus:outline-none focus:border-brand"
               />
               <button
                 onClick={() => handleMarkPaid()}
                 disabled={markingPaid}
-                title={t("Markeer als betaald")}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 border border-brand/20 text-brand text-xs font-semibold hover:bg-brand/20 transition-all cursor-pointer whitespace-nowrap"
+                className="flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 border border-brand/20 text-brand text-xs font-semibold hover:bg-brand/20 transition-all cursor-pointer whitespace-nowrap"
               >
                 <Check className="size-3.5" />
-                <span className="hidden sm:inline">{t("Markeer als betaald")}</span>
+                <span>{t("Markeer als betaald")}</span>
               </button>
             </div>
           )}
           <Link
             href={`/cashflow/invoices/new?edit=${invoice.id}`}
-            title={t("Edit")}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all"
+            aria-label={t("Edit")}
+            className="flex min-h-11 min-w-11 justify-center items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all"
           >
             <Pencil className="size-3.5" />
             <span className="hidden sm:inline">{t("Edit")}</span>
           </Link>
           <CashflowPDFButton invoice={invoice} />
           <CashflowEmailInvoiceButton invoice={invoice} onSent={setInvoice} />
-          <button
-            onClick={handleDelete}
-            disabled={deleting}
-            title={t("Delete")}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-800 transition-all cursor-pointer disabled:opacity-50"
-          >
-            <Trash2 className="size-3.5" />
-          </button>
+          <IconAction icon={Trash2} label={t("Delete")} tone="danger" onClick={handleDelete} disabled={deleting} />
         </div>
       </div>
 
@@ -152,23 +134,43 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
                   {t("Datum van betaling")}
                   <button
                     type="button"
-                    onClick={() => setEditingPaidDate(!editingPaidDate)}
-                    className="p-1 text-zinc-500 hover:text-white transition-colors cursor-pointer"
-                    title={t("Betaaldatum wijzigen")}
+                    onClick={() => {
+                      setPaidDateInput(paidDateOf(invoice));
+                      setEditingPaidDate(!editingPaidDate);
+                    }}
+                    className="-my-3 flex size-11 items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer sm:my-0 sm:size-6"
+                    aria-label={t("Betaaldatum wijzigen")}
+                    aria-expanded={editingPaidDate}
                   >
                     <Pencil className="size-3" />
                   </button>
                 </dt>
                 <dd className="text-xs text-zinc-200 text-right">
                   {editingPaidDate ? (
-                    <div className="flex items-center gap-1">
+                    <form
+                      className="flex items-center gap-1"
+                      onSubmit={e => {
+                        e.preventDefault();
+                        void handleMarkPaid();
+                      }}
+                    >
                       <input
                         type="date"
-                        defaultValue={invoice.datePaid ? new Date(invoice.datePaid).toISOString().split("T")[0] : today()}
-                        onChange={e => handleUpdatePaidDate(e.target.value)}
-                        className="text-xs bg-zinc-800 border border-zinc-700 rounded px-1.5 py-0.5 text-white focus:outline-none focus:border-brand"
+                        required
+                        value={paidDateInput}
+                        onChange={e => setPaidDateInput(e.target.value)}
+                        aria-label={t("Datum van betaling")}
+                        className="min-h-11 text-xs bg-zinc-800 border border-zinc-700 rounded px-1.5 py-0.5 text-white focus:outline-none focus:border-brand sm:min-h-0"
                       />
-                    </div>
+                      <button
+                        type="submit"
+                        disabled={markingPaid}
+                        aria-label={t("Save")}
+                        className="flex size-11 items-center justify-center rounded-lg border border-brand/20 bg-brand/10 text-brand hover:bg-brand/20 disabled:opacity-50 cursor-pointer sm:size-7"
+                      >
+                        <Check className="size-3.5" />
+                      </button>
+                    </form>
                   ) : (
                     <span className="font-semibold text-brand">{formatDate(invoice.datePaid, "long")}</span>
                   )}
@@ -298,7 +300,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
         {invoice.isKor && (
           <div className="px-4 py-3 bg-zinc-950/20">
             <p className="text-xs text-zinc-500 italic">
-              Op deze factuur is de KOR (Kleineondernemersregeling) van toepassing.
+              {t("cashflow.korApplies")}
             </p>
           </div>
         )}
@@ -325,6 +327,6 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
           </div>
         </div>
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

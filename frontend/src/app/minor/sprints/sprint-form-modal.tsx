@@ -4,7 +4,7 @@ import type { SprintDates } from "@backend/types/minor";
 import { Calendar, Trash2, Sparkles, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import type { MinorSprint } from "@/lib/api";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 import { calculateSprintStatus } from "@backend/shared/minor";
 
 export type SprintCalculatedDates = SprintDates | null;
@@ -26,7 +26,7 @@ interface SprintFormModalProps {
 
 export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, startDate, setStartDate, durationDays, setDurationDays, calculatedDates, saving, handleDeleteSprint, onClose, onSubmit }: SprintFormModalProps) {
   return (
-      <ModalOverlay
+      <FormOverlay
         open
         onClose={() => onClose()}
         label={editingSprint ? t("Sprint Bewerken") : t("Nieuwe Sprint Aanmaken")}
@@ -41,7 +41,7 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
             <button
               type="button"
               onClick={() => onClose()}
-              className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+              className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
               title={t("Sluiten")}
               aria-label={t("Sluiten")}
             >
@@ -51,42 +51,42 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
 
           <form onSubmit={onSubmit} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 gap-3">
-              <div>
-                <label className="block text-zinc-400 mb-1">{t("Sprintnummer")}</label>
+              <label className="block">
+                <span className="block text-zinc-400 mb-1">{t("Sprintnummer")}</span>
                 <input
                   type="text"
                   placeholder={t("bijv. 1 of 2b")}
                   value={sprintNumber}
                   onChange={(e) => setSprintNumber(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
                   required
                 />
-              </div>
+              </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-zinc-400 mb-1">{t("Startdatum")}</label>
+              <label className="block">
+                <span className="block text-zinc-400 mb-1">{t("Startdatum")}</span>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                   required
                 />
-              </div>
-              <div>
-                <label className="block text-zinc-400 mb-1">{t("Sprintlengte (dagen)")}</label>
+              </label>
+              <label className="block">
+                <span className="block text-zinc-400 mb-1">{t("Sprintlengte (dagen)")}</span>
                 <input
                   type="number"
                   min={1}
                   max={60}
                   value={durationDays}
                   onChange={(e) => setDurationDays(Number(e.target.value))}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
                   required
                 />
-              </div>
+              </label>
             </div>
 
             {calculatedDates && (() => {
@@ -133,7 +133,7 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                 <button
                   type="button"
                   onClick={() => handleDeleteSprint(editingSprint.id)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors text-xs font-medium cursor-pointer"
+                  className="max-sm:min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors text-xs font-medium cursor-pointer"
                 >
                   <Trash2 className="size-3.5" />
                   <span>{t("Verwijderen")}</span>
@@ -145,14 +145,14 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                 <button
                   type="button"
                   onClick={() => onClose()}
-                  className="px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
+                  className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
                 >
                   {t("Annuleren")}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+                  className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
                 >
                   {saving ? t("Opslaan...") : t("Opslaan")}
                 </button>
@@ -160,6 +160,6 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
             </div>
           </form>
         </div>
-      </ModalOverlay>
+      </FormOverlay>
   );
 }

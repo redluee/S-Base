@@ -10,7 +10,7 @@ import { t } from "@/lib/lang";
 export function UserMenu({ user }: { user: AuthUser }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const { stop: handleStopImpersonation, isStopping } = useStopImpersonation();
+  const { stop: handleStopImpersonation, isStopping, error } = useStopImpersonation();
   const menu = useRef<HTMLDivElement>(null);
   const { username, isImpersonated, impersonatedBy } = user;
 
@@ -82,6 +82,11 @@ export function UserMenu({ user }: { user: AuthUser }) {
               <ArrowRightLeft className="size-3.5" aria-hidden="true" />
               {isStopping ? t("Returning to admin...") : t("Stop impersonation")}
             </button>
+          )}
+          {error && (
+            <p role="alert" className="px-3.5 pb-2 text-xs text-red-400">
+              {error}
+            </p>
           )}
           {process.env.NODE_ENV !== "production" && (
             <button

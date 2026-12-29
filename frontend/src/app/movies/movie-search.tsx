@@ -14,7 +14,7 @@ import { recHref } from "./rec-shared";
 import { SEARCH_DEBOUNCE_MS, searchQuery } from "./search-query";
 import { Notice, cx, inputClass } from "./ui";
 import { useInfiniteList } from "./use-infinite-list";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 /** Per tconst, the state a result changed to elsewhere (a watch logged from this search); it wins over the row's own. */
 export type SearchRowUpdates = Record<string, Pick<MovieSearchResult, "watched" | "onWatchlist" | "favourite">>;

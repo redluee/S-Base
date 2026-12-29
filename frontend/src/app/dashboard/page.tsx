@@ -1,6 +1,7 @@
 import { type DashboardLayout, EMPTY_DASHBOARD_LAYOUT } from "@backend/shared/dashboard";
 import type { DashboardGlances } from "@backend/types/dashboard";
 import { t } from "@/lib/lang";
+import { PageUser } from "@/components/page-user";
 import { requireUser, serverApi } from "@/lib/server-api";
 import { DashboardClient } from "./client";
 import { displayName, greetingKey, longDate } from "./greeting";
@@ -29,12 +30,15 @@ export default async function DashboardPage() {
   const [glances, layout] = await Promise.all([loadGlances(), loadLayout()]);
   const now = new Date();
   return (
-    <DashboardClient
-      user={user}
-      initialGlances={glances}
-      greeting={t(greetingKey(now), { name: displayName(user.username) })}
-      date={longDate(now)}
-      initialLayout={layout}
-    />
+    <>
+      <PageUser id={user.id} />
+      <DashboardClient
+        user={user}
+        initialGlances={glances}
+        greeting={t(greetingKey(now), { name: displayName(user.username) })}
+        date={longDate(now)}
+        initialLayout={layout}
+      />
+    </>
   );
 }

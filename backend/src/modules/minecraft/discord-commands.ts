@@ -1,18 +1,10 @@
-import { type ChatInputCommandInteraction, type Client, EmbedBuilder } from "discord.js";
-import { DEFAULT_SERVER_PORT } from "../../shared/minecraft";
+import { type ChatInputCommandInteraction, type Client, EmbedBuilder, MessageFlags } from "discord.js";
 import { NotFoundError } from "../../utils/errors";
-import {
-  COOLDOWN_SECONDS,
-  getPlayerAvatarEmoji,
-  pingMinecraftServer,
-  pingTcpPort,
-  SIGNAL_GREEN,
-  SIGNAL_RED,
-  startCooldowns,
-} from "./discord-net";
+import { COOLDOWN_SECONDS, getPlayerAvatarEmoji, SIGNAL_GREEN, SIGNAL_RED, startCooldowns } from "./discord-net";
 import type { MinecraftService } from "./index";
+import { serverPort } from "./server-properties";
+import { LOCALHOST, pingMinecraftServer, pingTcpPort } from "./server-ping";
 
-const LOCALHOST = "127.0.0.1";
 const DEFAULT_MAX_PLAYERS = "20";
 const PRESENCE_REFRESH_AFTER_START_MS = 15000;
 const FOOTER = { text: "S-Base Minecraft Monitor" };
@@ -26,11 +18,6 @@ interface DiscordCommandContext {
 
 export function createDiscordCommands(ctx: DiscordCommandContext) {
   const { minecraft, client, serverSlug, updatePresence } = ctx;
-
-  function serverPort(props: Record<string, string>): number {
-    const port = Number.parseInt(props["server-port"] ?? "", 10);
-    return Number.isNaN(port) || port <= 0 ? DEFAULT_SERVER_PORT : port;
-  }
 
   async function getServerStatusAndPlayers() {
     const props = minecraft.servers.exists(serverSlug) ? await minecraft.properties.read(serverSlug) : {};
@@ -56,8 +43,12 @@ export function createDiscordCommands(ctx: DiscordCommandContext) {
   }
 
   async function replyError(interaction: ChatInputCommandInteraction, content: string) {
-    if (interaction.deferred || interaction.replied) await interaction.editReply({ content });
-    else await interaction.reply({ content, ephemeral: true });
+    try {
+      if (interaction.deferred || interaction.replied) await interaction.editReply({ content });
+      else await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+    } catch (err) {
+      console.error("[Discord Bot] Kon foutmelding niet versturen:", err);
+    }
   }
 
   function notFoundText() {

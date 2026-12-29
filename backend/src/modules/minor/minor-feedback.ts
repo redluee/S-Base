@@ -40,6 +40,10 @@ export class MinorFeedback {
     if (!data.fromWhom?.trim() || !data.feedback?.trim() || !data.action?.trim()) {
       throw new ValidationError("minor.feedbackFieldsRequired");
     }
+    return this.insert(sprintId, { ...data, fromWhom: data.fromWhom, feedback: data.feedback, action: data.action });
+  }
+
+  insert(sprintId: number, data: FeedbackInput & { fromWhom: string; feedback: string; action: string }) {
     return db
       .insert(minorFeedbackEntries)
       .values({

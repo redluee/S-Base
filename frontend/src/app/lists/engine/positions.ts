@@ -1,3 +1,4 @@
+import { byPosition } from "@backend/shared/lists";
 import { positionAfter, positionBefore, positionBetween, rebalancedPositions } from "@backend/shared/todo";
 import type { Move } from "@/components/motion/reorder-helpers";
 
@@ -10,9 +11,6 @@ export interface PositionUpdate {
   id: string;
   position: number;
 }
-
-export const byPosition = (a: { position: number; id: string }, b: { position: number; id: string }): number =>
-  a.position - b.position || a.id.localeCompare(b.id);
 
 export function edgePosition(siblings: Positioned[], at: "start" | "end" = "end"): number {
   if (siblings.length === 0) return 0;

@@ -10,7 +10,7 @@ import type {
 import { NotFoundError, ValidationError } from "../../utils/errors";
 import { requireId, requireObject } from "../../utils/validation";
 import type { FinanceTransactions } from "./transactions";
-import { detectSubscriptions, monthlyAverage, subscriptionSourceKey } from "./subscriptions";
+import { activeTotals, detectSubscriptions, monthlyAverage, subscriptionSourceKey } from "./subscriptions";
 import { text, today } from "./validation";
 
 export class FinanceSubscriptionService {
@@ -50,14 +50,14 @@ export class FinanceSubscriptionService {
         .sort()
         .at(-1)!;
       const inactive = rules.some((rule) => rule.groupKey === id && rule.inactive);
+      const irregularCents =
+        latest.cadence === "irregular" ? monthlyAverage(totalCents, firstDate, lastImportedDate) : null;
       return {
         ...latest,
         inactive,
         active: !inactive && latest.active,
-        monthlyCents:
-          latest.cadence === "irregular"
-            ? monthlyAverage(totalCents, firstDate, lastImportedDate)
-            : latest.monthlyCents,
+        monthlyCents: irregularCents ?? latest.monthlyCents,
+        yearlyCents: irregularCents === null ? latest.yearlyCents : irregularCents * 12,
         id,
         sourceKeys: group.flatMap((entry) => entry.sourceKeys),
         accountIds,
@@ -72,7 +72,7 @@ export class FinanceSubscriptionService {
     return {
       ...report,
       entries,
-      monthlyCents: entries.filter((entry) => entry.active).reduce((sum, entry) => sum + entry.monthlyCents, 0),
+      ...activeTotals(entries),
       totalCents: entries.reduce((sum, entry) => sum + entry.totalCents, 0),
     };
   }

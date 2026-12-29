@@ -66,7 +66,9 @@ Other pure helpers: `engine/search.ts` `searchAll(index, query)`, `engine/previe
 | `preview(id, silent?)`, `uploadImage(id, file)`, `removeImage(id)` | `id` of an item or option; online only (resolve `false` and set `error` when offline unless `silent`) |
 | `refresh()`, `clearError()` | |
 
-Queue rules (`engine/ops.ts`): ops are `{ entity, id, kind: "put" | "delete" | "restore" | "check", body }`. Puts for the same row coalesce unless an op in between touches the same id or creates a row the new put points at. Transient failures (network, 408/425/429/5xx) keep the queue; permanent ones (other 4xx) drop that op, show the error and refresh; 401 clears the cache. Cache and queue live in `localStorage` per user id.
+Queue rules (`engine/ops.ts`): ops are `{ entity, id, kind: "put" | "delete" | "restore" | "check", body }`. Puts for the same row coalesce unless an op in between touches the same id or creates a row the new put points at. Transient failures (network, 408/425/429/5xx, another user logged in elsewhere) keep the queue; permanent ones (other 4xx) drop that op, show the error and refresh. A 401 clears the cached data but keeps the queue, which is sent after the next login of the same user.
+
+Cache and queue live in `localStorage` per user id (`lib/offline-storage.ts`). The queue (`lib/offline-queue.ts`, shared with Todo) belongs to all tabs of the device: every op has a `key`, a tab only replaces its own ops, a new tab takes over what it finds and skips ops that another tab has sent since. Never write to the queue's storage key directly.
 
 ## UI context: `useListsUi()`
 

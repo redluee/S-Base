@@ -1,10 +1,9 @@
-import type { Measurement, MeasurementPhoto } from "@/lib/api";
+import type { Measurement } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { APP_TIME_ZONE } from "@backend/shared/dates";
 import { CIRCUMFERENCE_FIELDS, type CircumferenceField } from "@backend/shared/workout";
 
 export type { Measurement };
-export type Photo = MeasurementPhoto;
 
 export type ChartTab = "weight" | "fat" | "muscle" | "bmi";
 

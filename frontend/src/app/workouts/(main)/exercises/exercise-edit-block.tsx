@@ -1,10 +1,9 @@
 "use client";
 
-import React from "react";
 import { t } from "@/lib/lang";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, LabelText } from "@/components/ui/label";
 import { ExerciseAutocomplete } from "@/app/workouts/(main)/exercises/exercise-autocomplete";
 import { ExerciseCategorySelector } from "@/app/workouts/(main)/exercises/exercise-category-selector";
 import { TimeInput } from "@/app/workouts/time-input";
@@ -170,9 +169,9 @@ export function ExerciseEditBlock({
         <ExerciseCategorySelector
           category={ex.category}
           equipment={ex.equipment}
-          onChange={(cat, eq) => {
-            onChange({ category: cat, equipment: eq });
-          }}
+          onChange={(category, equipment, isAssisted) =>
+            onChange({ category, equipment, ...(isAssisted === undefined ? {} : { isAssisted }) })
+          }
           isAssisted={ex.isAssisted}
           onToggleAssisted={(val) => onChange({ isAssisted: val })}
         />
@@ -217,6 +216,7 @@ export function ExerciseEditBlock({
             </Label>
             <div className="flex items-center gap-1.5 min-w-0 w-full">
               <Input
+                aria-label={t("Sets")}
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -235,6 +235,7 @@ export function ExerciseEditBlock({
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
+                aria-label={t("Reps")}
                 value={ex.reps}
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, "");
@@ -248,10 +249,10 @@ export function ExerciseEditBlock({
             </div>
           </div>
         ) : ex.trackingFields.time ? (
-          <div className="grid gap-1.5 flex-[1.5] min-w-[180px] max-w-[260px]">
-            <Label className="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <label className="grid gap-1.5 flex-[1.5] min-w-[180px] max-w-[260px]">
+            <LabelText className="text-[11px] uppercase tracking-wider text-muted-foreground">
               {t("Sets × Time")}
-            </Label>
+            </LabelText>
             <div className="flex items-center gap-2 min-w-0 w-full">
               <div className="w-16 shrink-0">
                 <Input
@@ -272,18 +273,19 @@ export function ExerciseEditBlock({
               <span className="text-muted-foreground text-xs font-bold shrink-0 select-none">✕</span>
               <div className="flex-1 min-w-0">
                 <TimeInput
+                  aria-label={t("Time")}
                   value={ex.duration}
                   onChange={(val) => onChange({ duration: val })}
                   className="bg-white/5 h-11 border-border text-sm font-medium w-full"
                 />
               </div>
             </div>
-          </div>
+          </label>
         ) : (
-          <div className="grid gap-1.5 flex-1 min-w-[80px] max-w-[100px]">
-            <Label className="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <label className="grid gap-1.5 flex-1 min-w-[80px] max-w-[100px]">
+            <LabelText className="text-[11px] uppercase tracking-wider text-muted-foreground">
               {t("Sets")}
-            </Label>
+            </LabelText>
             <Input
               type="text"
               inputMode="numeric"
@@ -298,14 +300,14 @@ export function ExerciseEditBlock({
                 errors[`${exId}-sets`] ? "border-red-500/50 focus-visible:ring-red-500/50" : ""
               }`}
             />
-          </div>
+          </label>
         )}
 
         {ex.trackingFields.weight && (
-          <div className="grid gap-1.5 flex-1 min-w-[100px] max-w-[140px]">
-            <Label className="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <label className="grid gap-1.5 flex-1 min-w-[100px] max-w-[140px]">
+            <LabelText className="text-[11px] uppercase tracking-wider text-muted-foreground">
               {ex.category === "Bodyweight" ? (ex.isAssisted ? t("Assisted (kg)") : t("Added Weight (kg)")) : t("Weight")}
-            </Label>
+            </LabelText>
             <Input
               type="text"
               inputMode="decimal"
@@ -314,7 +316,7 @@ export function ExerciseEditBlock({
               placeholder="kg"
               className="bg-white/5 h-11 border-border text-sm font-medium"
             />
-          </div>
+          </label>
         )}
 
         {ex.trackingFields.distance && (
@@ -323,7 +325,7 @@ export function ExerciseEditBlock({
               {t("Distance")}
             </Label>
             <div className="flex items-center gap-1">
-              <Input
+              <Input aria-label={t("Distance")}
                 type="text"
                 inputMode="decimal"
                 value={ex.distance}
@@ -345,16 +347,16 @@ export function ExerciseEditBlock({
           </div>
         )}
 
-        <div className="grid gap-1.5 flex-1 min-w-[100px] max-w-[140px]">
-          <Label className="text-[11px] uppercase tracking-wider text-muted-foreground">
+        <label className="grid gap-1.5 flex-1 min-w-[100px] max-w-[140px]">
+          <LabelText className="text-[11px] uppercase tracking-wider text-muted-foreground">
             {t("Rest Time")}
-          </Label>
+          </LabelText>
           <TimeInput
             value={ex.defaultRestTime}
             onChange={(val) => onChange({ defaultRestTime: val })}
             className="bg-white/5 h-11 border-border text-sm font-medium"
           />
-        </div>
+        </label>
 
         <div className="grid gap-1.5 shrink-0 min-w-[80px] justify-center sm:justify-start">
           <Label htmlFor={`per-side-toggle-${exId}`} className="text-[11px] uppercase tracking-wider text-muted-foreground text-center sm:text-left">

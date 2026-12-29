@@ -104,17 +104,17 @@ export const createMinorApi = (request: Fetcher) => ({
   },
   storyTypes: {
     list: () => request<MinorStoryType[]>("/minor/story-types"),
-    create: (data: { code: string; name: string; description?: string; color?: string; defaultQualityCriteria?: ({ text: string; indent?: number } | string)[] }) =>
+    create: (data: { code: string; name: string; description?: string | null; color?: string; defaultQualityCriteria?: ({ text: string; indent?: number } | string)[] }) =>
       request<MinorStoryType>("/minor/story-types", { method: "POST", body: JSON.stringify(data) }),
-    update: (id: number, data: { code?: string; name?: string; description?: string; color?: string; defaultQualityCriteria?: ({ text: string; indent?: number } | string)[] }) =>
+    update: (id: number, data: { code?: string; name?: string; description?: string | null; color?: string; defaultQualityCriteria?: ({ text: string; indent?: number } | string)[] }) =>
       request<MinorStoryType>(`/minor/story-types/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     delete: (id: number) => request<{ success: boolean }>(`/minor/story-types/${id}`, { method: "DELETE" }),
   },
   peerHelp: {
     list: () => request<MinorPeerHelp[]>("/minor/peer-help"),
-    create: (data: { sprintId?: number | null; date: string; peerName: string; description: string; links?: string }) =>
+    create: (data: { sprintId?: number | null; date: string; peerName: string; description: string; links?: string | null }) =>
       request<MinorPeerHelp>("/minor/peer-help", { method: "POST", body: JSON.stringify(data) }),
-    update: (id: number, data: { sprintId?: number | null; date?: string; peerName?: string; description?: string; links?: string }) =>
+    update: (id: number, data: { sprintId?: number | null; date?: string; peerName?: string; description?: string; links?: string | null }) =>
       request<MinorPeerHelp>(`/minor/peer-help/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     delete: (id: number) => request<{ success: boolean }>(`/minor/peer-help/${id}`, { method: "DELETE" }),
   },

@@ -60,7 +60,7 @@ export function sessionToTemplatePrefill(session: FullWorkoutSession): TemplateP
         category: ex.category,
         equipment: ex.equipment ?? null,
         defaultSets: Math.max(1, completedCount || sets.length),
-        defaultReps: ref?.reps ?? null,
+        defaultReps: ref?.reps ?? (positive(ref?.duration) || positive(ref?.distance) ? 0 : null),
         defaultWeight: ref?.weight ? ref.weight : null,
         defaultDistance: positive(ref?.distance),
         defaultDuration: positive(ref?.duration),

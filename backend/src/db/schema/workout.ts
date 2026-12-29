@@ -1,5 +1,5 @@
 import { DEFAULT_CATEGORY, EXERCISE_CATEGORIES, SPORTS, WORKOUT_ICONS } from "../../shared/workout";
-import { sqliteTable, text, integer, real, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { users } from "./auth";
 
@@ -53,35 +53,43 @@ export const workoutSessions = sqliteTable("workout_sessions", {
   pausedSeconds: integer("paused_seconds").notNull().default(0),
 });
 
-export const sessionExercises = sqliteTable("session_exercises", {
-  sessionExerciseId: integer("session_exercise_id").primaryKey({ autoIncrement: true }),
-  sessionId: integer("session_id")
-    .notNull()
-    .references(() => workoutSessions.sessionId, { onDelete: "cascade" }),
-  exerciseName: text("exercise_name").notNull(),
-  sortOrder: integer("sort_order").notNull().default(0),
-  category: text("category", { enum: EXERCISE_CATEGORIES }).notNull().default(DEFAULT_CATEGORY),
-  equipment: text("equipment"),
-  perSide: integer("per_side").notNull().default(0),
-  isAssisted: integer("is_assisted").notNull().default(0),
-  restTime: integer("rest_time"),
-});
+export const sessionExercises = sqliteTable(
+  "session_exercises",
+  {
+    sessionExerciseId: integer("session_exercise_id").primaryKey({ autoIncrement: true }),
+    sessionId: integer("session_id")
+      .notNull()
+      .references(() => workoutSessions.sessionId, { onDelete: "cascade" }),
+    exerciseName: text("exercise_name").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    category: text("category", { enum: EXERCISE_CATEGORIES }).notNull().default(DEFAULT_CATEGORY),
+    equipment: text("equipment"),
+    perSide: integer("per_side").notNull().default(0),
+    isAssisted: integer("is_assisted").notNull().default(0),
+    restTime: integer("rest_time"),
+  },
+  (table) => [index("session_exercises_session").on(table.sessionId)],
+);
 
-export const sessionSets = sqliteTable("session_sets", {
-  setId: integer("set_id").primaryKey({ autoIncrement: true }),
-  sessionExerciseId: integer("session_exercise_id")
-    .notNull()
-    .references(() => sessionExercises.sessionExerciseId, { onDelete: "cascade" }),
-  setNumber: integer("set_number").notNull(),
-  reps: integer("reps"),
-  weight: real("weight"),
-  distance: real("distance"),
-  duration: integer("duration"),
-  rpe: real("rpe"),
-  heartRate: integer("heart_rate"),
-  completed: integer("completed").notNull().default(0),
-  editedFields: text("edited_fields"),
-});
+export const sessionSets = sqliteTable(
+  "session_sets",
+  {
+    setId: integer("set_id").primaryKey({ autoIncrement: true }),
+    sessionExerciseId: integer("session_exercise_id")
+      .notNull()
+      .references(() => sessionExercises.sessionExerciseId, { onDelete: "cascade" }),
+    setNumber: integer("set_number").notNull(),
+    reps: integer("reps"),
+    weight: real("weight"),
+    distance: real("distance"),
+    duration: integer("duration"),
+    rpe: real("rpe"),
+    heartRate: integer("heart_rate"),
+    completed: integer("completed").notNull().default(0),
+    editedFields: text("edited_fields"),
+  },
+  (table) => [index("session_sets_exercise").on(table.sessionExerciseId)],
+);
 
 export const sportActivities = sqliteTable(
   "sport_activities",

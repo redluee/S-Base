@@ -31,7 +31,7 @@ export function UnlinkStoryModal({ data, linking }: UnlinkStoryModalProps) {
           <button
             type="button"
             onClick={() => setIsUnlinkModalOpen(false)}
-            className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+            className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
           >
@@ -48,10 +48,10 @@ export function UnlinkStoryModal({ data, linking }: UnlinkStoryModalProps) {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="block text-xs font-semibold text-zinc-300">
+          <label className="block space-y-2">
+            <span className="block text-xs font-semibold text-zinc-300">
               {t("Koppel aan andere sprint of bewaar als concept")}:
-            </label>
+            </span>
             <select
               value={targetSprintIdForUnlink}
               onChange={(e) => setTargetSprintIdForUnlink(e.target.value)}
@@ -71,7 +71,7 @@ export function UnlinkStoryModal({ data, linking }: UnlinkStoryModalProps) {
                 ? t("De story wordt verplaatst naar de geselecteerde sprint.")
                 : t("De story wordt losgekoppeld en bewaard als concept story.")}
             </p>
-          </div>
+          </label>
         </div>
 
         <div className="pt-3 flex items-center justify-end gap-3 border-t border-white/10">
@@ -79,7 +79,7 @@ export function UnlinkStoryModal({ data, linking }: UnlinkStoryModalProps) {
             type="button"
             onClick={() => setIsUnlinkModalOpen(false)}
             disabled={unlinkingStory}
-            className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer disabled:opacity-50"
           >
             {t("Annuleren")}
           </button>
@@ -87,7 +87,7 @@ export function UnlinkStoryModal({ data, linking }: UnlinkStoryModalProps) {
             type="button"
             onClick={handleConfirmUnlinkOrMove}
             disabled={unlinkingStory}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 text-zinc-950 hover:bg-amber-400 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+            className="max-sm:min-h-11 flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 text-zinc-950 hover:bg-amber-400 transition-all cursor-pointer shadow-sm disabled:opacity-50"
           >
             <Unlink className="size-4" />
             <span>

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import db from "../../db/client";
 import { listGroups, listItems, listOptions, listRuns, lists } from "../../db/schema";
 import type { ListEntity, ListGroup, ListItem, ListOption, ListRun, SList } from "../../types/lists";
@@ -26,7 +26,10 @@ export class ListsLifecycle {
           .set({ deletedAt: row.deletedAt ?? now })
           .where(eq(listGroups.id, id))
           .run();
-        db.update(listItems).set({ groupId: null }).where(eq(listItems.groupId, id)).run();
+        db.update(listItems)
+          .set({ groupId: null })
+          .where(and(eq(listItems.groupId, id), isNull(listItems.deletedAt)))
+          .run();
       } else if (entity === "items") {
         const row = ownedItem(userId, id);
         db.update(listItems)
@@ -61,8 +64,12 @@ export class ListsLifecycle {
         return toGroup(db.update(listGroups).set({ deletedAt: null }).where(eq(listGroups.id, id)).returning().get());
       }
       if (entity === "items") {
-        ownedItem(userId, id);
-        db.update(listItems).set({ deletedAt: null }).where(eq(listItems.id, id)).run();
+        const { groupId } = ownedItem(userId, id);
+        const group = groupId === null ? null : ownedGroup(userId, groupId);
+        db.update(listItems)
+          .set({ deletedAt: null, groupId: group && !group.deletedAt ? group.id : null })
+          .where(eq(listItems.id, id))
+          .run();
         return loadItem(id);
       }
       if (entity === "options") {

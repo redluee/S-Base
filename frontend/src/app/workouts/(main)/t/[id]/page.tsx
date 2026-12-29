@@ -1,6 +1,7 @@
 import { notFoundOn404, serverApi } from "@/lib/server-api";
 
 import { WorkoutTemplateDetail } from "@/app/workouts/templates/workout-template-detail";
+import { pageId } from "@/lib/page-id";
 
 export default async function TemplateDetailPage({
   params,
@@ -8,7 +9,7 @@ export default async function TemplateDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const template = await notFoundOn404(serverApi.workouts.templates.get(Number(id)));
+  const template = await notFoundOn404(serverApi.workouts.templates.get(pageId(id)));
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">

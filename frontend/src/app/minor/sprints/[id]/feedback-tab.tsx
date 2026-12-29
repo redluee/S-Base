@@ -27,53 +27,54 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
         <form onSubmit={handleAddFeedback} className="p-4 rounded-2xl bg-zinc-900/80 border border-white/10 space-y-3">
           <h3 className="text-xs font-bold text-zinc-200">{t("Feedbackregel toevoegen")}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-            <div>
-              <label className="block text-zinc-400 mb-1">{t("Datum")}</label>
+            <label className="block">
+              <span className="block text-zinc-400 mb-1">{t("Datum")}</span>
               <input
                 type="date"
                 value={fbDate}
                 onChange={(e) => setFbDate(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                 required
               />
-            </div>
-            <div>
-              <label className="block text-zinc-400 mb-1">{t("Van wie")}</label>
+            </label>
+            <label className="block">
+              <span className="block text-zinc-400 mb-1">{t("Van wie")}</span>
               <input
                 type="text"
                 placeholder={t("bijv. Docent Jan / Peer Lisa")}
                 value={fbFromWhom}
                 onChange={(e) => setFbFromWhom(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                 required
               />
-            </div>
-            <div>
-              <label className="block text-zinc-400 mb-1">{t("Feedback")}</label>
+            </label>
+            <label className="block">
+              <span className="block text-zinc-400 mb-1">{t("Feedback")}</span>
               <input
                 type="text"
                 placeholder={t("Wat was de opmerking?")}
                 value={fbText}
                 onChange={(e) => setFbText(e.target.value)}
-                className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                 required
               />
-            </div>
+            </label>
             <div>
               <label className="block text-zinc-400 mb-1">{t("Jouw actie")}</label>
               <div className="flex gap-2">
-                <input
+                <input aria-label={t("Jouw actie")}
                   type="text"
                   placeholder={t("Wat ga je hiermee doen?")}
                   value={fbAction}
                   onChange={(e) => setFbAction(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                   required
                 />
                 <button
                   type="submit"
                   disabled={addingFeedback}
-                  className="px-3.5 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all shrink-0 cursor-pointer disabled:opacity-50"
+            aria-label={t("Toevoegen")}
+                  className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center px-3.5 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all shrink-0 cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="size-3.5" />
                 </button>
@@ -98,7 +99,7 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
                     </div>
                     <button
                       onClick={() => handleDeleteFeedback(fb.id)}
-                      className="text-zinc-500 hover:text-red-400 p-1.5 rounded transition-colors cursor-pointer"
+                      className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-500 hover:text-red-400 p-1.5 rounded transition-colors cursor-pointer"
                       title={t("Verwijderen")}
                       aria-label={t("Verwijderen")}
                     >
@@ -148,7 +149,7 @@ export function FeedbackTab({ data }: FeedbackTabProps) {
                       <td className="py-3 px-4 text-right">
                         <button
                           onClick={() => handleDeleteFeedback(fb.id)}
-                          className="text-zinc-500 hover:text-red-400 p-1 rounded transition-colors cursor-pointer"
+                          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-500 hover:text-red-400 p-1 rounded transition-colors cursor-pointer"
                           title={t("Verwijderen")}
                           aria-label={t("Verwijderen")}
                         >

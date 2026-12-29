@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import db from "../../db/client";
 import { systemSettings } from "../../db/schema/system";
 import { ValidationError } from "../../utils/errors";
-import type { PowerControl } from "./pulse-power";
+import type { PowerAction, PowerControl } from "./pulse-power";
 
 export interface ShutdownScheduleConfig {
   enabled: boolean;
@@ -10,7 +10,13 @@ export interface ShutdownScheduleConfig {
   blockedUntil: string | null;
 }
 
+export interface PowerRequest {
+  action: PowerAction;
+  failed: boolean;
+}
+
 export interface ShutdownScheduleStatus extends ShutdownScheduleConfig {
+  powerRequest: PowerRequest | null;
   isBlocked: boolean;
   nextShutdownAt: string | null;
   minutesUntilShutdown: number | null;
@@ -47,10 +53,13 @@ export class PulseShutdown {
   private currentCycleKey: string | null = null;
   private sentWarnings = new Set<number>();
   private shutdownTriggeredCycles = new Set<string>();
+  private postponed = false;
+  private powerRequest: PowerRequest | null = null;
 
   constructor(
     private readonly power: PowerControl,
     private readonly minecraft?: ShutdownTarget,
+    private readonly isBusy: () => boolean = () => false,
   ) {}
 
   startScheduler(intervalMs = TICK_INTERVAL_MS) {
@@ -73,6 +82,7 @@ export class PulseShutdown {
   }
 
   private saveConfig(config: ShutdownScheduleConfig) {
+    this.postponed = false;
     const value = JSON.stringify(config);
     const updatedAt = new Date().toISOString();
     db.insert(systemSettings)
@@ -102,6 +112,7 @@ export class PulseShutdown {
     const nextTarget = this.getNextShutdownDate(config.time, fromDate);
     return {
       ...config,
+      powerRequest: this.powerRequest,
       isBlocked: this.isBlocked(config, nextTarget, fromDate),
       nextShutdownAt: nextTarget.toISOString(),
       minutesUntilShutdown: Math.max(0, Math.floor((nextTarget.getTime() - fromDate.getTime()) / MINUTE)),
@@ -158,6 +169,10 @@ export class PulseShutdown {
     const inShutdownWindow = remainingMs <= SHUTDOWN_WINDOW.from && remainingMs >= SHUTDOWN_WINDOW.until;
     if (inShutdownWindow && !this.shutdownTriggeredCycles.has(cycleKey)) {
       this.shutdownTriggeredCycles.add(cycleKey);
+      this.postponed = true;
+    }
+    if (this.postponed && !this.isBusy()) {
+      this.postponed = false;
       await this.powerOff();
     }
   }
@@ -178,15 +193,23 @@ export class PulseShutdown {
     }
   }
 
-  async reboot() {
-    console.log("[Pulse] Reboot triggered.");
-    await this.stopMinecraft();
-    await this.power.reboot();
+  reboot() {
+    return this.request("reboot");
   }
 
-  async powerOff() {
-    console.log("[Pulse] Shutdown triggered.");
+  powerOff() {
+    return this.request("powerOff");
+  }
+
+  private async request(action: PowerAction) {
+    console.log(`[Pulse] ${action} triggered.`);
+    this.powerRequest = { action, failed: false };
     await this.stopMinecraft();
-    await this.power.powerOff();
+    try {
+      await this.power[action]();
+    } catch (error) {
+      this.powerRequest = { action, failed: true };
+      throw error;
+    }
   }
 }

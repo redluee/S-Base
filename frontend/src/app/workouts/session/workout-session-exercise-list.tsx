@@ -19,9 +19,9 @@ interface WorkoutSessionExerciseListProps {
   addExerciseFromDraft: (draft: ExerciseRowData) => void;
   editingExerciseIdx: number | null;
   editingExerciseDraft: ExerciseRowData | null;
-  setEditingExerciseIdx: (idx: number | null) => void;
+  stopEditing: () => void;
   setEditingExerciseDraft: (updater: ((prev: ExerciseRowData | null) => ExerciseRowData | null) | ExerciseRowData | null) => void;
-  saveEditedExercise: (exIdx: number, draft: ExerciseRowData) => void;
+  saveEditedExercise: (draft: ExerciseRowData) => void;
   onFinish?: () => void;
 }
 
@@ -50,7 +50,7 @@ export function WorkoutSessionExerciseList({
   addExerciseFromDraft,
   editingExerciseIdx,
   editingExerciseDraft,
-  setEditingExerciseIdx,
+  stopEditing,
   setEditingExerciseDraft,
   saveEditedExercise,
   onFinish,
@@ -114,11 +114,8 @@ export function WorkoutSessionExerciseList({
                 onChange={(fields) =>
                   setEditingExerciseDraft((prev) => (prev ? { ...prev, ...fields } : null))
                 }
-                onSave={() => saveEditedExercise(exIdx, editingExerciseDraft)}
-                onCancel={() => {
-                  setEditingExerciseIdx(null);
-                  setEditingExerciseDraft(null);
-                }}
+                onSave={() => saveEditedExercise(editingExerciseDraft)}
+                onCancel={stopEditing}
                 saveButtonLabel={t("Save Changes")}
               />
             </div>
@@ -127,13 +124,13 @@ export function WorkoutSessionExerciseList({
 
         return (
           <WorkoutExerciseCard
-        key={ex.sessionExerciseId ?? exIdx}
-        ex={ex}
-        exIdx={exIdx}
-        totalExercises={exercises.length}
-        active={exIdx === activeIdx}
-        {...cardProps}
-      />
+            key={ex.sessionExerciseId ?? exIdx}
+            ex={ex}
+            exIdx={exIdx}
+            totalExercises={exercises.length}
+            active={exIdx === activeIdx}
+            {...cardProps}
+          />
         );
       })}
 

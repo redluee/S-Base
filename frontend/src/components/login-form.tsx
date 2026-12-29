@@ -25,7 +25,6 @@ export function LoginForm({ next = "/dashboard" }: { next?: string }) {
       router.push(next);
     } catch (e) {
       setError(apiErrorMessage(e, "Login failed. Please try again."));
-    } finally {
       setLoading(false);
     }
   }
@@ -36,25 +35,32 @@ export function LoginForm({ next = "/dashboard" }: { next?: string }) {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Input
             type="text"
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            aria-label={t("Username")}
             placeholder={t("Username")}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
-            className="h-10"
+            className="h-11"
           />
           <Input
             type="password"
+            name="password"
+            autoComplete="current-password"
+            aria-label={t("Password")}
             placeholder={t("Password")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="h-10"
+            className="h-11"
           />
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button
             type="submit"
             disabled={loading}
-            className="w-full h-10 bg-brand text-zinc-900 hover:bg-brand-hover font-medium"
+            className="w-full h-11 bg-brand text-zinc-900 hover:bg-brand-hover font-medium"
           >
             {loading ? t("Logging in...") : t("Login")}
           </Button>

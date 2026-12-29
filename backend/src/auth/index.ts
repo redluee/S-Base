@@ -1,4 +1,4 @@
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, lte, sql } from "drizzle-orm";
 import db from "../db/client";
 import { modules, sessions, usermodulepermissions, users } from "../db/schema";
 import { type RateLimiter, loginLimiter } from "../security";
@@ -37,6 +37,12 @@ interface UserRow {
   username: string;
   email: string | null;
   isPaused: number;
+}
+
+const notExpired = () => gt(sessions.expiresAt, new Date().toISOString());
+
+export function endSessionsOf(userId: number): void {
+  db.delete(sessions).where(eq(sessions.userId, userId)).run();
 }
 
 export function hashPassword(password: string): Promise<string> {
@@ -102,12 +108,13 @@ export class AuthService {
       })
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.userId))
-      .where(and(eq(sessions.sessionId, sessionId), gt(sessions.expiresAt, sql`CURRENT_TIMESTAMP`)))
+      .where(and(eq(sessions.sessionId, sessionId), notExpired()))
       .get();
     if (!session || session.isPaused === 1) throw new UnauthorizedError();
 
-    const impersonator = session.impersonatorUserId ? this.activeUser(session.impersonatorUserId) : null;
-    if (!session.impersonatorUserId) this.touchLastSeen(session.userId);
+    const impersonator = session.impersonatorUserId ? this.activeAdmin(session.impersonatorUserId) : null;
+    if (session.impersonatorUserId && !impersonator) throw new UnauthorizedError();
+    if (!impersonator) this.touchLastSeen(session.userId);
 
     return {
       userId: session.userId,
@@ -138,7 +145,7 @@ export class AuthService {
     const session = db
       .select({ impersonatorUserId: sessions.impersonatorUserId })
       .from(sessions)
-      .where(and(eq(sessions.sessionId, sessionId), gt(sessions.expiresAt, sql`CURRENT_TIMESTAMP`)))
+      .where(and(eq(sessions.sessionId, sessionId), notExpired()))
       .get();
     if (!session) throw new UnauthorizedError();
     if (!session.impersonatorUserId) throw new ValidationError("auth.notImpersonating");
@@ -178,6 +185,8 @@ export class AuthService {
   }
 
   private createSession(userId: number, impersonatorUserId: number | null = null): string {
+    const now = new Date().toISOString();
+    db.delete(sessions).where(lte(sessions.expiresAt, now)).run();
     const sessionId = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
     db.insert(sessions).values({ sessionId, userId, impersonatorUserId, expiresAt }).run();
@@ -198,6 +207,10 @@ export class AuthService {
       .where(eq(users.userId, userId))
       .get();
     return user && user.isPaused === 0 ? user : null;
+  }
+
+  private activeAdmin(userId: number): UserRow | null {
+    return this.moduleAccessCheck(userId, "pulse") ? this.activeUser(userId) : null;
   }
 
   private describe(

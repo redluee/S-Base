@@ -19,6 +19,8 @@ describe("parseSessionConflict", () => {
       templateId: 3,
       name: "Push",
       startedAt: "2026-01-01T10:00:00Z",
+      pausedAt: null,
+      pausedSeconds: 0,
       exerciseCount: 4,
       completedSetsCount: 2,
     });
@@ -37,13 +39,23 @@ const info = (completedSetsCount: number): ActiveSessionInfo => ({
   templateId: null,
   name: "Pull",
   startedAt: "2026-01-01T10:00:00Z",
+  pausedAt: null,
+  pausedSeconds: 0,
   exerciseCount: 2,
   completedSetsCount,
 });
+const anHourLater = Date.parse("2026-01-01T11:00:00Z");
 
 describe("conflictResolution", () => {
   it("completes a session that has completed sets", () => {
-    expect(conflictResolution(info(3))).toBe("complete");
+    expect(conflictResolution(info(3), null, anHourLater)).toBe("complete");
+  });
+
+  it("asks to check the duration of a workout that was left open for days", () => {
+    const daysLater = Date.parse("2026-01-03T10:00:00Z");
+    expect(conflictResolution(info(3), null, daysLater)).toBe("review");
+    expect(conflictResolution(info(0), null, daysLater)).toBe("delete");
+    expect(conflictResolution({ ...info(3), pausedAt: "2026-01-01T10:45:00Z" }, null, daysLater)).toBe("complete");
   });
 
   it("deletes a session without completed sets", () => {
@@ -52,7 +64,7 @@ describe("conflictResolution", () => {
   });
 
   it("keeps locally completed sets that the server has not seen yet", () => {
-    expect(conflictResolution(info(0), { exercises: [{ sets: [{ completed: 0 }, { completed: 1 }] }] })).toBe("complete");
+    expect(conflictResolution(info(0), { exercises: [{ sets: [{ completed: 0 }, { completed: 1 }] }] }, anHourLater)).toBe("complete");
   });
 
   it("detects local completed sets defensively", () => {

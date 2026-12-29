@@ -19,12 +19,14 @@ import {
 } from "lucide-react";
 import { YearSelector } from "../year-selector";
 import { formatDate, formatEuro } from "../cashflow-format";
-import { ExpenseReceiptModal } from "./expense-receipt-modal";
+import { DocumentModal } from "@/app/cashflow/document-modal";
 import { ExpenseForm } from "./expense-form";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DEFAULT_EXPENSE_CATEGORY } from "@backend/shared/cashflow";
+import { useServerState } from "@/lib/use-server-state";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 export function ExpensesClient({
   initialItems,
@@ -35,9 +37,10 @@ export function ExpensesClient({
   initialYear: number;
   tradeNames: CashflowTradeName[];
 }) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report, clear } = actionError;
   const { confirm, dialog } = useConfirm();
-  const [items, setItems] = useState<CashflowExpense[]>(initialItems);
+  const [items, setItems] = useServerState<CashflowExpense[]>(initialItems);
   const [loading, setLoading] = useState(false);
   const skipInitialFetch = useRef(true);
   const [saving, setSaving] = useState(false);
@@ -58,10 +61,14 @@ export function ExpensesClient({
     }
     let active = true;
     setLoading(true);
+    clear();
     api.cashflow.expenses
       .list({ year: selectedYear })
       .then((res) => {
         if (active) setItems(res);
+      })
+      .catch((err) => {
+        if (active) report(err, "cashflow.actionFailed");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -69,7 +76,7 @@ export function ExpensesClient({
     return () => {
       active = false;
     };
-  }, [selectedYear]);
+  }, [selectedYear, setItems, report, clear]);
 
   async function handleSave(
     data: Omit<CashflowExpense, "id" | "userId" | "tradeNameDisplay" | "createdAt">
@@ -85,6 +92,7 @@ export function ExpensesClient({
       }
       setShowForm(false);
       setEditing(null);
+      if (data.date) setSelectedYear(new Date(data.date).getUTCFullYear());
     } catch (err) {
       report(err, "cashflow.actionFailed");
     } finally {
@@ -125,8 +133,7 @@ export function ExpensesClient({
   const categoriesList = Array.from(new Set(items.map((i) => i.category || DEFAULT_EXPENSE_CATEGORY)));
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-4xl mx-auto space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-4xl mx-auto space-y-6">
       {dialog}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -143,7 +150,7 @@ export function ExpensesClient({
           {!showForm && !editing && (
             <Button
               onClick={() => setShowForm(true)}
-              className="bg-blue-500 hover:bg-blue-400 text-white text-xs px-3 py-1.5"
+              className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5"
             >
               <Plus className="size-3.5 mr-1" />
               {t("Nieuwe uitgave")}
@@ -160,7 +167,7 @@ export function ExpensesClient({
           </div>
           <p className="text-xl font-bold text-white">{formatEuro(totalFilteredAmount)}</p>
           <p className="text-[11px] text-zinc-500">
-            {selectedYear} • {filteredItems.length} posten
+            {selectedYear} • {t(filteredItems.length === 1 ? "cashflow.expenseCountOne" : "cashflow.expenseCount", { count: String(filteredItems.length) })}
           </p>
         </div>
 
@@ -200,15 +207,17 @@ export function ExpensesClient({
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label={t("Zoek in uitgaven...")}
             placeholder={t("Zoek in uitgaven...")}
-            className="pl-8 bg-zinc-850 border-zinc-750 text-xs h-8"
+            className="pl-8 bg-zinc-850 border-zinc-750 text-xs h-11 sm:h-8"
           />
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex min-w-0 items-center gap-2 flex-wrap">
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-8"
+            aria-label={t("Categorie")}
+            className="max-w-full sm:max-w-56 rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
           >
             <option value="all">{t("Alle categorieën")}</option>
             {categoriesList.map((cat) => (
@@ -222,7 +231,8 @@ export function ExpensesClient({
             <select
               value={tradeNameFilter}
               onChange={(e) => setTradeNameFilter(e.target.value)}
-              className="rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-8"
+              aria-label={t("Handelsnaam")}
+              className="max-w-full sm:max-w-56 rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
             >
               <option value="all">{t("Alle handelsnamen")}</option>
               <option value="none">{t("Geen handelsnaam")}</option>
@@ -246,7 +256,7 @@ export function ExpensesClient({
           <p className="text-sm">{t("Geen uitgaven gevonden.")}</p>
           <button
             onClick={() => setShowForm(true)}
-            className="mt-3 text-xs text-blue-400 hover:text-blue-300 cursor-pointer"
+            className="max-sm:min-h-11 mt-3 text-xs text-blue-400 hover:text-blue-300 cursor-pointer"
           >
             {t("Voeg je eerste uitgave toe")}
           </button>
@@ -266,7 +276,7 @@ export function ExpensesClient({
               ) : (
                 <div className="flex items-center justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-xl hover:border-zinc-700 transition-colors gap-4">
                   <div className="space-y-1.5 min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap wrap-anywhere">
                       <p className="font-semibold text-white truncate">{item.description}</p>
                       {item.category && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">
@@ -300,7 +310,8 @@ export function ExpensesClient({
                     {item.receiptPdfPath && (
                       <button
                         onClick={() => setViewingReceiptExpense(item)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 text-xs font-medium transition-colors cursor-pointer"
+                        className="inline-flex min-h-11 min-w-11 sm:min-h-8 sm:min-w-0 items-center justify-center gap-1 px-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 text-xs font-medium transition-colors cursor-pointer"
+                        aria-label={`${t("Bon bekijken")}: ${item.description}`}
                         title={t("Bon bekijken")}
                       >
                         <FileText className="size-3.5" />
@@ -308,22 +319,9 @@ export function ExpensesClient({
                       </button>
                     )}
 
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => setEditing(item)}
-                        className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
-                        title={t("Bewerken")}
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(item.id)}
-                        disabled={deleting === item.id}
-                        className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                        title={t("Verwijderen")}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
+                    <div className="flex items-center">
+                      <IconAction icon={Pencil} label={t("Bewerken")} subject={item.description} onClick={() => setEditing(item)} />
+                      <IconAction icon={Trash2} label={t("Verwijderen")} subject={item.description} tone="danger" onClick={() => handleDelete(item.id)} disabled={deleting === item.id} />
                     </div>
                   </div>
                 </div>
@@ -333,12 +331,14 @@ export function ExpensesClient({
         </div>
       )}
 
-      {viewingReceiptExpense && (
-        <ExpenseReceiptModal
-          expense={viewingReceiptExpense}
+      {viewingReceiptExpense?.receiptPdfPath && (
+        <DocumentModal
+          title={`${viewingReceiptExpense.description} — ${t("Bon / Factuur")}`}
+          path={viewingReceiptExpense.receiptPdfPath}
+          fileName={viewingReceiptExpense.receiptPdfName || t("Bon.pdf")}
           onClose={() => setViewingReceiptExpense(null)}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

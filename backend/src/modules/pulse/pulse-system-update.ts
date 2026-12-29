@@ -1,8 +1,6 @@
 import type { UpdatePhase } from "../../shared/pulse";
 import { ConflictError } from "../../utils/errors";
 
-export type { UpdatePhase };
-
 export interface SystemUpdateState {
   status: "idle" | "running" | "success" | "failed";
   phase: UpdatePhase | null;

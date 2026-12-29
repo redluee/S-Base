@@ -1,4 +1,4 @@
-import { hashPassword } from "../../auth";
+import { endSessionsOf, hashPassword } from "../../auth";
 import { DEFAULT_MODULES, moduleNamesByUser, setUserModules } from "../../auth/modules";
 import { and, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import db from "../../db/client";
@@ -136,17 +136,25 @@ export class PulseUsers {
     return this.getUser(userId);
   }
 
+  private requireOtherAdmin(userId: number) {
+    const admins = this.listUsers().filter((u) => u.isPaused === 0 && u.modules.includes("pulse"));
+    if (admins.length === 1 && admins[0].userId === userId) throw new ConflictError("pulse.lastAdmin");
+  }
+
   updateStatus(userId: number, isPaused: number): PulseUser {
+    if (isPaused) this.requireOtherAdmin(userId);
     db.update(users)
       .set({ isPaused: isPaused ? 1 : 0 })
       .where(eq(users.userId, userId))
       .run();
+    if (isPaused) endSessionsOf(userId);
 
     return this.getUser(userId);
   }
 
   updateModules(userId: number, moduleNames: string[]): PulseUser {
     this.getUser(userId);
+    if (!moduleNames.includes("pulse")) this.requireOtherAdmin(userId);
     setUserModules(userId, moduleNames);
 
     return this.getUser(userId);

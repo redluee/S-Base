@@ -6,16 +6,20 @@ import { t } from "@/lib/lang";
 import { api } from "@/lib/api";
 import type { CashflowProject, CashflowClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { FolderOpen, Plus, Pencil, Trash2, FileText, Euro, AlertTriangle, X } from "lucide-react";
 import { formatEuro } from "../cashflow-format";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
+import { useServerState } from "@/lib/use-server-state";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 
 export function ProjectsClient({ initialProjects, initialClients }: { initialProjects: CashflowProject[]; initialClients: CashflowClient[] }) {
-  const { error: actionError, report } = useActionError();
-  const [projects, setProjects] = useState<CashflowProject[]>(initialProjects);
+  const actionError = useActionError();
+  const { report } = actionError;
+  const [projects, setProjects] = useServerState<CashflowProject[]>(initialProjects);
   const clients = initialClients;
   const [filterClient, setFilterClient] = useState("");
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -50,28 +54,28 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
   });
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2"><FolderOpen className="size-5 text-blue-400" />{t("Projecten")}</h1>
-          <p className="text-xs text-zinc-400 mt-0.5">{filtered.length} project{filtered.length !== 1 ? "en" : ""}</p>
+          <p className="text-xs text-zinc-400 mt-0.5">{t(filtered.length === 1 ? "cashflow.projectCountOne" : "cashflow.projectCount", { count: String(filtered.length) })}</p>
         </div>
-        <Button
-          render={<Link href="/cashflow/projects/new" />}
-          className="bg-blue-500 hover:bg-blue-400 text-white text-xs px-3 py-1.5"
+        <ButtonLink
+          href="/cashflow/projects/new"
+          className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5"
         >
           <Plus className="size-3.5 mr-1" />{t("Nieuw project")}
-        </Button>
+        </ButtonLink>
       </div>
 
       <div className="flex flex-wrap gap-3">
         <select
           value={filterClient}
           onChange={e => setFilterClient(e.target.value)}
-          className="text-xs leading-none bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-zinc-300 focus:outline-none focus:border-blue-500"
+          aria-label={t("Klant")}
+          className="min-h-11 max-w-full sm:min-h-8 text-xs leading-none bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-zinc-300 focus:outline-none focus:border-blue-500"
         >
-          <option value="">{t("Alle")} klanten</option>
+          <option value="">{t("Alle klanten")}</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
@@ -90,14 +94,14 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-white truncate">{p.name}</span>
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-3 wrap-anywhere">
                   <span className="text-xs text-zinc-400">{p.clientName}</span>
                   {p.tradeNameDisplay && <span className="text-xs text-zinc-500">{p.tradeNameDisplay}</span>}
                   {p.location && <span className="text-xs text-zinc-500">{p.location}</span>}
                 </div>
                 <div className="flex gap-4">
                   <span className="flex items-center gap-1 text-xs text-zinc-500">
-                    <FileText className="size-3" />{p.invoiceCount} facturen
+                    <FileText className="size-3" />{t(p.invoiceCount === 1 ? "cashflow.invoiceCountOne" : "cashflow.invoiceCount", { count: String(p.invoiceCount) })}
                   </span>
                   {p.totalBilled > 0 && (
                     <span className="flex items-center gap-1 text-xs text-blue-400">
@@ -106,16 +110,10 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
                   )}
                 </div>
               </div>
-              <div className="flex gap-1 ml-3">
-                <Link href={`/cashflow/invoices?projectId=${p.id}`} className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors">
-                  <FileText className="size-3.5" />
-                </Link>
-                <Link href={`/cashflow/projects/new?edit=${p.id}`} className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors">
-                  <Pencil className="size-3.5" />
-                </Link>
-                <button onClick={() => promptDelete(p)} disabled={deleting === p.id} className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer">
-                  <Trash2 className="size-3.5" />
-                </button>
+              <div className="ml-3 flex shrink-0">
+                <IconAction icon={FileText} label={t("Facturen")} subject={p.name} href={`/cashflow/invoices?projectId=${p.id}`} />
+                <IconAction icon={Pencil} label={t("Bewerken")} subject={p.name} href={`/cashflow/projects/new?edit=${p.id}`} />
+                <IconAction icon={Trash2} label={t("Verwijderen")} subject={p.name} tone="danger" onClick={() => promptDelete(p)} disabled={deleting === p.id} />
               </div>
             </div>
           ))}
@@ -142,7 +140,7 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
               </div>
               <button
                 onClick={() => setDeleteModalProject(null)}
-                className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800"
+                className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800"
                 aria-label={t("Sluiten")}
               >
                 <X className="size-4" />
@@ -211,7 +209,7 @@ export function ProjectsClient({ initialProjects, initialClients }: { initialPro
           </div>
         </ModalOverlay>
       )}
-    </div>
+    </ActionErrorScope>
   );
 }
 

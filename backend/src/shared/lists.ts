@@ -141,6 +141,13 @@ interface SnapshotItemSource {
   position: number;
 }
 
+interface Positioned {
+  id: string;
+  position: number;
+}
+
+export const byPosition = (a: Positioned, b: Positioned): number => a.position - b.position || a.id.localeCompare(b.id);
+
 export function buildRunSnapshot(
   groups: SnapshotGroupSource[],
   items: SnapshotItemSource[],
@@ -150,7 +157,6 @@ export function buildRunSnapshot(
   const day = today(now);
   const checked = new Set(checks.map((check) => check.itemId));
   const known = new Set(groups.map((group) => group.id));
-  const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
   const section = (name: string | null, rows: SnapshotItemSource[], due: boolean): RunSnapshotGroup => ({
     name,
     items: rows

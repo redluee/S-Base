@@ -57,7 +57,8 @@ function Card({ itemId, spec, origin, onClose }: { itemId: string; spec: CardSpe
           role="dialog"
           aria-modal="true"
           aria-label={displayTitle(item)}
-          className="pointer-events-auto flex max-h-[88dvh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-card lg:max-w-[760px]"
+          tabIndex={-1}
+          className="pointer-events-auto outline-none flex max-h-[88dvh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-card lg:max-w-[760px]"
         >
           <div {...grabber} className="flex h-6 shrink-0 touch-none cursor-grab items-center justify-center sm:hidden" aria-hidden>
             <span className="h-1 w-10 rounded-full bg-muted-foreground/40" />

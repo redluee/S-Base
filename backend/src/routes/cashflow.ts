@@ -6,7 +6,13 @@ import { ATTACHMENT_EXTENSIONS, saveUpload } from "../utils/uploads";
 
 const idParams = t.Object({ id: t.Numeric() });
 const optionalText = t.Optional(t.Nullable(t.String()));
-const optionalNumber = t.Optional(t.Nullable(t.Number()));
+const optionalId = t.Optional(t.Nullable(t.Number()));
+const MAX_AMOUNT = 1_000_000_000;
+const amount = t.Number({ minimum: -MAX_AMOUNT, maximum: MAX_AMOUNT });
+const optionalAmount = t.Optional(t.Nullable(amount));
+const optionalDate = t.Optional(
+  t.Nullable(t.Number({ minimum: Date.UTC(1900, 0, 1), maximum: Date.UTC(2999, 11, 31) })),
+);
 
 const tradeNameFields = {
   address: optionalText,
@@ -19,14 +25,14 @@ const clientFields = {
   address: optionalText,
   email: optionalText,
   kvkNumber: optionalText,
-  standardRate: optionalNumber,
+  standardRate: optionalAmount,
   paymentTermDays: t.Optional(t.Integer()),
   contractPdfPath: optionalText,
   contractPdfName: optionalText,
 };
 
 const projectFields = {
-  tradeNameId: optionalNumber,
+  tradeNameId: optionalId,
   description: optionalText,
   location: optionalText,
 };
@@ -35,21 +41,21 @@ const invoiceStatus = literals(INVOICE_STATUSES);
 
 const invoiceLine = t.Object({
   taskDescription: t.String(),
-  date: optionalNumber,
-  quantity: optionalNumber,
-  unitPrice: optionalNumber,
+  date: optionalDate,
+  quantity: optionalAmount,
+  unitPrice: optionalAmount,
   type: literals(INVOICE_LINE_TYPES),
   discountType: t.Optional(t.Nullable(literals(DISCOUNT_TYPES))),
-  discountValue: optionalNumber,
+  discountValue: optionalAmount,
 });
 
 const invoiceFields = {
-  projectId: optionalNumber,
-  tradeNameId: optionalNumber,
+  projectId: optionalId,
+  tradeNameId: optionalId,
   name: optionalText,
-  dateCreated: optionalNumber,
-  dateService: optionalNumber,
-  datePaid: optionalNumber,
+  dateCreated: optionalDate,
+  dateService: optionalDate,
+  datePaid: optionalDate,
   status: t.Optional(invoiceStatus),
   isKor: t.Optional(t.Boolean()),
   lines: t.Optional(t.Array(invoiceLine)),
@@ -57,8 +63,8 @@ const invoiceFields = {
 
 const expenseFields = {
   category: optionalText,
-  date: optionalNumber,
-  tradeNameId: optionalNumber,
+  date: optionalDate,
+  tradeNameId: optionalId,
   receiptPdfPath: optionalText,
   receiptPdfName: optionalText,
   notes: optionalText,
@@ -149,7 +155,7 @@ export const cashflowRoutes = new Elysia().group("/api/cashflow", (app) =>
       ({ params: { id }, body, userId }) => cashflow.invoices.markAsPaid(userId, id, body?.datePaid),
       {
         params: idParams,
-        body: t.Optional(t.Object({ datePaid: optionalNumber })),
+        body: t.Optional(t.Object({ datePaid: optionalDate })),
       },
     )
     .post(
@@ -173,12 +179,12 @@ export const cashflowRoutes = new Elysia().group("/api/cashflow", (app) =>
       }),
     })
     .post("/expenses", ({ userId, body }) => cashflow.expenses.create(userId, body), {
-      body: t.Object({ description: t.String(), amount: t.Number(), ...expenseFields }),
+      body: t.Object({ description: t.String(), amount, ...expenseFields }),
     })
     .get("/expenses/:id", ({ params: { id }, userId }) => cashflow.expenses.getById(userId, id), { params: idParams })
     .put("/expenses/:id", ({ params: { id }, body, userId }) => cashflow.expenses.update(userId, id, body), {
       params: idParams,
-      body: t.Object({ description: t.Optional(t.String()), amount: t.Optional(t.Number()), ...expenseFields }),
+      body: t.Object({ description: t.Optional(t.String()), amount: t.Optional(amount), ...expenseFields }),
     })
     .delete("/expenses/:id", ({ params: { id }, userId }) => cashflow.expenses.remove(userId, id), { params: idParams })
     .get("/dashboard", ({ userId, query }) => cashflow.dashboard.getStats(userId, query.year), {

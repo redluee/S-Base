@@ -13,5 +13,5 @@
 - `pdf/resume-pdf.tsx`: `@react-pdf/renderer` layout, the single source for both preview and download (lazy loaded, `downloadResumePDF`). Sizes come from `resumeTheme`/`PAGE` in `resume.ts` (pt units). The photo is loaded through `api.resume.photo`.
 - `resume.ts`: date formatting (Dutch months), column snapping, curated fonts (`CURATED_FONTS`: labels and files for the ids in `backend/src/shared/resume.ts`, which also holds the slider ranges). `resume-fonts.ts`: resolves curated/Google fonts to URLs. `resume.test.ts` covers `resume.ts`.
 - API client stays in `lib/api/resume.ts`, translations in `lib/resume-lang.ts`.
-- Curated font TTFs are in `public/fonts/resume/` (react-pdf needs TTF, not woff2).
+- Curated font TTFs are in `public/fonts/resume/`, Space Grotesk and Epilogue in `public/fonts/` (react-pdf needs TTF; the app itself uses the woff2 next to them).
 - Entries show the job title/degree in bold first, then organisation and place.

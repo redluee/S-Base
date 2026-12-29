@@ -8,14 +8,16 @@ import type { Resume } from "@backend/types/shared";
 import { t } from "@/lib/lang";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 export function ResumeListClient({ initialResumes, libraryCount }: { initialResumes: Resume[]; libraryCount: number }) {
   const { confirm, dialog } = useConfirm();
   const router = useRouter();
-  const [resumes, setResumes] = useState(initialResumes);
+  const [resumes, setResumes] = useServerState(initialResumes);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -32,11 +34,15 @@ export function ResumeListClient({ initialResumes, libraryCount }: { initialResu
   }
 
   async function handleDuplicate(id: number) {
+    setDuplicatingId(id);
+    setError("");
     try {
       const copy = await api.resume.resumes.duplicate(id);
       setResumes((prev) => [copy, ...prev]);
     } catch (err) {
       setError(apiErrorMessage(err, "Er ging iets mis"));
+    } finally {
+      setDuplicatingId(null);
     }
   }
 
@@ -63,9 +69,9 @@ export function ResumeListClient({ initialResumes, libraryCount }: { initialResu
       {libraryCount === 0 && (
         <div className="bg-zinc-900 border border-border rounded-2xl p-4 text-sm text-zinc-300 flex flex-wrap items-center gap-3">
           <span>{t("Begin met je profiel, ervaring en opleidingen invullen.")}</span>
-          <Link href="/resume/profile" className="text-fuchsia-300 font-semibold hover:underline">{t("Profiel")}</Link>
-          <Link href="/resume/experience" className="text-fuchsia-300 font-semibold hover:underline">{t("Ervaring")}</Link>
-          <Link href="/resume/education" className="text-fuchsia-300 font-semibold hover:underline">{t("Opleidingen")}</Link>
+          <Link href="/resume/profile" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Profiel")}</Link>
+          <Link href="/resume/experience" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Ervaring")}</Link>
+          <Link href="/resume/education" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Opleidingen")}</Link>
         </div>
       )}
 
@@ -112,9 +118,10 @@ export function ResumeListClient({ initialResumes, libraryCount }: { initialResu
               <button
                 type="button"
                 onClick={() => handleDuplicate(r.id)}
+                disabled={duplicatingId === r.id}
                 aria-label={t("Dupliceren")}
                 title={t("Dupliceren")}
-                className="size-11 sm:size-9 flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                className="size-11 sm:size-9 flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer disabled:cursor-wait disabled:opacity-50"
               >
                 <Copy className="size-4" />
               </button>

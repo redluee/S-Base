@@ -5,6 +5,7 @@ import { Download, Copy, Upload, AlertTriangle, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import { api, apiErrorMessage, type MinorSprint, type MinorSprintFull } from "@/lib/api";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { readImportFile, type ImportedSprint } from "./sprint-import-data";
 
 interface MinorSprintImportModalProps {
   isOpen: boolean;
@@ -14,6 +15,8 @@ interface MinorSprintImportModalProps {
   currentSprintName?: string;
   sprints?: MinorSprint[];
 }
+
+class ArchiveError extends Error {}
 
 export function MinorSprintImportModal({
   isOpen,
@@ -32,6 +35,7 @@ export function MinorSprintImportModal({
   const [isDragging, setIsDragging] = useState(false);
   const [fetchedSprints, setFetchedSprints] = useState<MinorSprint[]>([]);
   const existingSprints = sprints && sprints.length > 0 ? sprints : fetchedSprints;
+  const [imported, setImported] = useState<MinorSprintFull[]>([]);
   const [conflictAction, setConflictAction] = useState<"overwrite" | "new">("new");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -44,46 +48,42 @@ export function MinorSprintImportModal({
     }
   }, [isOpen, sprints]);
 
-  const detectedSprint = useMemo(() => {
-    if (!jsonText.trim()) return null;
-    try {
-      const parsed = JSON.parse(jsonText);
-      const data =
-        parsed && typeof parsed === "object" && (parsed as { sprint?: unknown }).sprint && typeof (parsed as { sprint?: unknown }).sprint === "object"
-          ? (parsed as { sprint: Record<string, unknown> }).sprint
-          : (parsed as Record<string, unknown>);
-      if (!data || typeof data !== "object") return null;
+  const file = useMemo(() => readImportFile(jsonText), [jsonText]);
+  const sprintsInFile = file.kind === "sprints" ? file.sprints : [];
+  const single = sprintsInFile.length === 1 ? sprintsInFile[0] : null;
 
-      const sprintNumber = typeof data.sprintNumber === "string" ? data.sprintNumber.trim() : "";
-      const storiesCount = Array.isArray(data.stories) ? data.stories.length : 0;
-      const isStoryPayload = Boolean(data.storyTypeCode && !data.stories && !data.sprintNumber);
-
-      return { data, sprintNumber, storiesCount, isStoryPayload };
-    } catch {
-      return null;
-    }
-  }, [jsonText]);
-
-  const overlappingSprint = useMemo(() => {
-    if (!detectedSprint || !detectedSprint.sprintNumber) return null;
-    const numberLower = detectedSprint.sprintNumber.toLowerCase();
-    return (
-      existingSprints.find((s) => {
-        if (currentSprintId && s.id === currentSprintId) return false;
-        return s.sprintNumber.trim().toLowerCase() === numberLower;
-      }) || null
-    );
-  }, [detectedSprint, existingSprints, currentSprintId]);
+  const overlappingSprint =
+    (single?.sprintNumber &&
+      existingSprints.find(
+        (s) =>
+          s.id !== currentSprintId && s.sprintNumber.trim().toLowerCase() === single.sprintNumber.toLowerCase()
+      )) ||
+    null;
 
   if (!isOpen) return null;
+
+  function changeText(text: string) {
+    setJsonText(text);
+    setImported([]);
+    setError(null);
+  }
+
+  // An import that is running keeps its text and its window: closing would hide a failure
+  function handleClose() {
+    if (isImporting) return;
+    onClose();
+    const last = imported[imported.length - 1];
+    if (!last) return;
+    changeText("");
+    onSuccess(last);
+  }
 
   async function handlePasteClipboard() {
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard) {
         const text = await navigator.clipboard.readText();
         if (text) {
-          setJsonText(text);
-          setError(null);
+          changeText(text);
         }
       }
     } catch (err) {
@@ -96,12 +96,12 @@ export function MinorSprintImportModal({
       setError(t("Kies een geldig .json bestand."));
       return;
     }
+    if (isImporting) return;
     const reader = new FileReader();
     reader.onload = (e) => {
       const text = e.target?.result;
       if (typeof text === "string") {
-        setJsonText(text);
-        setError(null);
+        changeText(text);
       }
     };
     reader.onerror = () => {
@@ -118,6 +118,47 @@ export function MinorSprintImportModal({
     }
   }
 
+  async function importSingle({ data }: ImportedSprint): Promise<MinorSprintFull> {
+    if (overlappingSprint && conflictAction === "overwrite") {
+      return api.minor.sprints.import(data, overlappingSprint.id, { overwrite: true });
+    }
+    if (overlappingSprint) return importAsNew(data);
+    return api.minor.sprints.import(data, importTarget === "current" ? currentSprintId : undefined);
+  }
+
+  async function importAsNew(data: Record<string, unknown>): Promise<MinorSprintFull> {
+    const { nextNumber } = await api.minor.sprints.nextNumber();
+    return api.minor.sprints.import(data, undefined, {
+      customSprintNumber: nextNumber,
+      customName: `Sprint ${nextNumber}`,
+    });
+  }
+
+  async function importArchive(sprints: ImportedSprint[]): Promise<MinorSprintFull> {
+    const done = [...imported];
+    const taken = new Set([...existingSprints, ...done].map((s) => s.sprintNumber.trim().toLowerCase()));
+    for (const { data, name, sprintNumber } of sprints.slice(done.length)) {
+      try {
+        const sprint = await (taken.has(sprintNumber.toLowerCase())
+          ? importAsNew(data)
+          : api.minor.sprints.import(data));
+        taken.add(sprint.sprintNumber.trim().toLowerCase());
+        done.push(sprint);
+        setImported([...done]);
+      } catch (err) {
+        throw new ArchiveError(
+          t("minor.importStopped", {
+            done: String(done.length),
+            count: String(sprints.length),
+            name,
+            error: apiErrorMessage(err, "minor.actionFailed"),
+          })
+        );
+      }
+    }
+    return done[done.length - 1];
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!jsonText.trim()) {
@@ -125,7 +166,7 @@ export function MinorSprintImportModal({
       return;
     }
 
-    if (detectedSprint?.isStoryPayload) {
+    if (file.kind === "story") {
       setError(
         t(
           "Dit bestand bevat een losse user story in plaats van een sprint. Gebruik de story importknop op een sprintpagina."
@@ -133,17 +174,8 @@ export function MinorSprintImportModal({
       );
       return;
     }
-
-    let parsedData: unknown;
-    try {
-      parsedData = JSON.parse(jsonText);
-    } catch {
+    if (file.kind === "invalid") {
       setError(t("Ongeldig JSON-formaat. Controleer de syntax."));
-      return;
-    }
-
-    if (!parsedData || typeof parsedData !== "object") {
-      setError(t("Ongeldige JSON structuur."));
       return;
     }
 
@@ -151,31 +183,12 @@ export function MinorSprintImportModal({
     setError(null);
 
     try {
-      let result: MinorSprintFull;
-
-      if (overlappingSprint) {
-        if (conflictAction === "overwrite") {
-          result = await api.minor.sprints.import(parsedData, overlappingSprint.id, {
-            overwrite: true,
-          });
-        } else {
-          const { nextNumber } = await api.minor.sprints.nextNumber();
-          result = await api.minor.sprints.import(parsedData, undefined, {
-            customSprintNumber: nextNumber,
-            customName: `Sprint ${nextNumber}`,
-          });
-        }
-      } else {
-        const targetId = importTarget === "current" && currentSprintId ? currentSprintId : undefined;
-        result = await api.minor.sprints.import(parsedData, targetId);
-      }
-
-      setJsonText("");
+      const result = single ? await importSingle(single) : await importArchive(sprintsInFile);
+      changeText("");
       onSuccess(result);
       onClose();
     } catch (err: unknown) {
-      setError(apiErrorMessage(err, "minor.actionFailed"));
-      setError(apiErrorMessage(err, "Fout bij importeren van sprint."));
+      setError(err instanceof ArchiveError ? err.message : apiErrorMessage(err, "Fout bij importeren van sprint."));
     } finally {
       setIsImporting(false);
     }
@@ -184,7 +197,7 @@ export function MinorSprintImportModal({
   return (
     <ModalOverlay
       open={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       label={t("Sprint Importeren (JSON)")}
       className="p-3 sm:p-4 overflow-y-auto"
     >
@@ -196,8 +209,9 @@ export function MinorSprintImportModal({
           </h2>
           <button
             type="button"
-            onClick={onClose}
-            className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+            onClick={handleClose}
+            disabled={isImporting}
+            className="disabled:opacity-50 max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
           >
@@ -258,7 +272,8 @@ export function MinorSprintImportModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-zinc-400 hover:text-zinc-200 flex items-center gap-1 font-medium cursor-pointer text-xs"
+                  disabled={isImporting}
+                  className="disabled:opacity-50 max-sm:min-h-11 text-zinc-400 hover:text-zinc-200 flex items-center gap-1 font-medium cursor-pointer text-xs"
                 >
                   <Upload className="size-3 text-zinc-400" />
                   <span>{t("Bestand kiezen (.json)")}</span>
@@ -266,7 +281,8 @@ export function MinorSprintImportModal({
                 <button
                   type="button"
                   onClick={handlePasteClipboard}
-                  className="text-zinc-400 hover:text-white flex items-center gap-1 font-medium cursor-pointer text-xs"
+                  disabled={isImporting}
+                  className="disabled:opacity-50 max-sm:min-h-11 text-zinc-400 hover:text-white flex items-center gap-1 font-medium cursor-pointer text-xs"
                 >
                   <Copy className="size-3 text-zinc-400" />
                   <span>{t("Plakken vanuit klembord")}</span>
@@ -287,16 +303,21 @@ export function MinorSprintImportModal({
             >
               <textarea
                 rows={9}
+                aria-label={t("minor.importJson")}
                 value={jsonText}
-                onChange={(e) => {
-                  setJsonText(e.target.value);
-                  setError(null);
-                }}
+                onChange={(e) => changeText(e.target.value)}
+                readOnly={isImporting}
                 placeholder={`{\n  "sprintNumber": "1",\n  "startDate": "2026-09-07",\n  "durationDays": 14,\n  "stories": [\n    {\n      "storyTypeCode": "US",\n      "title": "Voorbeeld story",\n      "learningOutcomes": [1, 2],\n      "acceptanceCriteria": [\n        { "text": "Criterium 1", "isCompleted": true }\n      ]\n    }\n  ]\n}`}
                 className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs font-mono text-zinc-200 focus:outline-none focus:border-brand"
               />
             </div>
           </div>
+
+          {sprintsInFile.length > 1 && (
+            <p className="rounded-xl border border-white/5 bg-zinc-950 p-3 text-xs text-zinc-300">
+              {t("minor.importCount", { count: String(sprintsInFile.length) })}
+            </p>
+          )}
 
           {overlappingSprint && (
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-amber-500/30 space-y-3 animate-in fade-in duration-150">
@@ -363,7 +384,7 @@ export function MinorSprintImportModal({
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
+            <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
               <AlertTriangle className="size-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -372,15 +393,16 @@ export function MinorSprintImportModal({
           <div className="pt-2 flex items-center justify-end gap-2">
             <button
               type="button"
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer transition-colors"
+              onClick={handleClose}
+              disabled={isImporting}
+              className="disabled:opacity-50 max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer transition-colors"
             >
               {t("Annuleren")}
             </button>
             <button
               type="submit"
               disabled={isImporting || !jsonText.trim()}
-              className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
             >
               <Download className="size-3.5" />
               <span>{isImporting ? t("Importeren...") : t("Importeren")}</span>

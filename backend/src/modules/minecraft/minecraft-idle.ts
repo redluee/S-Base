@@ -1,4 +1,5 @@
 import type { MinecraftService } from "./index";
+import type { ServerRow } from "./minecraft-servers";
 
 const DEFAULT_AUTO_SHUTDOWN_MINUTES = 15;
 const DEFAULT_IDLE_CHECK_INTERVAL_MS = 15000;
@@ -7,13 +8,18 @@ export class MinecraftIdle {
   autoShutdownMinutes: number = Number(process.env.MC_EMPTY_SHUTDOWN_MINUTES) || DEFAULT_AUTO_SHUTDOWN_MINUTES;
   private readonly emptySince = new Map<string, number>();
   private interval: ReturnType<typeof setInterval> | null = null;
+  private checking = false;
 
-  constructor(private readonly parts: Pick<MinecraftService, "lifecycle" | "players" | "servers">) {}
+  constructor(private readonly parts: Pick<MinecraftService, "lifecycle" | "players" | "properties" | "servers">) {}
 
   start(intervalMs = DEFAULT_IDLE_CHECK_INTERVAL_MS) {
     if (this.interval) return;
     this.interval = setInterval(() => {
-      this.check().catch(() => {});
+      if (this.checking) return;
+      this.checking = true;
+      void this.check().finally(() => {
+        this.checking = false;
+      });
     }, intervalMs);
   }
 
@@ -37,28 +43,42 @@ export class MinecraftIdle {
   }
 
   async check() {
-    const maxIdleMs = Math.max(1, this.autoShutdownMinutes) * 60 * 1000;
-    const now = Date.now();
-
-    for (const { slug } of this.parts.servers.rows()) {
-      if (!this.parts.lifecycle.isRunning(slug)) {
-        this.clearEmpty(slug);
-        continue;
-      }
-      if (this.parts.players.getOnline(slug).length > 0) {
-        this.clearEmpty(slug);
-        continue;
-      }
-      const since = this.emptySince.get(slug);
-      if (since === undefined) {
-        this.markEmpty(slug, now);
-      } else if (now - since >= maxIdleMs) {
-        console.log(
-          `[Minecraft] Server "${slug}" auto-stopping: no players online for ${this.autoShutdownMinutes} minutes.`,
-        );
-        this.clearEmpty(slug);
-        await this.parts.lifecycle.stopServer(slug);
+    for (const server of this.parts.servers.rows()) {
+      try {
+        await this.checkServer(server);
+      } catch (err) {
+        console.error(`[Minecraft] Idle check for "${server.slug}" failed:`, err);
       }
     }
+  }
+
+  private async checkServer(server: ServerRow) {
+    const { slug } = server;
+    if (!this.parts.lifecycle.isRunning(slug)) {
+      this.clearEmpty(slug);
+      this.parts.lifecycle.closeStaleSessions(slug);
+      return;
+    }
+    if ((await this.countPlayers(server)) > 0) {
+      this.clearEmpty(slug);
+      return;
+    }
+    const now = Date.now();
+    const since = this.emptySince.get(slug);
+    if (since === undefined) {
+      this.markEmpty(slug, now);
+    } else if (now - since >= Math.max(1, this.autoShutdownMinutes) * 60 * 1000) {
+      console.log(
+        `[Minecraft] Server "${slug}" auto-stopping: no players online for ${this.autoShutdownMinutes} minutes.`,
+      );
+      this.clearEmpty(slug);
+      await this.parts.lifecycle.stopServer(slug);
+    }
+  }
+
+  private async countPlayers({ slug, serverId }: ServerRow): Promise<number> {
+    const ping = await this.parts.properties.ping(slug);
+    if (ping) this.parts.players.reconcile(serverId, ping);
+    return Math.max(ping?.onlineCount ?? 0, this.parts.players.getOnline(slug).length);
   }
 }

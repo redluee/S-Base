@@ -30,6 +30,8 @@ export const api = {
       method: "POST",
     }),
 
+  health: () => request<{ status: string }>("/health"),
+
   me: () =>
     request<{ user: AuthUser }>("/auth/me"),
 
@@ -50,5 +52,5 @@ export const api = {
   dashboard: dashboardApi,
 };
 
-export { ApiError, apiErrorMessage } from "./core";
+export { ApiError, apiErrorMessage, isUserChanged } from "./core";
 export * from "./types";

@@ -71,6 +71,27 @@
       "when": 1787262140812,
       "tag": "0009_amazing_calypso",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1798504695678,
+      "tag": "0065_workout_session_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "6",
+      "when": 1798505255213,
+      "tag": "0066_todo_client_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1798509932875,
+      "tag": "0067_minecraft_template_values",
+      "breakpoints": true
     }
   ]
 }

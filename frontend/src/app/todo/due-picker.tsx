@@ -63,7 +63,7 @@ export function DuePicker({ value, onChange, emptyLabel, disabled = false }: Due
               e.preventDefault();
               onChange(null);
             }}
-            className="relative z-10 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+            className="relative z-10 flex size-9 items-center justify-center rounded-full text-muted-foreground after:absolute after:-inset-1 hover:text-foreground"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>

@@ -3,7 +3,7 @@
 import { Tag, X, Plus, CornerDownRight, CheckSquare } from "lucide-react";
 import { t } from "@/lib/lang";
 import type { MinorStoryType } from "@/lib/api";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 
 interface StoryTypeModalProps {
   editingType: MinorStoryType | null;
@@ -45,7 +45,7 @@ export function StoryTypeModal({
   onSubmit,
 }: StoryTypeModalProps) {
   return (
-  <ModalOverlay
+  <FormOverlay
     open
     onClose={() => onClose()}
     label={editingType ? t("Story Type bewerken") : t("Story Type toevoegen")}
@@ -60,7 +60,7 @@ export function StoryTypeModal({
         <button
           type="button"
           onClick={() => onClose()}
-          className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+          className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
           title={t("Sluiten")}
           aria-label={t("Sluiten")}
         >
@@ -70,8 +70,8 @@ export function StoryTypeModal({
 
       <form onSubmit={onSubmit} className="space-y-4 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-zinc-400 mb-1">{t("Type Code")}</label>
+          <label className="block">
+            <span className="block text-zinc-400 mb-1">{t("Type Code")}</span>
             <input
               type="text"
               placeholder={t("bijv. TS of BUG")}
@@ -79,46 +79,46 @@ export function StoryTypeModal({
               value={typeCode}
               onChange={(e) => setTypeCode(e.target.value)}
               disabled={Boolean(editingType && editingType.isDefault)}
-              className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono uppercase focus:outline-none focus:border-brand disabled:opacity-60 disabled:cursor-not-allowed"
+              className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono uppercase focus:outline-none focus:border-brand disabled:opacity-60 disabled:cursor-not-allowed"
               required
             />
-          </div>
-          <div>
-            <label className="block text-zinc-400 mb-1">{t("Type Naam")}</label>
+          </label>
+          <label className="block">
+            <span className="block text-zinc-400 mb-1">{t("Type Naam")}</span>
             <input
               type="text"
               placeholder={t("bijv. Technical Story")}
               value={typeName}
               onChange={(e) => setTypeName(e.target.value)}
-              className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+              className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
-          </div>
+          </label>
         </div>
 
-        <div>
-          <label className="block text-zinc-400 mb-1">{t("Omschrijving (optioneel)")}</label>
+        <label className="block">
+          <span className="block text-zinc-400 mb-1">{t("Omschrijving (optioneel)")}</span>
           <input
             type="text"
             placeholder={t("Korte beschrijving van wanneer dit type gebruikt wordt")}
             value={typeDesc}
             onChange={(e) => setTypeDesc(e.target.value)}
-            className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+            className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
           />
-        </div>
+        </label>
 
-        <div>
-          <label className="block text-zinc-400 mb-1">{t("Kleur")}</label>
+        <label className="block">
+          <span className="block text-zinc-400 mb-1">{t("Kleur")}</span>
           <div className="flex items-center gap-3">
             <input
               type="color"
               value={typeColor}
               onChange={(e) => setTypeColor(e.target.value)}
-              className="size-8 rounded-lg bg-zinc-950 border border-white/10 cursor-pointer p-0.5"
+              className="size-11 sm:size-8 rounded-lg bg-zinc-950 border border-white/10 cursor-pointer p-0.5"
             />
             <span className="font-mono text-zinc-400 text-xs">{typeColor}</span>
           </div>
-        </div>
+        </label>
 
         <div className="space-y-2.5 pt-2 border-t border-white/10">
           <div className="flex items-center justify-between">
@@ -133,7 +133,7 @@ export function StoryTypeModal({
               <button
                 type="button"
                 onClick={() => addTypeQualityCriterion(0)}
-                className="text-brand hover:underline flex items-center gap-1 text-xs font-semibold cursor-pointer"
+                className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1 text-xs font-semibold cursor-pointer"
               >
                 <Plus className="size-3.5" />
                 <span>{t("Criterium")}</span>
@@ -142,7 +142,7 @@ export function StoryTypeModal({
               <button
                 type="button"
                 onClick={() => addTypeQualityCriterion(1)}
-                className="text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs font-semibold cursor-pointer"
+                className="max-sm:min-h-11 text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs font-semibold cursor-pointer"
                 title={t("Subtaak toevoegen")}
               >
                 <CornerDownRight className="size-3" />
@@ -170,7 +170,7 @@ export function StoryTypeModal({
                     <span className="text-zinc-500 font-mono text-[11px] w-4 shrink-0 text-center">
                       {isSub ? "↳" : `${idx + 1}.`}
                     </span>
-                    <input
+                    <input aria-label={isSub ? t("Sub-kwaliteitseis...") : t("Kwaliteitseis omschrijving...")}
                       ref={(el) => {
                         if (typeFocusTarget === idx && el) {
                           el.focus();
@@ -186,7 +186,7 @@ export function StoryTypeModal({
                         );
                       }}
                       placeholder={isSub ? t("Sub-kwaliteitseis...") : t("Kwaliteitseis omschrijving...")}
-                      className="flex-1 min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
+                      className="max-sm:min-h-11 flex-1 min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-brand transition-colors placeholder-zinc-500"
                     />
                     <button
                       type="button"
@@ -196,7 +196,7 @@ export function StoryTypeModal({
                         );
                       }}
                       title={isSub ? t("Terugspringen naar hoofdtaak") : t("Inspringen als subtaak")}
-                      className={`p-1.5 rounded transition-colors cursor-pointer shrink-0 ${
+                      className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 rounded transition-colors cursor-pointer shrink-0 ${
                         isSub
                           ? "text-brand bg-brand/10 hover:bg-brand/20"
                           : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5"
@@ -207,8 +207,8 @@ export function StoryTypeModal({
                     <button
                       type="button"
                       onClick={() => setTypeQualityCriteria((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-zinc-500 hover:text-red-400 p-1.5 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-                      title={t("Verwijderen")}
+                      className="max-sm:min-h-11 max-sm:min-w-11 text-zinc-500 hover:text-red-400 p-1.5 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                      aria-label={t("Verwijderen")}
                     >
                       ✕
                     </button>
@@ -223,20 +223,20 @@ export function StoryTypeModal({
           <button
             type="button"
             onClick={() => onClose()}
-            className="px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
+            className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
           >
             {t("Annuleren")}
           </button>
           <button
             type="submit"
             disabled={savingType}
-            className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
           >
             {savingType ? t("Opslaan...") : t("Opslaan")}
           </button>
         </div>
       </form>
     </div>
-  </ModalOverlay>
+  </FormOverlay>
   );
 }

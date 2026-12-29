@@ -1,9 +1,11 @@
 import { ApiError } from "@/lib/api/core";
 import type { ListsApi } from "@/lib/api/lists";
+import { createOfflineQueue, withKey } from "@/lib/offline-queue";
+import { type OfflineStorage, removeKey } from "@/lib/offline-storage";
 import { applyAll, applyOp } from "./apply";
 import { EMPTY_DATA, type ListsData } from "./data";
 import { classifyError, enqueueOp, type QueuedOp } from "./ops";
-import { clearStorage, type ListsStorage, loadData, loadQueue, saveData, saveQueue } from "./storage";
+import { LISTS_CACHE_KEY, LISTS_QUEUE_KEY, loadData, saveData } from "./storage";
 
 export type ListsTransport = Pick<ListsApi, "snapshot" | "put" | "remove" | "restore" | "check">;
 
@@ -14,10 +16,12 @@ export interface EngineEvents {
 
 export interface EngineDeps {
   api: ListsTransport;
-  storage: ListsStorage | null;
+  storage: OfflineStorage | null;
   isOnline: () => boolean;
   initial?: ListsData | null;
   events?: EngineEvents;
+  /** Runs the sending of stored changes while no other tab does. */
+  exclusive?: (work: () => Promise<void>) => Promise<void>;
   now?: () => string;
   refreshDelayMs?: number;
   retryDelayMs?: number;
@@ -45,7 +49,8 @@ export function createListsEngine(deps: EngineDeps) {
   const now = deps.now ?? (() => new Date().toISOString());
   let handlers: EngineEvents = deps.events ?? {};
   const events = () => handlers;
-  let queue = loadQueue(storage);
+  const stored = createOfflineQueue<QueuedOp>(storage, LISTS_QUEUE_KEY);
+  let queue = stored.load().ops;
   const cached = deps.initial ?? loadData(storage);
   let data = applyAll(cached ?? EMPTY_DATA, queue, now());
   let loaded = cached !== null;
@@ -77,13 +82,15 @@ export function createListsEngine(deps: EngineDeps) {
   }
   function setQueue(next: QueuedOp[]) {
     queue = next;
-    saveQueue(storage, queue);
+    stored.save(queue);
   }
-  function wipe() {
-    queue = [];
+  // The unsent changes stay on the device: they go out once this user is logged in again.
+  function endSession() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
     data = EMPTY_DATA;
     loaded = false;
-    clearStorage(storage);
+    removeKey(storage, LISTS_CACHE_KEY);
     emit();
     events().onUnauthorized?.();
   }
@@ -106,11 +113,15 @@ export function createListsEngine(deps: EngineDeps) {
   async function runFlush(): Promise<void> {
     let dropped = false;
     while (queue.length > 0) {
+      if (stored.isSentElsewhere(queue[0])) {
+        setQueue(queue.slice(1));
+        continue;
+      }
       try {
         await send(api, queue[0]);
       } catch (err) {
         const kind = classifyError(err);
-        if (kind === "unauthorized") return wipe();
+        if (kind === "unauthorized") return endSession();
         if (kind === "transient") {
           networkDown = true;
           scheduleRetry();
@@ -132,7 +143,7 @@ export function createListsEngine(deps: EngineDeps) {
   function flush(): Promise<void> {
     if (flushing) return flushing;
     if (!deps.isOnline() || queue.length === 0) return Promise.resolve();
-    flushing = runFlush().finally(() => {
+    flushing = (deps.exclusive?.(runFlush) ?? runFlush()).finally(() => {
       flushing = null;
       emit();
     });
@@ -141,7 +152,7 @@ export function createListsEngine(deps: EngineDeps) {
 
   function commit(ops: QueuedOp[]) {
     const frozen = flushing ? 1 : 0;
-    for (const op of ops) {
+    for (const op of ops.map(withKey)) {
       data = applyOp(data, op, now());
       setQueue([...queue.slice(0, frozen), ...enqueueOp(queue.slice(frozen), op)]);
     }
@@ -169,7 +180,7 @@ export function createListsEngine(deps: EngineDeps) {
       return true;
     } catch (err) {
       const kind = classifyError(err);
-      if (kind === "unauthorized") wipe();
+      if (kind === "unauthorized") endSession();
       else if (kind === "transient") {
         networkDown = true;
         emit();
@@ -189,7 +200,7 @@ export function createListsEngine(deps: EngineDeps) {
     try {
       return await work();
     } catch (err) {
-      if (classifyError(err) === "unauthorized") wipe();
+      if (classifyError(err) === "unauthorized") endSession();
       throw err;
     }
   }

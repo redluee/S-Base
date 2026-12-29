@@ -124,7 +124,7 @@ export function ExerciseMergeModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="flex items-start gap-2 p-3 text-xs rounded-xl bg-destructive/10 text-destructive ring-1 ring-destructive/20">
+            <div role="alert" className="flex items-start gap-2 p-3 text-xs rounded-xl bg-destructive/10 text-destructive ring-1 ring-destructive/20">
               <AlertCircle className="size-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -149,7 +149,7 @@ export function ExerciseMergeModal({
               </div>
             ) : (
               <div className="space-y-2">
-                <input
+                <input aria-label={t("Target exercise")}
                   type="text"
                   value={targetName}
                   onChange={(e) => setTargetName(e.target.value)}

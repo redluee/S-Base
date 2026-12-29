@@ -57,7 +57,7 @@ interface WeightTypePanelProps {
   category: string;
   equipment: string;
   isAssisted: boolean;
-  onChange: (category: string, equipment: string) => void;
+  onChange: (category: string, equipment: string, isAssisted?: boolean) => void;
   onToggleAssisted: (val: boolean) => void;
   onClose: () => void;
 }

@@ -54,7 +54,6 @@ export function TaskRow({ task }: { task: TodoTask }) {
       <button
         type="button"
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-3 pl-1 text-left focus-visible:outline-2 focus-visible:outline-brand"
-        aria-label={t("todo.row.open", { title: task.title })}
         onClick={() => ui.openTask(task.id, rowRef.current?.getBoundingClientRect() ?? null)}
         onKeyDown={(e) => {
           if (e.key !== "Delete") return;
@@ -85,20 +84,22 @@ export function TaskRow({ task }: { task: TodoTask }) {
                 </span>
               )}
               {task.subtasks.length > 0 && (
-                <span
-                  className="flex shrink-0 items-center gap-1 tabular-nums"
-                  aria-label={t("todo.row.subtasks", { done: String(done), total: String(task.subtasks.length) })}
-                >
+                <span className="flex shrink-0 items-center gap-1 tabular-nums">
                   <ListChecks className="size-3.5" aria-hidden="true" />
-                  {done}/{task.subtasks.length}
+                  <span aria-hidden="true">
+                    {done}/{task.subtasks.length}
+                  </span>
+                  <span className="sr-only">
+                    {t("todo.row.subtasks", { done: String(done), total: String(task.subtasks.length) })}
+                  </span>
                 </span>
               )}
-              {hasNotes && <StickyNote className="size-3.5 shrink-0" aria-label={t("todo.row.notes")} />}
-              {task.link && <Link2 className="size-3.5 shrink-0" aria-label={t(`todo.source.${task.link.module}`)} />}
+              {hasNotes && <StickyNote className="size-3.5 shrink-0" role="img" aria-label={t("todo.row.notes")} />}
+              {task.link && <Link2 className="size-3.5 shrink-0" role="img" aria-label={t(`todo.source.${task.link.module}`)} />}
             </span>
           )}
         </span>
-        {task.flagged && <Flag className="size-4 shrink-0 fill-brand text-brand" aria-label={t("todo.row.flagged")} />}
+        {task.flagged && <Flag className="size-4 shrink-0 fill-brand text-brand" role="img" aria-label={t("todo.row.flagged")} />}
       </button>
       <button
         type="button"
@@ -110,8 +111,7 @@ export function TaskRow({ task }: { task: TodoTask }) {
         <Trash2 className="size-4" aria-hidden="true" />
       </button>
       <span
-        role="presentation"
-        aria-label={t("todo.row.reorder")}
+        title={t("todo.row.reorder")}
         className="hidden size-11 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground/60 [@media(hover:hover)_and_(pointer:fine)]:-ml-3 [@media(hover:hover)_and_(pointer:fine)]:flex"
       >
         <GripVertical className="size-4" aria-hidden="true" />

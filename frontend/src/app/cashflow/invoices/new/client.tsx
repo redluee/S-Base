@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { t } from "@/lib/lang";
 import { api, ApiError, apiErrorMessage } from "@/lib/api";
 import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
-import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, type InvoiceStatus } from "@backend/shared/cashflow";
+import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, keepsPaymentDueDate, type InvoiceStatus } from "@backend/shared/cashflow";
 import { today } from "@backend/shared/dates";
 import { Send } from "lucide-react";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { Button } from "@/components/ui/button";
 import {
   toTs,
@@ -22,8 +23,6 @@ import { formatServicePeriod, getServicePeriod } from "../../cashflow-service-pe
 import { ClientSection } from "./client-section";
 import { DetailsSection } from "./details-section";
 import { LinesSection } from "./lines-section";
-import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
 import { CashflowEmailInvoiceModal } from "../../cashflow-email-modal";
 
 function linesFromInvoice(inv: CashflowInvoiceFull): InvoiceLine[] {
@@ -71,7 +70,6 @@ export function NewInvoiceClient({
   tradeNames: CashflowTradeName[];
   nextInvoiceNumber: string;
 }) {
-  const { error: actionError, report } = useActionError();
   const router = useRouter();
   const inv = initialInvoice;
 
@@ -99,12 +97,6 @@ export function NewInvoiceClient({
   const [lines, setLines] = useState<InvoiceLine[]>(() => (inv ? linesFromInvoice(inv) : emptyLines()));
 
   const [showNewClient, setShowNewClient] = useState(false);
-  const [newClientName, setNewClientName] = useState("");
-  const [newClientEmail, setNewClientEmail] = useState("");
-  const [newClientAddress, setNewClientAddress] = useState("");
-  const [newClientKvk, setNewClientKvk] = useState("");
-  const [newClientRate, setNewClientRate] = useState("");
-  const [creatingClient, setCreatingClient] = useState(false);
 
   const updateFirstLineRate = (rate: number | null | undefined) => {
     if (rate !== undefined && rate !== null) {
@@ -124,6 +116,7 @@ export function NewInvoiceClient({
     } else {
       const cid = selected.id;
       setClientId(cid);
+      setFieldErrors(prev => ({ ...prev, clientId: undefined }));
       if (selected.standardRate !== undefined && selected.standardRate !== null) {
         updateFirstLineRate(selected.standardRate);
       }
@@ -160,7 +153,9 @@ export function NewInvoiceClient({
   const selectedClient = clients.find(c => c.id === Number(clientId));
 
   const paymentTermDays = selectedClient?.paymentTermDays ?? DEFAULT_PAYMENT_TERM_DAYS;
-  const paymentDueDate = toDate(computePaymentDueDate(toTs(dateCreated), paymentTermDays));
+  const invoiceDate = toTs(dateCreated);
+  const dueDateKept = !!inv && keepsPaymentDueDate(inv, { clientId: Number(clientId), dateCreated: invoiceDate });
+  const paymentDueDate = dueDateKept ? inv.paymentDueDate : computePaymentDueDate(invoiceDate, paymentTermDays);
 
   function addLine() {
     const rate = selectedClient?.standardRate ?? 0;
@@ -191,30 +186,10 @@ export function NewInvoiceClient({
     setLines(prev => recalculateLines(prev.filter(l => l.localId !== id)));
   }
 
-  async function handleCreateClient() {
-    if (!newClientName.trim()) return;
-    setCreatingClient(true);
-    try {
-      const created = await api.cashflow.clients.create({
-        name: newClientName.trim(),
-        email: newClientEmail.trim() || null,
-        address: newClientAddress.trim() || null,
-        kvkNumber: newClientKvk.trim() || null,
-        standardRate: newClientRate ? Number(newClientRate) : null,
-      });
-      setClients(prev => [...prev, created]);
-      setClientId(created.id);
-      setFieldErrors(prev => ({ ...prev, clientId: undefined }));
-      if (created.standardRate !== undefined && created.standardRate !== null) {
-        updateFirstLineRate(created.standardRate);
-      }
-      setShowNewClient(false);
-      setNewClientName(""); setNewClientEmail(""); setNewClientAddress(""); setNewClientKvk(""); setNewClientRate("");
-    } catch (err) {
-    report(err, "cashflow.actionFailed");
-  } finally {
-      setCreatingClient(false);
-    }
+  function handleClientCreated(created: CashflowClient) {
+    setClients(prev => [...prev, created]);
+    handleSelectClient(created);
+    setShowNewClient(false);
   }
 
   const total = lines.reduce((s, l) => s + l.totalCost, 0);
@@ -280,31 +255,19 @@ export function NewInvoiceClient({
 
   return (
     <div className="px-4 sm:px-6 py-6 max-w-4xl mx-auto space-y-6">
-      <InlineAlert>{actionError}</InlineAlert>
       <h1 className="text-xl font-bold text-white">{editId ? t("Factuur bewerken") : t("Nieuwe factuur")}</h1>
 
       <ClientSection
         clientId={clientId}
         clients={clients}
-        creatingClient={creatingClient}
         fieldErrors={fieldErrors}
         filteredProjects={filteredProjects}
-        handleCreateClient={handleCreateClient}
+        onClientCreated={handleClientCreated}
         handleProjectChange={handleProjectChange}
         handleSelectClient={handleSelectClient}
         invoiceName={invoiceName}
-        newClientAddress={newClientAddress}
-        newClientEmail={newClientEmail}
-        newClientKvk={newClientKvk}
-        newClientName={newClientName}
-        newClientRate={newClientRate}
         projectId={projectId}
         setInvoiceName={setInvoiceName}
-        setNewClientAddress={setNewClientAddress}
-        setNewClientEmail={setNewClientEmail}
-        setNewClientKvk={setNewClientKvk}
-        setNewClientName={setNewClientName}
-        setNewClientRate={setNewClientRate}
         setShowNewClient={setShowNewClient}
         setTradeNameId={setTradeNameId}
         showNewClient={showNewClient}
@@ -323,7 +286,7 @@ export function NewInvoiceClient({
         }))}
         fieldErrors={fieldErrors}
         setDateCreated={setDateCreated}
-        paymentTermDays={paymentTermDays}
+        paymentDueHint={dueDateKept ? t("cashflow.paymentDueKept") : t("cashflow.paymentDueHint", { days: String(paymentTermDays) })}
         invoiceNumber={invoiceNumber}
         isKor={isKor}
         paymentDueDate={paymentDueDate}
@@ -344,7 +307,7 @@ export function NewInvoiceClient({
         total={total}
         updateLine={updateLine}
       />
-      {error && <p className="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-4 py-2">{error}</p>}
+      <InlineAlert>{error}</InlineAlert>
 
       <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
         <Button

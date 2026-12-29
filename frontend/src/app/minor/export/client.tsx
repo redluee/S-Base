@@ -12,12 +12,13 @@ import {
   AlertTriangle,
   FileSignature,
 } from "lucide-react";
+import { SprintStatusBadge } from "@/app/minor/sprint-status-badge";
 import { t } from "@/lib/lang";
 import { api, type MinorSprint, type MinorSprintFull } from "@/lib/api";
 import { downloadLogboek, downloadSprintsJson, logboekOwner } from "@/app/minor/export-files";
 import { validateSprintForExport } from "@/app/minor/export-validation";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 
 interface MinorExportClientProps {
@@ -138,7 +139,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <InlineAlert>{error}</InlineAlert>
+      <PageAlert>{error}</PageAlert>
       <div>
         <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
           {t("Verzamelexport Portfolio")}
@@ -153,7 +154,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
           <FileSignature className="size-4 text-brand" />
           <h2 className="text-base font-bold text-white">{t("Bestandsnaam")}</h2>
         </div>
-        <input
+        <input aria-label={t("Bestandsnaam zonder extensie")}
           type="text"
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
@@ -182,7 +183,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
           <button
             onClick={handleExportPDF}
             disabled={exportingPdf || selectedSprintIds.length === 0}
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
           >
             <Download className="size-4 shrink-0" />
             <span>{exportingPdf ? t("PDF genereren...") : t("Download PDF")}</span>
@@ -205,7 +206,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
           <button
             onClick={handleExportExcel}
             disabled={exportingExcel}
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
           >
             <Download className="size-4 text-zinc-400 shrink-0" />
             <span>{exportingExcel ? t("Excel genereren...") : t("Download Excel")}</span>
@@ -228,7 +229,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
           <button
             onClick={handleExportJson}
             disabled={exportingJson || selectedSprintIds.length === 0}
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
           >
             <Download className="size-4 text-zinc-400 shrink-0" />
             <span>{exportingJson ? t("JSON genereren...") : t("Download JSON")}</span>
@@ -247,7 +248,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
 
           <button
             onClick={handleToggleAll}
-            className="text-xs text-brand hover:underline font-semibold cursor-pointer"
+            className="max-sm:min-h-11 text-xs text-brand hover:underline font-semibold cursor-pointer"
           >
             {selectedSprintIds.length === sprints.length ? t("Niets selecteren") : t("Alles selecteren")}
           </button>
@@ -284,15 +285,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
                     </div>
                   </div>
 
-                  <span
-                    className={`text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded shrink-0 ${
-                      s.status === "active"
-                        ? "bg-brand/10 text-brand border border-brand/20"
-                        : "bg-zinc-800 text-zinc-300"
-                    }`}
-                  >
-                    {s.status}
-                  </span>
+                  <SprintStatusBadge status={s.status} />
                 </div>
               );
             })
@@ -319,7 +312,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
               {t("Bij één of meerdere geselecteerde sprints zijn onderdelen nog niet volledig afgerond volgens de specificaties:")}
             </p>
 
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+            <div tabIndex={0} role="group" aria-label={t("Aandachtspunten voor Excel export")} className="flex-1 overflow-y-auto space-y-3 rounded-xl pr-1 focus-visible:outline-2 focus-visible:outline-brand">
               {exportIssues.map((item, idx) => (
                 <div key={idx} className="p-3 rounded-xl bg-zinc-950 border border-white/5 space-y-1.5 text-xs">
                   <div className="font-bold text-zinc-200 flex items-center gap-2">
@@ -345,14 +338,14 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
                   setExportIssues([]);
                   setPendingExcelSprints(null);
                 }}
-                className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer text-center"
+                className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer text-center"
               >
                 {t("Annuleren")}
               </button>
               <button
                 type="button"
                 onClick={handleConfirmIgnoreIssues}
-                className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer text-center"
+                className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer text-center"
               >
                 {t("Negeren en downloaden")}
               </button>

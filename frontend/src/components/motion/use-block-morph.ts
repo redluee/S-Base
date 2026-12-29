@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { EASE_OUT } from "./choreography";
 import { shouldDismissDrag } from "./block-motion";
+import { useFocusTrap } from "./use-focus-trap";
 import { prefersReducedMotion } from "./use-reduced-motion";
 import { MORPH_EASING, morphFrames } from "./sheet-morph";
 
@@ -41,6 +42,7 @@ export function useBlockMorph({ origin, beforeClose, onClosed }: Options) {
   useEffect(() => {
     callbacks.current = { beforeClose, onClosed };
   });
+  useFocusTrap(card);
 
   useLayoutEffect(() => {
     const el = card.current;

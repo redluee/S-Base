@@ -1,3 +1,4 @@
+import { afterAll } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,4 +14,4 @@ process.env.MOVIES_CATALOG_PATH = join(fixtureDir, "movies-catalog.db");
 delete process.env.TMDB_API_KEY;
 delete process.env.TMDB_READ_ACCESS_TOKEN;
 
-process.on("exit", () => rmSync(fixtureDir, { recursive: true, force: true }));
+afterAll(() => rmSync(fixtureDir, { recursive: true, force: true }));

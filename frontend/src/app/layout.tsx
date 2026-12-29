@@ -3,6 +3,7 @@ import "./globals.css";
 import { ModuleTransitionProvider } from "@/components/module-transition-provider";
 import { OfflineSyncProvider } from "@/app/workouts/offline-sync-provider";
 import { NavigationProgress } from "@/components/navigation-progress";
+import { RefreshOnBack } from "@/components/refresh-on-back";
 
 export const metadata: Metadata = {
   title: "S-Base",
@@ -26,6 +27,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <NavigationProgress />
+        <RefreshOnBack />
         <OfflineSyncProvider />
         <ModuleTransitionProvider>{children}</ModuleTransitionProvider>
       </body>

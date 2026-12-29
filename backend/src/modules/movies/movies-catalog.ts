@@ -7,6 +7,7 @@ import type { MoviesLibrary } from "./movies-library";
 import type { MoviesMedia } from "./movies-media";
 import type { MoviesProviders } from "./movies-providers";
 import type { MoviesRecommend } from "./movies-recommend";
+import { SEARCH_OFFSET_MAX } from "../../shared/movies";
 
 export const SEARCH_LIMIT_DEFAULT = 12;
 export const DETAIL_CAST_LIMIT = 6;
@@ -68,7 +69,7 @@ export class MoviesCatalog {
         },
       ];
     });
-    return { items, hasMore: found.length > limit };
+    return { items, hasMore: found.length > limit && offset + limit <= SEARCH_OFFSET_MAX };
   }
 
   async detail(userId: number, tconst: string): Promise<MovieDetail> {

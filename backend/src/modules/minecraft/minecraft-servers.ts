@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { rm } from "fs/promises";
 import { join } from "path";
 import db from "../../db/client";
-import { mc_server_permissions, mc_servers, mc_templates } from "../../db/schema/minecraft";
+import { mc_server_permissions, mc_servers } from "../../db/schema/minecraft";
 import { ConflictError, orNotFound } from "../../utils/errors";
 import type { MinecraftService } from "./index";
 import { BASE_DIR } from "./paths";
@@ -88,10 +88,7 @@ export class MinecraftServers {
   detail(slug: string) {
     const server = this.get(slug);
     const onlinePlayers = this.parts.players.getOnline(slug);
-    const template = server.templateId
-      ? (db.select().from(mc_templates).where(eq(mc_templates.templateId, server.templateId)).get() ?? null)
-      : null;
-    return { ...server, onlinePlayers, template, hasMap: this.parts.map.hasMapMod(server.serverDir) };
+    return { ...server, onlinePlayers, hasMap: this.parts.map.hasMapMod(server.serverDir) };
   }
 
   async update(slug: string, data: UpdateServerInput) {
@@ -142,12 +139,13 @@ export class MinecraftServers {
 
   async create(data: CreateServerInput) {
     const server = this.validateNew(data);
-    if (data.templateId) this.parts.templates.get(data.templateId);
+    if (data.templateId) await this.parts.templates.requireFiles(data.templateId);
 
     const serverDir = join(BASE_DIR, server.slug);
     await this.parts.dirs.scaffold(serverDir);
     await this.parts.downloads.installJar(server.engine, server.mcVersion, serverDir);
     await this.parts.properties.write(server.slug, this.parts.properties.defaults(server.displayName), serverDir);
+    if (data.templateId) await this.parts.templates.applyTo(data.templateId, server.slug, serverDir);
 
     return this.register({ ...server, serverDir, templateId: data.templateId });
   }

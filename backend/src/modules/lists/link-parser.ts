@@ -57,25 +57,42 @@ export function parsePriceCents(value: string | number | null | undefined): numb
   return Number.isFinite(cents) && cents > 0 && cents <= LIST_PRICE_MAX_CENTS ? cents : null;
 }
 
-function attributes(tag: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const match of tag.matchAll(/([a-zA-Z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
-    result[match[1].toLowerCase()] = decodeEntities(match[2] ?? match[3] ?? match[4] ?? "");
-  }
-  return result;
+interface PageFacts {
+  meta: Map<string, string>;
+  jsonLd: string[];
+  title: string;
 }
 
-function metaTags(html: string): Map<string, string> {
+function textCollector() {
+  const texts: string[] = [];
+  return {
+    texts,
+    element: () => void texts.push(""),
+    text: (part: { text: string }) => void texts.push(`${texts.pop() ?? ""}${part.text}`),
+  };
+}
+
+const NOSCRIPT_TAG = /<\/?noscript\b[^<>]*>/gi;
+
+function readPage(html: string): PageFacts {
   const meta = new Map<string, string>();
-  for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
-    const attrs = attributes(match[0]);
-    const key = (attrs.property ?? attrs.name ?? "").toLowerCase();
-    if (key && attrs.content !== undefined && !meta.has(key)) meta.set(key, attrs.content);
-  }
-  return meta;
+  const jsonLd = textCollector();
+  const titles = textCollector();
+  new HTMLRewriter()
+    .on("meta", {
+      element(tag) {
+        const key = (tag.getAttribute("property") ?? tag.getAttribute("name") ?? "").toLowerCase();
+        const content = tag.getAttribute("content");
+        if (key && content !== null && !meta.has(key)) meta.set(key, decodeEntities(content));
+      },
+    })
+    .on('script[type*="application/ld+json" i]', jsonLd)
+    .on("title", titles)
+    .transform(html.replace(NOSCRIPT_TAG, ""));
+  return { meta, jsonLd: jsonLd.texts, title: titles.texts[0] ?? "" };
 }
 
-function jsonLdNodes(html: string): Record<string, unknown>[] {
+function jsonLdNodes(scripts: string[]): Record<string, unknown>[] {
   const nodes: Record<string, unknown>[] = [];
   const visit = (value: unknown, depth: number) => {
     if (depth > 6 || typeof value !== "object" || value === null) return;
@@ -87,10 +104,9 @@ function jsonLdNodes(html: string): Record<string, unknown>[] {
     nodes.push(node);
     visit(node["@graph"], depth + 1);
   };
-  for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
-    if (!/application\/ld\+json/i.test(match[0].slice(0, match[0].indexOf(">")))) continue;
+  for (const script of scripts) {
     try {
-      visit(JSON.parse(match[1].trim()), 0);
+      visit(JSON.parse(script.trim()), 0);
     } catch {}
   }
   return nodes;
@@ -143,22 +159,21 @@ function cleanTitle(value: string | null | undefined): string | null {
 }
 
 export function parseLinkPreview(html: string): LinkPreview {
-  const product = jsonLdNodes(html).find((node) => hasType(node, "Product"));
-  const meta = metaTags(html);
+  const { meta, jsonLd, title } = readPage(html);
+  const product = jsonLdNodes(jsonLd).find((node) => hasType(node, "Product"));
   const prices = product ? offerPrices(product) : null;
   const metaCurrency = (meta.get("product:price:currency") ?? meta.get("og:price:currency") ?? "").toUpperCase();
   const metaPrice =
     metaCurrency === "EUR" ? parsePriceCents(meta.get("product:price:amount") ?? meta.get("og:price:amount")) : null;
   const priceCents = prices?.low ?? metaPrice;
   const priceMaxCents = prices && prices.high > prices.low ? prices.high : null;
-  const tagTitle = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1];
   const image = (product ? imageOf(product.image) : null) ?? meta.get("og:image:secure_url") ?? meta.get("og:image");
   return {
     title:
       cleanTitle(product ? asText(product.name) : null) ??
       cleanTitle(meta.get("og:title")) ??
       cleanTitle(meta.get("twitter:title")) ??
-      cleanTitle(tagTitle),
+      cleanTitle(title),
     imageUrl: image?.trim() || null,
     priceCents,
     priceMaxCents,

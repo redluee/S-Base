@@ -79,6 +79,7 @@ export const dashboardNl: Record<string, string> = {
   "dashboard.todo.open": "{count} open",
   "dashboard.todo.complete": "{title} afvinken",
   "dashboard.todo.reopen": "{title} weer openzetten",
+  "dashboard.todo.pending": "Je taak is bewaard en wordt verstuurd zodra het lukt.",
   "dashboard.todo.failed": "Taak bijwerken mislukt. Probeer het opnieuw.",
   "dashboard.todo.count.one": "1 taak open",
   "dashboard.todo.count.many": "{count} taken open",

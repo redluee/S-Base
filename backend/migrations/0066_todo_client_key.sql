@@ -1,0 +1,2 @@
+ALTER TABLE `todo_tasks` ADD `client_key` text;--> statement-breakpoint
+CREATE UNIQUE INDEX `todo_tasks_client_key` ON `todo_tasks` (`user_id`,`client_key`) WHERE "todo_tasks"."client_key" IS NOT NULL;

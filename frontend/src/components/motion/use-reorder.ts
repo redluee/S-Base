@@ -17,6 +17,7 @@ import {
   type SlotRect,
 } from "./reorder-helpers";
 import { claimGesture, LONG_PRESS_MS, releaseGesture } from "./gestures";
+import { scrollerOf, type Scroller } from "./scroller";
 
 interface DragView<Id> {
   id: Id;
@@ -35,6 +36,7 @@ interface Press<Id> {
   x: number;
   y: number;
   startScroll: number;
+  scroller: Scroller;
   el: HTMLElement;
   active: boolean;
   rects: SlotRect[];
@@ -72,7 +74,7 @@ export function useReorder<Id extends string | number = number>(ids: Id[], onMov
   const refresh = useCallback(() => {
     const p = press.current;
     if (!p?.active) return;
-    const dy = p.y - p.startY + (window.scrollY - p.startScroll);
+    const dy = p.y - p.startY + (p.scroller.top() - p.startScroll);
     const rect = p.rects[p.from];
     const to = targetIndex(p.rects, p.from, rect.top + rect.height / 2 + dy);
     if (to !== p.to) {
@@ -110,7 +112,7 @@ export function useReorder<Id extends string | number = number>(ids: Id[], onMov
       finish(false);
       return;
     }
-    const scroll = window.scrollY;
+    const scroll = p.scroller.top();
     p.rects = idsRef.current.map((id) => {
       const box = elements.current.get(id)?.getBoundingClientRect();
       return { top: (box?.top ?? 0) + scroll, height: box?.height ?? 0 };
@@ -135,9 +137,10 @@ export function useReorder<Id extends string | number = number>(ids: Id[], onMov
     const tick = () => {
       const current = press.current;
       if (!current?.active) return;
-      const speed = edgeScrollSpeed(current.y, window.innerHeight);
+      const view = current.scroller.view();
+      const speed = edgeScrollSpeed(current.y - view.top, view.height);
       if (speed !== 0) {
-        window.scrollBy(0, speed);
+        current.scroller.by(speed);
         refresh();
       }
       frame.current = requestAnimationFrame(tick);
@@ -159,6 +162,7 @@ export function useReorder<Id extends string | number = number>(ids: Id[], onMov
       if (press.current || !event.isPrimary) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if (blocksReorder(event.target instanceof Element ? event.target : null)) return;
+      const scroller = scrollerOf(event.currentTarget);
       const p: Press<Id> = {
         id,
         pointerId: event.pointerId,
@@ -167,7 +171,8 @@ export function useReorder<Id extends string | number = number>(ids: Id[], onMov
         startY: event.clientY,
         x: event.clientX,
         y: event.clientY,
-        startScroll: window.scrollY,
+        startScroll: scroller.top(),
+        scroller,
         el: event.currentTarget,
         active: false,
         rects: [],

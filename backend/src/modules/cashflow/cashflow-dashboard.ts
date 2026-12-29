@@ -1,7 +1,7 @@
 import { and, eq, gte, lte, sql, type SQL } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowExpenses, cashflowInvoiceLines, cashflowInvoices } from "../../db/schema";
-import { computeInvoiceStatus, type InvoiceStatus } from "../../shared/cashflow";
+import { computeInvoiceStatus, type InvoiceStatus, OPEN_INVOICE_STATUSES } from "../../shared/cashflow";
 import { expenseDate } from "./cashflow-expenses";
 import { invoiceDate } from "./cashflow-invoices";
 import { periodStart } from "./cashflow-helpers";
@@ -21,7 +21,49 @@ function within(timestamp: SQL<number>, targetYear?: number): SQL | undefined {
 
 export type CashflowDashboardStats = ReturnType<CashflowDashboard["getStats"]>;
 
+interface StatusTotal {
+  status: InvoiceStatus;
+  count: number;
+  total: number;
+}
+
 export class CashflowDashboard {
+  private totalsByStatus(condition: SQL | undefined) {
+    const invoices = db
+      .select({
+        status: cashflowInvoices.status,
+        paymentDueDate: cashflowInvoices.paymentDueDate,
+        dateCreated: cashflowInvoices.dateCreated,
+        total: sql<number>`COALESCE(SUM(${cashflowInvoiceLines.totalCost}), 0)`,
+      })
+      .from(cashflowInvoices)
+      .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
+      .leftJoin(cashflowInvoiceLines, eq(cashflowInvoiceLines.invoiceId, cashflowInvoices.id))
+      .where(condition)
+      .groupBy(cashflowInvoices.id)
+      .all();
+    const now = Date.now();
+    const totals = new Map<InvoiceStatus, StatusTotal>();
+    for (const inv of invoices) {
+      const status = computeInvoiceStatus(inv.status, inv.paymentDueDate, inv.dateCreated, now);
+      const entry = totals.get(status) ?? { status, count: 0, total: 0 };
+      entry.count += 1;
+      entry.total += inv.total;
+      totals.set(status, entry);
+    }
+    return totals;
+  }
+
+  openInvoices(userId: number) {
+    const totals = this.totalsByStatus(and(eq(cashflowClients.userId, userId), isOpen));
+    const open = OPEN_INVOICE_STATUSES.flatMap((status) => totals.get(status) ?? []);
+    return {
+      total: open.reduce((sum, entry) => sum + entry.total, 0),
+      count: open.reduce((sum, entry) => sum + entry.count, 0),
+      overdueCount: totals.get("overdue")?.count ?? 0,
+    };
+  }
+
   getStats(userId: number, targetYear?: number) {
     const ownInvoice = and(eq(cashflowClients.userId, userId), within(invoiceDate, targetYear));
     const incomeMonth = monthOf(invoiceDate);
@@ -46,28 +88,7 @@ export class CashflowDashboard {
       .orderBy(incomeMonth)
       .all();
 
-    const invoices = db
-      .select({
-        status: cashflowInvoices.status,
-        paymentDueDate: cashflowInvoices.paymentDueDate,
-        dateCreated: cashflowInvoices.dateCreated,
-        total: sql<number>`COALESCE(SUM(${cashflowInvoiceLines.totalCost}), 0)`,
-      })
-      .from(cashflowInvoices)
-      .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
-      .leftJoin(cashflowInvoiceLines, eq(cashflowInvoiceLines.invoiceId, cashflowInvoices.id))
-      .where(ownInvoice)
-      .groupBy(cashflowInvoices.id)
-      .all();
-    const now = Date.now();
-    const totalsByStatus = new Map<InvoiceStatus, { status: InvoiceStatus; count: number; total: number }>();
-    for (const inv of invoices) {
-      const status = computeInvoiceStatus(inv.status, inv.paymentDueDate, inv.dateCreated, now);
-      const entry = totalsByStatus.get(status) ?? { status, count: 0, total: 0 };
-      entry.count += 1;
-      entry.total += inv.total;
-      totalsByStatus.set(status, entry);
-    }
+    const totalsByStatus = this.totalsByStatus(ownInvoice);
 
     const expenseMonth = monthOf(expenseDate);
     const monthlyExpenses = db
@@ -111,6 +132,7 @@ export class CashflowDashboard {
     return {
       monthlyIncome,
       statusTotals: [...totalsByStatus.values()],
+      open: this.openInvoices(userId),
       totalPaid12m,
       monthlyExpenses,
       totalExpenses12m,

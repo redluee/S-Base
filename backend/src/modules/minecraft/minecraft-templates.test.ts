@@ -83,6 +83,36 @@ describe("Minecraft templates", () => {
     await minecraft.templates.remove(templateId);
     await minecraft.servers.remove("tmpl-speedrun-test", true);
   }, 90000);
+
+  it("gives a new server the files and properties of its template", async () => {
+    const tmpl = await minecraft.templates.createCustom({
+      name: "Create Template",
+      engine: "vanilla",
+      mcVersion: "1.21.1",
+      properties: { difficulty: "hard", "max-players": "7" },
+    });
+    const templateId = tmpl!.templateId;
+    await minecraft.templates.uploadFile(templateId, "datapacks", "pack.zip", new TextEncoder().encode("x").buffer);
+    try {
+      await minecraft.servers.create({
+        slug: "tmpl-create",
+        displayName: "From template",
+        engine: "vanilla",
+        mcVersion: "1.21.1",
+        templateId,
+      });
+      expect((await minecraft.files.list("tmpl-create", "datapacks")).map((f) => f.name)).toEqual(["pack.zip"]);
+      expect(await minecraft.properties.read("tmpl-create")).toMatchObject({
+        difficulty: "hard",
+        "max-players": "7",
+        motd: "A Minecraft Server: From template",
+      });
+    } finally {
+      await minecraft.servers.remove("tmpl-create", true);
+      await minecraft.templates.remove(templateId);
+    }
+  });
+
   it("refuses to build a server from a template whose files are missing", async () => {
     const tmpl = await minecraft.templates.createCustom({
       name: "Broken Template",

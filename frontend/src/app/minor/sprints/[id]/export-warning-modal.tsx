@@ -56,14 +56,14 @@ export function ExportWarningModal({ setActiveTab, exporter }: ExportWarningModa
               setPendingExportType(null);
               setExportValidationIssues([]);
             }}
-            className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer text-center"
+            className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer text-center"
           >
             {t("Sprint bewerken")}
           </button>
           <button
             type="button"
             onClick={handleConfirmExportIgnore}
-            className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer text-center"
+            className="max-sm:min-h-11 px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer text-center"
           >
             {t("Negeren en downloaden")}
           </button>

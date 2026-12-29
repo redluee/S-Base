@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { Calendar, Camera, Loader2, Pencil, Ruler, Trash2, X } from "lucide-react";
 import { t } from "@/lib/lang";
+import type { MeasurementPhoto } from "@backend/types/workout";
 import { formatNumberNl } from "@/app/workouts/number-input";
 import { Button } from "@/components/ui/button";
 import { calculateBMI, circumferenceLabels, formatMeasurementDate, hasCircumferences, type Measurement } from "./body-utils";
@@ -9,7 +10,7 @@ interface BodyLogCardProps {
   log: Measurement;
   onEdit: (log: Measurement) => void;
   onDelete: (id: number) => void;
-  onViewPhoto: (url: string) => void;
+  onViewPhoto: (photo: MeasurementPhoto) => void;
   onDeletePhoto: (photoId: number) => void;
   onUpload: (e: React.ChangeEvent<HTMLInputElement>, log: Measurement) => void;
   uploadingLogId: number | null;
@@ -125,7 +126,7 @@ export function BodyLogCard({
               <span className="font-medium tabular-nums text-foreground text-sm">{formatNumberNl(bmi, 1)}</span>
             </div>
           ) : (
-            <div className="text-xs text-muted-foreground/60">{t("BMI not available")}</div>
+            <div className="text-xs text-muted-foreground">{t("BMI not available")}</div>
           )}
 
           <div className="flex items-center gap-2 overflow-x-auto">
@@ -133,7 +134,7 @@ export function BodyLogCard({
               <div key={p.photoId} className="relative group/photo shrink-0 size-11 rounded-2xl border border-border overflow-hidden bg-background">
                 <button
                   type="button"
-                  onClick={() => onViewPhoto(p.filePath)}
+                  onClick={() => onViewPhoto(p)}
                   aria-label={t("View photo enlarged")}
                   className="absolute inset-0 w-full h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
@@ -143,11 +144,11 @@ export function BodyLogCard({
                     className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                   />
                 </button>
-                <button 
+                <button
                   type="button"
                   onClick={() => onDeletePhoto(p.photoId)}
                   aria-label={t("Delete photo")}
-                  className="absolute top-0.5 right-0.5 size-5 rounded bg-destructive/90 flex items-center justify-center text-white [@media(hover:hover)]:opacity-0 group-hover/photo:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute top-0.5 right-0.5 hidden size-4 items-center justify-center rounded bg-destructive/90 text-white opacity-0 transition-opacity group-hover/photo:opacity-100 focus-visible:opacity-100 cursor-pointer [@media(hover:hover)]:flex"
                 >
                   <X className="size-3" />
                 </button>

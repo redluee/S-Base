@@ -6,7 +6,7 @@ import db from "../../db/client";
 import { mc_servers } from "../../db/schema/minecraft";
 import { setupTestDb } from "../../test-utils";
 import { MinecraftService } from "./index";
-import { FIXTURE_DIR, mockExternalCalls } from "./minecraft-test-utils";
+import { FIXTURE_DIR, joinPlayer, mockExternalCalls } from "./minecraft-test-utils";
 
 describe("Minecraft players", () => {
   let minecraft: MinecraftService;
@@ -38,19 +38,13 @@ describe("Minecraft players", () => {
     const playerUuid = "12345678-1234-1234-1234-123456789abc";
     const playerName = "Steve";
 
-    minecraft.players.parseEvent(
-      "test-server-stats",
-      `[20:14:59] [User Authenticator #1/INFO]: UUID of player ${playerName} is ${playerUuid}`,
-    );
+    joinPlayer(minecraft, "test-server-stats", playerName, playerUuid);
     const playersJoined = await minecraft.players.list("test-server-stats");
     expect(playersJoined.online.length).toBe(1);
     expect(playersJoined.online[0].playerUuid).toBe(playerUuid);
     expect(playersJoined.online[0].playerName).toBe(playerName);
 
-    minecraft.players.parseEvent(
-      "test-server-stats",
-      `[20:15:00] [User Authenticator #1/INFO]: UUID of player ${playerName} is ${playerUuid}`,
-    );
+    joinPlayer(minecraft, "test-server-stats", playerName, playerUuid);
     const playersJoinedAgain = await minecraft.players.list("test-server-stats");
     expect(playersJoinedAgain.online.length).toBe(1);
     expect(playersJoinedAgain.online[0].playerName).toBe(playerName);
@@ -71,5 +65,30 @@ describe("Minecraft players", () => {
     expect(playersUnbanned.banned?.length).toBe(0);
 
     db.delete(mc_servers).where(eq(mc_servers.slug, "test-server-stats")).run();
+  });
+
+  it("follows players whose name is shown with a team prefix or suffix", async () => {
+    const serverDir = join(testDir, "teams");
+    db.insert(mc_servers)
+      .values({ slug: "teams", displayName: "Teams", engine: "vanilla", mcVersion: "1.21.1", serverDir })
+      .run();
+    const log = (thread: string, message: string) =>
+      minecraft.players.parseEvent("teams", `[12:00:00] [${thread}/INFO]: ${message}`);
+    const online = () => minecraft.players.getOnline("teams").map((player) => player.playerName);
+
+    log("User Authenticator #1", "UUID of player Steve is 00000000-0000-0000-0000-000000000001");
+    log("User Authenticator #2", "UUID of player Alex is 00000000-0000-0000-0000-000000000002");
+    log("Server thread", "[Red] Steve joined the game");
+    expect(online()).toEqual(["Steve"]);
+    log("Server thread", "Alex [VIP] joined the game");
+    expect(online()).toEqual(["Steve", "Alex"]);
+
+    log("Server thread", "<[Red] Steve> Alex left the game");
+    log("Server thread", "[Not Secure] <Steve> Alex left the game");
+    log("Server thread", "[Blue] Nobody left the game");
+    expect(online()).toEqual(["Steve", "Alex"]);
+
+    log("Server thread", "[Red] Steve left the game");
+    expect(online()).toEqual(["Alex"]);
   });
 });

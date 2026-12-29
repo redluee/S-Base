@@ -91,8 +91,8 @@ describe("Subscription corrections", () => {
     expect((await http(owner, "/subscriptions/inactive", "PUT", { id: entry.id, inactive: "true" })).status).toBe(400);
   });
   it("reactivates merged irregular subscriptions only for newly imported matching debits", () => {
-    const first = addSubscription(owner, "Sample previous");
-    const second = addSubscription(owner, "Sample current");
+    const first = addSubscription(owner, "Sample previous", -1000, -1);
+    const second = addSubscription(owner, "Sample current", -1000, -1);
     const previousTransaction = service.subscriptions.subscriptionTransactions(owner, first.id).entries[0];
     service.subscriptions.addSubscription(owner, { transactionId: previousTransaction.id, cadence: "irregular" });
     const transaction = service.subscriptions.subscriptionTransactions(owner, second.id).entries[0];
@@ -124,6 +124,7 @@ describe("Subscription corrections", () => {
     expect(service.subscriptions.list(owner).monthlyCents).toBe(0);
     importPayment(month(-4), "Sample unrelated");
     importPayment(month(-5), "Sample previous", "Bij");
+    expect(importPayment(month(-7), "Sample previous").transactionsInserted).toBe(1);
     importPayment(month(-6), "Sample previous", "Af", "Naar Oranje Spaarrekening A12345678");
     expect(service.subscriptions.list(owner).entries.find((entry) => entry.id === second.id)!.inactive).toBe(true);
     expect(importPayment(today(), " SAMPLE previous ").transactionsInserted).toBe(1);

@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     proxyTimeout: 120_000,
+    // Next cuts proxied bodies off at 10 MB by default. This is the limit of the backend itself.
+    proxyClientMaxBodySize: "128mb",
   },
   async headers() {
     return [
@@ -37,6 +39,10 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/api/minecraft/servers/:slug/map/:path*",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+      {
+        source: "/api/uploads/:file(.+\\.pdf)",
         headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
     ];

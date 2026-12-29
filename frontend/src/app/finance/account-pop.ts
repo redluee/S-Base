@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { useReducedMotion } from "./use-press";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 /** Springs the element from `from` back to scale 1 whenever `trigger` changes (not on mount). */
 export function usePop(ref: RefObject<Element | null>, trigger: string, from: number, duration: number, easing: string) {

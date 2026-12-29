@@ -74,7 +74,7 @@ async function detectVersion(dir: string, files: string[], jarFiles: string[]): 
 }
 
 export class MinecraftImporter {
-  constructor(private readonly parts: Pick<MinecraftService, "dirs" | "servers">) {}
+  constructor(private readonly parts: Pick<MinecraftService, "dirs" | "lifecycle" | "servers">) {}
 
   async inspect(targetPath: string): Promise<ServerInspection> {
     const dir = resolve(targetPath);
@@ -153,6 +153,10 @@ export class MinecraftImporter {
     if (!(await stat(dir)).isDirectory()) throw new ValidationError("minecraft.notADirectory");
 
     await this.parts.dirs.scaffold(dir);
-    return this.parts.servers.register({ ...server, serverDir: dir });
+    const registered = this.parts.servers.register({ ...server, serverDir: dir });
+    if (this.parts.lifecycle.isRunning(registered.slug)) {
+      this.parts.lifecycle.startPlayerTracking(registered.slug, dir);
+    }
+    return registered;
   }
 }
