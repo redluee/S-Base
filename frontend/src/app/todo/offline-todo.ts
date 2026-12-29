@@ -185,11 +185,21 @@ export function applyStoredQueue(view: OfflineView, contained: unknown[], ops: Q
   const present = new Set(
     [...view.snapshot.tasks, ...view.snapshot.recentCompleted, ...view.trash].map((task) => task.id),
   );
-  return applyQueue(
-    view,
-    ops.filter((op) => !contained.includes(op.key ?? null) && (op.kind !== "create" || !present.has(op.tempId))),
-    now,
-  );
+  const isContained = (op: QueuedOp) => contained.includes(op.key ?? null);
+  const missing = ops.flatMap((op, i) => {
+    if (isContained(op) || (op.kind === "create" && present.has(op.tempId))) return [];
+    return withoutNewer(op, ops.slice(i + 1).filter(isContained)) ?? [];
+  });
+  return applyQueue(view, missing, now);
+}
+
+/** What is left of a change after the later ones that the view already shows. */
+function withoutNewer(op: QueuedOp, newer: QueuedOp[]): QueuedOp | null {
+  if (op.kind === "move") return newer.some((o) => o.kind === "move" && o.id === op.id) ? null : op;
+  if (op.kind !== "update") return op;
+  const later = newer.flatMap((o) => (o.kind === "update" && o.id === op.id ? Object.keys(o.patch) : []));
+  const patch = Object.fromEntries(Object.entries(op.patch).filter(([field]) => !later.includes(field)));
+  return { ...op, patch };
 }
 
 export function completionResult(view: OfflineView, id: number): TodoCompletionResult | null {

@@ -280,6 +280,24 @@ describe("todo engine", () => {
     expect(storage.data.has(TODO_QUEUE_KEY)).toBe(false);
   });
 
+  test("the last change of the same task wins over an older one from another tab", async () => {
+    const { engine, state, again } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.online = false;
+    const other = again();
+    await other.transport.snapshot();
+    await engine.transport.tasks.update(1, { title: "Eerst", flagged: true });
+    await engine.transport.tasks.move(1, { afterId: 2, beforeId: null });
+    await other.transport.tasks.update(1, { title: "Daarna" });
+    await other.transport.tasks.move(1, { afterId: null, beforeId: 2 });
+
+    const shown = (await again().transport.snapshot()).tasks;
+    expect(shown.map((t) => [t.title, t.flagged])).toEqual([
+      ["Daarna", true],
+      ["Taak 2", false],
+    ]);
+  });
+
   test("a change taken over from another tab is sent once", async () => {
     const { engine, state, again } = setup(SNAPSHOT);
     await engine.transport.snapshot();
