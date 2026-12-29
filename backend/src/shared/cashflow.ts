@@ -1,3 +1,5 @@
+import { today } from "./dates";
+
 export const INVOICE_STATUSES = ["draft", "sent", "paid", "overdue"] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 export const OPEN_INVOICE_STATUSES: readonly InvoiceStatus[] = ["sent", "overdue"];
@@ -83,7 +85,7 @@ export function computeInvoiceStatus(
   now: number,
 ): InvoiceStatus {
   if (status === "paid" || status === "draft") return status;
-  if (paymentDueDate && paymentDueDate < now) return "overdue";
+  if (paymentDueDate && today(new Date(paymentDueDate)) < today(new Date(now))) return "overdue";
   if (dateCreated) return "sent";
   return status;
 }
