@@ -1,9 +1,11 @@
+import { expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { hashPassword } from "./auth";
 import { ensureDefaultModules } from "./auth/modules";
 import db, { sqlite } from "./db/client";
 import { runMigrations } from "./db/migrate";
 import { modules, usermodulepermissions, users } from "./db/schema";
+import type { AppError } from "./utils/errors";
 
 let ready: Promise<{ adminId: number; testerId: number }> | null = null;
 
@@ -30,4 +32,15 @@ async function initialize() {
 export function setupTestDb() {
   ready ??= initialize();
   return ready;
+}
+
+export function expectError(fn: () => unknown, type: new (...args: never[]) => AppError, key: string) {
+  try {
+    fn();
+  } catch (error) {
+    expect(error).toBeInstanceOf(type);
+    expect((error as AppError).key).toBe(key);
+    return;
+  }
+  throw new Error("expected function to throw");
 }
