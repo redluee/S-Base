@@ -15,6 +15,8 @@ interface ModalOverlayProps {
   className?: string
   backdropClassName?: string
   popupClassName?: string
+  /** Where the focus starts; without it on the first thing that can hold it. */
+  initialFocus?: React.ComponentProps<typeof DialogPrimitive.Popup>["initialFocus"]
   /** Stays dark on a page with the light theme of the minor module. */
   dark?: boolean
 }
@@ -34,6 +36,7 @@ function ModalOverlay({
   className,
   backdropClassName,
   popupClassName,
+  initialFocus,
   dark,
 }: ModalOverlayProps) {
   const theme = dark ? "dark" : undefined
@@ -63,6 +66,7 @@ function ModalOverlay({
           )}
         >
           <DialogPrimitive.Popup
+            initialFocus={initialFocus}
             aria-label={labelledBy ? undefined : label}
             aria-labelledby={labelledBy}
             className={cn("pointer-events-auto min-w-0 outline-none", popupClassName)}
