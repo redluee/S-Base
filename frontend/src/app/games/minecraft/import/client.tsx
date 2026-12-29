@@ -268,7 +268,7 @@ export default function ImportServerPage() {
               <Input aria-label={t("Folder path on server")}
                 value={serverDir}
                 onChange={(e) => setServerDir(e.target.value)}
-                placeholder={t("e.g. /home/stevo/minecraft/servers/my-server")}
+                placeholder={t("e.g. /home/minecraft/servers/my-server")}
                 className="font-mono text-xs"
               />
               <Button

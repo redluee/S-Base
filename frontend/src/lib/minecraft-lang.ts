@@ -167,7 +167,7 @@ export const minecraftNl: Record<string, string> = {
   "Inspect folder": "Inspecteer map",
   "Inspecting...": "Inspecteren...",
   "Folder path on server": "Maplocatie op de server",
-  "e.g. /home/stevo/minecraft/servers/my-server": "bijv. /home/stevo/minecraft/servers/my-server",
+  "e.g. /home/minecraft/servers/my-server": "bijv. /home/minecraft/servers/my-server",
   "Importing server...": "Server importeren...",
   "Valid server folder": "Geldige servermap",
   "Invalid server folder": "Ongeldige servermap",
