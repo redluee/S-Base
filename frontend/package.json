@@ -7,7 +7,7 @@
     "test": "bun test",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {

@@ -319,5 +319,3 @@ export function createTodoEngine(deps: TodoEngineDeps) {
     },
   };
 }
-
-export type TodoEngine = ReturnType<typeof createTodoEngine>;

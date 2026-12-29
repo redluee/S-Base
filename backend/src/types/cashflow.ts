@@ -19,5 +19,4 @@ export type CashflowProject = ReturnType<CashflowProjects["list"]>[number];
 export type CashflowProjectDetail = ReturnType<CashflowProjects["getById"]>;
 export type CashflowInvoiceSummary = ReturnType<CashflowInvoices["list"]>[number];
 export type CashflowInvoiceFull = ReturnType<CashflowInvoices["getById"]>;
-export type CashflowInvoiceLine = CashflowInvoiceFull["lines"][number];
 export type CashflowExpense = ReturnType<CashflowExpenses["getById"]>;
