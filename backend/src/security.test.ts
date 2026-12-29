@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, readdirSync } from "fs";
+import { mkdtempSync, readdirSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { RateLimiter, resolveHost, verifyInternalSecret, getClientIp } from "./security";
@@ -87,6 +87,7 @@ test("createBackup writes a copy and prunes old ones", () => {
   Bun.sleepSync(5);
   createBackup(sqlite, dir, 1);
   expect(readdirSync(dir).length).toBe(1);
+  rmSync(dir, { recursive: true, force: true });
 });
 
 describe("http hardening", () => {
