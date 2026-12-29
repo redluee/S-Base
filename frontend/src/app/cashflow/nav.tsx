@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Ellipsis, FileText, FolderOpen, LayoutDashboard, Receipt, Users } from "lucide-react";
+import { Building2, Ellipsis, FileText, FolderOpen, LayoutDashboard, ReceiptEuro, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, type ReactNode, useState } from "react";
@@ -13,7 +13,7 @@ import { FOCUS, GROUP, ROW } from "./styles";
 const MAIN = [
   { href: "/cashflow", label: "cashflow.nav.overview", icon: LayoutDashboard },
   { href: "/cashflow/invoices", label: "cashflow.nav.invoices", icon: FileText },
-  { href: "/cashflow/expenses", label: "cashflow.nav.expenses", icon: Receipt },
+  { href: "/cashflow/expenses", label: "cashflow.nav.expenses", icon: ReceiptEuro },
   { href: "/cashflow/clients", label: "cashflow.nav.clients", icon: Users },
 ];
 /** Visited now and then: behind "Meer" on a phone, next to the others where there is room. */

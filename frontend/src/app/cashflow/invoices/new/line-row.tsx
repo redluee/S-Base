@@ -39,7 +39,7 @@ export function LineRow({ line, position, amount, rate, error, open, onToggle, o
               </span>
               {!isOpen && meta && <span className={cn(ONE_LINE, "text-fin-meta font-medium text-fin-muted")}>{meta}</span>}
             </span>
-            <span className="fin-num shrink-0 text-base whitespace-nowrap text-fin-fg">{isBlankLine(line) ? "—" : formatEuro(amount)}</span>
+            {!isBlankLine(line) && <span className="fin-num shrink-0 text-base whitespace-nowrap text-fin-fg">{formatEuro(amount)}</span>}
           </>
         )}
       >

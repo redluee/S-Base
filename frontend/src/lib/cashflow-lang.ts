@@ -175,6 +175,7 @@ export const cashflowNl: Record<string, string> = {
   "cashflow.showResult": "Toon {result}",
   "cashflow.notFilledIn": "Niet ingevuld",
   "cashflow.amountOverdue": "{total} te laat",
+  "cashflow.amountOverdueNoAddress": "{total} te laat · adres ontbreekt",
   "cashflow.amountOpen": "{total} openstaand",
   "cashflow.noInvoicesYet": "Nog geen facturen",
   "cashflow.rateAndTerm": "Tarief en betaaltermijn",

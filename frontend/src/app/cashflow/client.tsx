@@ -1,7 +1,7 @@
 "use client";
 
 import { today } from "@backend/shared/dates";
-import { Receipt } from "lucide-react";
+import { Plus, ReceiptEuro } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
@@ -50,7 +50,9 @@ export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient 
     <div className={PAGE}>
       <PageHeader title={t("Cashflow")}>
         <Link href="/cashflow/expenses?new=1" aria-label={t("Nieuwe uitgave")} title={t("Nieuwe uitgave")} className={ROUND_BUTTON}>
-          <Receipt className="size-[18px]" aria-hidden="true" />
+          <ReceiptEuro className="size-[18px]" aria-hidden="true" />
+          {/* The receipt alone looks like the way to the expenses. */}
+          <Plus className="absolute top-1.5 right-1.5 size-3.5 rounded-full bg-fin-surface" strokeWidth={3} aria-hidden="true" />
         </Link>
         <AddButton label={t("Nieuwe factuur")} href="/cashflow/invoices/new" />
       </PageHeader>

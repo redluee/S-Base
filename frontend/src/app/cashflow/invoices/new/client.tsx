@@ -124,7 +124,8 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
       <PageHeader
         back={detailHref ? { href: detailHref, label: t("cashflow.backToInvoice") } : { href: LIST, label: t("Facturen") }}
         title={savedInvoice?.invoiceNumber ?? t("Nieuwe factuur")}
-        subtitle={savedInvoice && <InvoiceStatusLabel status={savedInvoice.status} />}
+        // Any other status is in its own row further down.
+        subtitle={savedInvoice?.status === "overdue" && <InvoiceStatusLabel status="overdue" />}
       >
         <button type="button" onClick={showPreview} aria-label={t("PDF-voorbeeld")} title={t("PDF-voorbeeld")} className={ROUND_BUTTON}>
           <Eye className="size-5" aria-hidden="true" />

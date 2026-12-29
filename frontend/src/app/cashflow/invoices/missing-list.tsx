@@ -91,9 +91,9 @@ export function MissingList({ warnings, invoice, before = [], onEdit, onFilled, 
   function leadTo(place: Place): Partial<AttentionRow> {
     if (!invoice) return {};
     const action = t(ACTIONS[place]);
-    if (place === "client") return { action, busy, onOpen: () => void openClient(invoice) };
-    if (place === "sender") return { action, busy, onOpen: () => void openTradeName(invoice) };
-    return onEdit ? { action, onOpen: onEdit } : { action, href: `/cashflow/invoices/new?edit=${invoice.id}` };
+    if (place === "client") return { action, isClear: true, busy, onOpen: () => void openClient(invoice) };
+    if (place === "sender") return { action, isClear: true, busy, onOpen: () => void openTradeName(invoice) };
+    return onEdit ? { action, isClear: true, onOpen: onEdit } : { action, isClear: true, href: `/cashflow/invoices/new?edit=${invoice.id}` };
   }
 
   const places = [...new Set(warnings.map(({ where }) => where))];

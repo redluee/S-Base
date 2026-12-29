@@ -13,6 +13,6 @@ test("the row of a project says what is late, else what is open, else nothing", 
   expect(row(0, 0)).toEqual([undefined, undefined, undefined]);
 });
 
-test("a credit invoice is not owed", () => {
-  expect(row(-50, -50)).toEqual([undefined, undefined, undefined]);
+test("what has to be paid back is open, and never late", () => {
+  expect(row(-50, -50)).toEqual(["€ -50,00", "Openstaand", undefined]);
 });

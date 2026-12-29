@@ -13,7 +13,7 @@ describe("the one fact in the row of a client", () => {
     expect(summary({ totalOverdue: 540, totalOpen: 1800, invoiceCount: 18 })).toEqual(["€ 540,00 te laat", "danger"]);
   });
   test("then a missing address, which every invoice needs", () => {
-    expect(summary({ totalOverdue: 540, address: null })).toEqual(["€ 540,00 te laat", "danger"]);
+    expect(summary({ totalOverdue: 540, address: null })).toEqual(["€ 540,00 te laat · adres ontbreekt", "danger"]);
     expect(summary({ totalOpen: 1800, address: null })).toEqual(["Adres ontbreekt", "danger"]);
     expect(summary({ invoiceCount: 3, address: " " })).toEqual(["Adres ontbreekt", "danger"]);
   });
@@ -23,8 +23,11 @@ describe("the one fact in the row of a client", () => {
     expect(summary({ invoiceCount: 1 })).toEqual(["1 factuur", "quiet"]);
     expect(summary({})).toEqual(["Nog geen facturen", "quiet"]);
   });
-  test("a credit invoice or a rest smaller than a cent is not owed", () => {
-    expect(summary({ totalOpen: -50, totalOverdue: -50, invoiceCount: 2 })).toEqual(["2 facturen", "quiet"]);
+  test("what has to be paid back is open too, but never late", () => {
+    expect(summary({ totalOpen: -50, invoiceCount: 2 })).toEqual(["€ -50,00 openstaand", "quiet"]);
+    expect(summary({ totalOpen: -50, totalOverdue: -50, invoiceCount: 2 })).toEqual(["€ -50,00 openstaand", "quiet"]);
+  });
+  test("a rest smaller than a cent is not owed", () => {
     expect(summary({ totalOpen: 0.1 + 0.2 - 0.3, totalOverdue: 0.1 + 0.2 - 0.3, invoiceCount: 2 })).toEqual(["2 facturen", "quiet"]);
   });
 });

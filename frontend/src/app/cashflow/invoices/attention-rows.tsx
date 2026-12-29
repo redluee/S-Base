@@ -9,6 +9,8 @@ export interface AttentionRow {
   texts: string[];
   /** What a press on it does about that. Without one it only says what is wrong. */
   action?: string;
+  /** What is wrong already says what a press does, so on a phone it stays at that one line. */
+  isClear?: boolean;
   href?: string;
   onOpen?: () => void;
   busy?: boolean;
@@ -22,7 +24,7 @@ export function AttentionRows({ rows }: { rows: AttentionRow[] }) {
   if (rows.length === 0) return null;
   return (
     <ul className={cn(GROUP, "rounded-fin-tile")}>
-      {rows.map(({ key, texts, action, href, onOpen, busy }) => {
+      {rows.map(({ key, texts, action, isClear, href, onOpen, busy }) => {
         const content = (
           <>
             <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 self-start rounded-full bg-fin-danger" />
@@ -34,7 +36,7 @@ export function AttentionRows({ rows }: { rows: AttentionRow[] }) {
                   </span>
                 ))}
               </span>{" "}
-              {action && <span className="font-semibold text-fin-danger">{action}</span>}
+              {action && <span className={cn("font-semibold text-fin-danger", isClear && "max-sm:sr-only")}>{action}</span>}
             </span>
             {action && <ChevronRight className="size-4 shrink-0 text-fin-danger" aria-hidden="true" />}
           </>

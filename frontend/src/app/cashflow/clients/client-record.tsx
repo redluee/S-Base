@@ -50,7 +50,7 @@ export function ClientRecord({ client, onClose, onEdit, onRemove }: {
       onClose={onClose}
       facts={[
         { label: t("Openstaand"), value: open },
-        { label: t("cashflow.emailShort"), value: client.email },
+        { label: t("cashflow.emailShort"), value: client.email || t("cashflow.missing"), danger: !client.email },
         { label: t("Adres"), value: client.address || t("cashflow.missing"), danger: !client.address },
         client.standardRate !== null && { label: t("cashflow.hourlyRate"), value: rateText(client.standardRate) },
         { label: t("cashflow.term"), value: termText(client.paymentTermDays) },

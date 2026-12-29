@@ -1,7 +1,7 @@
 "use client";
 
 import { today } from "@backend/shared/dates";
-import { Receipt, SearchX } from "lucide-react";
+import { ReceiptEuro, SearchX } from "lucide-react";
 import { ActionErrorScope } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
 import { api, type CashflowExpense, type CashflowTradeName } from "@/lib/api";
@@ -67,7 +67,7 @@ export function ExpensesClient({ initialExpenses, tradeNames }: {
       </PageHeader>
 
       {expenses.length === 0 ? (
-        <EmptyState icon={Receipt} title={t("cashflow.noExpensesTitle")} text={t("cashflow.noExpensesText")} />
+        <EmptyState icon={ReceiptEuro} title={t("cashflow.noExpensesTitle")} text={t("cashflow.noExpensesText")} />
       ) : (
         <>
           <div className="-mt-2 flex flex-col gap-2.5">
