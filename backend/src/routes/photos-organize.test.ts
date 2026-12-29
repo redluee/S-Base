@@ -230,7 +230,7 @@ describe("faces", () => {
     const total = REVIEW_BATCH + 2;
     const anna = see([1, 0, 0, 0], 1);
     await send("PUT", `/faces/${anna.id}/person`, { name: "Anna" });
-    for (let i = 0; i < total; i++) see([0.4, 0.92, 0, 0], i + 2);
+    for (let i = 0; i < total; i++) see([0.36, 0.933, 0, 0], i + 2);
     const { questions, remaining } = await get<PhotoFaceReviews>("/people/review");
     expect(remaining).toBe(total);
     expect(new Set(questions.map((question) => question.face.id)).size).toBe(REVIEW_BATCH);

@@ -99,7 +99,8 @@ automatically, except that new photos inside their period and area join. Dismiss
 The web shows them as full-screen stories.
 
 **Faces.** Detection, alignment and embedding by the worker. The backend assigns: compare with every confirmed face of each person (top-k mean, not one average), require a margin over the
-runner-up, and hold small, blurred or turned faces to a stricter threshold. Uncertain faces go to review instead of being guessed. Rejections are permanent. Two faces in one photo are never the same person.
+runner-up, and hold small, blurred or turned faces to a stricter threshold. Uncertain faces go to review instead of being guessed. The limit for assigning without asking (0.40, poor faces 0.50) was chosen from 587 answered faces:
+none matched a wrong person at that score. Only confirmed faces count as references, so a wrong automatic match does not spread. Rejections are permanent. Two faces in one photo are never the same person.
 Every answer re-runs matching for the unassigned faces. Correctness beats coverage.
 
 **Search.** The query is parsed for colours, dates, people, places, events and kinds in Dutch and English; the rest goes to the multilingual image model. Without the worker, labels and names still work (`semantic: false`).

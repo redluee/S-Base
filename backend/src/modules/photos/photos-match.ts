@@ -1,7 +1,8 @@
-export const FACE_AUTO = 0.5;
+export const FACE_AUTO = 0.4;
 export const FACE_REVIEW = 0.32;
 export const FACE_MARGIN = 0.08;
-export const FACE_STRICT_AUTO = 0.6;
+export const FACE_STRICT_AUTO = 0.5;
+export const FACE_CONFIRM_CLUSTER = 0.5;
 export const FACE_STRICT_REVIEW = 0.4;
 export const FACE_CLUSTER = 0.55;
 export const FACE_STRICT_CLUSTER = 0.65;

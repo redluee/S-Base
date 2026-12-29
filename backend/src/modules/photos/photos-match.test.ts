@@ -8,13 +8,16 @@ describe("face decisions", () => {
   it("assigns only a clear and strong match", () => {
     expect(decideFace([score("a", 0.62), score("b", 0.2)], 0.9)).toMatchObject({ type: "auto", personId: "a" });
     expect(decideFace([score("a", 0.62), score("b", 0.58)], 0.9)).toMatchObject({ type: "review", personId: "a" });
-    expect(decideFace([score("a", 0.4)], 0.9)).toMatchObject({ type: "review" });
+    expect(decideFace([score("a", 0.42)], 0.9)).toMatchObject({ type: "auto" });
+    expect(decideFace([score("a", 0.42), score("b", 0.36)], 0.9)).toMatchObject({ type: "review" });
+    expect(decideFace([score("a", 0.38)], 0.9)).toMatchObject({ type: "review" });
     expect(decideFace([score("a", 0.31)], 0.9)).toEqual({ type: "none" });
     expect(decideFace([], 0.9)).toEqual({ type: "none" });
   });
 
   it("is stricter with poor faces", () => {
-    expect(decideFace([score("a", 0.55)], 0.3)).toMatchObject({ type: "review" });
+    expect(decideFace([score("a", 0.52)], 0.3)).toMatchObject({ type: "auto" });
+    expect(decideFace([score("a", 0.45)], 0.3)).toMatchObject({ type: "review" });
     expect(decideFace([score("a", 0.35)], 0.3)).toEqual({ type: "none" });
   });
 

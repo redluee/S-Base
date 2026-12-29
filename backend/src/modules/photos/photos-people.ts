@@ -17,7 +17,7 @@ import {
 import type { PhotosFaces } from "./photos-faces";
 import { fold } from "./photos-fold";
 import { VISIBLE } from "./photos-load";
-import { dot, FACE_AUTO, FACE_REVIEW, FACE_MIN_CLUSTER_QUALITY } from "./photos-match";
+import { dot, FACE_AUTO, FACE_CONFIRM_CLUSTER, FACE_REVIEW, FACE_MIN_CLUSTER_QUALITY } from "./photos-match";
 
 export const PERSON_MIN_FACES = 3;
 export const REVIEW_BATCH = 8;
@@ -188,7 +188,7 @@ export class PhotosPeople {
     if (!anchor) return;
     for (const member of members) {
       const vector = vectors.get(member.id);
-      const clear = member.quality >= FACE_MIN_CLUSTER_QUALITY && vector && dot(anchor, vector) >= FACE_AUTO;
+      const clear = member.quality >= FACE_MIN_CLUSTER_QUALITY && vector && dot(anchor, vector) >= FACE_CONFIRM_CLUSTER;
       if (member.id === anchorId || clear) assignFace(member.id, personId, "confirmed");
     }
   }
