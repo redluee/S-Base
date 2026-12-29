@@ -203,7 +203,6 @@ export function ItemRow({
             "flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-3 pl-1 text-left focus-visible:outline-2 focus-visible:outline-brand",
             !onOpen && "cursor-default",
           )}
-          aria-label={t("lists.row.open", { title })}
           onClick={(e) => onOpen?.(outerRef.current?.getBoundingClientRect() ?? e.currentTarget.getBoundingClientRect())}
           onKeyDown={(e) => {
             if (e.key !== "Delete" || !onDelete) return;

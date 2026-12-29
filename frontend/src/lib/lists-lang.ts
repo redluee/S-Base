@@ -105,7 +105,6 @@ export const listsNl: Record<string, string> = {
 
   "lists.row.complete": "Rond {title} af",
   "lists.row.uncheck": "Haal het vinkje bij {title} weg",
-  "lists.row.open": "Open {title}",
   "lists.row.delete": "{title} verwijderen",
   "lists.row.deleteHint": "Verwijderen (Delete)",
 
