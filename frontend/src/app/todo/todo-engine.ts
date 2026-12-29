@@ -1,6 +1,7 @@
 import type { TodoCompletionResult, TodoSnapshot, TodoTask } from "@backend/types/todo";
 import { ApiError } from "@/lib/api/core";
 import { newId } from "@/lib/ids";
+import { createTurns } from "@/lib/in-turn";
 import { createOfflineQueue, withKey } from "@/lib/offline-queue";
 import { type OfflineStorage, removeKey } from "@/lib/offline-storage";
 import {
@@ -13,11 +14,15 @@ import {
   EMPTY_SNAPSHOT,
   enqueueOp,
   isTempTaskId,
+  opTargetId,
+  opTaskIds,
   type OfflineView,
   type QueuedOp,
   type QueueState,
   remapView,
+  renameOp,
   replayQueue,
+  sendOp,
 } from "./offline-todo";
 import { loadView, saveView, TODO_CACHE_KEY, TODO_QUEUE_KEY } from "./todo-offline-storage";
 import { onlineOnlyTransport } from "./todo-engine-online";
@@ -55,6 +60,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let changes = 0;
   const running = new Set<Promise<unknown>>();
+  const inTurn = createTurns();
   let status: TodoEngineStatus = { offline: false, pending: queue.ops.length > 0 };
   const listeners = new Set<() => void>();
 
@@ -206,23 +212,25 @@ export function createTodoEngine(deps: TodoEngineDeps) {
     return value;
   }
 
-  async function mutate<T>(
-    op: () => QueuedOp,
-    ids: number[],
-    send: () => Promise<T>,
-    result: (v: OfflineView) => T | null,
-    writeThrough: (v: OfflineView, value: T) => OfflineView,
+  function mutate<T>(
+    asked: QueuedOp,
+    result: (v: OfflineView, id: number) => T | null,
+    writeThrough: (v: OfflineView, value: T, op: QueuedOp) => OfflineView,
   ): Promise<T> {
-    if (queue.ops.length > 0 || !deps.isOnline() || ids.some(isTempTaskId)) return queueOp(op(), result);
-    try {
-      const value = await track(send);
-      setNetworkDown(false);
-      if (view) setView(writeThrough(view, value));
-      return value;
-    } catch (err) {
-      if (failure(err) === "permanent") throw err;
-      return queueOp(op(), result);
-    }
+    return inTurn(opTaskIds(asked), async () => {
+      const op = renameOp(asked, queue.idMap);
+      const later = () => queueOp(op, (v) => result(v, opTargetId(op)));
+      if (queue.ops.length > 0 || !deps.isOnline() || opTaskIds(op).some(isTempTaskId)) return later();
+      try {
+        const value = (await track(() => sendOp(api.tasks, op))) as T;
+        setNetworkDown(false);
+        if (view) setView(writeThrough(view, value, op));
+        return value;
+      } catch (err) {
+        if (failure(err) === "permanent") throw err;
+        return later();
+      }
+    });
   }
 
   async function onlineOnly<T>(ids: number[], send: () => Promise<T>): Promise<T> {
@@ -242,47 +250,29 @@ export function createTodoEngine(deps: TodoEngineDeps) {
     snapshot: { ...v.snapshot, tasks: upsertTask(v.snapshot.tasks, task) },
     trash: v.trash.filter((t) => t.id !== task.id),
   });
-  const taskOf = (id: number) => (v: OfflineView) => v.snapshot.tasks.find((t) => t.id === id) ?? null;
-  const completion = (id: number) => (v: OfflineView) => completionResult(v, id);
-  const throughCompletion =
-    (op: QueuedOp & { id: number }) =>
-    (v: OfflineView, value: TodoCompletionResult): OfflineView => {
-      const applied = applyOp(v, op, now());
-      return { ...applied, snapshot: { ...applied.snapshot, completedCount: value.completedCount } };
-    };
+  const openTask = (v: OfflineView, id: number) => v.snapshot.tasks.find((t) => t.id === id) ?? null;
+  const isRemoved = (v: OfflineView, id: number) =>
+    v.trash.some((t) => t.id === id) ? { success: true as const } : null;
+  const applying = (v: OfflineView, _: unknown, op: QueuedOp) => applyOp(v, op, now());
+  const counting = (v: OfflineView, { completedCount }: TodoCompletionResult, op: QueuedOp): OfflineView => {
+    const applied = applyOp(v, op, now());
+    return { ...applied, snapshot: { ...applied.snapshot, completedCount } };
+  };
+  const realId = (id: number) => queue.idMap[String(id)] ?? id;
 
   const tasks: TodoTransport["tasks"] = {
-    get: (id) => onlineOnly([id], () => api.tasks.get(id)),
-    restore: (id) => onlineOnly([id], () => api.tasks.restore(id)),
+    get: (id) => onlineOnly([realId(id)], () => api.tasks.get(realId(id))),
+    restore: (id) => onlineOnly([realId(id)], () => api.tasks.restore(realId(id))),
     create: (values) => {
-      const tempId = createTempTaskId();
       const input = { ...values, clientKey: values.clientKey ?? newId() };
-      return mutate(
-        () => ({ kind: "create", tempId, input }),
-        [],
-        () => api.tasks.create(input),
-        (v) => v.snapshot.tasks.find((t) => t.id === tempId) ?? null,
-        upserting,
-      );
+      return mutate({ kind: "create", tempId: createTempTaskId(), input }, openTask, upserting);
     },
-    update: (id, patch) =>
-      mutate(() => ({ kind: "update", id, patch }), [id], () => api.tasks.update(id, patch), taskOf(id), upserting),
-    move: (id, move) =>
-      mutate(() => ({ kind: "move", id, move }), [id, move.afterId ?? 0, move.beforeId ?? 0], () => api.tasks.move(id, move), taskOf(id), upserting),
-    complete: (id) =>
-      mutate(() => ({ kind: "complete", id }), [id], () => api.tasks.complete(id), completion(id), throughCompletion({ kind: "complete", id })),
-    uncomplete: (id) =>
-      mutate(() => ({ kind: "uncomplete", id }), [id], () => api.tasks.uncomplete(id), completion(id), throughCompletion({ kind: "uncomplete", id })),
-    remove: (id) =>
-      mutate(
-        () => ({ kind: "remove", id }),
-        [id],
-        () => api.tasks.remove(id),
-        (v) => (v.trash.some((t) => t.id === id) ? { success: true as const } : null),
-        (v) => applyOp(v, { kind: "remove", id }, now()),
-      ),
-    undelete: (id) =>
-      mutate(() => ({ kind: "undelete", id }), [id], () => api.tasks.undelete(id), taskOf(id), upserting),
+    update: (id, patch) => mutate({ kind: "update", id, patch }, openTask, upserting),
+    move: (id, move) => mutate({ kind: "move", id, move }, openTask, upserting),
+    complete: (id) => mutate({ kind: "complete", id }, completionResult, counting),
+    uncomplete: (id) => mutate({ kind: "uncomplete", id }, completionResult, counting),
+    remove: (id) => mutate({ kind: "remove", id }, isRemoved, applying),
+    undelete: (id) => mutate({ kind: "undelete", id }, openTask, upserting),
   };
 
   const transport: TodoTransport = {
@@ -299,7 +289,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
       throw unavailable();
     },
     tasks,
-    ...onlineOnlyTransport(api, onlineOnly),
+    ...onlineOnlyTransport(api, onlineOnly, realId),
   };
 
   return {

@@ -43,6 +43,7 @@ function setup(snapshot: TodoSnapshot, online = true) {
     keys: [] as (string | undefined)[],
     loseCreateResponse: false,
     loseRemoveResponse: false,
+    slowRemove: null as Promise<void> | null,
     slowSnapshot: null as Promise<void> | null,
     snapshot,
   };
@@ -87,6 +88,7 @@ function setup(snapshot: TodoSnapshot, online = true) {
       remove: async (id: number) => {
         guard();
         state.calls.push(`remove:${id}`);
+        if (state.slowRemove) await state.slowRemove;
         if (state.loseRemoveResponse) {
           state.loseRemoveResponse = false;
           state.down = true;
@@ -207,6 +209,37 @@ describe("todo engine", () => {
     await engine.sync();
     await engine.transport.tasks.undelete(2);
     state.down = false;
+    await engine.sync();
+    expect(state.calls.at(-1)).toBe("undelete:2");
+  });
+
+  test("a task that got its real id keeps answering to the temporary one", async () => {
+    const { engine, state } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.online = false;
+    const created = await engine.transport.tasks.create({ title: "Nieuw" });
+    state.online = true;
+    await engine.sync();
+    state.snapshot = { ...SNAPSHOT, tasks: [...SNAPSHOT.tasks, task(501, -5, "Nieuw")] };
+    await engine.transport.snapshot();
+    await engine.transport.tasks.update(created.id, { notes: "typed" });
+    state.online = false;
+    await engine.transport.tasks.complete(created.id);
+    state.online = true;
+    await engine.sync();
+    expect(state.calls.slice(1)).toEqual(['update:501:{"notes":"typed"}', "complete:501"]);
+  });
+
+  test("changes to one task are sent one after the other, also when the first one fails", async () => {
+    const { engine, state } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.loseRemoveResponse = true;
+    state.slowRemove = Bun.sleep(2);
+    const removed = engine.transport.tasks.remove(2);
+    const undone = engine.transport.tasks.undelete(2);
+    await removed;
+    state.down = false;
+    await undone;
     await engine.sync();
     expect(state.calls.at(-1)).toBe("undelete:2");
   });

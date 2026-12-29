@@ -9,7 +9,7 @@ import type {
   TodoTaskPatch,
 } from "@backend/types/todo";
 import { ApiError, isUserChanged } from "@/lib/api/core";
-import type { QueuedChange, StoredQueue } from "@/lib/offline-queue";
+import { mergedKeys, type QueuedChange, type StoredQueue } from "@/lib/offline-queue";
 import { moveTask, patchTask, removeTask, replaceTaskId, sortByPosition, topPosition, upsertTask } from "./todo-state";
 
 export type QueuedOp = QueuedChange &
@@ -71,17 +71,33 @@ export function opTargetId(op: QueuedOp): number {
   return op.kind === "create" ? op.tempId : op.id;
 }
 
+/** Every task that a change concerns. */
+export function opTaskIds(op: QueuedOp): number[] {
+  if (op.kind === "create") return [];
+  if (op.kind !== "move") return [op.id];
+  return [op.id, op.move.afterId, op.move.beforeId].filter((id) => id !== null);
+}
+
+/** The change with the real ids of the tasks that have one by now. */
+export function renameOp(op: QueuedOp, idMap: Record<string, number>): QueuedOp {
+  if (op.kind === "create") return op;
+  const id = mapTaskId(op.id, idMap) ?? op.id;
+  if (op.kind !== "move") return { ...op, id };
+  const real = (anchor: number | null) => anchor && (mapTaskId(anchor, idMap) ?? anchor);
+  return { ...op, id, move: { afterId: real(op.move.afterId), beforeId: real(op.move.beforeId) } };
+}
+
 export function enqueueOp(ops: QueuedOp[], op: QueuedOp): QueuedOp[] {
   if (op.kind === "update") {
     const index = ops.findLastIndex((o) => o.kind === "update" && o.id === op.id);
     const existing = ops[index];
     if (existing?.kind !== "update") return [...ops, op];
-    const merged: QueuedOp = { kind: "update", key: op.key, id: op.id, patch: { ...existing.patch, ...op.patch } };
+    const merged: QueuedOp = { ...op, ...mergedKeys(existing, op), patch: { ...existing.patch, ...op.patch } };
     return ops.map((o, i) => (i === index ? merged : o));
   }
   if (op.kind === "move") {
     const last = ops.at(-1);
-    return last?.kind === "move" && last.id === op.id ? [...ops.slice(0, -1), op] : [...ops, op];
+    return last?.kind === "move" && last.id === op.id ? [...ops.slice(0, -1), { ...op, ...mergedKeys(last, op) }] : [...ops, op];
   }
   if (op.kind === "create") return [...ops, op];
   // A change and its undo are both sent: the server may already have the first one, with only its answer lost.
@@ -239,7 +255,7 @@ export interface ReplayResult {
   dropped: number;
 }
 
-function send(api: ReplayApi, op: QueuedOp): Promise<unknown> {
+export function sendOp(api: ReplayApi, op: QueuedOp): Promise<unknown> {
   switch (op.kind) {
     case "create":
       return api.create(op.input);
@@ -272,7 +288,7 @@ export async function replayQueue(start: QueueState, api: ReplayApi, hooks: Repl
       continue;
     }
     try {
-      const result = await send(api, resolved);
+      const result = await sendOp(api, resolved);
       if (op.kind === "create") {
         const task = result as TodoTask;
         queue = { ...queue, idMap: { ...queue.idMap, [String(op.tempId)]: task.id } };
