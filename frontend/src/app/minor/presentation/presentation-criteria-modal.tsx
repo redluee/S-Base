@@ -50,6 +50,7 @@ export function PresentationCriteriaModal({
       label={story.title}
       className="z-[120]"
       backdropClassName="z-[120] bg-black/85"
+      popupClassName="w-full max-w-3xl"
     >
       <div
         className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 sm:p-7 max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl space-y-5"
