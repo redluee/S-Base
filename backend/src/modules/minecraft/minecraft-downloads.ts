@@ -1,6 +1,6 @@
-import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { AppError, ValidationError } from "../../utils/errors";
+import { replaceWithBytes } from "./replace-file";
 
 const MANIFEST_URL = "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json";
 const VERSION_CACHE_MS = 3600000;
@@ -20,8 +20,11 @@ interface FabricInstaller {
 }
 
 async function download(url: string): Promise<Response> {
-  const res = await fetch(url);
-  if (!res.ok) throw new AppError(502, "minecraft.downloadFailed");
+  const res = await fetch(url).catch((err) => {
+    console.error(`[Minecraft] Download of ${url} failed:`, err);
+    return null;
+  });
+  if (!res?.ok) throw new AppError(502, "minecraft.downloadFailed");
   return res;
 }
 
@@ -30,9 +33,7 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 async function fetchBytes(url: string, destFile: string) {
-  const buf = await (await download(url)).arrayBuffer();
-  await mkdir(join(destFile, ".."), { recursive: true });
-  await writeFile(destFile, Buffer.from(buf));
+  await replaceWithBytes(destFile, await (await download(url)).arrayBuffer());
 }
 
 export class MinecraftDownloads {
@@ -67,12 +68,17 @@ export class MinecraftDownloads {
     const installerJar = join(destDir, "fabric-installer.jar");
     await fetchBytes(installer, installerJar);
 
-    const proc = Bun.spawnSync(
+    const proc = Bun.spawn(
       ["java", "-jar", installerJar, "server", "-mcversion", mcVersion, "-loader", loader, "-downloadMinecraft"],
-      { cwd: destDir },
+      { cwd: destDir, stdout: "pipe", stderr: "pipe" },
     );
-    if (proc.exitCode !== 0) {
-      console.error(`[Minecraft] Fabric installer failed: ${proc.stderr?.toString() || proc.stdout?.toString()}`);
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+      proc.exited,
+    ]);
+    if (exitCode !== 0) {
+      console.error(`[Minecraft] Fabric installer failed: ${stderr || stdout}`);
       throw new AppError(502, "minecraft.fabricInstallFailed");
     }
   }
