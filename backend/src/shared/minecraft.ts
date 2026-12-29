@@ -16,9 +16,18 @@ export function isValidSlug(slug: string): boolean {
 
 export function toServerSlug(name: string): string {
   return name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[^a-z0-9-]/g, "-")
-    .replace(/-+/g, "-")
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, SLUG_MAX_LENGTH)
+    .replace(/^-|-$/g, "");
+}
+
+export function cleanTypedSlug(typed: string): string {
+  return typed
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "")
     .slice(0, SLUG_MAX_LENGTH);
 }
 

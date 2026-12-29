@@ -7,14 +7,14 @@ import { t } from "@/lib/lang";
 import { Loader2, Box, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label, LabelText } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LabelText } from "@/components/ui/label";
 import Link from "next/link";
-import { defaultMotd, type Engine, type FolderType, UPLOAD_EXTENSIONS } from "@backend/shared/minecraft";
+import { type Engine, type FolderType, UPLOAD_EXTENSIONS } from "@backend/shared/minecraft";
 import { ServerSettingsStep } from "../../components/ServerSettingsStep";
 import { settingsToProperties, useServerSettings } from "../../components/useServerSettings";
 import { FilesStep } from "./FilesStep";
 import type { StagedFile } from "./staged-files";
+import { VersionAndEngineFields } from "@/app/games/minecraft/components/server-fields";
 import { WizardSteps } from "@/app/games/minecraft/components/wizard-steps";
 
 const emptySubscribe = () => () => {};
@@ -37,7 +37,6 @@ export default function NewTemplatePage() {
   const [javaArgs, setJavaArgs] = useState<string>("-Xms1G -Xmx2G");
 
   const settings = useServerSettings();
-  const { motd, setMotd } = settings;
   const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
   const [fileTab, setFileTab] = useState<FolderType>("mods");
 
@@ -134,10 +133,7 @@ export default function NewTemplatePage() {
               <LabelText>{t("Template name")}</LabelText>
               <Input
                 value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (!motd) setMotd(defaultMotd(e.target.value));
-                }}
+                onChange={(e) => setName(e.target.value)}
                 placeholder={t("bijv. Survival Multiplayer, Speedrun Base")}
                 maxLength={64}
                 required
@@ -158,41 +154,7 @@ export default function NewTemplatePage() {
 
         {step === 2 && (
           <div className="space-y-4 animate-in fade-in">
-            <label className="block space-y-2">
-              <LabelText>{t("Game version")}</LabelText>
-              <Select value={mcVersion} onValueChange={(v) => setMcVersion(v ?? "")}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("Game version")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {versions.map((v) => (
-                    <SelectItem key={v} value={v}>{v}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-
-            <div className="space-y-2">
-              <Label>{t("Engine")}</Label>
-              <div className="flex gap-4">
-                <Button
-                  type="button"
-                  variant={engine === "vanilla" ? "default" : "outline"}
-                  onClick={() => setEngine("vanilla")}
-                  className={engine === "vanilla" ? "bg-emerald-500 hover:bg-emerald-400 text-zinc-950" : ""}
-                >
-                  {t("Vanilla")}
-                </Button>
-                <Button
-                  type="button"
-                  variant={engine === "fabric" ? "default" : "outline"}
-                  onClick={() => setEngine("fabric")}
-                  className={engine === "fabric" ? "bg-amber-500 hover:bg-amber-600 text-white" : ""}
-                >
-                  {t("Fabric")}
-                </Button>
-              </div>
-            </div>
+            <VersionAndEngineFields versions={versions} mcVersion={mcVersion} onVersion={setMcVersion} engine={engine} onEngine={setEngine} />
           </div>
         )}
 

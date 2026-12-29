@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { type Engine, SLUG_MAX_LENGTH, SLUG_PATTERN, toServerSlug } from "@backend/shared/minecraft";
+import { type Engine, toServerSlug } from "@backend/shared/minecraft";
 import { api, apiErrorMessage, type McServerInspection, type McUnregisteredServerScan } from "@/lib/api";
 import { t } from "@/lib/lang";
 import {
@@ -22,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label, LabelText } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ServerIdentityFields, VersionAndEngineFields } from "@/app/games/minecraft/components/server-fields";
 import { JavaMemorySelector } from "@/app/games/minecraft/components/JavaMemorySelector";
 
 export default function ImportServerPage() {
@@ -35,8 +35,9 @@ export default function ImportServerPage() {
   const [serverDir, setServerDir] = useState("");
   const [inspecting, setInspecting] = useState(false);
   const [inspection, setInspection] = useState<McServerInspection | null>(null);
-  const [displayName, setDisplayName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [identity, setIdentity] = useState({ displayName: "", slug: "" });
+  const [identityKey, setIdentityKey] = useState("");
+  const { displayName, slug } = identity;
   const [mcVersion, setMcVersion] = useState("");
   const [engine, setEngine] = useState<Engine>("vanilla");
   const [javaArgs, setJavaArgs] = useState("");
@@ -46,9 +47,8 @@ export default function ImportServerPage() {
 
   const applyInspectionData = useCallback((insp: McServerInspection, fallbackSlug?: string) => {
     const name = insp.detectedDisplayName || insp.folderName;
-    setDisplayName(name);
-    const calculatedSlug = fallbackSlug || toServerSlug(name);
-    setSlug(calculatedSlug);
+    setIdentity({ displayName: name, slug: fallbackSlug || toServerSlug(name) });
+    setIdentityKey(insp.serverDir);
     setEngine(insp.detectedEngine || "vanilla");
     if (insp.detectedVersion) {
       setMcVersion(insp.detectedVersion);
@@ -348,74 +348,11 @@ export default function ImportServerPage() {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block space-y-2">
-            <LabelText>{t("Server name")}</LabelText>
-            <Input
-              value={displayName}
-              onChange={(e) => {
-                setDisplayName(e.target.value);
-                if (!slug) {
-                  setSlug(toServerSlug(e.target.value));
-                }
-              }}
-              placeholder={t("Mijn Minecraft Server")}
-              maxLength={64}
-              required
-            />
-          </label>
-
-          <label className="block space-y-2">
-            <LabelText>{t("Server slug")}</LabelText>
-            <Input
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, SLUG_MAX_LENGTH))}
-              placeholder={t("mijn-server")}
-              pattern={SLUG_PATTERN}
-              minLength={3}
-              maxLength={32}
-              autoComplete="off"
-              required
-            />
-            <p className="text-[10px] text-zinc-500">{t("Slug must be 3-32 chars, lowercase, hyphens only.")}</p>
-          </label>
+          <ServerIdentityFields key={identityKey} {...identity} onChange={setIdentity} />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block space-y-2">
-            <LabelText>{t("Game version")}</LabelText>
-            <Select value={mcVersion} onValueChange={(v) => setMcVersion(v ?? "")}>
-              <SelectTrigger>
-                <SelectValue placeholder={t("Game version")} />
-              </SelectTrigger>
-              <SelectContent>
-                {versions.map((v) => (
-                  <SelectItem key={v} value={v}>{v}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-
-          <div className="space-y-2">
-            <Label>{t("Engine")}</Label>
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant={engine === "vanilla" ? "default" : "outline"}
-                onClick={() => setEngine("vanilla")}
-                className={`flex-1 ${engine === "vanilla" ? "bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold" : ""}`}
-              >
-                {t("Vanilla")}
-              </Button>
-              <Button
-                type="button"
-                variant={engine === "fabric" ? "default" : "outline"}
-                onClick={() => setEngine("fabric")}
-                className={`flex-1 ${engine === "fabric" ? "bg-amber-500 hover:bg-amber-600 text-white font-bold" : ""}`}
-              >
-                {t("Fabric")}
-              </Button>
-            </div>
-          </div>
+          <VersionAndEngineFields versions={versions} mcVersion={mcVersion} onVersion={setMcVersion} engine={engine} onEngine={setEngine} />
         </div>
 
         <div className="pt-2 border-t border-white/5">
