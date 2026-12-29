@@ -72,7 +72,7 @@ Screens render their own sheets with `<Sheet>`; there is no global sheet state. 
 | `balance-chart.tsx` | `BalanceChart`, `ScrubState` (balance line with scrub) | Overview |
 | `budget-card.tsx` | `BudgetCard` | Overview |
 | `overview-notice.tsx` | `NoticeRow({ tone: "info" \| "warn" })` (one-line context: incomplete data, history, scope) | Overview |
-| `activity-search.tsx` | `ActivitySearch` (optional filters as chips; only the chip in use is expanded, and in/out and sort/group move into chips while search is open). Active search covers all history through Activity's own `useFinanceTransactions` and hides the period selector | Activity |
+| `activity-search.tsx` | `ActivitySearch` (name field focused on open; optional filters as icon buttons, only the one in use expanded; in/out and sort/group move into icons while search is open). Active search covers all history through Activity's own `useFinanceTransactions` and hides the period selector | Activity |
 | `activity-row.tsx` | `ActivityRow` (row with inline detail toggle) | Activity |
 | `breakdown-sheet.tsx` | `BreakdownSheet` (income/spending per counterparty) | Overview |
 | `subscription-row.tsx` | `SubscriptionRow`, `SubscriptionRowActions` | Subscriptions |

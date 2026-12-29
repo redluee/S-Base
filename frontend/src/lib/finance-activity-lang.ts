@@ -56,7 +56,6 @@ export const financeActivityNl: Record<string, string> = {
   "finance.method.transfer": "Overschrijving",
   "finance.method.deposit": "Storting",
   "finance.method.unknown": "Onbekend",
-  "finance.search.chip.name": "Naam",
   "finance.search.chip.amount": "Bedrag",
   "finance.search.chip.date": "Datum",
   "finance.search.chip.method": "Soort",

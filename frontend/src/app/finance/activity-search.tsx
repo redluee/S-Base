@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { financeTransactionMethods } from "@backend/shared/finance";
+import { ArrowDownWideNarrow, ArrowLeftRight, Calendar, CreditCard, Euro, RotateCcw, type LucideIcon } from "lucide-react";
 import { t } from "@/lib/lang";
 import { formatDateRange, formatDayMonthYear } from "./lib/finance-format";
 import { emptySearch, isSearching, searchError, type FinanceSearch } from "./lib/finance-search";
-import { Field, Notice, Select, cx, inputClass } from "./ui";
+import { Field, Notice, RoundButton, Select, cx, inputClass } from "./ui";
 
 const surfaceField = "!bg-fin-surface";
 
-type Option = "name" | "amount" | "date" | "method" | "direction" | "view";
+type Option = "amount" | "date" | "method" | "direction" | "view";
 
 interface ActivitySearchProps {
   value: FinanceSearch;
@@ -35,7 +36,7 @@ function dateLabel({ from, to }: FinanceSearch): string {
   return to ? t("finance.search.until", { date: formatDayMonthYear(to) }) : "";
 }
 
-/** Every option is a chip; only the one in use is expanded, so the results stay on screen. */
+/** The name field is always there and takes focus on open; the other options are icon buttons that expand one at a time. */
 export function ActivitySearch({ value, onChange, missingMethods, direction, directionLabel, view }: ActivitySearchProps) {
   const [option, setOption] = useState<Option | null>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -55,17 +56,19 @@ export function ActivitySearch({ value, onChange, missingMethods, direction, dir
     if (event.relatedTarget && !container.current?.contains(event.relatedTarget)) setOption(null);
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" || (event.key === "Enter" && event.target instanceof HTMLInputElement)) setOption(null);
+    if (event.key !== "Escape" && !(event.key === "Enter" && event.target instanceof HTMLInputElement)) return;
+    (event.target as HTMLElement).blur();
+    setOption(null);
   };
 
-  const chips: { id: Option; label: string; value: string }[] = [
-    { id: "name", label: t("finance.search.chip.name"), value: value.name.trim() },
-    { id: "amount", label: t("finance.search.chip.amount"), value: amountLabel(value) },
-    { id: "date", label: t("finance.search.chip.date"), value: dateLabel(value) },
-    { id: "method", label: t("finance.search.chip.method"), value: value.method && t(`finance.method.${value.method}`) },
-    { id: "direction", label: t("finance.search.chip.direction"), value: directionLabel },
-    { id: "view", label: t("finance.search.chip.view"), value: "" },
+  const filters: { id: Option; icon: LucideIcon; label: string; value: string }[] = [
+    { id: "amount", icon: Euro, label: t("finance.search.chip.amount"), value: amountLabel(value) },
+    { id: "date", icon: Calendar, label: t("finance.search.chip.date"), value: dateLabel(value) },
+    { id: "method", icon: CreditCard, label: t("finance.search.chip.method"), value: value.method && t(`finance.method.${value.method}`) },
+    { id: "direction", icon: ArrowLeftRight, label: t("finance.search.chip.direction"), value: directionLabel },
+    { id: "view", icon: ArrowDownWideNarrow, label: t("finance.search.chip.view"), value: "" },
   ];
+  const chosen = filters.map((filter) => filter.value).filter(Boolean).join(" · ");
 
   return (
     <div
@@ -77,49 +80,48 @@ export function ActivitySearch({ value, onChange, missingMethods, direction, dir
       onKeyDown={onKeyDown}
       className="flex animate-fin-rise flex-col gap-2"
     >
-      <div className="flex flex-wrap gap-2">
-        {chips.map((chip) => (
-          <button
-            key={chip.id}
-            type="button"
-            aria-expanded={option === chip.id}
-            aria-label={chip.value ? `${chip.label}: ${chip.value}` : undefined}
-            onClick={() => setOption(option === chip.id ? null : chip.id)}
-            className={cx(
-              "fin-focus h-11 max-w-full min-w-11 cursor-pointer truncate rounded-full px-4 text-sm font-semibold",
-              option === chip.id ? "bg-fin-raised text-fin-strong" : "bg-fin-surface",
-              option !== chip.id && (chip.value ? "text-fin-accent" : "text-fin-subtle"),
-            )}
+      <input
+        type="search"
+        autoFocus
+        enterKeyHint="search"
+        aria-label={t("finance.search.name")}
+        className={cx(inputClass, surfaceField)}
+        placeholder={t("finance.search.name")}
+        value={value.name}
+        onFocus={() => setOption(null)}
+        onChange={(event) => set({ name: event.target.value })}
+      />
+      <div className="flex gap-2">
+        {filters.map(({ id, icon: Icon, label, value: current }) => (
+          <RoundButton
+            key={id}
+            size="sm"
+            label={current ? `${label}: ${current}` : label}
+            title={label}
+            aria-expanded={option === id}
+            onClick={() => setOption(option === id ? null : id)}
+            className={cx(option === id && "!bg-fin-raised", current && "!text-fin-accent")}
           >
-            {chip.value || chip.label}
-          </button>
+            <Icon className="size-5" aria-hidden="true" />
+          </RoundButton>
         ))}
         {isSearching(value) && (
-          <button
-            type="button"
+          <RoundButton
+            size="sm"
+            label={t("finance.search.clear")}
+            title={t("finance.search.clear")}
+            className="ml-auto"
             onClick={() => {
               onChange(emptySearch);
               setOption(null);
             }}
-            className="fin-focus h-11 cursor-pointer rounded-full px-3 text-sm font-semibold text-fin-muted underline underline-offset-4"
           >
-            {t("finance.search.clear")}
-          </button>
+            <RotateCcw className="size-5" aria-hidden="true" />
+          </RoundButton>
         )}
       </div>
+      {chosen && <p className="px-1 text-fin-meta font-semibold text-fin-accent">{chosen}</p>}
 
-      {option === "name" && (
-        <input
-          type="search"
-          autoFocus
-          enterKeyHint="search"
-          aria-label={t("finance.search.name")}
-          className={cx(inputClass, surfaceField)}
-          placeholder={t("finance.search.name")}
-          value={value.name}
-          onChange={(event) => set({ name: event.target.value })}
-        />
-      )}
       {option === "amount" && (
         <div className="grid grid-cols-2 gap-2">
           <Field label={t("finance.search.min")} autoFocus inputMode="decimal" placeholder="0,00" className={surfaceField} value={value.min} onChange={(event) => set({ min: event.target.value })} />
