@@ -168,6 +168,7 @@ export const cashflowRoutes = new Elysia().group("/api/cashflow", (app) =>
           subject: t.String(),
           message: t.String(),
           pdfBase64: t.String(),
+          reminder: t.Optional(t.Boolean()),
         }),
       },
     )

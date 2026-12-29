@@ -99,6 +99,13 @@
       "when": 1798538810927,
       "tag": "0068_cashflow_mail_log",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1798541304851,
+      "tag": "0069_cashflow_changed_at",
+      "breakpoints": true
     }
   ]
 }

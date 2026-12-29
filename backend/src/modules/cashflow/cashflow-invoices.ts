@@ -49,8 +49,10 @@ export class CashflowInvoices {
         createdAt: cashflowInvoices.createdAt,
         mailedAt: cashflowInvoices.mailedAt,
         remindedAt: cashflowInvoices.remindedAt,
+        changedAt: cashflowInvoices.changedAt,
         bookedAt: invoiceDate,
         total: sql<number>`(SELECT COALESCE(SUM(total_cost), 0) FROM cashflow_invoice_lines WHERE invoice_id = ${cashflowInvoices.id})`,
+        lineText: sql<string>`(SELECT COALESCE(GROUP_CONCAT(task_description, ' '), '') FROM cashflow_invoice_lines WHERE invoice_id = ${cashflowInvoices.id})`,
       })
       .from(cashflowInvoices)
       .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
@@ -85,6 +87,7 @@ export class CashflowInvoices {
         createdAt: cashflowInvoices.createdAt,
         mailedAt: cashflowInvoices.mailedAt,
         remindedAt: cashflowInvoices.remindedAt,
+        changedAt: cashflowInvoices.changedAt,
         projectId: cashflowInvoices.projectId,
         projectName: cashflowProjects.name,
         projectLocation: cashflowProjects.location,

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { computeInvoiceStatus, computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm } from "./cashflow";
+import {
+  computeInvoiceStatus,
+  computePaymentDueDate,
+  DEFAULT_PAYMENT_TERM_DAYS,
+  hasNewerVersion,
+  isValidPaymentTerm,
+  lineTotals,
+  sumAmounts,
+} from "./cashflow";
 
 describe("computePaymentDueDate", () => {
   it("adds the payment term in days to the invoice date", () => {
@@ -42,5 +50,32 @@ describe("computeInvoiceStatus", () => {
     const later = Date.parse("2026-02-01T00:00:00Z");
     expect(computeInvoiceStatus("draft", due, null, later)).toBe("draft");
     expect(computeInvoiceStatus("paid", due, null, later)).toBe("paid");
+  });
+});
+
+describe("sumAmounts", () => {
+  it("never answers minus zero for a discount that takes everything off", () => {
+    const amounts = lineTotals([
+      { type: "service", unitPrice: 83.2 },
+      { type: "service", unitPrice: 270.76 },
+      { type: "service", unitPrice: 155.1 },
+      { type: "discount", discountType: "percentage", discountValue: 100 },
+    ]);
+    expect(Object.is(sumAmounts(amounts), 0)).toBe(true);
+  });
+});
+
+describe("hasNewerVersion", () => {
+  const invoice = { mailedAt: null, remindedAt: null, changedAt: null };
+
+  it("is true once an invoice changed after the last mail", () => {
+    expect(hasNewerVersion({ ...invoice, mailedAt: 10, changedAt: 20 })).toBe(true);
+    expect(hasNewerVersion({ ...invoice, remindedAt: 10, changedAt: 20 })).toBe(true);
+  });
+
+  it("is false when nothing was mailed, nothing changed or the change was mailed too", () => {
+    expect(hasNewerVersion({ ...invoice, changedAt: 20 })).toBe(false);
+    expect(hasNewerVersion({ ...invoice, mailedAt: 10 })).toBe(false);
+    expect(hasNewerVersion({ ...invoice, mailedAt: 10, remindedAt: 30, changedAt: 20 })).toBe(false);
   });
 });

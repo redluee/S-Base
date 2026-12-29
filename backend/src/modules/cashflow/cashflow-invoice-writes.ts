@@ -31,6 +31,21 @@ function replaceLines(invoiceId: number, lines: InvoiceLineInput[]) {
   });
 }
 
+function printedContent(invoice: ReturnType<CashflowInvoices["getById"]>): string {
+  const { invoiceNumber, dateCreated, dateService, paymentDueDate, isKor, clientId, tradeNameId, lines } = invoice;
+  const printedLines = lines.map(({ id: _id, invoiceId: _invoiceId, ...line }) => line);
+  return JSON.stringify([
+    invoiceNumber,
+    dateCreated,
+    dateService,
+    paymentDueDate,
+    isKor,
+    clientId,
+    tradeNameId,
+    printedLines,
+  ]);
+}
+
 export class CashflowInvoiceWrites {
   constructor(
     private readonly invoices: CashflowInvoices,
@@ -90,6 +105,7 @@ export class CashflowInvoiceWrites {
 
   update(userId: number, id: number, data: InvoiceInput) {
     const existing = this.invoices.requireOwned(userId, id);
+    const before = printedContent(this.invoices.getById(userId, id));
     const invoiceNumber = data.invoiceNumber?.trim();
     if (data.invoiceNumber !== undefined) {
       if (!invoiceNumber) throw new ValidationError("cashflow.invoiceNumberRequired");
@@ -133,6 +149,10 @@ export class CashflowInvoiceWrites {
       .run();
 
     if (data.lines) replaceLines(id, data.lines);
-    return this.invoices.getById(userId, id);
+    const updated = this.invoices.getById(userId, id);
+    if (printedContent(updated) === before) return updated;
+    const changedAt = Date.now();
+    db.update(cashflowInvoices).set({ changedAt }).where(eq(cashflowInvoices.id, id)).run();
+    return { ...updated, changedAt };
   }
 }

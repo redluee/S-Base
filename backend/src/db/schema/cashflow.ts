@@ -61,6 +61,7 @@ export const cashflowInvoices = sqliteTable("cashflow_invoices", {
   isKor: integer("is_kor", { mode: "boolean" }).notNull().default(true),
   mailedAt: integer("mailed_at"),
   remindedAt: integer("reminded_at"),
+  changedAt: integer("changed_at"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 

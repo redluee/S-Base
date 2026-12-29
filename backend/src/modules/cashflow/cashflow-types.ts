@@ -51,6 +51,7 @@ export interface InvoiceEmailInput {
   subject: string;
   message: string;
   pdfBase64: string;
+  reminder?: boolean;
 }
 
 export interface ExpenseInput {

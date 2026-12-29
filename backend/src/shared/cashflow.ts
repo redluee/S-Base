@@ -12,6 +12,17 @@ export function isReminder(invoice: { status: InvoiceStatus; total: number }): b
   return invoice.status === "overdue" && invoice.total > 0;
 }
 
+export interface MailLog {
+  mailedAt: number | null;
+  remindedAt: number | null;
+  changedAt: number | null;
+}
+
+export function hasNewerVersion({ mailedAt, remindedAt, changedAt }: MailLog): boolean {
+  const lastMail = Math.max(mailedAt ?? 0, remindedAt ?? 0);
+  return lastMail > 0 && (changedAt ?? 0) > lastMail;
+}
+
 export const INVOICE_LINE_TYPES = ["hours", "service", "travel_costs", "discount"] as const;
 export type InvoiceLineType = (typeof INVOICE_LINE_TYPES)[number];
 export const DISCOUNT_TYPES = ["percentage", "amount"] as const;
@@ -69,7 +80,7 @@ export function effectiveUnitPrice(line: PricedLine): number {
 }
 
 export function roundToCents(amount: number): number {
-  return Math.round(Number((amount * 100).toPrecision(12))) / 100;
+  return Math.round(Number((amount * 100).toPrecision(12))) / 100 + 0;
 }
 
 export function sumAmounts(amounts: number[]): number {

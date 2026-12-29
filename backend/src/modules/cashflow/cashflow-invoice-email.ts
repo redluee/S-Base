@@ -48,7 +48,7 @@ export class CashflowInvoiceEmail {
 
     const now = Date.now();
     db.update(cashflowInvoices)
-      .set(isReminder(invoice) ? { remindedAt: now } : { mailedAt: now })
+      .set((data.reminder ?? isReminder(invoice)) ? { remindedAt: now } : { mailedAt: now })
       .where(eq(cashflowInvoices.id, id))
       .run();
     if (invoice.status === "draft") this.markSent(userId, invoice);

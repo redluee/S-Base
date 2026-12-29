@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowInvoices, cashflowProjects, cashflowTradeNames } from "../../db/schema";
 import { OPEN_INVOICE_STATUSES } from "../../shared/cashflow";
-import { orNotFound, ValidationError } from "../../utils/errors";
+import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
 import type { CashflowClients } from "./cashflow-clients";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
 import type { CashflowTradeNames } from "./cashflow-trade-names";
@@ -108,6 +108,10 @@ export class CashflowProjects {
 
   update(userId: number, id: number, data: ProjectInput) {
     const existing = this.findRow(userId, id);
+    const changesClient = data.clientId !== undefined && data.clientId !== existing.clientId;
+    if (changesClient && this.summary(userId, id).invoiceCount > 0) {
+      throw new ConflictError("cashflow.projectClientFixed");
+    }
     db.update(cashflowProjects)
       .set({
         clientId: data.clientId === undefined ? existing.clientId : this.clients.getById(userId, data.clientId).id,
@@ -125,11 +129,14 @@ export class CashflowProjects {
   }
 
   remove(userId: number, id: number, deleteInvoices: boolean) {
-    this.findRow(userId, id);
+    const { tradeNameId } = this.findRow(userId, id);
     if (deleteInvoices) {
       db.delete(cashflowInvoices).where(eq(cashflowInvoices.projectId, id)).run();
     } else {
-      db.update(cashflowInvoices).set({ projectId: null }).where(eq(cashflowInvoices.projectId, id)).run();
+      db.update(cashflowInvoices)
+        .set({ projectId: null, tradeNameId: sql`COALESCE(${cashflowInvoices.tradeNameId}, ${tradeNameId})` })
+        .where(eq(cashflowInvoices.projectId, id))
+        .run();
     }
     db.delete(cashflowProjects).where(eq(cashflowProjects.id, id)).run();
     return { deleted: true };
