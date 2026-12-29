@@ -1,0 +1,48 @@
+import { describe, expect, it } from "bun:test";
+import type { CashflowDashboardStats } from "@/lib/api";
+import { axisTicks, monthFigures, monthToShow } from "./month-figures";
+
+const stats: CashflowDashboardStats = {
+  monthlyIncome: [{ month: "2026-03", paid: 1200, open: 300, draft: 100, expected: 400 }],
+  monthlyExpenses: [{ month: "2026-05", total: 80, count: 2 }],
+  statusTotals: [],
+  open: { total: 300, count: 1, overdueCount: 0 },
+  totalPaid12m: 1200,
+  totalExpenses12m: 80,
+  netProfit12m: 1120,
+  firstRecordYear: 2026,
+};
+
+describe("monthFigures", () => {
+  it("gives all twelve months, also the empty ones", () => {
+    const months = monthFigures(2026, stats);
+    expect(months).toHaveLength(12);
+    expect(months[2]).toEqual({ month: "2026-03", income: 1200, expected: 400, expenses: 0 });
+    expect(months[4]).toEqual({ month: "2026-05", income: 0, expected: 0, expenses: 80 });
+  });
+});
+
+describe("axisTicks", () => {
+  it("covers the highest value in round steps", () => {
+    expect(axisTicks(3712)).toEqual([0, 1000, 2000, 3000, 4000]);
+    expect(axisTicks(180)).toEqual([0, 50, 100, 150, 200]);
+    expect(axisTicks(0)).toEqual([0]);
+  });
+
+  it("never leaves a value above the axis", () => {
+    for (const highest of [1, 7, 99, 101, 2500, 12_345, 987_654]) {
+      const ticks = axisTicks(highest);
+      expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(highest);
+      expect(ticks.length).toBeLessThanOrEqual(6);
+    }
+  });
+});
+
+describe("monthToShow", () => {
+  it("starts at the current month, and in another year at the last month with money", () => {
+    const months = monthFigures(2026, stats);
+    expect(monthToShow(months, "2026-11")).toBe(10);
+    expect(monthToShow(months, "2027-01")).toBe(4);
+    expect(monthToShow(monthFigures(2024, stats), "2027-01")).toBe(0);
+  });
+});

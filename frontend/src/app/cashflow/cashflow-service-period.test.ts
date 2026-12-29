@@ -10,12 +10,12 @@ describe("invoice service period", () => {
       line("2026-10-28"), line("2026-10-03"), line(null, "discount"), line("2026-12-01", "discount"),
     ] });
     expect(period).toEqual({ start: day("2026-10-03"), end: day("2026-10-28") });
-    expect(formatServicePeriod(period)).toBe("03 oktober 2026 t/m 28 oktober 2026");
+    expect(formatServicePeriod(period)).toBe("3 oktober 2026 t/m 28 oktober 2026");
   });
 
   it("shows a single day only once and recalculates after dates change", () => {
     const invoice = { lines: [line("2026-10-03"), line("2026-10-03", "service")] };
-    expect(formatServicePeriod(getServicePeriod(invoice))).toBe("03 oktober 2026");
+    expect(formatServicePeriod(getServicePeriod(invoice))).toBe("3 oktober 2026");
     invoice.lines[1] = line("2026-10-28", "service");
     expect(getServicePeriod(invoice)?.end).toBe(day("2026-10-28"));
     invoice.lines.pop();
@@ -24,12 +24,12 @@ describe("invoice service period", () => {
 
   it("handles month and year boundaries without expanding to full months", () => {
     expect(formatServicePeriod(getServicePeriod({ lines: [line("2026-12-29"), line("2027-01-04")] })))
-      .toBe("29 december 2026 t/m 04 januari 2027");
+      .toBe("29 december 2026 t/m 4 januari 2027");
   });
 
   it("preserves an explicit date and allows switching back to automatic", () => {
     const invoice = { dateService: day("2026-11-01"), lines: [line("2026-10-03"), line("2026-10-28")] };
-    expect(formatServicePeriod(getServicePeriod(invoice))).toBe("01 november 2026");
+    expect(formatServicePeriod(getServicePeriod(invoice))).toBe("1 november 2026");
     expect(getServicePeriod({ ...invoice, dateService: null })?.start).toBe(day("2026-10-03"));
   });
 

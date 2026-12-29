@@ -1,99 +1,164 @@
 "use client";
 
+import { FilePlus, FileText, FolderOpen, Mail, Pencil, Plus, ScrollText, SearchX, Trash2, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CalendarClock, Euro, Eye, FileText, Hash, Mail, MapPin, Pencil, Trash2, Users } from "lucide-react";
-import { DocumentModal } from "@/app/cashflow/document-modal";
-import { IconAction } from "@/app/cashflow/icon-action";
-import { RecordsPage } from "@/app/cashflow/records-page";
-import { useRecords } from "@/app/cashflow/use-records";
+import { ActionErrorScope } from "@/components/ui/action-error";
+import { Button } from "@/components/ui/button";
 import { api, type CashflowClient } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { ClientForm } from "./client-form";
+import { formatCount, formatEuro } from "../cashflow-format";
+import { DocumentWindow } from "../document-window";
+import { EmptyState } from "../empty-state";
+import { InfoWindow } from "../form-window";
+import { PageHeader } from "../page-header";
+import { RecordList, RecordRow } from "../record-row";
+import { matchesSearch } from "../search";
+import { SearchField } from "../search-field";
+import { PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
+import { useRecords } from "../use-records";
+import { useUrlFilters } from "../use-url-filters";
+import { ClientWindow } from "./client-window";
 
-export function ClientsClient({ initialItems }: { initialItems: CashflowClient[] }) {
-  const records = useRecords(initialItems, api.cashflow.clients, t("Deze klant verwijderen?"));
-  const [viewing, setViewing] = useState<CashflowClient | null>(null);
-  const { items } = records;
+const FILTERS = { q: "" };
+
+function rateText({ standardRate }: CashflowClient): string {
+  return standardRate === null ? t("cashflow.noRate") : `${formatEuro(standardRate)} ${t("per uur")}`;
+}
+
+export function ClientsClient({ initialClients }: { initialClients: CashflowClient[] }) {
+  const router = useRouter();
+  const records = useRecords(initialClients, (client) => client.name);
+  const { filters, set } = useUrlFilters(FILTERS);
+  const [contract, setContract] = useState<CashflowClient | null>(null);
+  const [kept, setKept] = useState<CashflowClient | null>(null);
+  const { items: clients, form } = records;
+  const found = clients
+    .filter((client) => matchesSearch(filters.q, [client.name, client.email, client.address, client.kvkNumber]))
+    .sort((a, b) => a.name.localeCompare(b.name, "nl"));
+
+  function askRemove(client: CashflowClient) {
+    if (client.invoiceCount > 0) return setKept(client);
+    void records.askRemove(
+      client,
+      {
+        title: t("cashflow.deleteTitle", { name: client.name }),
+        description:
+          client.projectCount > 0
+            ? t("cashflow.clientProjectsGoToo", { projects: formatCount("cashflow.projectCount", client.projectCount) })
+            : t("cashflow.clientIsEmpty"),
+      },
+      () => api.cashflow.clients.delete(client.id),
+    );
+  }
 
   return (
-    <RecordsPage
-      icon={Users}
-      title={t("Klanten")}
-      subtitle={t(items.length === 1 ? "cashflow.clientCountOne" : "cashflow.clientCount", { count: String(items.length) })}
-      addLabel={t("Nieuwe klant")}
-      onAdd={() => records.open("new")}
-      formOpen={records.form !== null}
-      empty={items.length === 0}
-      emptyText={t("Geen klanten gevonden.")}
-      emptyAction={t("Maak je eerste klant aan")}
-      error={records.error}
-    >
+    <ActionErrorScope state={records.actionError} className={PAGE}>
       {records.dialog}
-      {records.form === "new" && <ClientForm onSave={records.save} onCancel={records.close} loading={records.saving} />}
-      {items.map((item) =>
-        records.form === item.id ? (
-          <ClientForm key={item.id} initial={item} onSave={records.save} onCancel={records.close} loading={records.saving} />
-        ) : (
-        <div key={item.id} className="flex items-start justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-xl hover:border-zinc-700 transition-colors gap-4">
-          <div className="space-y-2.5 min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="font-semibold text-white truncate">{item.name}</p>
-              {item.contractPdfPath && (
-                <button
-                  type="button"
-                  onClick={() => setViewing(item)}
-                  className="relative inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-500/10 after:absolute after:inset-x-0 after:-inset-y-3 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-medium transition-colors cursor-pointer"
-                  title={t("Contract bekijken")}
-                >
-                  <FileText className="size-3 shrink-0" />
-                  <span className="truncate max-w-[160px]">
-                    {item.contractPdfName || t("Contract")}
-                  </span>
-                  <Eye className="size-2.5 text-blue-300 shrink-0" />
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-3 wrap-anywhere">
-              {item.email && (
-                <span className="flex items-center gap-1 text-xs text-zinc-400">
-                  <Mail className="size-3" />{item.email}
-                </span>
-              )}
-              {item.address && (
-                <span className="flex items-center gap-1 text-xs text-zinc-500">
-                  <MapPin className="size-3" />{item.address}
-                </span>
-              )}
-              {item.kvkNumber && (
-                <span className="flex items-center gap-1 text-xs text-zinc-500">
-                  <Hash className="size-3" />KVK {item.kvkNumber}
-                </span>
-              )}
-              <span className="flex items-center gap-1 text-xs text-zinc-500">
-                <CalendarClock className="size-3" />{t("cashflow.paymentTermDays", { days: String(item.paymentTermDays) })}
-              </span>
-              {item.standardRate && (
-                <span className="flex items-center gap-1 text-xs text-blue-400">
-                  <Euro className="size-3" />{t("cashflow.ratePerHour", { rate: String(item.standardRate) })}
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center">
-            <IconAction icon={Pencil} label={t("Bewerken")} subject={item.name} onClick={() => records.open(item.id)} />
-            <IconAction icon={Trash2} label={t("Verwijderen")} subject={item.name} tone="danger" onClick={() => records.remove(item.id)} disabled={records.deletingId === item.id} />
-          </div>
-        </div>
-        ),
+      <PageHeader title={t("Klanten")}>
+        <Button onClick={() => records.edit()} className={PRIMARY_BUTTON}>
+          <Plus aria-hidden="true" />
+          {t("Nieuwe klant")}
+        </Button>
+      </PageHeader>
+
+      {clients.length === 0 ? (
+        <EmptyState icon={Users} title={t("cashflow.noClientsTitle")} text={t("cashflow.noClientsText")} />
+      ) : (
+        <>
+          <SearchField value={filters.q} onChange={(q) => set({ q }, { typing: true })} label={t("cashflow.searchClients")} />
+          <section className="space-y-2">
+            <p role="status" className="text-sm text-muted-foreground">
+              {formatCount("cashflow.clientCount", found.length)}
+            </p>
+            {found.length === 0 ? (
+              <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
+                <Button variant="outline" onClick={() => set(FILTERS)} className={SECONDARY_BUTTON}>
+                  {t("cashflow.clearSearch")}
+                </Button>
+              </EmptyState>
+            ) : (
+              <RecordList label={t("Klanten")}>
+                {found.map((client) => (
+                  <RecordRow
+                    key={client.id}
+                    title={client.name}
+                    details={[
+                      [client.email, client.address],
+                      [
+                        rateText(client),
+                        t("cashflow.paysWithin", { days: formatCount("cashflow.dayCount", client.paymentTermDays) }),
+                        client.kvkNumber && `KVK ${client.kvkNumber}`,
+                      ],
+                      [
+                        formatCount("cashflow.invoiceCount", client.invoiceCount),
+                        client.projectCount > 0 && formatCount("cashflow.projectCount", client.projectCount),
+                        client.contractPdfPath && t("Contract"),
+                      ],
+                    ]}
+                    onOpen={() => records.edit(client)}
+                    menu={[
+                      { icon: FilePlus, label: t("Nieuwe factuur"), href: `/cashflow/invoices/new?clientId=${client.id}` },
+                      client.invoiceCount > 0 && {
+                        icon: FileText,
+                        label: t("cashflow.showInvoices"),
+                        href: `/cashflow/invoices?clientId=${client.id}`,
+                      },
+                      client.projectCount > 0 && {
+                        icon: FolderOpen,
+                        label: t("cashflow.showProjects"),
+                        href: `/cashflow/projects?clientId=${client.id}`,
+                      },
+                      client.contractPdfPath && {
+                        icon: ScrollText,
+                        label: t("Contract bekijken"),
+                        onSelect: () => setContract(client),
+                      },
+                      client.email && {
+                        icon: Mail,
+                        label: t("cashflow.writeMail"),
+                        onSelect: () => window.location.assign(`mailto:${client.email}`),
+                      },
+                      { icon: Pencil, label: t("Bewerken"), onSelect: () => records.edit(client) },
+                      { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => askRemove(client) },
+                    ]}
+                  />
+                ))}
+              </RecordList>
+            )}
+          </section>
+        </>
       )}
-      {viewing?.contractPdfPath && (
-        <DocumentModal
-          title={`${viewing.name} — ${t("Contract details")}`}
-          path={viewing.contractPdfPath}
-          fileName={viewing.contractPdfName || t("Contract.pdf")}
-          onClose={() => setViewing(null)}
+
+      {form && <ClientWindow client={form.item} onClose={records.close} onSaved={records.saved} />}
+      {contract?.contractPdfPath && (
+        <DocumentWindow
+          title={contract.name}
+          path={contract.contractPdfPath}
+          fileName={contract.contractPdfName || t("Contract.pdf")}
+          onClose={() => setContract(null)}
         />
       )}
-    </RecordsPage>
+      {kept && (
+        <InfoWindow
+          title={t("cashflow.clientStaysTitle", { name: kept.name })}
+          onClose={() => setKept(null)}
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setKept(null)} className={SECONDARY_BUTTON}>
+                {t("Sluiten")}
+              </Button>
+              <Button onClick={() => router.push(`/cashflow/invoices?clientId=${kept.id}`)} className={PRIMARY_BUTTON}>
+                {t("cashflow.showInvoices")}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-muted-foreground">
+            {t("cashflow.clientStaysText", { invoices: formatCount("cashflow.invoiceCount", kept.invoiceCount) })}
+          </p>
+        </InfoWindow>
+      )}
+    </ActionErrorScope>
   );
 }

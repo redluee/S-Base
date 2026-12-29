@@ -1,0 +1,47 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { t } from "@/lib/lang";
+import { useActionError } from "@/lib/use-action-error";
+import { useServerState } from "@/lib/use-server-state";
+import { useToast } from "./toast";
+import { useNewFromAddress } from "./use-new-from-address";
+
+/** The state of a page that lists records and edits them in a window. `?new=1` opens the window for a new one. */
+export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: (item: T) => string) {
+  const router = useRouter();
+  const toast = useToast();
+  const actionError = useActionError();
+  const { confirm, dialog } = useConfirm();
+  const [items, setItems] = useServerState(initialItems);
+  const [form, setForm] = useState<{ item?: T } | null>(null);
+  useNewFromAddress(() => setForm({}));
+
+  function saved(item: T) {
+    const isNew = !items.some((known) => known.id === item.id);
+    setItems((current) => (isNew ? [...current, item] : current.map((known) => (known.id === item.id ? item : known))));
+    setForm(null);
+    // Counts and totals on this page and the others come from the server.
+    router.refresh();
+    toast(t(isNew ? "cashflow.toast.added" : "cashflow.toast.saved", { name: nameOf(item) }));
+  }
+
+  async function remove(item: T, run: () => Promise<unknown>) {
+    try {
+      await run();
+      setItems((current) => current.filter((known) => known.id !== item.id));
+      router.refresh();
+      toast(t("cashflow.toast.deleted", { name: nameOf(item) }));
+    } catch (err) {
+      actionError.report(err, "cashflow.actionFailed");
+    }
+  }
+
+  async function askRemove(item: T, question: { title: string; description?: string }, run: () => Promise<unknown>) {
+    if (await confirm(question.title, { description: question.description, confirmLabel: t("Verwijderen") })) await remove(item, run);
+  }
+
+  return { items, form, edit: (item?: T) => setForm({ item }), close: () => setForm(null), saved, remove, askRemove, dialog, actionError };
+}

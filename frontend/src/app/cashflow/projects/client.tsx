@@ -1,215 +1,151 @@
 "use client";
 
+import { FilePlus, FileText, FolderOpen, Pencil, Plus, SearchX, Trash2 } from "lucide-react";
 import { useState } from "react";
-import Link from "next/link";
-import { t } from "@/lib/lang";
-import { api } from "@/lib/api";
-import type { CashflowProject, CashflowClient } from "@/lib/api";
-import { Button } from "@/components/ui/button";
-import { ButtonLink } from "@/components/ui/button-link";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
-import { FolderOpen, Plus, Pencil, Trash2, FileText, Euro, AlertTriangle, X } from "lucide-react";
-import { formatEuro } from "../cashflow-format";
-import { useActionError } from "@/lib/use-action-error";
 import { ActionErrorScope } from "@/components/ui/action-error";
+import { Button } from "@/components/ui/button";
+import { api, type CashflowClient, type CashflowProject, type CashflowTradeName } from "@/lib/api";
+import { t } from "@/lib/lang";
 import { useServerState } from "@/lib/use-server-state";
-import { IconAction } from "@/app/cashflow/icon-action";
+import { formatCount, formatEuro } from "../cashflow-format";
+import { EmptyState } from "../empty-state";
+import { SelectInput } from "../field";
+import { FilterBar } from "../filter-bar";
+import { PageHeader } from "../page-header";
+import { RecordList, RecordRow } from "../record-row";
+import { matchesSearch } from "../search";
+import { PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
+import { useRecords } from "../use-records";
+import { useUrlFilters } from "../use-url-filters";
+import { DeleteProjectWindow } from "./delete-project-window";
+import { ProjectWindow } from "./project-window";
 
+const FILTERS = { q: "", clientId: "" };
 
-export function ProjectsClient({ initialProjects, initialClients }: { initialProjects: CashflowProject[]; initialClients: CashflowClient[] }) {
-  const actionError = useActionError();
-  const { report } = actionError;
-  const [projects, setProjects] = useServerState<CashflowProject[]>(initialProjects);
-  const clients = initialClients;
-  const [filterClient, setFilterClient] = useState("");
-  const [deleting, setDeleting] = useState<number | null>(null);
+export function ProjectsClient({ initialProjects, clients: initialClients, tradeNames }: {
+  initialProjects: CashflowProject[];
+  clients: CashflowClient[];
+  tradeNames: CashflowTradeName[];
+}) {
+  const records = useRecords(initialProjects, (project) => project.name);
+  const [clients, setClients] = useServerState(initialClients);
+  const { filters, set } = useUrlFilters(FILTERS);
+  const [deleting, setDeleting] = useState<CashflowProject | null>(null);
+  const { items: projects, form } = records;
 
-  const [deleteModalProject, setDeleteModalProject] = useState<CashflowProject | null>(null);
-  const [deleteInvoicesChoice, setDeleteInvoicesChoice] = useState<boolean>(false);
+  const found = projects
+    .filter((project) => !filters.clientId || project.clientId === Number(filters.clientId))
+    .filter((project) =>
+      matchesSearch(filters.q, [project.name, project.clientName, project.location, project.description, project.tradeNameDisplay]),
+    )
+    .sort((a, b) => b.id - a.id);
+  const clear = () => set(FILTERS);
 
-
-  function promptDelete(project: CashflowProject) {
-    setDeleteInvoicesChoice(false);
-    setDeleteModalProject(project);
+  function askRemove(project: CashflowProject) {
+    if (project.invoiceCount > 0) return setDeleting(project);
+    void records.askRemove(project, { title: t("cashflow.deleteTitle", { name: project.name }), description: t("cashflow.projectIsEmpty") }, () =>
+      api.cashflow.projects.delete(project.id),
+    );
   }
-
-  async function confirmDelete() {
-    if (!deleteModalProject) return;
-    const projId = deleteModalProject.id;
-    setDeleting(projId);
-    try {
-      await api.cashflow.projects.delete(projId, deleteInvoicesChoice);
-      setProjects(prev => prev.filter(p => p.id !== projId));
-      setDeleteModalProject(null);
-    } catch (err) {
-      report(err, "cashflow.actionFailed");
-    } finally {
-      setDeleting(null);
-    }
-  }
-
-  const filtered = projects.filter(p => {
-    if (filterClient && p.clientId !== Number(filterClient)) return false;
-    return true;
-  });
 
   return (
-    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2"><FolderOpen className="size-5 text-blue-400" />{t("Projecten")}</h1>
-          <p className="text-xs text-zinc-400 mt-0.5">{t(filtered.length === 1 ? "cashflow.projectCountOne" : "cashflow.projectCount", { count: String(filtered.length) })}</p>
-        </div>
-        <ButtonLink
-          href="/cashflow/projects/new"
-          className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5"
-        >
-          <Plus className="size-3.5 mr-1" />{t("Nieuw project")}
-        </ButtonLink>
-      </div>
+    <ActionErrorScope state={records.actionError} className={PAGE}>
+      {records.dialog}
+      <PageHeader title={t("Projecten")}>
+        <Button onClick={() => records.edit()} className={PRIMARY_BUTTON}>
+          <Plus aria-hidden="true" />
+          {t("Nieuw project")}
+        </Button>
+      </PageHeader>
 
-      <div className="flex flex-wrap gap-3">
-        <select
-          value={filterClient}
-          onChange={e => setFilterClient(e.target.value)}
-          aria-label={t("Klant")}
-          className="min-h-11 max-w-full sm:min-h-8 text-xs leading-none bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-zinc-300 focus:outline-none focus:border-blue-500"
-        >
-          <option value="">{t("Alle klanten")}</option>
-          {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </div>
-
-      {filtered.length === 0 ? (
-        <div className="text-center py-16 text-zinc-500">
-          <FolderOpen className="size-8 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">{t("Geen projecten gevonden.")}</p>
-          <Link href="/cashflow/projects/new" className="mt-3 text-xs text-blue-400 hover:text-blue-300 inline-block">{t("Maak je eerste project aan")}</Link>
-        </div>
+      {projects.length === 0 ? (
+        <EmptyState icon={FolderOpen} title={t("cashflow.noProjectsTitle")} text={t("cashflow.noProjectsText")} />
       ) : (
-        <div className="space-y-3">
-          {filtered.map(p => (
-            <div key={p.id} className="flex items-start justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-xl hover:border-zinc-700 transition-colors">
-              <div className="space-y-2 flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-white truncate">{p.name}</span>
-                </div>
-                <div className="flex flex-wrap gap-3 wrap-anywhere">
-                  <span className="text-xs text-zinc-400">{p.clientName}</span>
-                  {p.tradeNameDisplay && <span className="text-xs text-zinc-500">{p.tradeNameDisplay}</span>}
-                  {p.location && <span className="text-xs text-zinc-500">{p.location}</span>}
-                </div>
-                <div className="flex gap-4">
-                  <span className="flex items-center gap-1 text-xs text-zinc-500">
-                    <FileText className="size-3" />{t(p.invoiceCount === 1 ? "cashflow.invoiceCountOne" : "cashflow.invoiceCount", { count: String(p.invoiceCount) })}
-                  </span>
-                  {p.totalBilled > 0 && (
-                    <span className="flex items-center gap-1 text-xs text-blue-400">
-                      <Euro className="size-3" />{formatEuro(p.totalBilled)}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="ml-3 flex shrink-0">
-                <IconAction icon={FileText} label={t("Facturen")} subject={p.name} href={`/cashflow/invoices?projectId=${p.id}`} />
-                <IconAction icon={Pencil} label={t("Bewerken")} subject={p.name} href={`/cashflow/projects/new?edit=${p.id}`} />
-                <IconAction icon={Trash2} label={t("Verwijderen")} subject={p.name} tone="danger" onClick={() => promptDelete(p)} disabled={deleting === p.id} />
-              </div>
-            </div>
-          ))}
-        </div>
+        <>
+          <FilterBar
+            query={filters.q}
+            onQuery={(q) => set({ q }, { typing: true })}
+            searchLabel={t("cashflow.searchProjects")}
+            active={filters.clientId ? 1 : 0}
+            onClear={clear}
+          >
+            <SelectInput
+              aria-label={t("Klant")}
+              value={filters.clientId}
+              onChange={(event) => set({ clientId: event.target.value })}
+              className="sm:w-56"
+            >
+              <option value="">{t("Alle klanten")}</option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.name}
+                </option>
+              ))}
+            </SelectInput>
+          </FilterBar>
+          <section className="space-y-2">
+            <p role="status" className="text-sm text-muted-foreground">
+              {formatCount("cashflow.projectCount", found.length)}
+            </p>
+            {found.length === 0 ? (
+              <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
+                <Button variant="outline" onClick={clear} className={SECONDARY_BUTTON}>
+                  {t("Wis filters")}
+                </Button>
+              </EmptyState>
+            ) : (
+              <RecordList label={t("Projecten")}>
+                {found.map((project) => (
+                  <RecordRow
+                    key={project.id}
+                    title={project.name}
+                    details={[
+                      [project.clientName, project.location, project.tradeNameDisplay],
+                      [project.description],
+                      [formatCount("cashflow.invoiceCount", project.invoiceCount)],
+                    ]}
+                    value={project.invoiceCount > 0 ? formatEuro(project.totalBilled) : undefined}
+                    valueNote={t("cashflow.paid")}
+                    onOpen={() => records.edit(project)}
+                    menu={[
+                      { icon: FilePlus, label: t("Nieuwe factuur"), href: `/cashflow/invoices/new?projectId=${project.id}` },
+                      project.invoiceCount > 0 && {
+                        icon: FileText,
+                        label: t("cashflow.showInvoices"),
+                        href: `/cashflow/invoices?projectId=${project.id}`,
+                      },
+                      { icon: Pencil, label: t("Bewerken"), onSelect: () => records.edit(project) },
+                      { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => askRemove(project) },
+                    ]}
+                  />
+                ))}
+              </RecordList>
+            )}
+          </section>
+        </>
       )}
 
-      {deleteModalProject && (
-        <ModalOverlay
-          open
-          onClose={() => setDeleteModalProject(null)}
-          label={`${t("Project verwijderen")} — ${deleteModalProject.name}`}
-          backdropClassName="bg-black/70"
-        >
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 max-w-md w-full space-y-4 shadow-xl">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-rose-500/10 rounded-lg text-rose-400">
-                  <AlertTriangle className="size-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-white text-base">{t("Project verwijderen")}</h3>
-                  <p className="text-xs text-zinc-400">{deleteModalProject.name}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setDeleteModalProject(null)}
-                className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800"
-                aria-label={t("Sluiten")}
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            {deleteModalProject.invoiceCount > 0 ? (
-              <div className="space-y-3">
-                <p className="text-xs text-zinc-300">
-                  {t("Dit project bevat")} <span className="font-semibold text-white">{deleteModalProject.invoiceCount} {t("gekoppelde factuur/facturen")}</span>. {t("Wat wilt u met deze facturen doen?")}
-                </p>
-
-                <div className="space-y-2">
-                  <label className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${!deleteInvoicesChoice ? "bg-zinc-800/80 border-blue-500/50" : "bg-zinc-950/40 border-zinc-800 hover:border-zinc-700"}`}>
-                    <input
-                      type="radio"
-                      name="deleteInvoicesChoice"
-                      checked={!deleteInvoicesChoice}
-                      onChange={() => setDeleteInvoicesChoice(false)}
-                      className="mt-0.5 text-blue-500 focus:ring-blue-500"
-                    />
-                    <div className="space-y-0.5">
-                      <span className="text-xs font-semibold text-white block">{t("Facturen bewaren (aan aan klant gekoppeld houden)")}</span>
-                      <span className="text-[11px] text-zinc-400 block">{t("De facturen blijven gekoppeld aan")} <span className="text-zinc-300 font-medium">{deleteModalProject.clientName}</span>, {t("maar de koppeling met dit project verdwijnt.")}</span>
-                    </div>
-                  </label>
-
-                  <label className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${deleteInvoicesChoice ? "bg-rose-500/10 border-rose-500/50" : "bg-zinc-950/40 border-zinc-800 hover:border-zinc-700"}`}>
-                    <input
-                      type="radio"
-                      name="deleteInvoicesChoice"
-                      checked={deleteInvoicesChoice}
-                      onChange={() => setDeleteInvoicesChoice(true)}
-                      className="mt-0.5 text-rose-500 focus:ring-rose-500"
-                    />
-                    <div className="space-y-0.5">
-                      <span className="text-xs font-semibold text-rose-400 block">{t("Gekoppelde facturen ook verwijderen")}</span>
-                      <span className="text-[11px] text-zinc-400 block">{t("Verwijder het project én alle")} {deleteModalProject.invoiceCount} {t("gekoppelde facturen definitief.")}</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
-            ) : (
-              <p className="text-xs text-zinc-300">
-                {t("Weet u zeker dat u dit project wilt verwijderen?")}
-              </p>
-            )}
-
-            <div className="flex gap-2 justify-end pt-2">
-              <Button
-                type="button"
-                onClick={() => setDeleteModalProject(null)}
-                className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs px-3 py-1.5"
-              >
-                {t("Annuleer")}
-              </Button>
-              <Button
-                type="button"
-                onClick={confirmDelete}
-                disabled={deleting === deleteModalProject.id}
-                className="bg-rose-600 hover:bg-rose-500 text-white text-xs px-3 py-1.5"
-              >
-                {deleting === deleteModalProject.id ? t("Verwijderen...") : t("Project verwijderen")}
-              </Button>
-            </div>
-          </div>
-        </ModalOverlay>
+      {form && (
+        <ProjectWindow
+          project={form.item}
+          clientId={Number(filters.clientId) || undefined}
+          clients={clients}
+          tradeNames={tradeNames}
+          onClose={records.close}
+          onSaved={records.saved}
+          onClientCreated={(client) => setClients((current) => [...current, client])}
+        />
+      )}
+      {deleting && (
+        <DeleteProjectWindow
+          project={deleting}
+          onClose={() => setDeleting(null)}
+          onDelete={async (withInvoices) => {
+            await records.remove(deleting, () => api.cashflow.projects.delete(deleting.id, withInvoices));
+            setDeleting(null);
+          }}
+        />
       )}
     </ActionErrorScope>
   );
 }
-

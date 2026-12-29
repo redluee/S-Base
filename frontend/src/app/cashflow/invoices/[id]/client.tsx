@@ -1,332 +1,141 @@
 "use client";
 
-import { today } from "@backend/shared/dates";
-import { getServicePeriod, formatServicePeriod } from "../../cashflow-service-period";
-import { useState } from "react";
-import Link from "next/link";
+import { isOpenInvoice } from "@backend/shared/cashflow";
+import { Bell, CalendarDays, Check, Download, Mail, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { t } from "@/lib/lang";
-import { api } from "@/lib/api";
-import type { CashflowInvoiceFull } from "@/lib/api";
-import { Check, Pencil, ArrowLeft, Building2, User, CreditCard, Hash, Trash2 } from "lucide-react";
-import { CashflowPDFButton } from "../../cashflow-pdf";
-import { CashflowEmailInvoiceButton } from "../../cashflow-email-modal";
-import { formatEuro, formatDate } from "../../cashflow-format";
-import { statusConfig } from "../invoice-utils";
-import { useActionError } from "@/lib/use-action-error";
 import { ActionErrorScope } from "@/components/ui/action-error";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import type { CashflowInvoiceFull } from "@/lib/api";
+import { t } from "@/lib/lang";
+import { useActionError } from "@/lib/use-action-error";
 import { useServerState } from "@/lib/use-server-state";
-import { IconAction } from "@/app/cashflow/icon-action";
+import { cn } from "@/lib/utils";
+import { formatDate, formatEuro } from "../../cashflow-format";
+import { PageHeader } from "../../page-header";
+import { RowMenu } from "../../row-menu";
+import { CARD, PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON, SECTION_TITLE } from "../../styles";
+import { InvoiceStatusLabel } from "../invoice-status";
+import { describeLine, statusDetail } from "../invoice-utils";
+import { useInvoiceActions } from "../use-invoice-actions";
+import { InvoiceFacts } from "./invoice-facts";
 
-function paidDateOf(invoice: CashflowInvoiceFull): string {
-  return today(invoice.datePaid ? new Date(invoice.datePaid) : undefined);
+function dueText(invoice: CashflowInvoiceFull): string {
+  if (invoice.status === "paid") {
+    return invoice.datePaid ? t("cashflow.paidOn", { date: formatDate(invoice.datePaid, "long") }) : t("Betaald");
+  }
+  if (!invoice.paymentDueDate) return "";
+  const due = t("cashflow.dueBefore", { date: formatDate(invoice.paymentDueDate, "long") });
+  const detail = statusDetail(invoice);
+  if (!detail) return due;
+  return `${due} · ${invoice.status === "overdue" ? t("cashflow.lateBy", { days: detail }) : detail}`;
+}
+
+function InvoiceLines({ invoice }: { invoice: CashflowInvoiceFull }) {
+  return (
+    <section aria-labelledby="invoice-lines" className={CARD}>
+      <h2 id="invoice-lines" className={cn(SECTION_TITLE, "px-4 pt-4 pb-2")}>
+        {t("Factuurregels")}
+      </h2>
+      {invoice.lines.length === 0 ? (
+        <p className="px-4 pb-4 text-sm text-muted-foreground">{t("Geen regels toegevoegd.")}</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {invoice.lines.map((line) => (
+            <li key={line.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
+              <div className="min-w-0">
+                <p className="font-medium text-foreground wrap-anywhere">{line.taskDescription || "—"}</p>
+                <p className="text-muted-foreground tabular-nums">
+                  {[line.date && formatDate(line.date), describeLine(line)].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              <p className="font-medium whitespace-nowrap text-foreground tabular-nums">{formatEuro(line.totalCost)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-baseline justify-between gap-4 border-t border-border px-4 py-3">
+        <p className="text-sm font-medium text-muted-foreground">{t("Factuurtotaal")}</p>
+        <p className="text-base font-semibold text-foreground tabular-nums">{formatEuro(invoice.total)}</p>
+      </div>
+      {invoice.isKor && <p className="px-4 pb-4 text-[0.8125rem] text-muted-foreground">{t("cashflow.korApplies")}</p>}
+    </section>
+  );
 }
 
 export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: CashflowInvoiceFull }) {
   const actionError = useActionError();
-  const { report } = actionError;
-  const { confirm, dialog } = useConfirm();
   const router = useRouter();
-  const [invoice, setInvoice] = useServerState<CashflowInvoiceFull>(initialInvoice);
-  const [markingPaid, setMarkingPaid] = useState(false);
-  const [editingPaidDate, setEditingPaidDate] = useState(false);
-  const [paidDateInput, setPaidDateInput] = useState(() => paidDateOf(initialInvoice));
-
-  const [deleting, setDeleting] = useState(false);
-
-  async function handleDelete() {
-    if (!(await confirm(t("Weet je zeker dat je deze factuur wilt verwijderen?")))) return;
-    setDeleting(true);
-    try {
-      await api.cashflow.invoices.delete(invoice.id);
-      router.push("/cashflow/invoices");
-    } catch (err) {
-      report(err, "cashflow.actionFailed");
-      setDeleting(false);
-    }
-  }
-
-  async function handleMarkPaid() {
-    setMarkingPaid(true);
-    try {
-      const updated = await api.cashflow.invoices.markAsPaid(invoice.id, new Date(paidDateInput || today()).getTime());
-      setInvoice(updated);
-      setEditingPaidDate(false);
-    } catch (err) {
-      report(err, "cashflow.actionFailed");
-    } finally { setMarkingPaid(false); }
-  }
-
-  const servicePeriod = getServicePeriod(invoice);
-  const cfg = statusConfig[invoice.status];
+  const [invoice, setInvoice] = useServerState(initialInvoice);
+  const { actions, windows } = useInvoiceActions({
+    report: actionError.report,
+    onChange: setInvoice,
+    onRemoved: () => router.push("/cashflow/invoices"),
+  });
+  const { status } = invoice;
+  const overdue = status === "overdue";
+  const mailLabel = t(status === "draft" ? "Versturen" : overdue ? "cashflow.sendReminder" : "Factuur e-mailen");
+  const MailIcon = overdue ? Bell : Mail;
+  const editHref = `/cashflow/invoices/new?edit=${invoice.id}`;
 
   return (
-    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-3xl mx-auto space-y-6">
-      {dialog}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div>
-          <Link href="/cashflow/invoices" className="-mt-3 inline-flex min-h-11 items-center gap-1 text-xs text-zinc-400 transition-colors hover:text-zinc-200">
-            <ArrowLeft className="size-3" />{t("Terug naar facturen")}
-          </Link>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl font-bold text-white font-mono">{invoice.invoiceNumber}</h1>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${cfg.color}`}>
-              {cfg.label}
-            </span>
-          </div>
-          <p className="text-xs text-zinc-400 mt-0.5">{invoice.clientName}{invoice.projectName ? ` · ${invoice.projectName}` : ""}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          {invoice.status !== "paid" && (
-            <div className="flex w-full items-center gap-1.5 sm:w-auto">
-              <input
-                type="date"
-                value={paidDateInput}
-                onChange={e => setPaidDateInput(e.target.value)}
-                aria-label={t("Datum van betaling")}
-                className="min-h-11 min-w-0 flex-1 text-xs bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-white focus:outline-none focus:border-brand"
-              />
-              <button
-                onClick={() => handleMarkPaid()}
-                disabled={markingPaid}
-                className="flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 border border-brand/20 text-brand text-xs font-semibold hover:bg-brand/20 transition-all cursor-pointer whitespace-nowrap"
-              >
-                <Check className="size-3.5" />
-                <span>{t("Markeer als betaald")}</span>
-              </button>
-            </div>
-          )}
-          <Link
-            href={`/cashflow/invoices/new?edit=${invoice.id}`}
-            aria-label={t("Edit")}
-            className="flex min-h-11 min-w-11 justify-center items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all"
-          >
-            <Pencil className="size-3.5" />
-            <span className="hidden sm:inline">{t("Edit")}</span>
-          </Link>
-          <CashflowPDFButton invoice={invoice} />
-          <CashflowEmailInvoiceButton invoice={invoice} onSent={setInvoice} />
-          <IconAction icon={Trash2} label={t("Delete")} tone="danger" onClick={handleDelete} disabled={deleting} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="p-4 bg-zinc-900 border border-zinc-800 rounded-xl space-y-3">
-          <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wide">{t("Factuurdetails")}</h2>
-          <dl className="space-y-2">
-            <div className="flex justify-between gap-2">
-              <dt className="text-xs text-zinc-500">{t("Datum van facturering")}</dt>
-              <dd className="text-xs text-zinc-200 text-right">{formatDate(invoice.dateCreated, "long")}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-xs text-zinc-500">{t(!servicePeriod || servicePeriod.start === servicePeriod.end ? "Datum van dienstverlening" : "Periode van dienstverlening")}</dt>
-              <dd className="text-xs text-zinc-200 text-right">{formatServicePeriod(servicePeriod)}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-xs text-zinc-500">{t("Vervaldatum")}</dt>
-              <dd className="text-xs text-zinc-200 text-right">{formatDate(invoice.paymentDueDate, "long")}</dd>
-            </div>
-
-            {(invoice.status === "paid" || invoice.datePaid) && (
-              <div className="flex justify-between items-center gap-2 pt-1 border-t border-zinc-800/60">
-                <dt className="text-xs text-zinc-400 font-medium flex items-center gap-1">
-                  {t("Datum van betaling")}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPaidDateInput(paidDateOf(invoice));
-                      setEditingPaidDate(!editingPaidDate);
-                    }}
-                    className="-my-3 flex size-11 items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer sm:my-0 sm:size-6"
-                    aria-label={t("Betaaldatum wijzigen")}
-                    aria-expanded={editingPaidDate}
-                  >
-                    <Pencil className="size-3" />
-                  </button>
-                </dt>
-                <dd className="text-xs text-zinc-200 text-right">
-                  {editingPaidDate ? (
-                    <form
-                      className="flex items-center gap-1"
-                      onSubmit={e => {
-                        e.preventDefault();
-                        void handleMarkPaid();
-                      }}
-                    >
-                      <input
-                        type="date"
-                        required
-                        value={paidDateInput}
-                        onChange={e => setPaidDateInput(e.target.value)}
-                        aria-label={t("Datum van betaling")}
-                        className="min-h-11 text-xs bg-zinc-800 border border-zinc-700 rounded px-1.5 py-0.5 text-white focus:outline-none focus:border-brand sm:min-h-0"
-                      />
-                      <button
-                        type="submit"
-                        disabled={markingPaid}
-                        aria-label={t("Save")}
-                        className="flex size-11 items-center justify-center rounded-lg border border-brand/20 bg-brand/10 text-brand hover:bg-brand/20 disabled:opacity-50 cursor-pointer sm:size-7"
-                      >
-                        <Check className="size-3.5" />
-                      </button>
-                    </form>
-                  ) : (
-                    <span className="font-semibold text-brand">{formatDate(invoice.datePaid, "long")}</span>
-                  )}
-                </dd>
-              </div>
-            )}
-
-            <div className="flex justify-between gap-2">
-              <dt className="text-xs text-zinc-500">{t("KOR (Kleineondernemersregeling)")}</dt>
-              <dd className="text-xs text-zinc-200 text-right">{invoice.isKor ? t("Van toepassing") : t("Niet van toepassing")}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="space-y-3">
-          <div className="p-4 bg-zinc-900 border border-zinc-800 rounded-xl space-y-2">
-            <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wide flex items-center gap-1.5">
-              <User className="size-3.5" />{t("Klantgegevens")}
-            </h2>
-            <p className="text-sm font-semibold text-white">{invoice.clientName}</p>
-            {invoice.clientAddress && <p className="text-xs text-zinc-400">{invoice.clientAddress}</p>}
-            {invoice.clientEmail && <p className="text-xs text-zinc-500">{invoice.clientEmail}</p>}
-            {invoice.clientKvk && <p className="text-xs text-zinc-500 flex items-center gap-1"><Hash className="size-3" />KVK {invoice.clientKvk}</p>}
-          </div>
-          {invoice.tradeNameDisplay && (
-            <div className="p-4 bg-zinc-900 border border-zinc-800 rounded-xl space-y-2">
-              <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wide flex items-center gap-1.5">
-                <Building2 className="size-3.5" />{t("Handelsnaam")}
-              </h2>
-              <p className="text-sm font-semibold text-white">{invoice.tradeNameDisplay}</p>
-              {invoice.tradeNameAddress && <p className="text-xs text-zinc-400">{invoice.tradeNameAddress}</p>}
-              <div className="flex flex-wrap gap-2 mt-1">
-                {invoice.tradeNameIban && (
-                  <span className="flex items-center gap-1 text-xs text-zinc-500"><CreditCard className="size-3" />{invoice.tradeNameIban}</span>
-                )}
-                {invoice.tradeNameKvk && (
-                  <span className="flex items-center gap-1 text-xs text-zinc-500"><Hash className="size-3" />KVK {invoice.tradeNameKvk}</span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-zinc-800">
-          <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wide">{t("Factuurregels")}</h2>
-        </div>
-
-        <div className="sm:hidden divide-y divide-zinc-800/80">
-          {invoice.lines.map((line) => (
-            <div key={line.id} className="p-3.5 space-y-1.5">
-              <div className="flex justify-between items-start gap-2">
-                <div className="space-y-0.5">
-                  {line.date && (
-                    <span className="text-[10px] font-mono text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700/60 inline-block mb-0.5">
-                      {formatDate(line.date, "long")}
-                    </span>
-                  )}
-                  <p className="text-xs text-zinc-200 font-medium">{line.taskDescription}</p>
-                </div>
-                <span className={`text-xs font-semibold whitespace-nowrap ${line.totalCost < 0 ? "text-emerald-400" : "text-white"}`}>
-                  {formatEuro(line.totalCost)}
-                </span>
-              </div>
-              <div className="flex justify-between items-center text-[11px] text-zinc-500">
-                <span>
-                  {line.type === "discount"
-                    ? `${t("Korting")} (${line.discountType === "percentage" ? `${line.discountValue}%` : formatEuro(line.discountValue ?? 0)})`
-                    : line.type === "hours"
-                    ? `${line.quantity} uur × ${formatEuro(line.unitPrice)}`
-                    : line.type === "travel_costs"
-                    ? `${line.quantity} km × ${formatEuro(line.unitPrice)}`
-                    : `${line.quantity} × ${formatEuro(line.unitPrice)}`}
-                </span>
-              </div>
-            </div>
-          ))}
-          <div className="p-3.5 bg-zinc-950/40 flex justify-between items-center border-t border-zinc-800">
-            <span className="text-xs font-semibold text-zinc-400">{t("Factuurtotaal")}</span>
-            <span className="text-base font-bold text-white">{formatEuro(invoice.total)}</span>
-          </div>
-        </div>
-
-        <table className="hidden sm:table w-full text-sm">
-          <thead>
-            <tr className="border-b-2 border-zinc-700">
-              <th className="px-4 py-2 text-left text-[10px] font-semibold text-zinc-500 uppercase">{t("Omschrijving")}</th>
-              <th className="px-4 py-2 text-center text-[10px] font-semibold text-zinc-500 uppercase">{t("Aantal")}</th>
-              <th className="px-4 py-2 text-right text-[10px] font-semibold text-zinc-500 uppercase whitespace-nowrap min-w-[130px]">{t("Prijs / eenheid (€)")}</th>
-              <th className="px-4 py-2 text-right text-[10px] font-semibold text-zinc-500 uppercase">{t("Totaal (€)")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoice.lines.map((line, i) => (
-              <tr key={line.id} className={`${i % 2 === 0 ? "" : "bg-zinc-900/50"} ${i === invoice.lines.length - 1 ? "border-b-2 border-zinc-700" : ""}`}>
-                <td className="px-4 py-2.5 text-zinc-200">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {line.date && (
-                      <span className="text-[11px] font-mono text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded border border-zinc-700/60 shrink-0">
-                        {formatDate(line.date, "long")}
-                      </span>
-                    )}
-                    <span>{line.taskDescription}</span>
-                    {line.type === "discount" && <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">{t("Korting")} ({line.discountType === "percentage" ? `${line.discountValue}%` : formatEuro(line.discountValue ?? 0)})</span>}
-                  </div>
-                </td>
-                <td className="px-4 py-2.5 text-center text-zinc-400">
-                  {line.type === "discount" ? "—" : line.type === "hours" ? `${line.quantity} ${t("uur")}` : line.type === "travel_costs" ? `${line.quantity} ${t("km")}` : line.quantity}
-                </td>
-                <td className="px-4 py-2.5 text-right text-zinc-400">
-                  {line.type === "discount" ? "—" : line.type === "hours" ? `${formatEuro(line.unitPrice)} / ${t("uur")}` : line.type === "travel_costs" ? `${formatEuro(line.unitPrice)} / ${t("km")}` : formatEuro(line.unitPrice)}
-                </td>
-                <td className={`px-4 py-2.5 text-right font-semibold ${line.totalCost < 0 ? "text-emerald-400" : "text-white"}`}>
-                  {formatEuro(line.totalCost)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-zinc-700">
-              <td colSpan={3} className="px-4 py-3 text-right text-xs font-semibold text-zinc-400">{t("Factuurtotaal")}</td>
-              <td className="px-4 py-3 text-right text-lg font-bold text-white">{formatEuro(invoice.total)}</td>
-            </tr>
-          </tfoot>
-        </table>
-        {invoice.isKor && (
-          <div className="px-4 py-3 bg-zinc-950/20">
-            <p className="text-xs text-zinc-500 italic">
-              {t("cashflow.korApplies")}
-            </p>
-          </div>
+    <ActionErrorScope state={actionError} className={PAGE}>
+      {windows}
+      <PageHeader
+        back={{ href: "/cashflow/invoices", label: t("Facturen") }}
+        title={t("cashflow.emailSubject", { number: invoice.invoiceNumber })}
+        badge={<InvoiceStatusLabel status={status} className="text-sm" />}
+        subtitle={[invoice.clientName, invoice.projectName || invoice.name].filter(Boolean).join(" · ")}
+      >
+        {isOpenInvoice(status) && (
+          <Button onClick={() => actions.askPaid(invoice)} className={PRIMARY_BUTTON}>
+            <Check aria-hidden="true" />
+            {t("Markeer als betaald")}
+          </Button>
         )}
+        {status !== "paid" && (
+          <Button
+            variant={status === "draft" ? "default" : "outline"}
+            onClick={() => actions.mail(invoice)}
+            className={status === "draft" ? PRIMARY_BUTTON : SECONDARY_BUTTON}
+          >
+            <MailIcon aria-hidden="true" />
+            {mailLabel}
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          onClick={() => actions.download(invoice)}
+          className={cn(SECONDARY_BUTTON, status !== "paid" && "max-sm:hidden")}
+        >
+          <Download aria-hidden="true" />
+          {t("PDF downloaden")}
+        </Button>
+        <ButtonLink href={editHref} variant="outline" className={cn(SECONDARY_BUTTON, "max-lg:hidden")}>
+          <Pencil aria-hidden="true" />
+          {t("Bewerken")}
+        </ButtonLink>
+        <RowMenu
+          subject={invoice.invoiceNumber}
+          items={[
+            { icon: Pencil, label: t("Bewerken"), href: editHref },
+            { icon: Download, label: t("PDF downloaden"), onSelect: () => actions.download(invoice) },
+            status === "paid" && { icon: Mail, label: t("Factuur e-mailen"), onSelect: () => actions.mail(invoice) },
+            status === "paid" && { icon: CalendarDays, label: t("Betaaldatum wijzigen"), onSelect: () => actions.askPaid(invoice) },
+            { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => actions.remove(invoice) },
+          ]}
+        />
+      </PageHeader>
+
+      <div>
+        <p className="text-4xl font-semibold text-foreground">{formatEuro(invoice.total)}</p>
+        <p className={cn("mt-1 text-sm", overdue ? "text-destructive" : "text-muted-foreground")}>{dueText(invoice)}</p>
       </div>
 
-      {invoice.tradeNameIban && (
-        <div className="p-4 bg-zinc-900 border border-zinc-800 rounded-xl">
-          <h2 className="text-xs font-bold text-zinc-400 uppercase tracking-wide mb-3">{t("BETALINGSINFORMATIE")}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <p className="text-xs text-zinc-500">{t("IBAN")}</p>
-              <p className="text-sm font-mono text-white">{invoice.tradeNameIban}</p>
-            </div>
-            <div>
-              <p className="text-xs text-zinc-500">{t("Betalingsreferentie")}</p>
-              <p className="text-sm font-mono text-white">{invoice.invoiceNumber}</p>
-            </div>
-            {invoice.paymentDueDate && (
-              <div>
-                <p className="text-xs text-zinc-500">{t("Te betalen vóór")}</p>
-                <p className="text-sm font-mono text-white">{formatDate(invoice.paymentDueDate, "long")}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <InvoiceLines invoice={invoice} />
+        <InvoiceFacts invoice={invoice} />
+      </div>
     </ActionErrorScope>
   );
 }

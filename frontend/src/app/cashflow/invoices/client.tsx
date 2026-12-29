@@ -1,361 +1,210 @@
 "use client";
 
+import { sumAmounts } from "@backend/shared/cashflow";
+import { today } from "@backend/shared/dates";
+import { FileText, Plus, SearchX } from "lucide-react";
 import { useState } from "react";
-import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
-import { t } from "@/lib/lang";
-import { api } from "@/lib/api";
-import type { CashflowInvoiceSummary, CashflowClient, CashflowProject } from "@/lib/api";
-import {
-  Plus,
-  FileText,
-  Filter,
-  X,
-  ArrowUpDown,
-} from "lucide-react";
-import { InvoiceList } from "./invoice-list";
-import { formatEuro } from "../cashflow-format";
-import {
-  getInvoiceCreationTimestamp,
-  getInvoiceYear,
-  type SortField,
-  statusConfig,
-  type SortOrder,
-} from "./invoice-utils";
-import { OPEN_INVOICE_STATUSES } from "@backend/shared/cashflow";
-import { useActionError } from "@/lib/use-action-error";
 import { ActionErrorScope } from "@/components/ui/action-error";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import type { CashflowClient, CashflowInvoiceSummary, CashflowProject } from "@/lib/api";
+import { t } from "@/lib/lang";
+import { useActionError } from "@/lib/use-action-error";
 import { useServerState } from "@/lib/use-server-state";
+import { formatCount, formatEuro } from "../cashflow-format";
+import { EmptyState } from "../empty-state";
+import { SelectInput } from "../field";
+import { CountTabs, FilterBar } from "../filter-bar";
+import { PageHeader } from "../page-header";
+import { CARD, PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
+import { useUrlFilters } from "../use-url-filters";
+import { InvoiceRows } from "./invoice-rows";
+import {
+  filterInvoices,
+  getInvoiceYear,
+  INVOICE_FILTERS,
+  matchesStatus,
+  sortInvoices,
+  STATUS_FILTERS,
+} from "./invoice-utils";
+import { useInvoiceActions } from "./use-invoice-actions";
 
+const STATUS_LABELS: Record<(typeof STATUS_FILTERS)[number], string> = {
+  "": "Alle",
+  open: "Openstaand",
+  overdue: "Te laat",
+  draft: "cashflow.drafts",
+  paid: "Betaald",
+};
 
-export function InvoicesClient({
-  initialInvoices,
-  clients,
-  projects,
-}: {
+const SORTS = [
+  ["date", "desc", "cashflow.sort.newest"],
+  ["date", "asc", "cashflow.sort.oldest"],
+  ["dueDate", "asc", "cashflow.sort.dueFirst"],
+  ["dueDate", "desc", "cashflow.sort.dueLast"],
+  ["total", "desc", "cashflow.sort.highest"],
+  ["total", "asc", "cashflow.sort.lowest"],
+  ["client", "asc", "Klant (A - Z)"],
+  ["client", "desc", "Klant (Z - A)"],
+  ["number", "desc", "Factuurnummer (aflopend)"],
+  ["number", "asc", "Factuurnummer (oplopend)"],
+] as const;
+
+const PAGE_SIZE = 50;
+
+export function InvoicesClient({ initialInvoices, clients, projects }: {
   initialInvoices: CashflowInvoiceSummary[];
   clients: CashflowClient[];
   projects: CashflowProject[];
 }) {
   const actionError = useActionError();
-  const { report } = actionError;
-  const { confirm, dialog } = useConfirm();
-  const searchParams = useSearchParams();
-  const router = useRouter();
-
-  const selectedClientId = searchParams.get("clientId") ? Number(searchParams.get("clientId")) : undefined;
-  const selectedProjectId = searchParams.get("projectId") ? Number(searchParams.get("projectId")) : undefined;
-  const selectedYear = searchParams.get("year") || "";
-  const filterStatus = searchParams.get("status") || "";
-  const sortBy = (searchParams.get("sortBy") as SortField) || "date";
-  const sortOrder = (searchParams.get("sortOrder") as SortOrder) || "desc";
-
-  const [invoices, setInvoices] = useServerState<CashflowInvoiceSummary[]>(initialInvoices);
-  const [markingPaid, setMarkingPaid] = useState<number | null>(null);
-  const [deleting, setDeleting] = useState<number | null>(null);
-  const [now] = useState(() => Date.now());
-
-  function updateUrl(cId?: number, pId?: number, yr?: string, st?: string, sBy?: string, sOrder?: string) {
-    const params = new URLSearchParams();
-    if (cId) params.set("clientId", String(cId));
-    if (pId) params.set("projectId", String(pId));
-    if (yr) params.set("year", yr);
-    if (st) params.set("status", st);
-    const effectiveSortBy = sBy !== undefined ? sBy : sortBy;
-    const effectiveSortOrder = sOrder !== undefined ? sOrder : sortOrder;
-    if (effectiveSortBy && (effectiveSortBy !== "date" || effectiveSortOrder !== "desc")) {
-      params.set("sortBy", effectiveSortBy);
-      params.set("sortOrder", effectiveSortOrder);
-    }
-    const qs = params.toString();
-    router.replace(qs ? `/cashflow/invoices?${qs}` : "/cashflow/invoices", { scroll: false });
-  }
-
-  function handleClientChange(cIdStr: string) {
-    const cId = cIdStr ? Number(cIdStr) : undefined;
-    let pId = selectedProjectId;
-    if (cId && pId) {
-      const proj = projects.find(p => p.id === pId);
-      if (proj && proj.clientId !== cId) {
-        pId = undefined;
-      }
-    }
-    updateUrl(cId, pId, selectedYear, filterStatus);
-  }
-
-  function handleProjectChange(pIdStr: string) {
-    const pId = pIdStr ? Number(pIdStr) : undefined;
-    let cId = selectedClientId;
-    if (pId) {
-      const proj = projects.find(p => p.id === pId);
-      if (proj) {
-        cId = proj.clientId;
-      }
-    }
-    updateUrl(cId, pId, selectedYear, filterStatus);
-  }
-
-  function handleYearChange(yrStr: string) {
-    updateUrl(selectedClientId, selectedProjectId, yrStr, filterStatus);
-  }
-
-  function handleStatusChange(stStr: string) {
-    updateUrl(selectedClientId, selectedProjectId, selectedYear, stStr);
-  }
-
-  function handleResetFilters() {
-    updateUrl(undefined, undefined, "", "");
-  }
-
-  function handleSortChange(newBy: SortField, newOrder: SortOrder) {
-    updateUrl(selectedClientId, selectedProjectId, selectedYear, filterStatus, newBy, newOrder);
-  }
-
-  function handleHeaderSort(field: SortField) {
-    if (sortBy === field) {
-      const newOrder = sortOrder === "asc" ? "desc" : "asc";
-      updateUrl(selectedClientId, selectedProjectId, selectedYear, filterStatus, field, newOrder);
-    } else {
-      const defaultOrder: SortOrder = (field === "date" || field === "total" || field === "dueDate") ? "desc" : "asc";
-      updateUrl(selectedClientId, selectedProjectId, selectedYear, filterStatus, field, defaultOrder);
-    }
-  }
-
-  async function handleMarkPaid(id: number) {
-    setMarkingPaid(id);
-    try {
-      const updated = await api.cashflow.invoices.markAsPaid(id);
-      setInvoices(prev => prev.map(i => i.id === id ? { ...i, status: updated.status } : i));
-    } catch (err) {
-      report(err, "cashflow.actionFailed");
-    } finally { setMarkingPaid(null); }
-  }
-
-  async function handleDelete(id: number) {
-    if (!(await confirm(t("Deze factuur verwijderen?")))) return;
-    setDeleting(id);
-    try {
-      await api.cashflow.invoices.delete(id);
-      setInvoices(prev => prev.filter(i => i.id !== id));
-    } catch (err) {
-      report(err, "cashflow.actionFailed");
-    } finally { setDeleting(null); }
-  }
-
-  const yearsInInvoices = Array.from(
-    new Set(invoices.map(i => getInvoiceYear(i)))
-  ).sort((a, b) => b - a);
-
-  const currentYr = new Date(now).getFullYear();
-  if (!yearsInInvoices.includes(currentYr)) {
-    yearsInInvoices.unshift(currentYr);
-  }
-  if (selectedYear && !yearsInInvoices.includes(Number(selectedYear))) {
-    yearsInInvoices.push(Number(selectedYear));
-    yearsInInvoices.sort((a, b) => b - a);
-  }
-
-  const filtered = invoices.filter(i => {
-    if (selectedClientId && i.clientId !== selectedClientId) return false;
-    if (selectedProjectId && i.projectId !== selectedProjectId) return false;
-    if (filterStatus === "open") {
-      if (!OPEN_INVOICE_STATUSES.includes(i.status)) return false;
-    } else if (filterStatus && i.status !== filterStatus) {
-      return false;
-    }
-
-    if (selectedYear) {
-      const invYear = getInvoiceYear(i);
-      if (invYear !== Number(selectedYear)) return false;
-    }
-
-    return true;
+  const [invoices, setInvoices] = useServerState(initialInvoices);
+  const { filters, set } = useUrlFilters(INVOICE_FILTERS);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const { actions, windows } = useInvoiceActions({
+    report: actionError.report,
+    onChange: ({ id, status, datePaid, paymentDueDate, dateCreated }) =>
+      setInvoices((current) =>
+        current.map((inv) => (inv.id === id ? { ...inv, status, datePaid, paymentDueDate, dateCreated } : inv)),
+      ),
+    onRemoved: (id) => setInvoices((current) => current.filter((inv) => inv.id !== id)),
   });
 
-  const sorted = [...filtered].sort((a, b) => {
-    let cmp = 0;
-    if (sortBy === "number") {
-      cmp = (a.invoiceNumber || "").localeCompare(b.invoiceNumber || "", undefined, { numeric: true, sensitivity: "base" });
-    } else if (sortBy === "client") {
-      const aClient = (a.clientName || "").trim();
-      const bClient = (b.clientName || "").trim();
-      cmp = aClient.localeCompare(bClient, "nl", { sensitivity: "base" });
-      if (cmp === 0) {
-        const aProj = (a.projectName || a.name || "").trim();
-        const bProj = (b.projectName || b.name || "").trim();
-        cmp = aProj.localeCompare(bProj, "nl", { sensitivity: "base" });
-      }
-    } else if (sortBy === "dueDate") {
-      const aVal = a.paymentDueDate ?? (sortOrder === "asc" ? Infinity : -Infinity);
-      const bVal = b.paymentDueDate ?? (sortOrder === "asc" ? Infinity : -Infinity);
-      cmp = aVal - bVal;
-    } else if (sortBy === "total") {
-      cmp = (a.total ?? 0) - (b.total ?? 0);
-    } else {
-      cmp = getInvoiceCreationTimestamp(a) - getInvoiceCreationTimestamp(b);
-    }
+  const status = filters.status === "sent" ? "open" : filters.status;
+  const inScope = filterInvoices(invoices, filters);
+  const found = sortInvoices(inScope.filter((inv) => matchesStatus(inv.status, status)), filters);
+  const chosenYear = filters.year ? [Number(filters.year)] : [];
+  const years = [...new Set([...invoices.map(getInvoiceYear), Number(today().slice(0, 4)), ...chosenYear])].sort((a, b) => b - a);
+  const clientProjects = projects.filter((project) => !filters.clientId || project.clientId === Number(filters.clientId));
+  const active = [filters.clientId, filters.projectId, filters.year].filter(Boolean).length;
+  const clear = () => set({ q: "", clientId: "", projectId: "", year: "", status: "" });
 
-    if (cmp === 0) {
-      return b.id - a.id;
-    }
+  function chooseClient(clientId: string) {
+    const project = projects.find((item) => item.id === Number(filters.projectId));
+    const keepProject = !clientId || project?.clientId === Number(clientId);
+    set({ clientId, projectId: keepProject ? filters.projectId : "" });
+  }
 
-    return sortOrder === "desc" ? -cmp : cmp;
-  });
-
-  const totalVisible = filtered.reduce((s, i) => s + i.total, 0);
-
-  const availableProjects = selectedClientId
-    ? projects.filter(p => p.clientId === selectedClientId)
-    : projects;
-
-  const hasActiveFilters = Boolean(selectedClientId || selectedProjectId || selectedYear || filterStatus);
-
-  const statusPills = [
-    { value: "", label: t("Alle"), color: "bg-blue-500/15 text-blue-400 border-blue-500/30" },
-    ...(["open", "paid", "sent", "overdue", "draft"] as const).map((value) => ({ value, ...statusConfig[value] })),
-  ];
+  function chooseProject(projectId: string) {
+    const project = projects.find((item) => item.id === Number(projectId));
+    set({ projectId, clientId: project ? String(project.clientId) : filters.clientId });
+  }
 
   return (
-    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
-      {dialog}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <FileText className="size-5 text-blue-400" />{t("Facturen")}
-          </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">{t(filtered.length === 1 ? "cashflow.invoiceCountOne" : "cashflow.invoiceCount", { count: String(filtered.length) })} · {formatEuro(totalVisible)}</p>
-        </div>
-        <Link href="/cashflow/invoices/new" className="flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all">
-          <Plus className="size-4" />{t("Nieuwe factuur")}
-        </Link>
-      </div>
+    <ActionErrorScope state={actionError} className={PAGE}>
+      {windows}
+      <PageHeader title={t("Facturen")}>
+        <ButtonLink href="/cashflow/invoices/new" className={PRIMARY_BUTTON}>
+          <Plus aria-hidden="true" />
+          {t("Nieuwe factuur")}
+        </ButtonLink>
+      </PageHeader>
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 sm:p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-medium mr-1">
-              <Filter className="size-3.5 text-blue-400" />
-              <span>{t("Filter op")}:</span>
-            </div>
-
-            <select
-              value={selectedClientId ?? ""}
-              onChange={e => handleClientChange(e.target.value)}
-              aria-label={t("Klant")}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
-            >
-              <option value="">{t("Alle klanten")}</option>
-              {clients.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={selectedProjectId ?? ""}
-              onChange={e => handleProjectChange(e.target.value)}
-              aria-label={t("Project")}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
-            >
-              <option value="">{t("Alle projecten")}</option>
-              {availableProjects.map(p => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={selectedYear}
-              onChange={e => handleYearChange(e.target.value)}
-              aria-label={t("Jaar")}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
-            >
-              <option value="">{t("Alle jaren")}</option>
-              {yearsInInvoices.map(y => (
-                <option key={y} value={String(y)}>
-                  {y}
-                </option>
-              ))}
-            </select>
-
-            {hasActiveFilters && (
-              <button
-                onClick={handleResetFilters}
-                className="max-sm:min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition-colors cursor-pointer"
-                title={t("Wis filters")}
-              >
-                <X className="size-3.5" />
-                <span>{t("Wis filters")}</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5 text-xs text-zinc-400 font-medium">
-            <ArrowUpDown className="size-3.5 text-blue-400 shrink-0" />
-            <span className="shrink-0">{t("Sorteer op")}:</span>
-            <select
-              value={`${sortBy}-${sortOrder}`}
-              aria-label={t("Sorteer op")}
-              onChange={e => {
-                const [newBy, newOrder] = e.target.value.split("-") as [SortField, SortOrder];
-                handleSortChange(newBy, newOrder);
-              }}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
-            >
-              <option value="date-desc">{t("Aanmaakdatum (nieuwste eerst)")}</option>
-              <option value="date-asc">{t("Aanmaakdatum (oudste eerst)")}</option>
-              <option value="number-desc">{t("Factuurnummer (aflopend)")}</option>
-              <option value="number-asc">{t("Factuurnummer (oplopend)")}</option>
-              <option value="client-asc">{t("Klant (A - Z)")}</option>
-              <option value="client-desc">{t("Klant (Z - A)")}</option>
-              <option value="dueDate-asc">{t("Vervaldatum (eerst)")}</option>
-              <option value="dueDate-desc">{t("Vervaldatum (laatst)")}</option>
-              <option value="total-desc">{t("Totaal (hoog - laag)")}</option>
-              <option value="total-asc">{t("Totaal (laag - hoog)")}</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-zinc-800/60">
-          {statusPills.map(sp => (
-            <button
-              key={sp.value}
-              aria-pressed={filterStatus === sp.value}
-              onClick={() => handleStatusChange(sp.value)}
-              className={`min-h-11 px-3 py-1 rounded-full text-xs sm:min-h-0 font-semibold border transition-all cursor-pointer ${
-                filterStatus === sp.value
-                  ? sp.color
-                  : "bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700"
-              }`}
-            >
-              {sp.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {sorted.length === 0 ? (
-        <div className="text-center py-16 text-zinc-500">
-          <FileText className="size-8 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">{t("Geen facturen gevonden.")}</p>
-          <Link href="/cashflow/invoices/new" className="mt-3 text-xs text-blue-400 hover:text-blue-300 inline-block">{t("Maak je eerste factuur aan")}</Link>
-        </div>
+      {invoices.length === 0 ? (
+        <EmptyState icon={FileText} title={t("cashflow.noInvoicesTitle")} text={t("cashflow.noInvoicesText")} />
       ) : (
-        <InvoiceList
-          sorted={sorted}
-          sortBy={sortBy}
-          sortOrder={sortOrder}
-          markingPaid={markingPaid}
-          deleting={deleting}
-          handleHeaderSort={handleHeaderSort}
-          handleMarkPaid={handleMarkPaid}
-          handleDelete={handleDelete}
-        />
+        <>
+          <div className="space-y-3">
+            <CountTabs
+              label={t("Status")}
+              value={status}
+              options={STATUS_FILTERS.map((value) => ({
+                value,
+                label: t(STATUS_LABELS[value]),
+                count: inScope.filter((inv) => matchesStatus(inv.status, value)).length,
+              }))}
+              onChange={(value) => set({ status: value })}
+            />
+            <FilterBar
+              query={filters.q}
+              onQuery={(q) => set({ q }, { typing: true })}
+              searchLabel={t("cashflow.searchInvoices")}
+              active={active}
+              onClear={clear}
+            >
+              <SelectInput
+                aria-label={t("Klant")}
+                value={filters.clientId}
+                onChange={(event) => chooseClient(event.target.value)}
+                className="sm:w-44"
+              >
+                <option value="">{t("Alle klanten")}</option>
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>
+                    {client.name}
+                  </option>
+                ))}
+              </SelectInput>
+              <SelectInput
+                aria-label={t("Project")}
+                value={filters.projectId}
+                onChange={(event) => chooseProject(event.target.value)}
+                className="sm:w-44"
+              >
+                <option value="">{t("Alle projecten")}</option>
+                {clientProjects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </SelectInput>
+              <SelectInput
+                aria-label={t("Jaar")}
+                value={filters.year}
+                onChange={(event) => set({ year: event.target.value })}
+                className="sm:w-32"
+              >
+                <option value="">{t("Alle jaren")}</option>
+                {years.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </SelectInput>
+              <SelectInput
+                aria-label={t("Sorteer op")}
+                value={`${filters.sortBy}:${filters.sortOrder}`}
+                onChange={(event) => {
+                  const [sortBy, sortOrder] = event.target.value.split(":");
+                  set({ sortBy, sortOrder });
+                }}
+                className="sm:w-52"
+              >
+                {SORTS.map(([by, order, label]) => (
+                  <option key={label} value={`${by}:${order}`}>
+                    {t(label)}
+                  </option>
+                ))}
+              </SelectInput>
+            </FilterBar>
+          </div>
+
+          <section className="space-y-2">
+            <p role="status" className="text-sm text-muted-foreground tabular-nums">
+              {formatCount("cashflow.invoiceCount", found.length)}
+              {found.length > 0 && ` · ${formatEuro(sumAmounts(found.map((inv) => inv.total)))}`}
+            </p>
+            {found.length === 0 ? (
+              <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
+                <Button variant="outline" onClick={clear} className={SECONDARY_BUTTON}>
+                  {t("Wis filters")}
+                </Button>
+              </EmptyState>
+            ) : (
+              <div className={`${CARD} overflow-hidden`}>
+                <InvoiceRows invoices={found.slice(0, limit)} actions={actions} label={t("Facturen")} />
+              </div>
+            )}
+            {found.length > limit && (
+              <div className="flex justify-center pt-2">
+                <Button variant="outline" onClick={() => setLimit(limit + PAGE_SIZE)} className={SECONDARY_BUTTON}>
+                  {t("cashflow.showMore", { count: String(found.length - limit) })}
+                </Button>
+              </div>
+            )}
+          </section>
+        </>
       )}
     </ActionErrorScope>
   );
 }
-

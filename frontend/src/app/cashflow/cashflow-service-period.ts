@@ -30,7 +30,7 @@ export function getServicePeriod(invoice: ServiceDates): ServicePeriod | null {
 export function formatServicePeriod(period: ServicePeriod | null): string {
   if (!period) return "—";
   const format = (timestamp: number) => new Date(timestamp).toLocaleDateString("nl-NL", {
-    day: "2-digit", month: "long", year: "numeric", timeZone: "UTC",
+    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
   if (period.start === period.end) return format(period.start);
   return `${format(period.start)} t/m ${format(period.end)}`;

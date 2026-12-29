@@ -1,0 +1,145 @@
+"use client";
+
+import { X } from "lucide-react";
+import { type FormEvent, type ReactNode, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { FormOverlay } from "@/components/ui/form-overlay";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { t } from "@/lib/lang";
+import { cn } from "@/lib/utils";
+import { FOCUS, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
+
+const PLACE = "items-end p-0 sm:items-center sm:p-6";
+const PANEL =
+  "flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-t-2xl bg-popover text-popover-foreground ring-1 ring-foreground/10 sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl";
+const BODY = "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-1 pb-4 sm:px-5";
+const FOOTER =
+  "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5";
+const BACKDROP = "bg-black/70 backdrop-blur-none";
+
+export function WindowTitle({ title, subtitle, onClose, children }: {
+  title: string;
+  subtitle?: ReactNode;
+  onClose: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-3 pb-2 sm:px-5 sm:pt-4">
+      <div className="min-w-0 pt-2.5">
+        <h2 className="text-base leading-tight font-semibold wrap-anywhere">{title}</h2>
+        {subtitle && <p className="mt-1 text-[0.8125rem] text-muted-foreground wrap-anywhere">{subtitle}</p>}
+      </div>
+      <div className="-mr-2 flex shrink-0 items-center">
+        {children}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("Sluiten")}
+          className={cn("flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground", FOCUS)}
+        >
+          <X className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A form in a window: from the bottom edge on a phone, in the middle on a wide screen. Its buttons are always in view. */
+export function FormWindow({ title, subtitle, onClose, onSubmit, submitLabel, busyLabel, busy, submitDisabled, error, wide, children }: {
+  title: string;
+  subtitle?: ReactNode;
+  onClose: () => void;
+  onSubmit: () => void;
+  submitLabel: string;
+  busyLabel?: string;
+  busy: boolean;
+  submitDisabled?: boolean;
+  /** Why saving failed; stays next to the button that was pressed. */
+  error?: string | null;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  const body = useRef<HTMLDivElement>(null);
+
+  /** Ready to type, except where that would put a keyboard over half of the window. */
+  function firstField() {
+    if (!window.matchMedia("(pointer: fine)").matches) return true;
+    return body.current?.querySelector<HTMLElement>("input:not([type=file]), select, textarea") ?? true;
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (busy || submitDisabled) return;
+    if (hasUnreadableNumber(event.currentTarget)) focusFirstInvalid(event.currentTarget);
+    else onSubmit();
+  }
+  return (
+    <FormOverlay
+      open
+      onClose={onClose}
+      label={title}
+      initialFocus={firstField}
+      className={PLACE}
+      backdropClassName={BACKDROP}
+      popupClassName={cn("w-full", wide ? "max-w-5xl" : "max-w-xl")}
+    >
+      <form onSubmit={submit} noValidate className={PANEL}>
+        <WindowTitle title={title} subtitle={subtitle} onClose={onClose} />
+        <div ref={body} className={BODY}>{children}</div>
+        <div className={FOOTER}>
+          <InlineAlert className="w-full">{error}</InlineAlert>
+          <Button type="button" variant="outline" onClick={onClose} className={SECONDARY_BUTTON}>
+            {t("Annuleren")}
+          </Button>
+          <Button type="submit" disabled={busy || submitDisabled} className={PRIMARY_BUTTON}>
+            {busy ? (busyLabel ?? t("Bezig met opslaan...")) : submitLabel}
+          </Button>
+        </div>
+      </form>
+    </FormOverlay>
+  );
+}
+
+/** A window to read or to choose in. Give the buttons in `footer`. */
+export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, children }: {
+  title: string;
+  subtitle?: ReactNode;
+  onClose: () => void;
+  actions?: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ModalOverlay
+      open
+      onClose={onClose}
+      label={title}
+      className={PLACE}
+      backdropClassName={BACKDROP}
+      popupClassName={cn("w-full", wide ? "max-w-4xl" : "max-w-md")}
+    >
+      <div className={PANEL}>
+        <WindowTitle title={title} subtitle={subtitle} onClose={onClose}>
+          {actions}
+        </WindowTitle>
+        <div className={BODY}>{children}</div>
+        {footer && <div className={FOOTER}>{footer}</div>}
+      </div>
+    </ModalOverlay>
+  );
+}
+
+/** An `AmountInput` with text that is no number; its value would silently be saved as empty. */
+export const hasUnreadableNumber = (container: ParentNode) => container.querySelector("[data-unreadable]") !== null;
+
+/** Moves to the first field that was refused, so the reason is in view. */
+export function focusFirstInvalid(container: ParentNode = document) {
+  requestAnimationFrame(() => {
+    const field = container.querySelector<HTMLElement>('[aria-invalid="true"]');
+    field?.focus();
+    field?.scrollIntoView({ block: "center" });
+  });
+}

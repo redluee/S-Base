@@ -1,155 +1,125 @@
+"use client";
+
+import { INVOICE_LINE_TYPES, type InvoiceLineType } from "@backend/shared/cashflow";
 import { Trash2 } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
-import { IconAction } from "@/app/cashflow/icon-action";
-import { Input } from "@/components/ui/input";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatEuro } from "../../cashflow-format";
-import type { DiscountType, InvoiceLine, LineType } from "./invoice-form-utils";
+import { AmountInput, Field, SelectInput, TextInput } from "../../field";
+import { FOCUS } from "../../styles";
+import { type InvoiceLine, withLineType } from "./invoice-form-utils";
 
-export const LINE_COLUMNS = "sm:grid-cols-[105px_125px_1fr_95px_115px_95px_32px]";
+export const LINE_COLUMNS = "lg:grid-cols-[7.5rem_9.5rem_minmax(0,1fr)_6.5rem_8.5rem_6rem_2.25rem]";
 
-const SELECT =
-  "h-11 w-full rounded-lg border border-zinc-700 bg-zinc-800 px-2 text-xs text-white focus:border-blue-500 focus:outline-none sm:h-9";
-const INPUT = "h-11 border-zinc-700 bg-zinc-800 text-sm sm:h-9";
+const TYPES: Record<InvoiceLineType, { label: string; quantity?: string; price?: string }> = {
+  hours: { label: "Uren", quantity: "uur", price: "per uur" },
+  service: { label: "Dienst" },
+  travel_costs: { label: "Reiskosten", quantity: "km", price: "per km" },
+  discount: { label: "Korting" },
+};
 
-const QUANTITY_UNITS: Partial<Record<LineType, string>> = { hours: "uur", travel_costs: "km" };
-const PRICE_UNITS: Partial<Record<LineType, string>> = { hours: "per uur", travel_costs: "per km" };
-
-/** The column headings carry the label on wide screens; there it is only read out. */
-function LineField({ label, className, children }: { label: ReactNode; className?: string; children: ReactNode }) {
-  return (
-    <label className={cn("block min-w-0", className)}>
-      <span className="mb-1 block text-[11px] text-zinc-400 sm:sr-only">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function AmountInput({
-  value,
-  onValue,
-  unit,
-  className,
-  ...props
-}: { value: number | ""; onValue: (value: number | "") => void; unit?: string } & Omit<
-  ComponentProps<typeof Input>,
-  "value" | "onChange" | "type"
->) {
-  return (
-    <span className="relative flex items-center">
-      <Input
-        {...props}
-        type="number"
-        min="0"
-        value={value === 0 ? "" : value}
-        onChange={(e) => onValue(e.target.value === "" ? "" : Number(e.target.value))}
-        className={cn(INPUT, className)}
-      />
-      {unit && <span className="pointer-events-none absolute right-2 text-[11px] text-zinc-400">{t(unit)}</span>}
-    </span>
-  );
-}
-
-export function LineRow({
-  line,
-  position,
-  onUpdate,
-  onRemove,
-}: {
+/** One line. The column titles are only read out from a wide screen on, where they stand above the lines. */
+export function LineRow({ line, position, amount, rate, error, onChange, onRemove }: {
   line: InvoiceLine;
   position: number;
-  onUpdate: (field: keyof InvoiceLine, value: LineType | DiscountType | string | number) => void;
+  amount: number;
+  rate: number | null | undefined;
+  error?: string;
+  onChange: (change: (line: InvoiceLine) => InvoiceLine) => void;
   onRemove: () => void;
 }) {
-  const isDiscount = line.type === "discount";
-  const priceUnit = PRICE_UNITS[line.type];
+  const set = (part: Partial<InvoiceLine>) => onChange((current) => ({ ...current, ...part }));
+  const { quantity, price } = TYPES[line.type];
+  const name = t("cashflow.linePosition", { position: String(position) });
   return (
-    <div
-      role="group"
-      aria-label={t("cashflow.linePosition", { position: String(position) })}
-      className={cn(
-        "grid grid-cols-2 items-center gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-3.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0",
-        LINE_COLUMNS,
-      )}
+    <li
+      id={`line-${line.localId}`}
+      aria-label={name}
+      className={cn("grid grid-cols-2 items-start gap-x-3 gap-y-3 py-4 lg:gap-x-2 lg:py-2", LINE_COLUMNS)}
     >
-      <span className="order-first font-mono text-xs font-bold text-zinc-500 sm:hidden">#{position}</span>
-
-      <LineField label={t("Type")}>
-        <select value={line.type} onChange={(e) => onUpdate("type", e.target.value as LineType)} className={SELECT}>
-          <option value="hours">{t("Uren")}</option>
-          <option value="service">{t("Dienst")}</option>
-          <option value="travel_costs">{t("Reiskosten")}</option>
-          <option value="discount">{t("Korting")}</option>
-        </select>
-      </LineField>
-
-      <LineField label={t("Datum (optioneel)")}>
-        <Input
-          type="date"
-          value={line.date}
-          onChange={(e) => onUpdate("date", e.target.value)}
-          className={cn(INPUT, "px-1.5 text-xs text-white")}
-        />
-      </LineField>
-
-      <LineField label={t("Omschrijving")} className="col-span-2 sm:col-span-1">
-        <Input
-          placeholder={t("Omschrijving")}
-          value={line.taskDescription}
-          onChange={(e) => onUpdate("taskDescription", e.target.value)}
-          className={INPUT}
-        />
-      </LineField>
-
-      <LineField label={t(isDiscount ? "Kortingstype" : "Aantal")}>
-        {isDiscount ? (
-          <select
-            value={line.discountType}
-            onChange={(e) => onUpdate("discountType", e.target.value as DiscountType)}
-            className={SELECT}
-          >
-            <option value="percentage">{t("Percentage (%)")}</option>
-            <option value="amount">{t("Bedrag (€)")}</option>
-          </select>
-        ) : (
-          <AmountInput
-            value={line.quantity}
-            onValue={(value) => onUpdate("quantity", value)}
-            unit={QUANTITY_UNITS[line.type]}
-            step="0.5"
-            placeholder="1"
-            className="pr-8 sm:text-center"
-          />
-        )}
-      </LineField>
-
-      <LineField label={t(isDiscount ? "Korting" : "Prijs per eenheid (€)")}>
-        <AmountInput
-          value={isDiscount ? line.discountValue : line.unitPrice}
-          onValue={(value) => onUpdate(isDiscount ? "discountValue" : "unitPrice", value)}
-          unit={priceUnit}
-          step="0.01"
-          placeholder="0"
-          className={cn("text-right", priceUnit && "pr-14")}
-        />
-      </LineField>
-
-      <div className="col-span-2 flex items-center justify-between border-t border-zinc-800 pt-2 sm:col-span-1 sm:block sm:border-0 sm:pt-0">
-        <span className="text-xs font-medium text-zinc-400 sm:sr-only">{t("Regeltotaal")}:</span>
-        <span
-          className={cn(
-            "text-sm font-semibold sm:flex sm:h-9 sm:items-center sm:justify-end sm:rounded-lg sm:border sm:border-zinc-700 sm:px-3 sm:font-normal",
-            line.totalCost < 0 ? "text-emerald-400 sm:bg-emerald-500/10" : "text-white sm:bg-zinc-800/50 sm:text-zinc-300",
-          )}
+      <Field label={t("Type")} hideLabel="lg" className="max-[22rem]:col-span-2">
+        <SelectInput
+          value={line.type}
+          onChange={(event) => {
+            const type = INVOICE_LINE_TYPES.find((value) => value === event.target.value) ?? "hours";
+            onChange((current) => withLineType(current, type, rate));
+          }}
         >
-          {formatEuro(line.totalCost)}
-        </span>
-      </div>
-
-      <div className="order-first justify-self-end sm:order-none sm:justify-self-center">
-        <IconAction icon={Trash2} label={t("Regel verwijderen")} subject={`#${position}`} tone="danger" onClick={onRemove} />
-      </div>
-    </div>
+          {INVOICE_LINE_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {t(TYPES[type].label)}
+            </option>
+          ))}
+        </SelectInput>
+      </Field>
+      <Field label={t("Datum")} hideLabel="lg" className="max-[22rem]:col-span-2">
+        <TextInput type="date" value={line.date} onChange={(event) => set({ date: event.target.value })} className="lg:px-2" />
+      </Field>
+      <Field label={t("Omschrijving")} hideLabel="lg" error={error} className="col-span-2 lg:col-span-1">
+        <TextInput
+          data-line-description
+          value={line.taskDescription}
+          onChange={(event) => set({ taskDescription: event.target.value })}
+        />
+      </Field>
+      {line.type === "discount" ? (
+        <>
+          <Field label={t("Kortingstype")} hideLabel="lg">
+            <SelectInput
+              value={line.discountType}
+              onChange={(event) => set({ discountType: event.target.value === "amount" ? "amount" : "percentage" })}
+            >
+              <option value="percentage">%</option>
+              <option value="amount">€</option>
+            </SelectInput>
+          </Field>
+          <Field label={t("Korting")} hideLabel="lg">
+            <AmountInput
+              kind={line.discountType === "amount" ? "money" : "quantity"}
+              unit={line.discountType === "percentage" ? "%" : undefined}
+              value={line.discountValue}
+              onValue={(discountValue) => set({ discountValue })}
+              className="text-right"
+            />
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field label={t("Aantal")} hideLabel="lg">
+            <AmountInput
+              kind="quantity"
+              unit={quantity && t(quantity)}
+              placeholder="1"
+              value={line.quantity}
+              onValue={(value) => set({ quantity: value })}
+              className={cn("text-right", quantity && "pr-10")}
+            />
+          </Field>
+          <Field label={t("cashflow.unitPrice")} hideLabel="lg">
+            <AmountInput
+              unit={price && t(price)}
+              value={line.unitPrice}
+              onValue={(unitPrice) => set({ unitPrice })}
+              className={cn("text-right", price && "pr-16")}
+            />
+          </Field>
+        </>
+      )}
+      <p className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9 lg:justify-end">
+        <span className="text-muted-foreground lg:sr-only">{t("Regeltotaal")}</span>
+        <span className="font-medium text-foreground tabular-nums">{formatEuro(amount)}</span>
+      </p>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={t("cashflow.removeLine", { position: String(position) })}
+        className={cn(
+          "flex size-11 cursor-pointer items-center justify-center justify-self-end rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive lg:size-9 pointer-coarse:size-11",
+          FOCUS,
+        )}
+      >
+        <Trash2 className="size-4" aria-hidden="true" />
+      </button>
+    </li>
   );
 }

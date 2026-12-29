@@ -1,33 +1,36 @@
-import { notFoundOn404, serverApi } from "@/lib/server-api";
-import { NewInvoiceClient } from "./client";
-import { pageId } from "@/lib/page-id";
 import { dataKey } from "@/lib/data-key";
+import { pageId } from "@/lib/page-id";
+import { notFoundOn404, serverApi } from "@/lib/server-api";
+import { InvoiceFormClient } from "./client";
 
-export const metadata = { title: "Nieuwe factuur — Cashflow" };
+interface Query {
+  edit?: string;
+  clientId?: string;
+  projectId?: string;
+}
 
-export default async function NewInvoicePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ edit?: string }>;
-}) {
-  const { edit } = await searchParams;
-  const editId = edit ?? null;
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Query> }) {
+  return { title: (await searchParams).edit ? "Factuur bewerken — Cashflow" : "Nieuwe factuur — Cashflow" };
+}
+
+export default async function InvoiceFormPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const { edit, clientId, projectId } = await searchParams;
   const [clients, projects, tradeNames, nextNumber, invoice] = await Promise.all([
     serverApi.cashflow.clients.list(),
     serverApi.cashflow.projects.list(),
     serverApi.cashflow.tradeNames.list(),
     serverApi.cashflow.invoices.nextNumber(),
-    editId ? notFoundOn404(serverApi.cashflow.invoices.get(pageId(editId))) : Promise.resolve(null),
+    edit ? notFoundOn404(serverApi.cashflow.invoices.get(pageId(edit))) : Promise.resolve(null),
   ]);
   return (
-    <NewInvoiceClient
+    <InvoiceFormClient
       key={dataKey(invoice ?? nextNumber)}
-      editId={editId}
-      initialInvoice={invoice}
-      initialClients={clients}
-      initialProjects={projects}
+      invoice={invoice}
+      clients={clients}
+      projects={projects}
       tradeNames={tradeNames}
-      nextInvoiceNumber={nextNumber.invoiceNumber}
+      nextNumber={nextNumber.invoiceNumber}
+      startWith={{ clientId: Number(clientId) || undefined, projectId: Number(projectId) || undefined }}
     />
   );
 }

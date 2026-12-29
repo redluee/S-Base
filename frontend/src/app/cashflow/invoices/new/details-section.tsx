@@ -1,144 +1,103 @@
 "use client";
 
 import { today } from "@backend/shared/dates";
-import { t } from "@/lib/lang";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useId } from "react";
 import { Switch } from "@/components/ui/switch";
-import type { Dispatch, SetStateAction } from "react";
-import { INVOICE_STATUSES, type InvoiceStatus } from "@backend/shared/cashflow";
+import { t } from "@/lib/lang";
+import { cn } from "@/lib/utils";
 import { formatDate } from "../../cashflow-format";
-import { Field } from "@/app/cashflow/field";
+import { formatServicePeriod, getServicePeriod } from "../../cashflow-service-period";
+import { Field, SelectInput, TextInput } from "../../field";
+import { CARD, SECTION_TITLE } from "../../styles";
+import { isBlankLine, type InvoiceValues, toTs } from "./invoice-form-utils";
+import type { InvoiceForm } from "./use-invoice-form";
 
-export function DetailsSection({
-  automaticServicePeriod,
-  setAutomaticServicePeriod,
-  servicePeriodPreview,
-  dateCreated,
-  datePaid,
-  dateService,
-  fieldErrors,
-  setDateCreated,
-  paymentDueHint,
-  invoiceNumber,
-  isKor,
-  paymentDueDate,
-  setDatePaid,
-  setDateService,
-  setFieldErrors,
-  setInvoiceNumber,
-  setIsKor,
-  setStatus,
-  status,
-}: {
-  automaticServicePeriod: boolean;
-  setAutomaticServicePeriod: Dispatch<SetStateAction<boolean>>;
-  servicePeriodPreview: string;
-  dateCreated: string;
-  datePaid: string;
-  dateService: string;
-  fieldErrors: Record<string, string | undefined>;
-  setDateCreated: Dispatch<SetStateAction<string>>;
-  paymentDueHint: string;
-  invoiceNumber: string;
-  isKor: boolean;
-  paymentDueDate: number | null;
-  setDatePaid: Dispatch<SetStateAction<string>>;
-  setDateService: Dispatch<SetStateAction<string>>;
-  setFieldErrors: Dispatch<SetStateAction<Record<string, string | undefined>>>;
-  setInvoiceNumber: Dispatch<SetStateAction<string>>;
-  setIsKor: Dispatch<SetStateAction<boolean>>;
-  setStatus: Dispatch<SetStateAction<InvoiceStatus>>;
-  status: InvoiceStatus;
-}) {
+const STATUSES: [InvoiceValues["status"], string][] = [
+  ["draft", "Concept"],
+  ["sent", "Verzonden"],
+  ["paid", "Betaald"],
+];
+
+function periodHint({ values, lines }: InvoiceForm): string {
+  const filled = lines.filter((line) => !isBlankLine(line));
+  const period = getServicePeriod({
+    dateService: null,
+    lines: filled.map((line) => ({ date: toTs(line.date), type: line.type })),
+  });
+  if (!values.automaticPeriod) return "";
+  return period ? formatServicePeriod(period) : t("Vul bij elke factuurregel een datum in. Kortingsregels tellen niet mee.");
+}
+
+export function DetailsSection({ form }: { form: InvoiceForm }) {
+  const { values, set, errors } = form;
+  const korId = useId();
   return (
-        <div className="space-y-4 p-5 bg-zinc-900 border border-zinc-800 rounded-xl">
-          <h2 className="text-sm font-semibold text-zinc-300">{t("Factuurdetails")}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label={t("Factuurnummer")} error={fieldErrors.invoiceNumber}>
-              <Input
-                value={invoiceNumber}
-                onChange={e => {
-                  setInvoiceNumber(e.target.value);
-                  setFieldErrors(prev => ({ ...prev, invoiceNumber: undefined }));
-                }}
-                className={`h-9 bg-zinc-800 border-zinc-700 font-mono ${fieldErrors.invoiceNumber ? "border-rose-500 focus:border-rose-500 focus:ring-1 focus:ring-rose-500" : ""}`}
-              />
-            </Field>
-            <Field label={t("Factuurdatum")}>
-              <Input type="date" value={dateCreated} onChange={e => setDateCreated(e.target.value)} className="h-9 bg-zinc-800 border-zinc-700" />
-            </Field>
-            <div className="space-y-1.5">
-              <Label htmlFor="service-period-mode" className="text-xs leading-none text-zinc-400">{t("Dienstverlening")}</Label>
-              <select
-                id="service-period-mode"
-                value={automaticServicePeriod ? "automatic" : "manual"}
-                onChange={e => setAutomaticServicePeriod(e.target.value === "automatic")}
-                className="h-9 w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 text-sm text-white focus:outline-none focus:border-blue-500"
-              >
-                <option value="automatic">{t("Automatisch uit factuurregels")}</option>
-                <option value="manual">{t("Handmatige datum")}</option>
-              </select>
-              {automaticServicePeriod ? (
-                <div aria-live="polite" className="text-xs text-zinc-300 space-y-1 pt-1">
-                  <p>{servicePeriodPreview}</p>
-                  <p className="text-zinc-400">{t(servicePeriodPreview === "—"
-                    ? "Vul bij elke factuurregel een datum in. Kortingsregels tellen niet mee."
-                    : "Van de eerste tot en met de laatste regeldatum. Past automatisch mee aan.")}</p>
-                </div>
-              ) : (
-                <>
-                  <Label htmlFor="service-date" className="text-xs text-zinc-400">{t("Datum van dienstverlening")}</Label>
-                  <Input id="service-date" type="date" value={dateService} onChange={e => setDateService(e.target.value)} className="h-9 bg-zinc-800 border-zinc-700" />
-                </>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <p className="text-xs leading-none font-medium text-zinc-400">{t("Te betalen voor")}</p>
-              <p aria-live="polite" className="min-h-9 flex items-center text-sm text-white">
-                {formatDate(paymentDueDate, "long")}
-              </p>
-              <p className="text-xs text-zinc-400">{paymentDueHint}</p>
-            </div>
-            <Field label={t("Status")}>
-              <select
-                value={status}
-                onChange={e => {
-                  const newStatus = INVOICE_STATUSES.find((s) => s === e.target.value) ?? "draft";
-                  setStatus(newStatus);
-                  if (newStatus !== "paid") {
-                    setDatePaid("");
-                  } else if (!datePaid) {
-                    setDatePaid(today());
-                  }
-                }}
-                className="h-9 w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 text-sm text-white focus:outline-none focus:border-blue-500"
-              >
-                <option value="draft">{t("Concept")}</option>
-                <option value="sent">{t("Verzonden / Openstaand")}</option>
-                <option value="paid">{t("Betaald")}</option>
-              </select>
-            </Field>
-            {status === "paid" && (
-              <Field label={t("Datum van betaling")}>
-                <Input
-                  type="date"
-                  value={datePaid}
-                  onChange={e => setDatePaid(e.target.value)}
-                  className="h-9 bg-zinc-800 border-zinc-700"
-                />
-              </Field>
-            )}
-            <div className="space-y-1.5 flex flex-col justify-end">
-              <p id="kor-heading" className="text-xs font-medium leading-none text-zinc-400">{t("KOR (Kleineondernemersregeling)")}</p>
-              <div className="flex items-center gap-2 h-9">
-                <Switch checked={isKor} onCheckedChange={setIsKor} id="kor-toggle" aria-labelledby="kor-heading" />
-                <label htmlFor="kor-toggle" className="text-sm text-zinc-300 cursor-pointer">
-                  {isKor ? t("Van toepassing") : t("Niet van toepassing")}
-                </label>
-              </div>
-            </div>
+    <section aria-labelledby="invoice-details" className={cn(CARD, "space-y-4 p-4 sm:p-5")}>
+      <h2 id="invoice-details" className={SECTION_TITLE}>
+        {t("Factuurdetails")}
+      </h2>
+      <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label={t("Factuurnummer")} error={errors.invoiceNumber}>
+          <TextInput
+            autoComplete="off"
+            value={values.invoiceNumber}
+            onChange={(event) => set({ invoiceNumber: event.target.value })}
+          />
+        </Field>
+        <Field label={t("Factuurdatum")}>
+          <TextInput type="date" value={values.dateCreated} onChange={(event) => set({ dateCreated: event.target.value })} />
+        </Field>
+        <div className="space-y-1.5">
+          <p className="text-[0.8125rem] leading-snug font-medium text-muted-foreground">{t("Te betalen vóór")}</p>
+          <p aria-live="polite" className="text-sm text-foreground sm:flex sm:min-h-9 sm:items-center sm:pointer-coarse:min-h-11">
+            {formatDate(form.paymentDueDate, "long")}
+          </p>
+          <p className="text-[0.8125rem] text-muted-foreground">{form.paymentDueHint}</p>
+        </div>
+        <Field label={t("Dienstverlening")} hint={periodHint(form)}>
+          <SelectInput
+            value={values.automaticPeriod ? "automatic" : "manual"}
+            onChange={(event) => set({ automaticPeriod: event.target.value === "automatic" })}
+          >
+            <option value="automatic">{t("cashflow.periodFromLines")}</option>
+            <option value="manual">{t("cashflow.periodFixed")}</option>
+          </SelectInput>
+        </Field>
+        {!values.automaticPeriod && (
+          <Field label={t("Datum van dienstverlening")}>
+            <TextInput type="date" value={values.dateService} onChange={(event) => set({ dateService: event.target.value })} />
+          </Field>
+        )}
+        <Field label={t("Status")}>
+          <SelectInput
+            value={values.status}
+            onChange={(event) => {
+              const status = STATUSES.find(([value]) => value === event.target.value)?.[0] ?? "draft";
+              set({ status, datePaid: status === "paid" ? values.datePaid || today() : "" });
+            }}
+          >
+            {STATUSES.map(([value, label]) => (
+              <option key={value} value={value}>
+                {t(label)}
+              </option>
+            ))}
+          </SelectInput>
+        </Field>
+        {values.status === "paid" && (
+          <Field label={t("Datum van betaling")}>
+            <TextInput type="date" value={values.datePaid} onChange={(event) => set({ datePaid: event.target.value })} />
+          </Field>
+        )}
+        <div className="space-y-1.5">
+          <p id={korId} className="text-[0.8125rem] leading-snug font-medium text-muted-foreground">
+            {t("KOR (Kleineondernemersregeling)")}
+          </p>
+          <div className="flex min-h-9 items-center gap-3 pointer-coarse:min-h-11">
+            <Switch checked={values.isKor} onCheckedChange={(isKor) => set({ isKor })} aria-labelledby={korId} />
+            <span className="text-sm text-foreground">{t(values.isKor ? "Van toepassing" : "Niet van toepassing")}</span>
           </div>
         </div>
+      </div>
+    </section>
   );
 }

@@ -1,7 +1,8 @@
 import { serverApi } from "@/lib/server-api";
 import { TradeNamesClient } from "./client";
 
+export const metadata = { title: "Handelsnamen — Cashflow" };
+
 export default async function TradeNamesPage() {
-  const items = await serverApi.cashflow.tradeNames.list();
-  return <TradeNamesClient initialItems={items} />;
+  return <TradeNamesClient initialTradeNames={await serverApi.cashflow.tradeNames.list()} />;
 }

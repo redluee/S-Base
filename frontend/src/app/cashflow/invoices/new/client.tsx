@@ -1,354 +1,157 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { t } from "@/lib/lang";
-import { api, ApiError, apiErrorMessage } from "@/lib/api";
-import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
-import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, keepsPaymentDueDate, type InvoiceStatus } from "@backend/shared/cashflow";
-import { today } from "@backend/shared/dates";
-import { Send } from "lucide-react";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { Mail, Trash2 } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
-import {
-  toTs,
-  toDate,
-  recalculateLines,
-  toLineInput,
-  type InvoiceLine,
-  type LineType,
-  type DiscountType,
-} from "./invoice-form-utils";
-import { formatServicePeriod, getServicePeriod } from "../../cashflow-service-period";
-import { ClientSection } from "./client-section";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
+import { t } from "@/lib/lang";
+import { useActionError } from "@/lib/use-action-error";
+import { formatEuro } from "../../cashflow-format";
+import { focusFirstInvalid, hasUnreadableNumber } from "../../form-window";
+import { PageHeader } from "../../page-header";
+import { RowMenu } from "../../row-menu";
+import { PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../styles";
+import { useToast } from "../../toast";
+import { useLeaveGuard } from "../../use-leave-guard";
+import { EmailWindow } from "../email-window";
+import { useInvoiceActions } from "../use-invoice-actions";
 import { DetailsSection } from "./details-section";
 import { LinesSection } from "./lines-section";
-import { CashflowEmailInvoiceModal } from "../../cashflow-email-modal";
+import { PartySection } from "./party-section";
+import { useInvoiceForm } from "./use-invoice-form";
 
-function linesFromInvoice(inv: CashflowInvoiceFull): InvoiceLine[] {
-  return recalculateLines(inv.lines.map(l => ({
-    localId: crypto.randomUUID(),
-    date: toDate(l.date),
-    taskDescription: l.taskDescription,
-    quantity: l.quantity,
-    unitPrice: l.unitPrice,
-    totalCost: l.totalCost,
-    type: l.type,
-    discountType: l.discountType ?? "percentage",
-    discountValue: l.discountValue ?? 0,
-  })));
-}
+const LIST = "/cashflow/invoices";
 
-function emptyLines(): InvoiceLine[] {
-  return [
-    {
-      localId: crypto.randomUUID(),
-      date: "",
-      taskDescription: "",
-      quantity: "",
-      unitPrice: 0,
-      totalCost: 0,
-      type: "hours",
-      discountType: "percentage",
-      discountValue: 0,
-    },
-  ];
-}
-
-export function NewInvoiceClient({
-  editId,
-  initialInvoice,
-  initialClients,
-  initialProjects,
-  tradeNames,
-  nextInvoiceNumber,
-}: {
-  editId: string | null;
-  initialInvoice: CashflowInvoiceFull | null;
-  initialClients: CashflowClient[];
-  initialProjects: CashflowProject[];
+export function InvoiceFormClient({ invoice, clients, projects, tradeNames, nextNumber, startWith }: {
+  invoice: CashflowInvoiceFull | null;
+  clients: CashflowClient[];
+  projects: CashflowProject[];
   tradeNames: CashflowTradeName[];
-  nextInvoiceNumber: string;
+  nextNumber: string;
+  startWith: { clientId?: number; projectId?: number };
 }) {
-  const router = useRouter();
-  const inv = initialInvoice;
+  const formElement = useRef<HTMLFormElement>(null);
+  const actionError = useActionError();
+  const toast = useToast();
+  const form = useInvoiceForm({
+    invoice,
+    clients,
+    projects,
+    tradeNameIds: tradeNames.map((tradeName) => tradeName.id),
+    nextNumber,
+    startWith,
+  });
+  const { savedInvoice, values, saving } = form;
+  const [mailing, setMailing] = useState<CashflowInvoiceFull | null>(null);
+  const guard = useLeaveGuard(form.dirty);
+  const { actions, windows } = useInvoiceActions({
+    report: actionError.report,
+    onChange: () => {},
+    onRemoved: () => guard.done(LIST),
+  });
+  const detailHref = savedInvoice && savedInvoice.status !== "draft" ? `${LIST}/${savedInvoice.id}` : null;
 
-  const [clients, setClients] = useState<CashflowClient[]>(initialClients);
-  const projects = initialProjects;
-  const [saving, setSaving] = useState(false);
-  const [savedId, setSavedId] = useState<number | null>(editId ? Number(editId) : null);
-  const [emailInvoice, setEmailInvoice] = useState<CashflowInvoiceFull | null>(null);
-  const [error, setError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
+  async function save(toSend = false) {
+    if (saving || !formElement.current) return null;
+    const saved = hasUnreadableNumber(formElement.current) ? null : await form.save({ toSend });
+    if (!saved) focusFirstInvalid(formElement.current);
+    return saved;
+  }
 
-  const [clientId, setClientId] = useState<number | "">(inv?.clientId ?? "");
-  const [projectId, setProjectId] = useState<number | "">(inv?.projectId ?? "");
-  const [tradeNameId, setTradeNameId] = useState<number | "">(inv?.tradeNameId ?? "");
-  const [invoiceNumber, setInvoiceNumber] = useState(inv?.invoiceNumber ?? nextInvoiceNumber);
-  const [invoiceName, setInvoiceName] = useState(inv?.name ?? "");
-  const [dateCreated, setDateCreated] = useState(() =>
-    inv?.dateCreated ? toDate(inv.dateCreated) : !inv || inv.status === "draft" ? today() : "",
+  async function saveAndLeave(event: FormEvent) {
+    event.preventDefault();
+    const saved = await save();
+    if (!saved) return;
+    toast(t(saved.status === "draft" ? "cashflow.toast.draftSaved" : "cashflow.toast.invoiceSaved", { number: saved.invoiceNumber }));
+    guard.done(saved.status === "draft" ? LIST : `${LIST}/${saved.id}`);
+  }
+
+  async function saveAndMail() {
+    const saved = await save(true);
+    if (!saved) return;
+    // A reload now opens the saved invoice instead of an empty form.
+    window.history.replaceState(window.history.state, "", `${LIST}/new?edit=${saved.id}`);
+    setMailing(saved);
+  }
+
+  /** Enter would save and leave the page while a line is still being typed. */
+  function keepTyping(event: KeyboardEvent) {
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+  }
+
+  const isDraft = values.status === "draft";
+  const mailButton = (
+    <Button
+      type="button"
+      variant={isDraft ? "default" : "outline"}
+      disabled={saving}
+      onClick={() => void saveAndMail()}
+      className={`${isDraft ? PRIMARY_BUTTON : SECONDARY_BUTTON} flex-1 max-[22rem]:px-2 max-[22rem]:[&>svg]:hidden sm:flex-none`}
+    >
+      <Mail aria-hidden="true" />
+      {t(isDraft ? "Versturen" : "cashflow.saveAndMail")}
+    </Button>
   );
-  const [dateService, setDateService] = useState(inv ? toDate(inv.dateService) : "");
-  const [automaticServicePeriod, setAutomaticServicePeriod] = useState(inv ? inv.dateService == null : true);
-  const [status, setStatus] = useState<InvoiceStatus>(inv?.status ?? "draft");
-  const [datePaid, setDatePaid] = useState<string>(inv ? toDate(inv.datePaid) : "");
-  const [isKor, setIsKor] = useState(inv?.isKor ?? true);
-  const [lines, setLines] = useState<InvoiceLine[]>(() => (inv ? linesFromInvoice(inv) : emptyLines()));
-
-  const [showNewClient, setShowNewClient] = useState(false);
-
-  const updateFirstLineRate = (rate: number | null | undefined) => {
-    if (rate !== undefined && rate !== null) {
-      setLines(prev => {
-        if (prev.length === 0) return prev;
-        const updated = [...prev];
-        updated[0] = { ...updated[0], unitPrice: rate };
-        return recalculateLines(updated);
-      });
-    }
-  };
-
-  const handleSelectClient = (selected: CashflowClient | null) => {
-    if (!selected) {
-      setClientId("");
-      setProjectId("");
-    } else {
-      const cid = selected.id;
-      setClientId(cid);
-      setFieldErrors(prev => ({ ...prev, clientId: undefined }));
-      if (selected.standardRate !== undefined && selected.standardRate !== null) {
-        updateFirstLineRate(selected.standardRate);
-      }
-      if (projectId) {
-        const currentProj = projects.find(item => item.id === Number(projectId));
-        if (currentProj && currentProj.clientId !== cid) {
-          setProjectId("");
-        }
-      }
-    }
-  };
-
-  const handleProjectChange = (val: string) => {
-    if (val === "") {
-      setProjectId("");
-    } else {
-      const pid = Number(val);
-      setProjectId(pid);
-      const p = projects.find(item => item.id === pid);
-      if (p) {
-        setClientId(p.clientId);
-        if (p.tradeNameId) {
-          setTradeNameId(p.tradeNameId);
-        }
-        const client = clients.find(c => c.id === p.clientId);
-        if (client?.standardRate !== undefined && client?.standardRate !== null) {
-          updateFirstLineRate(client.standardRate);
-        }
-      }
-    }
-  };
-
-  const filteredProjects = projects.filter(p => clientId ? p.clientId === Number(clientId) : true);
-  const selectedClient = clients.find(c => c.id === Number(clientId));
-
-  const paymentTermDays = selectedClient?.paymentTermDays ?? DEFAULT_PAYMENT_TERM_DAYS;
-  const invoiceDate = toTs(dateCreated);
-  const dueDateKept = !!inv && keepsPaymentDueDate(inv, { clientId: Number(clientId), dateCreated: invoiceDate });
-  const paymentDueDate = dueDateKept ? inv.paymentDueDate : computePaymentDueDate(invoiceDate, paymentTermDays);
-
-  function addLine() {
-    const rate = selectedClient?.standardRate ?? 0;
-    setLines(prev => recalculateLines([...prev, {
-      localId: crypto.randomUUID(),
-      date: "",
-      taskDescription: "",
-      quantity: "",
-      unitPrice: rate,
-      totalCost: 0,
-      type: "hours",
-      discountType: "percentage",
-      discountValue: 0,
-    }]));
-  }
-
-  function updateLine(id: string, field: keyof InvoiceLine, value: LineType | DiscountType | string | number) {
-    setLines(prev => {
-      const updated = prev.map(l => {
-        if (l.localId !== id) return l;
-        return { ...l, [field]: value };
-      });
-      return recalculateLines(updated);
-    });
-  }
-
-  function removeLine(id: string) {
-    setLines(prev => recalculateLines(prev.filter(l => l.localId !== id)));
-  }
-
-  function handleClientCreated(created: CashflowClient) {
-    setClients(prev => [...prev, created]);
-    handleSelectClient(created);
-    setShowNewClient(false);
-  }
-
-  const total = lines.reduce((s, l) => s + l.totalCost, 0);
-
-  async function saveInvoice(): Promise<CashflowInvoiceFull | null> {
-    setError("");
-    setFieldErrors({});
-
-    const newFieldErrors: Record<string, string> = {};
-    if (!invoiceNumber.trim()) newFieldErrors.invoiceNumber = t("Factuurnummer is verplicht.");
-    if (!clientId) newFieldErrors.clientId = t("Selecteer een klant.");
-    if (lines.length === 0) newFieldErrors.lines = t("Geen regels toegevoegd.");
-
-    if (Object.keys(newFieldErrors).length > 0) {
-      setFieldErrors(newFieldErrors);
-      return null;
-    }
-
-    setSaving(true);
-    try {
-      const body = {
-        clientId: Number(clientId),
-        projectId: projectId ? Number(projectId) : null,
-        tradeNameId: tradeNameId ? Number(tradeNameId) : null,
-        invoiceNumber: invoiceNumber.trim(),
-        name: invoiceName.trim() || null,
-        dateCreated: toTs(dateCreated),
-        dateService: automaticServicePeriod ? null : toTs(dateService),
-        datePaid: status === "paid" ? (toTs(datePaid) ?? undefined) : null,
-        status,
-        isKor,
-        lines: lines.map(toLineInput),
-      };
-      const saved = savedId
-        ? await api.cashflow.invoices.update(savedId, body)
-        : await api.cashflow.invoices.create(body);
-      setSavedId(saved.id);
-      return saved;
-    } catch (e: unknown) {
-      const translated = apiErrorMessage(e, "Fout bij opslaan.");
-      const key = e instanceof ApiError ? e.key : "";
-      if (key === "cashflow.invoiceNumberRequired" || key === "cashflow.invoiceNumberInUse") {
-        setFieldErrors(prev => ({ ...prev, invoiceNumber: translated }));
-      } else if (key === "cashflow.clientRequired" || key === "cashflow.clientNotFound") {
-        setFieldErrors(prev => ({ ...prev, clientId: translated }));
-      } else {
-        setError(translated);
-      }
-      return null;
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSubmit() {
-    if (await saveInvoice()) router.push("/cashflow/invoices");
-  }
-
-  async function handleSend() {
-    const saved = await saveInvoice();
-    if (saved) setEmailInvoice(saved);
-  }
+  const saveButton = (
+    <Button
+      type="submit"
+      variant={isDraft ? "outline" : "default"}
+      disabled={saving}
+      className={`${isDraft ? SECONDARY_BUTTON : PRIMARY_BUTTON} flex-1 max-[22rem]:px-2 max-[22rem]:[&>svg]:hidden sm:flex-none`}
+    >
+      {saving ? t("Bezig met opslaan...") : t(isDraft ? "Opslaan als concept" : "Opslaan")}
+    </Button>
+  );
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-4xl mx-auto space-y-6">
-      <h1 className="text-xl font-bold text-white">{editId ? t("Factuur bewerken") : t("Nieuwe factuur")}</h1>
+    <ActionErrorScope state={actionError} className={PAGE}>
+      {guard.dialog}
+      {windows}
+      <PageHeader
+        back={detailHref ? { href: detailHref, label: t("cashflow.backToInvoice") } : { href: LIST, label: t("Facturen") }}
+        title={savedInvoice ? t("cashflow.editInvoiceTitle", { number: savedInvoice.invoiceNumber }) : t("Nieuwe factuur")}
+      >
+        {savedInvoice && (
+          <RowMenu
+            subject={savedInvoice.invoiceNumber}
+            items={[{ icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => actions.remove(savedInvoice) }]}
+          />
+        )}
+      </PageHeader>
 
-      <ClientSection
-        clientId={clientId}
-        clients={clients}
-        fieldErrors={fieldErrors}
-        filteredProjects={filteredProjects}
-        onClientCreated={handleClientCreated}
-        handleProjectChange={handleProjectChange}
-        handleSelectClient={handleSelectClient}
-        invoiceName={invoiceName}
-        projectId={projectId}
-        setInvoiceName={setInvoiceName}
-        setShowNewClient={setShowNewClient}
-        setTradeNameId={setTradeNameId}
-        showNewClient={showNewClient}
-        tradeNameId={tradeNameId}
-        tradeNames={tradeNames}
-      />
-      <DetailsSection
-        dateCreated={dateCreated}
-        datePaid={datePaid}
-        dateService={dateService}
-        automaticServicePeriod={automaticServicePeriod}
-        setAutomaticServicePeriod={setAutomaticServicePeriod}
-        servicePeriodPreview={formatServicePeriod(getServicePeriod({
-          dateService: automaticServicePeriod ? null : toTs(dateService),
-          lines: lines.map(line => ({ date: toTs(line.date), type: line.type })),
-        }))}
-        fieldErrors={fieldErrors}
-        setDateCreated={setDateCreated}
-        paymentDueHint={dueDateKept ? t("cashflow.paymentDueKept") : t("cashflow.paymentDueHint", { days: String(paymentTermDays) })}
-        invoiceNumber={invoiceNumber}
-        isKor={isKor}
-        paymentDueDate={paymentDueDate}
-        setDatePaid={setDatePaid}
-        setDateService={setDateService}
-        setFieldErrors={setFieldErrors}
-        setInvoiceNumber={setInvoiceNumber}
-        setIsKor={setIsKor}
-        setStatus={setStatus}
-        status={status}
-      />
-      <LinesSection
-        addLine={addLine}
-        fieldErrors={fieldErrors}
-        isKor={isKor}
-        lines={lines}
-        removeLine={removeLine}
-        total={total}
-        updateLine={updateLine}
-      />
-      <InlineAlert>{error}</InlineAlert>
+      <form ref={formElement} noValidate onSubmit={(event) => void saveAndLeave(event)} onKeyDown={keepTyping} className="space-y-6">
+        <PartySection form={form} tradeNames={tradeNames} />
+        <LinesSection form={form} />
+        <DetailsSection form={form} />
+        <div className="sticky bottom-0 z-20 -mx-4 space-y-3 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
+          <InlineAlert>{form.error}</InlineAlert>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <p className="flex items-baseline gap-2 max-sm:w-full max-sm:justify-between" aria-live="polite">
+              <span className="text-sm text-muted-foreground">{t("Factuurtotaal")}</span>
+              <span className="text-xl font-semibold text-foreground tabular-nums">{formatEuro(form.total)}</span>
+            </p>
+            <div className="flex gap-2 max-sm:w-full">
+              {!isDraft && mailButton}
+              {saveButton}
+              {isDraft && mailButton}
+            </div>
+          </div>
+        </div>
+      </form>
 
-      <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
-        <Button
-          type="button"
-          onClick={() => router.push("/cashflow/invoices")}
-          className="min-h-11 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm cursor-pointer"
-        >
-          {t("Annuleer")}
-        </Button>
-        <Button
-          type="button"
-          onClick={() => handleSubmit()}
-          disabled={saving}
-          className="min-h-11 bg-zinc-800 hover:bg-zinc-700 text-white text-sm cursor-pointer"
-        >
-          {saving
-            ? t("Bezig met opslaan...")
-            : status === "draft"
-            ? t("Opslaan als concept")
-            : t("Opslaan")}
-        </Button>
-        <Button
-          type="button"
-          onClick={() => handleSend()}
-          disabled={saving}
-          className="min-h-11 bg-brand hover:bg-brand/90 text-black font-semibold text-sm cursor-pointer"
-        >
-          <Send className="size-4" />
-          {t("Versturen")}
-        </Button>
-      </div>
-      {emailInvoice && (
-        <CashflowEmailInvoiceModal
-          invoice={emailInvoice}
-          onClose={() => setEmailInvoice(null)}
-          onSent={sent => {
-            setStatus(sent.status);
-            router.push(`/cashflow/invoices/${sent.id}`);
+      {mailing && (
+        <EmailWindow
+          invoice={mailing}
+          onClose={() => setMailing(null)}
+          onSent={(sent, to) => {
+            setMailing(null);
+            toast(t("cashflow.toast.mailed", { number: sent.invoiceNumber, to }));
+            guard.done(`${LIST}/${sent.id}`);
           }}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }
