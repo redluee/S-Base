@@ -36,6 +36,8 @@ export interface TodoEngineDeps {
   events: () => TodoTransportEvents;
   /** The tasks that the page was made with. */
   initial?: TodoSnapshot | null;
+  /** Runs the sending of stored changes while no other tab does. */
+  exclusive?: (work: () => Promise<void>) => Promise<void>;
   now?: () => string;
   retryDelayMs?: number;
 }
@@ -184,7 +186,8 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   function flush(notify = true): Promise<void> {
     if (flushing) return flushing;
     if (!deps.isOnline() || queue.ops.length === 0) return Promise.resolve();
-    flushing = runFlush(notify).finally(() => {
+    const send = () => runFlush(notify);
+    flushing = (deps.exclusive?.(send) ?? send()).finally(() => {
       flushing = null;
     });
     return flushing;

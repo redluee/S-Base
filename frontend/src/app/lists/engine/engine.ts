@@ -20,6 +20,8 @@ export interface EngineDeps {
   isOnline: () => boolean;
   initial?: ListsData | null;
   events?: EngineEvents;
+  /** Runs the sending of stored changes while no other tab does. */
+  exclusive?: (work: () => Promise<void>) => Promise<void>;
   now?: () => string;
   refreshDelayMs?: number;
   retryDelayMs?: number;
@@ -141,7 +143,7 @@ export function createListsEngine(deps: EngineDeps) {
   function flush(): Promise<void> {
     if (flushing) return flushing;
     if (!deps.isOnline() || queue.length === 0) return Promise.resolve();
-    flushing = runFlush().finally(() => {
+    flushing = (deps.exclusive?.(runFlush) ?? runFlush()).finally(() => {
       flushing = null;
       emit();
     });
