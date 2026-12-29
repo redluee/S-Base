@@ -27,6 +27,7 @@ export const cashflowNl: Record<string, string> = {
   "cashflow.expenseAmountRequired": "Bedrag is verplicht",
   "cashflow.paymentTermInvalid": "Betaaltermijn moet tussen 1 en 365 dagen liggen.",
   "cashflow.paymentTermDays": "{days} dagen betaaltermijn",
+  "cashflow.paymentDueKept": "Zo afgesproken. Verandert alleen als je de klant of de factuurdatum wijzigt.",
   "cashflow.paymentDueHint": "Factuurdatum + {days} dagen betaaltermijn van de klant",
   "Betaaltermijn (dagen)": "Betaaltermijn (dagen)",
   "Te betalen voor": "Te betalen voor",

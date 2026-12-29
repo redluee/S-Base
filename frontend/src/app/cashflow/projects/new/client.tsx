@@ -96,7 +96,7 @@ export function NewProjectClient({
             {showNewClient ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
           </button>
 
-          {showNewClient && <NewClientForm onCreated={handleClientCreated} />}
+          <NewClientForm open={showNewClient} onCreated={handleClientCreated} />
         </div>
 
         <div className="space-y-4 p-5 bg-zinc-900 border border-zinc-800 rounded-xl">

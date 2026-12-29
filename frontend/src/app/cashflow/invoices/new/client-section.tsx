@@ -106,7 +106,7 @@ export function ClientSection({
             </Field>
           </div>
   
-          {showNewClient && <NewClientForm onCreated={onClientCreated} />}
+          <NewClientForm open={showNewClient} onCreated={onClientCreated} />
         </div>
   );
 }

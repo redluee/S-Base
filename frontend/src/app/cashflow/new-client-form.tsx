@@ -17,8 +17,11 @@ const FIELDS: { key: keyof typeof EMPTY; label: string; type?: string; wide?: bo
   { key: "rate", label: "Tarief (€/uur)", type: "number" },
 ];
 
-/** Adds a client from inside another form, so it is no form of its own: Enter adds the client and does not submit that form. */
-export function NewClientForm({ onCreated }: { onCreated: (client: CashflowClient) => void }) {
+/**
+ * Adds a client from inside another form, so it is no form of its own: Enter adds the client and does not submit
+ * that form. Render it while it is closed too: it then keeps what was typed.
+ */
+export function NewClientForm({ open, onCreated }: { open: boolean; onCreated: (client: CashflowClient) => void }) {
   const [values, setValues] = useState(EMPTY);
   const [creating, setCreating] = useState(false);
   const { error, report, clear } = useActionError();
@@ -35,9 +38,11 @@ export function NewClientForm({ onCreated }: { onCreated: (client: CashflowClien
         kvkNumber: values.kvkNumber.trim() || null,
         standardRate: values.rate ? Number(values.rate) : null,
       });
+      setValues(EMPTY);
       onCreated(client);
     } catch (err) {
       report(err, "cashflow.actionFailed");
+    } finally {
       setCreating(false);
     }
   }
@@ -48,6 +53,7 @@ export function NewClientForm({ onCreated }: { onCreated: (client: CashflowClien
     void create();
   }
 
+  if (!open) return null;
   return (
     <div className="space-y-3 rounded-lg border border-zinc-700 bg-zinc-800/60 p-4">
       <p className="text-xs font-semibold text-zinc-300">{t("Klant aanmaken")}</p>

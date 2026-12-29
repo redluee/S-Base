@@ -192,6 +192,20 @@ describe("cashflow invoices", () => {
     );
   });
 
+  it("lets a saved draft follow the current term of the client, as the form shows", () => {
+    const client = cashflow.clients.create(adminId, { name: "Draft terms", paymentTermDays: 14 });
+    const dateCreated = Date.UTC(2026, 10, 1);
+    const draft = cashflow.invoiceWrites.create(adminId, {
+      clientId: client.id,
+      invoiceNumber: "DUE-0",
+      dateCreated,
+    });
+    cashflow.clients.update(adminId, client.id, { paymentTermDays: 30 });
+    const edit = { clientId: client.id, dateCreated, status: "sent" as const };
+    const sent = cashflow.invoiceWrites.update(adminId, draft.id, edit);
+    expect(sent.paymentDueDate).toBe(dateCreated + 30 * 86_400_000);
+  });
+
   it("keeps the agreed due date when an edit does not change the client or the invoice date", () => {
     const client = cashflow.clients.create(adminId, { name: "Terms", paymentTermDays: 14 });
     const dateCreated = Date.UTC(2026, 2, 1);
@@ -199,6 +213,7 @@ describe("cashflow invoices", () => {
       clientId: client.id,
       invoiceNumber: "DUE-1",
       dateCreated,
+      status: "sent",
     });
     cashflow.clients.update(adminId, client.id, { paymentTermDays: 30 });
     const edit = { clientId: client.id, dateCreated, name: "New name" };

@@ -8,7 +8,6 @@ import { Switch } from "@/components/ui/switch";
 import type { Dispatch, SetStateAction } from "react";
 import { INVOICE_STATUSES, type InvoiceStatus } from "@backend/shared/cashflow";
 import { formatDate } from "../../cashflow-format";
-import { toTs } from "./invoice-form-utils";
 import { Field } from "@/app/cashflow/field";
 
 export function DetailsSection({
@@ -20,7 +19,7 @@ export function DetailsSection({
   dateService,
   fieldErrors,
   setDateCreated,
-  paymentTermDays,
+  paymentDueHint,
   invoiceNumber,
   isKor,
   paymentDueDate,
@@ -40,10 +39,10 @@ export function DetailsSection({
   dateService: string;
   fieldErrors: Record<string, string | undefined>;
   setDateCreated: Dispatch<SetStateAction<string>>;
-  paymentTermDays: number;
+  paymentDueHint: string;
   invoiceNumber: string;
   isKor: boolean;
-  paymentDueDate: string;
+  paymentDueDate: number | null;
   setDatePaid: Dispatch<SetStateAction<string>>;
   setDateService: Dispatch<SetStateAction<string>>;
   setFieldErrors: Dispatch<SetStateAction<Record<string, string | undefined>>>;
@@ -98,11 +97,9 @@ export function DetailsSection({
             <div className="space-y-1.5">
               <p className="text-xs text-zinc-400">{t("Te betalen voor")}</p>
               <p aria-live="polite" className="min-h-11 flex items-center text-sm text-white">
-                {formatDate(toTs(paymentDueDate), "long")}
+                {formatDate(paymentDueDate, "long")}
               </p>
-              <p className="text-xs text-zinc-400">
-                {t("cashflow.paymentDueHint", { days: String(paymentTermDays) })}
-              </p>
+              <p className="text-xs text-zinc-400">{paymentDueHint}</p>
             </div>
             <Field label={t("Status")}>
               <select

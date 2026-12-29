@@ -88,8 +88,10 @@ export function ClientAutocomplete({
         e.preventDefault();
         if (activeIndex >= 0 && activeIndex < filteredClients.length) {
           handleSelect(filteredClients[activeIndex]);
-        } else if (filteredClients.length > 0) {
+        } else if (typed?.trim() && filteredClients.length > 0) {
           handleSelect(filteredClients[0]);
+        } else {
+          close();
         }
         break;
       case "Escape":
@@ -117,6 +119,7 @@ export function ClientAutocomplete({
           if (!e.target.value.trim()) onSelectClient(null);
         }}
         onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
         onBlur={close}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}

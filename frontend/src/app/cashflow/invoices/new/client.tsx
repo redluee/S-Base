@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { t } from "@/lib/lang";
 import { api, ApiError, apiErrorMessage } from "@/lib/api";
 import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
-import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, type InvoiceStatus } from "@backend/shared/cashflow";
+import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, keepsPaymentDueDate, type InvoiceStatus } from "@backend/shared/cashflow";
 import { today } from "@backend/shared/dates";
 import { Send } from "lucide-react";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -153,7 +153,9 @@ export function NewInvoiceClient({
   const selectedClient = clients.find(c => c.id === Number(clientId));
 
   const paymentTermDays = selectedClient?.paymentTermDays ?? DEFAULT_PAYMENT_TERM_DAYS;
-  const paymentDueDate = toDate(computePaymentDueDate(toTs(dateCreated), paymentTermDays));
+  const invoiceDate = toTs(dateCreated);
+  const dueDateKept = !!inv && keepsPaymentDueDate(inv, { clientId: Number(clientId), dateCreated: invoiceDate });
+  const paymentDueDate = dueDateKept ? inv.paymentDueDate : computePaymentDueDate(invoiceDate, paymentTermDays);
 
   function addLine() {
     const rate = selectedClient?.standardRate ?? 0;
@@ -284,7 +286,7 @@ export function NewInvoiceClient({
         }))}
         fieldErrors={fieldErrors}
         setDateCreated={setDateCreated}
-        paymentTermDays={paymentTermDays}
+        paymentDueHint={dueDateKept ? t("cashflow.paymentDueKept") : t("cashflow.paymentDueHint", { days: String(paymentTermDays) })}
         invoiceNumber={invoiceNumber}
         isKor={isKor}
         paymentDueDate={paymentDueDate}

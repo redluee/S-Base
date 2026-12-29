@@ -23,6 +23,25 @@ export function computePaymentDueDate(dateCreated: number | null | undefined, pa
   return dateCreated + paymentTermDays * DAY_MS;
 }
 
+export interface DatedInvoice {
+  status: InvoiceStatus;
+  clientId: number;
+  dateCreated: number | null;
+  paymentDueDate: number | null;
+}
+
+export function keepsPaymentDueDate(
+  stored: DatedInvoice,
+  edited: Pick<DatedInvoice, "clientId" | "dateCreated">,
+): boolean {
+  return (
+    stored.status !== "draft" &&
+    stored.paymentDueDate !== null &&
+    stored.clientId === edited.clientId &&
+    stored.dateCreated === edited.dateCreated
+  );
+}
+
 export interface PricedLine {
   type: InvoiceLineType;
   quantity?: number | null;
