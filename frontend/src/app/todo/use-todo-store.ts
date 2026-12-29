@@ -77,6 +77,8 @@ export interface TodoStore extends TodoState {
   offline: boolean;
   pending: boolean;
   visibleTasks: TodoTask[];
+  /** The id a task has by now: one made without a connection gets its real id later, also while it is open. */
+  realId: (id: number) => number;
   actions: TodoActions;
 }
 
@@ -86,14 +88,19 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
   const [state, setState] = useState<TodoState>(() => (initial ? fromSnapshot(initial, ALL_TASKS) : emptyState()));
   const [status, setStatus] = useState<TodoStatus>(initial ? "ready" : "loading");
   const [error, setError] = useState<string | null>(null);
+  const [realIds, setRealIds] = useState<Record<number, number>>({});
   const stateRef = useRef(state);
+  const realIdsRef = useRef(realIds);
   const refreshRef = useRef<() => Promise<void>>(async () => {});
 
   const { transport, offline, pending } = useTodoTransport({
-    onRemap: (tempId, task) => setState((s) => ({ ...s, tasks: replaceTaskId(s.tasks, tempId, task) })),
+    onRemap: (tempId, task) => {
+      setRealIds((ids) => ({ ...ids, [tempId]: task.id }));
+      setState((s) => ({ ...s, tasks: replaceTaskId(s.tasks, tempId, task) }));
+    },
     onSynced: () => void refreshRef.current(),
     onSnapshot: (snapshot) => setState((s) => fromSnapshot(snapshot, s.filter)),
-  }, userId);
+  }, userId, initial);
 
   const load = useCallback(
     () =>
@@ -112,6 +119,7 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
 
   useEffect(() => {
     stateRef.current = state;
+    realIdsRef.current = realIds;
     refreshRef.current = load;
   });
 
@@ -131,6 +139,7 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
 
   const actions = useMemo<TodoActions>(() => {
     const setTasks = (update: (tasks: TodoTask[]) => TodoTask[]) => setState((s) => ({ ...s, tasks: update(s.tasks) }));
+    const real = (id: number) => realIdsRef.current[id] ?? id;
     const findTask = (id: number) => stateRef.current.tasks.find((t) => t.id === id);
 
     return {
@@ -145,8 +154,9 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
           setTasks((tasks) => upsertTask(tasks, task));
           return task;
         }),
-      update: (id, patch) =>
+      update: (taskId, patch) =>
         run(async () => {
+          const id = real(taskId);
           setTasks((tasks) => patchTask(tasks, id, patch, now()));
           const task = await transport.tasks.update(id, patch);
           setTasks((tasks) => upsertTask(tasks, task));
@@ -156,8 +166,9 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
         setTasks((tasks) => moveTask(tasks, id, move));
         await run(() => transport.tasks.move(id, move));
       },
-      complete: (id) =>
+      complete: (taskId) =>
         run(async () => {
+          const id = real(taskId);
           const task = findTask(id);
           setState((s) => ({
             ...s,
@@ -169,7 +180,8 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
           setState((s) => ({ ...s, completedCount: result.completedCount }));
           return task ?? result.task;
         }),
-      uncomplete: async (task) => {
+      uncomplete: async (done) => {
+        const task = { ...done, id: real(done.id) };
         setState((s) => ({
           ...s,
           tasks: upsertTask(s.tasks, { ...task, completedAt: null }),
@@ -181,14 +193,16 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
           setState((s) => ({ ...s, tasks: upsertTask(s.tasks, result.task), completedCount: result.completedCount }));
         });
       },
-      remove: (id) =>
+      remove: (taskId) =>
         run(async () => {
+          const id = real(taskId);
           const task = findTask(id);
           setTasks((tasks) => removeTask(tasks, id));
           await transport.tasks.remove(id);
           return task ?? null;
         }),
-      undelete: async (task) => {
+      undelete: async (removed) => {
+        const task = { ...removed, id: real(removed.id) };
         setTasks((tasks) => upsertTask(tasks, task));
         await run(async () => {
           const restored = await transport.tasks.undelete(task.id);
@@ -210,8 +224,9 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
       },
 
       subtasks: {
-        create: (taskId, title, afterId = null) =>
+        create: (openedId, title, afterId = null) =>
           run(async () => {
+            const taskId = real(openedId);
             const subtask = await transport.subtasks.create(taskId, { title, afterId });
             setTasks((tasks) => patchSubtasks(tasks, taskId, (subs) => [...subs, subtask]));
             return subtask;
@@ -286,7 +301,9 @@ export function useTodoStore(initial: TodoSnapshot | null, userId: number): Todo
 
   const visibleTasks = useMemo(() => filterTasks(state.tasks, state.filter), [state.tasks, state.filter]);
 
-  return { ...state, status, error, offline, pending, visibleTasks, actions };
+  const realId = useCallback((id: number) => realIds[id] ?? id, [realIds]);
+
+  return { ...state, status, error, offline, pending, visibleTasks, realId, actions };
 }
 
 function sortByOrder<T extends { sortOrder: number; id: number }>(items: T[]): T[] {

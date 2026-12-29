@@ -25,7 +25,7 @@ interface Props {
 
 export function TaskBlock({ taskId, origin, onClose }: Props) {
   const { store } = useTodoUi();
-  const task = taskId === null ? undefined : store.tasks.find((candidate) => candidate.id === taskId);
+  const task = taskId === null ? undefined : store.tasks.find((candidate) => candidate.id === store.realId(taskId));
   const gone = taskId !== null && !task;
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export function TaskBlock({ taskId, origin, onClose }: Props) {
   }, [gone, onClose]);
 
   if (!task) return null;
-  return <BlockCard key={task.id} task={task} origin={origin} onClose={onClose} />;
+  return <BlockCard key={taskId} task={task} origin={origin} onClose={onClose} />;
 }
 
 function TitleField({ task, locked }: { task: TodoTask; locked: boolean }) {
