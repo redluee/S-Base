@@ -68,14 +68,15 @@ interface ConfirmRequest {
   title: string;
   description: string;
   confirmLabel: string;
+  cancelLabel: string;
   resolve: (confirmed: boolean) => void;
 }
 
 function useConfirm() {
   const [request, setRequest] = React.useState<ConfirmRequest | null>(null);
   const confirm = React.useCallback(
-    (title: string, { description = "", confirmLabel = t("Delete") } = {}) =>
-      new Promise<boolean>((resolve) => setRequest({ title, description, confirmLabel, resolve })),
+    (title: string, { description = "", confirmLabel = t("Delete"), cancelLabel = t("Cancel") } = {}) =>
+      new Promise<boolean>((resolve) => setRequest({ title, description, confirmLabel, cancelLabel, resolve })),
     [],
   );
   const settle = (confirmed: boolean) => {
@@ -88,7 +89,7 @@ function useConfirm() {
       title={request?.title ?? ""}
       description={request?.description ?? ""}
       confirmLabel={request?.confirmLabel ?? ""}
-      cancelLabel={t("Cancel")}
+      cancelLabel={request?.cancelLabel ?? ""}
       tone="destructive"
       onConfirm={() => settle(true)}
       onCancel={() => settle(false)}

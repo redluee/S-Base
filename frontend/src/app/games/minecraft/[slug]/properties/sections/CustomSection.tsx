@@ -32,7 +32,7 @@ export function CustomSection({ activeTab, props, isRunning, handleChange, match
               </div>
               <div className="flex items-center gap-2">
                 {renderStatusBadge("custom")}
-                <span className="text-xs text-zinc-400">{customKeys.length} properties</span>
+                <span className="text-xs text-zinc-400">{t("minecraft.properties.count", { count: String(customKeys.length) })}</span>
               </div>
             </div>
 
@@ -46,6 +46,7 @@ export function CustomSection({ activeTab, props, isRunning, handleChange, match
                 <div className="sm:col-span-2">
                   <Input
                     placeholder={t("Property Key (e.g. generate-settings)")}
+                    aria-label={t("Property Key (e.g. generate-settings)")}
                     value={newKey}
                     maxLength={64}
                     pattern="^[a-zA-Z0-9._-]+$"
@@ -58,6 +59,7 @@ export function CustomSection({ activeTab, props, isRunning, handleChange, match
                 <div className="sm:col-span-2">
                   <Input
                     placeholder={t("Property Value")}
+                    aria-label={t("Property Value")}
                     value={newVal}
                     maxLength={256}
                     onChange={(e) => setNewVal(e.target.value)}
@@ -94,21 +96,22 @@ export function CustomSection({ activeTab, props, isRunning, handleChange, match
                       className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-2 group hover:border-white/20 transition-colors"
                     >
                       <div className="flex items-center justify-between">
-                        <Label className="text-[11px] font-mono text-brand truncate max-w-[180px]" title={k}>
+                        <Label htmlFor={`custom-${k}`} className="text-[11px] font-mono text-brand truncate max-w-[180px]" title={k}>
                           {k}
                         </Label>
                         {!isRunning && (
                           <button
                             type="button"
                             onClick={() => handleRemoveKey(k)}
-                            className="text-zinc-500 hover:text-red-400 p-1 transition-colors"
-                            title={t("Delete")}
+                            className="-m-2 flex size-11 items-center justify-center text-zinc-400 hover:text-red-400 transition-colors sm:-m-1 sm:size-7"
+                            aria-label={`${t("Delete")} ${k}`}
                           >
                             <Trash2 className="size-3.5" />
                           </button>
                         )}
                       </div>
                       <Input
+                        id={`custom-${k}`}
                         value={props[k] ?? ""}
                         onChange={(e) => handleChange(k, e.target.value)}
                         disabled={isRunning}

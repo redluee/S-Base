@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { settingsToProperties } from "./useServerSettings";
+import { propertiesToSettings, settingsToProperties } from "./useServerSettings";
 
 const base = {
   motd: "",
@@ -41,5 +41,31 @@ describe("settingsToProperties", () => {
 
   it("leaves the seed out for templates", () => {
     expect(settingsToProperties(base, "T", { includeSeed: false })).not.toHaveProperty("level-seed");
+  });
+});
+
+describe("propertiesToSettings", () => {
+  it("is the inverse of settingsToProperties", () => {
+    const filled = {
+      ...base,
+      motd: "Hi",
+      serverPort: "25570",
+      maxPlayers: "7",
+      levelName: "nether-world",
+      viewDistance: "12",
+      simulationDistance: "8",
+      onlineMode: false,
+      whiteList: true,
+      hardcore: true,
+      pvp: false,
+    };
+    expect(propertiesToSettings(settingsToProperties(filled, "T", { includeSeed: true }))).toEqual(filled);
+  });
+
+  it("only returns what the template sets and reads the old fire tick key", () => {
+    expect(propertiesToSettings({ difficulty: "hard", doFireTick: "false", motd: "" })).toEqual({
+      difficulty: "hard",
+      doFireTick: false,
+    });
   });
 });

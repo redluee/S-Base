@@ -27,7 +27,7 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
   const [javaArgs, setJavaArgs] = useState<string>("-Xms1G -Xmx2G");
 
   const settings = useServerSettings();
-  const { motd, setMotd, setMaxPlayers, setOnlineMode, setGamemode, setDifficulty, setPvp, setDoFireTick, setViewDistance } = settings;
+  const { motd, setMotd } = settings;
 
   useEffect(() => {
     api.minecraft.versions().then((vList) => {
@@ -60,16 +60,7 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
           setJavaArgs(tmpl.javaArgs);
         }
         if (tmpl.propertiesJson) {
-          const parsed: Record<string, string> = JSON.parse(tmpl.propertiesJson);
-          if (parsed.gamemode) setGamemode(parsed.gamemode);
-          if (parsed.difficulty) setDifficulty(parsed.difficulty);
-          if (parsed.pvp !== undefined) setPvp(parsed.pvp !== "false");
-          if (parsed["online-mode"] !== undefined) setOnlineMode(parsed["online-mode"] !== "false");
-          if (parsed["max-players"]) setMaxPlayers(parsed["max-players"]);
-          if (parsed["view-distance"]) setViewDistance(parsed["view-distance"]);
-          if (parsed["do-fire-tick"] !== undefined || parsed["doFireTick"] !== undefined) {
-            setDoFireTick((parsed["do-fire-tick"] ?? parsed["doFireTick"]) !== "false");
-          }
+          settings.applyProperties(JSON.parse(tmpl.propertiesJson));
         }
       }
     }

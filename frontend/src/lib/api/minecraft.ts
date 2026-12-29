@@ -36,7 +36,7 @@ export const createMinecraftApi = (request: Fetcher) => ({
     },
     properties: {
       get: (slug: string) => request<Record<string, string>>(`/minecraft/servers/${slug}/properties`),
-      update: (slug: string, props: Record<string, string>) =>
+      update: (slug: string, props: Record<string, string | null>) =>
         request<{ ok: boolean }>(`/minecraft/servers/${slug}/properties`, { method: "PATCH", body: JSON.stringify(props) }),
     },
     map: {
