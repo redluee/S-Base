@@ -5,16 +5,9 @@ import type { ResumeFull } from "@backend/types/shared";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { buildResumePDFBlob } from "./resume-pdf";
 import { t } from "@/lib/lang";
+import { loadPdfjs } from "@/lib/pdfjs";
 
 const DEBOUNCE_MS = 400;
-
-async function loadPdfjs() {
-  const pdfjs = await import("pdfjs-dist");
-  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-  }
-  return pdfjs;
-}
 
 export function ResumePdfPreview({ data }: { data: ResumeFull }) {
   const wrapRef = useRef<HTMLDivElement>(null);
