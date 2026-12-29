@@ -31,7 +31,8 @@ Use these before making something new, so every screen keeps the same edges, siz
 | `toast.tsx` | Says what was done, with an undo where one exists |
 | `use-leave-guard.ts` | Asks before a changed invoice is left by a link, the back button or closing the tab. Leave after a save with its `done()` |
 | `invoices/use-invoice-actions.tsx` | Everything that can be done with an invoice, on its own page and in the form: mail, PDF, paid, sent, delete |
-| `invoices/invoice-pdf.tsx`, `invoices/missing-list.tsx` | The invoice as a PDF on screen, and what is still missing with a link to where it is filled in |
+| `invoices/invoice-pdf.tsx`, `invoices/preview-window.tsx` | The invoice as a PDF on screen |
+| `invoices/missing-list.tsx`, `invoices/incomplete-window.tsx` | What is still missing on an invoice. Details of the client and the sender are filled in on the spot |
 | `document-window.tsx`, `pdf-view.tsx` | Contracts, receipts and invoices on screen (`lib/pdfjs.ts`) |
 
 ## Rules
@@ -44,3 +45,18 @@ Use these before making something new, so every screen keeps the same edges, siz
 - `cashflow-pdf-builder.tsx` makes the PDF for both the preview and the mail.
 - The backend keeps when an invoice and its last reminder were mailed (`mailedAt`, `remindedAt`). Which text a mail gets is in `invoices/email-text.ts`; whether it is a reminder is `isReminder` in the shared rules.
 - One word for one thing: "Versturen" for sending, "uiterste betaaldatum" for the due date, "Openstaand" for sent and not paid.
+
+## Fixed checks
+Do these after every change to a screen or window, next to `bun run test:all` and the build. The screens were once too full; that comes back one small addition at a time.
+
+1. **Measure.** Open the screen at 390 x 844 with real-looking data (long names, something overdue, more than ten records) and run this in the console. The limits are in `DESIGN.md` section 2.
+
+   ```js
+   const rows = [...document.querySelectorAll("main ul > li")].filter((li) => li.offsetParent && li.querySelector("a, button"));
+   console.table(rows.slice(0, 8).map((li) => ({ texts: li.innerText.split("\n").filter(Boolean).length, height: li.offsetHeight, presses: li.querySelectorAll("a, button").length, top: Math.round(li.getBoundingClientRect().top + scrollY) })));
+   ```
+
+2. **Look.** Compare it with the screen as it was, on a phone and on a desktop. For everything that was added: always in view, after opening, or gone?
+3. **Nothing lost.** Every fact and action of the old screen is still there, or was already shown elsewhere on it. What is late, missing or wrong shows without a tap, and a folded field with an error opens by itself.
+4. **Edges.** 320 px wide without scrolling sideways, browser text at 200%, keyboard only, an empty module, a save that fails.
+5. **Let someone else judge.** Someone who did not build it (for an agent: a new agent that gets no explanation of the choices) judges the screen on calm and clarity, next to finance. Repeat until nothing important is found.

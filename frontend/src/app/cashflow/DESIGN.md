@@ -31,6 +31,8 @@ These are measured on a phone of 390 x 844 (see "Fixed checks" in `AGENTS.md`):
 | Big figures | 1 per screen |
 | Boxes in a box | 0 |
 
+A row cuts off long texts with `ONE_LINE` (`styles.ts`); what opens shows them in full. When the text of the browser is set very large the rows wrap instead, and the sizes in `cashflow.css` grow with it. Write breakpoints in `rem`, so they do too.
+
 ## 3. Parts
 
 All in this folder. Use them instead of building one like it; a change to one of them changes every screen.
