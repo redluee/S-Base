@@ -113,6 +113,14 @@ describe("buildRunSnapshot", () => {
     ]);
   });
 
+  it("orders items on the same position by id, like the list itself", () => {
+    const titles = (items: ReturnType<typeof item>[]) =>
+      buildRunSnapshot([], items, [], wednesday).flatMap((entry) => entry.items.map(({ title }) => title));
+    const rows = [item("b", null, 1), item("c", null, 0), item("a", null, 1)];
+    expect(titles(rows)).toEqual(["c", "a", "b"]);
+    expect(titles([...rows].reverse())).toEqual(["c", "a", "b"]);
+  });
+
   it("puts items of a removed group with the loose ones", () => {
     expect(buildRunSnapshot([], [item("a", "gone", 1)], [], wednesday)).toEqual([
       { name: null, items: [{ title: "a", checked: false }] },

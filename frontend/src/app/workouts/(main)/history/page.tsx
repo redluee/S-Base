@@ -1,7 +1,7 @@
 import { serverApi } from "@/lib/server-api";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { WorkoutPageHeader } from "@/app/workouts/page-header";
 import { QuickStartLink } from "@/app/workouts/quick-start-link";
 import { t } from "@/lib/lang";
@@ -43,14 +43,14 @@ export default async function WorkoutHistoryPage({
               {q ? t('No sessions found for "{q}".', { q }) : t("No completed sessions yet.")}
             </p>
             {q && (
-              <Button
-                render={<Link href="/workouts/history" />}
+              <ButtonLink
+                href="/workouts/history"
                 size="sm"
                 variant="outline"
                 className="cursor-pointer"
               >
                 {t("Clear search")}
-              </Button>
+              </ButtonLink>
             )}
           </div>
         ) : (

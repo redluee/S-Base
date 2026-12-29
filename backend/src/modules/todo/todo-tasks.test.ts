@@ -100,6 +100,14 @@ describe("todo tasks", () => {
     expect(todo.tasks.get(userId, done.id).id).toBe(done.id);
   });
 
+  it("creates a task once when the same request arrives twice", () => {
+    const input = { title: "melk", clientKey: "0f8fad5b-d9cb-469f-a165-70867728950e" };
+    const first = todo.tasks.create(userId, input);
+    expect(todo.tasks.create(userId, input).id).toBe(first.id);
+    expect(todo.tasks.create(userId, { title: "melk" }).id).not.toBe(first.id);
+    expect(todo.tasks.snapshot(userId).tasks).toHaveLength(2);
+  });
+
   it("moves with afterId priority, beforeId and to the top, without touching lastEditedAt", () => {
     const [, , , a] = ["d", "c", "b", "a"].map((title) => todo.tasks.create(userId, { title }));
     const ids = Object.fromEntries(todo.tasks.snapshot(userId).tasks.map((t) => [t.title, t.id]));

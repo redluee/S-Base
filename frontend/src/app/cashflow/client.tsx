@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { t } from "@/lib/lang";
 import { api } from "@/lib/api";
@@ -18,7 +18,8 @@ import {
 import { YearSelector } from "./year-selector";
 import { formatEuro } from "./cashflow-format";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
+import { useServerState } from "@/lib/use-server-state";
 
 
 function getMonthsForYear(year: number): string[] {
@@ -41,8 +42,10 @@ function MonthLabel({ month, isCurrentMonth }: { month: string; isCurrentMonth?:
 
 export function CashflowDashboardClient({ initialYear, initialStats }: { initialYear: number; initialStats: CashflowDashboardStats }) {
   const [selectedYear, setSelectedYear] = useState(initialYear);
-  const [statsByYear, setStatsByYear] = useState<Record<number, CashflowDashboardStats>>({ [initialYear]: initialStats });
-  const { error: loadError, report } = useActionError();
+  const [statsByYear, setStatsByYear] = useServerState<Record<number, CashflowDashboardStats>>(
+    useMemo(() => ({ [initialYear]: initialStats }), [initialYear, initialStats])
+  );
+  const { error: loadError, report, clear } = useActionError();
   const [activeMonthTooltip, setActiveMonthTooltip] = useState<string | null>(null);
 
   const currentYear = new Date().getFullYear();
@@ -53,6 +56,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
   const loading = !stats;
 
   const handleYearChange = (year: number) => {
+    clear();
     setSelectedYear(Math.max(minYear, Math.min(maxYear, year)));
   };
 
@@ -62,7 +66,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
       .dashboard(activeYear)
       .then((res) => setStatsByYear((prev) => ({ ...prev, [activeYear]: res })))
       .catch((err) => report(err, "cashflow.actionFailed"));
-  }, [activeYear, statsByYear, report]);
+  }, [activeYear, statsByYear, setStatsByYear, report]);
 
   useEffect(() => {
     function handleTouchOutside(e: TouchEvent) {
@@ -102,11 +106,8 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
   );
 
   const paid = stats?.statusTotals.find((s) => s.status === "paid");
-  const sent = stats?.statusTotals.find((s) => s.status === "sent");
-  const overdue = stats?.statusTotals.find((s) => s.status === "overdue");
-
-  const outstanding = (sent?.total ?? 0) + (overdue?.total ?? 0);
-  const outstandingCount = (sent?.count ?? 0) + (overdue?.count ?? 0);
+  const outstanding = stats?.open.total ?? 0;
+  const outstandingCount = stats?.open.count ?? 0;
 
   const totalExpenses = stats?.totalExpenses12m ?? 0;
   const netProfit = stats?.netProfit12m ?? 0;
@@ -115,7 +116,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
 
   return (
     <div className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-6">
-      <InlineAlert>{loadError}</InlineAlert>
+      <PageAlert>{loadError}</PageAlert>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">{t("Cashflow")}</h1>
@@ -124,14 +125,15 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
         <div className="flex items-center gap-2">
           <Link
             href="/cashflow/expenses"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold transition-all border border-zinc-700"
+            aria-label={t("Uitgaven")}
+            className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold transition-all border border-zinc-700"
           >
             <Receipt className="size-4 text-rose-400" />
             <span className="hidden sm:inline">{t("Uitgaven")}</span>
           </Link>
           <Link
             href="/cashflow/invoices/new"
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold transition-all shadow-lg shadow-blue-500/20"
+            className="max-sm:min-h-11 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all"
           >
             <Plus className="size-4" />
             {t("Nieuwe factuur")}
@@ -151,7 +153,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
             </div>
             <ArrowRight className="size-3.5 text-zinc-600 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all" />
           </div>
-          <p className="text-2xl font-bold text-white">{formatEuro(stats?.totalPaid12m ?? 0)}</p>
+          <p className="text-lg sm:text-2xl font-bold text-white">{formatEuro(stats?.totalPaid12m ?? 0)}</p>
           <p className="text-xs text-zinc-500">{t("{count} betaalde facturen", { count: String(paid?.count ?? 0) })}</p>
         </Link>
 
@@ -166,7 +168,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
             </div>
             <ArrowRight className="size-3.5 text-zinc-600 group-hover:text-rose-400 group-hover:translate-x-0.5 transition-all" />
           </div>
-          <p className="text-2xl font-bold text-white">{formatEuro(totalExpenses)}</p>
+          <p className="text-lg sm:text-2xl font-bold text-white">{formatEuro(totalExpenses)}</p>
           <p className="text-xs text-zinc-500">{t("Bedrijfskosten in {year}", { year: String(activeYear) })}</p>
         </Link>
 
@@ -177,7 +179,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
               <span className="text-xs font-semibold uppercase tracking-wide">{t("Netto resultaat")}</span>
             </div>
           </div>
-          <p className={`text-2xl font-bold ${netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+          <p className={`text-lg sm:text-2xl font-bold ${netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
             {formatEuro(netProfit)}
           </p>
           <p className="text-xs text-zinc-500">{t("Omzet minus uitgaven")}</p>
@@ -194,7 +196,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
             </div>
             <ArrowRight className="size-3.5 text-zinc-600 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all" />
           </div>
-          <p className="text-xl font-bold text-white">{formatEuro(outstanding)}</p>
+          <p className="text-lg sm:text-2xl font-bold text-white">{formatEuro(outstanding)}</p>
           <p className="text-xs text-zinc-500">{t("{count} facturen", { count: String(outstandingCount) })}</p>
         </Link>
       </div>

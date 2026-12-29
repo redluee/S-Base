@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { cx } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 export interface SegmentedOption<T extends string> {
   value: T;

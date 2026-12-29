@@ -5,6 +5,7 @@ import { t } from "@/lib/lang";
 import type { ShutdownSchedule } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { BTN, BTN_OUTLINE } from "./system-panel-styles";
+import { waitingTime } from "./waiting-time";
 
 export function ShutdownCard({
   shutdownSchedule,
@@ -35,7 +36,10 @@ export function ShutdownCard({
                   ? t("Automatic server shutdown is disabled")
                   : shutdownSchedule.isBlocked
                   ? t("Server shutdown is blocked for tonight")
-                  : `${t("Next shutdown")}: ${shutdownSchedule.time} (${shutdownSchedule.minutesUntilShutdown ?? 0}m)`}
+                  : t("pulse.shutdown.next", {
+                      time: shutdownSchedule.time,
+                      wait: waitingTime(shutdownSchedule.minutesUntilShutdown ?? 0),
+                    })}
               </p>
             </div>
           </div>

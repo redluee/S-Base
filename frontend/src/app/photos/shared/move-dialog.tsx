@@ -39,7 +39,7 @@ export function MoveDialog({
     });
 
   return (
-    <SheetDialog title={t("photos.moveToEvent")} onClose={onClose}>
+    <SheetDialog title={t("photos.moveToEvent")} onClose={onClose} form>
       <form
         className="mb-3 flex gap-2"
         onSubmit={(event) => {

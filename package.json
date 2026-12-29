@@ -20,6 +20,6 @@
     "db:user": "bun run --cwd backend db:user"
   },
   "devDependencies": {
-    "concurrently": "^9.1.0"
+    "concurrently": "^9.2.5"
   }
 }

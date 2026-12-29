@@ -19,7 +19,7 @@ export function SprintBanners({ hasFewLUs, missingLU5, uniqueLUsInSprint, data }
         <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center gap-2">
           <Calendar className="size-4 shrink-0 text-emerald-400" />
           <span>
-            {t("Verlengd met {days} vakantiedagen", { days: String(sprint.extendedDays) })} i.v.m. geregistreerde vakantieperiode ({sprint.extensionReason}).
+            {t("minor.sprintExtended", { days: String(sprint.extendedDays), reason: sprint.extensionReason ?? "" })}
           </span>
         </div>
       )}

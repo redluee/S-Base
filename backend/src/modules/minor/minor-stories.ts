@@ -199,15 +199,11 @@ export class MinorStories {
     const updated = this.requireStory(storyId, userId);
     const { criteria, evidence } = loadStoryChildren([storyId]);
 
-    const becameDone =
-      existing.status !== "done" || existing.sprintId !== updated.sprintId || data.learningOutcomes !== undefined;
-    if (updated.sprintId && updated.status === "done" && becameDone) {
-      if (
-        this.evaluations.markLearningOutcomesSufficient(
-          updated.sprintId,
-          parseLearningOutcomes(updated.learningOutcomes),
-        )
-      ) {
+    if (updated.sprintId && updated.status === "done") {
+      const becameDone = existing.status !== "done" || existing.sprintId !== updated.sprintId;
+      const known = becameDone ? [] : parseLearningOutcomes(existing.learningOutcomes);
+      const added = learningOutcomes.filter((lu) => !known.includes(lu));
+      if (this.evaluations.markLearningOutcomesSufficient(updated.sprintId, added)) {
         this.notifier.notify(userId, { event: "self_evaluations_saved", sprintId: updated.sprintId });
       }
     }

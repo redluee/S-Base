@@ -139,3 +139,18 @@ export function activeSeconds(
   if (session.pausedAt) paused += Math.max(0, (nowMs - parseDateString(session.pausedAt).getTime()) / 1000);
   return Math.max(0, (nowMs - startMs) / 1000 - paused);
 }
+
+export const SPORTS = [
+  "volleyball",
+  "padel",
+  "tennis",
+  "football",
+  "hockey",
+  "running",
+  "cycling",
+  "swimming",
+  "climbing",
+  "other",
+] as const;
+export type Sport = (typeof SPORTS)[number];
+export const SPORT_BACKDATE_DAYS = 366;

@@ -4,9 +4,10 @@ import { MapPinOff } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { PhotoMapPlace } from "@backend/types/photos";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { photosApi } from "@/lib/api/photos";
 import { t } from "@/lib/lang";
+import { useServerState } from "@/lib/use-server-state";
 import { useActionError } from "@/lib/use-action-error";
 import { onPhotosChanged } from "../shared/photos-bus";
 import { PlaceStrip } from "./place-strip";
@@ -14,10 +15,11 @@ import { WorldMap } from "./world-map";
 import { PageTitle } from "../shared/states";
 
 export function MapClient({ initial }: { initial: PhotoMapPlace[] | null }) {
-  const [places, setPlaces] = useState(initial);
+  const [places, setPlaces] = useServerState(initial);
   const [group, setGroup] = useState<string[]>([]);
   const [placeId, setPlaceId] = useState<string | null>(null);
-  const { error, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
 
   const load = useCallback(async () => {
     try {
@@ -25,7 +27,7 @@ export function MapClient({ initial }: { initial: PhotoMapPlace[] | null }) {
     } catch (err) {
       report(err, "photos.places.loadFailed");
     }
-  }, [report]);
+  }, [report, setPlaces]);
 
   useEffect(() => {
     if (!initial) void Promise.resolve().then(load);
@@ -44,7 +46,7 @@ export function MapClient({ initial }: { initial: PhotoMapPlace[] | null }) {
   };
 
   return (
-    <div className="flex flex-col gap-4 py-4">
+    <ActionErrorScope state={actionError} className="flex flex-col gap-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle>{t("photos.map")}</PageTitle>
         <Link href="/photos/map/without" className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium hover:bg-white/10">
@@ -52,7 +54,6 @@ export function MapClient({ initial }: { initial: PhotoMapPlace[] | null }) {
           {t("photos.map.without")}
         </Link>
       </div>
-      <InlineAlert>{error}</InlineAlert>
       {places && used.length === 0 && <p className="max-w-prose text-sm text-pretty text-muted-foreground">{t("photos.map.empty")}</p>}
       <WorldMap places={used} selected={placeId} onSelect={select} />
       {inGroup.length > 1 && (
@@ -81,6 +82,6 @@ export function MapClient({ initial }: { initial: PhotoMapPlace[] | null }) {
           </ul>
         </section>
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

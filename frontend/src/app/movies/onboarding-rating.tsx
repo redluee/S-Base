@@ -4,7 +4,7 @@ import { useState } from "react";
 import { t } from "@/lib/lang";
 import { RATING_VALUES, ratingWordKey } from "./library-format";
 import { cx } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 const delays = ["delay-0", "delay-[40ms]", "delay-[80ms]", "delay-[120ms]", "delay-[160ms]"];
 

@@ -1,4 +1,4 @@
-import { financeAccountColors, financeAccountIcons } from "../../shared/finance";
+import { financeAccountColors, financeAccountIcons, financeTransactionMethods } from "../../shared/finance";
 import { integer, sqliteTable, text, uniqueIndex, index, check } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { users } from "./auth";
@@ -153,6 +153,7 @@ export const financeTransactions = sqliteTable(
     description: text("description").notNull(),
     counterpartyKey: text("counterparty_key"),
     counterparty: text("counterparty"),
+    method: text("method", { enum: financeTransactionMethods }),
     transferOverride: integer("transfer_override", { mode: "boolean" }),
   },
   (table) => [

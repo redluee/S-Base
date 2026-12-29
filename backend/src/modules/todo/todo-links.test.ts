@@ -12,17 +12,21 @@ import {
   todoTasks,
 } from "../../db/schema";
 import { today } from "../../shared/dates";
+import { addDays } from "../dashboard/dashboard-dates";
 import { setupTestDb } from "../../test-utils";
 import { TodoLinks } from "./todo-links";
 import { listOpenRows, nowIso } from "./todo-records";
 
-const DAY = 86_400_000;
 const links = new TodoLinks();
 let userId: number;
 let clientId: number;
 
 function dayFromNow(days: number): string {
-  return today(new Date(Date.now() + days * DAY));
+  return addDays(today(), days);
+}
+
+function dueIn(days: number): number {
+  return Date.parse(`${dayFromNow(days)}T00:00:00.000Z`);
 }
 
 function addInvoice(values: Partial<typeof cashflowInvoices.$inferInsert> = {}) {
@@ -32,8 +36,8 @@ function addInvoice(values: Partial<typeof cashflowInvoices.$inferInsert> = {}) 
       clientId,
       invoiceNumber: `2026-${Math.floor(Math.random() * 1e9)}`,
       status: "sent",
-      dateCreated: Date.now() - 10 * DAY,
-      paymentDueDate: Date.now() + 3 * DAY,
+      dateCreated: dueIn(-10),
+      paymentDueDate: dueIn(3),
       ...values,
     })
     .returning()
@@ -77,8 +81,8 @@ describe("todo links", () => {
   });
 
   it("creates invoice tasks only inside the 7 day window", () => {
-    const near = addInvoice({ paymentDueDate: Date.now() + 7 * DAY, invoiceNumber: "A-7" });
-    const far = addInvoice({ paymentDueDate: Date.now() + 8 * DAY, invoiceNumber: "A-8" });
+    const near = addInvoice({ paymentDueDate: dueIn(7), invoiceNumber: "A-7" });
+    const far = addInvoice({ paymentDueDate: dueIn(8), invoiceNumber: "A-8" });
     links.sync(userId);
     expect(taskFor("cashflow", near.id)).toMatchObject({
       title: "Factuur A-7 · Acme",
@@ -89,7 +93,7 @@ describe("todo links", () => {
   });
 
   it("creates overdue tasks, skips drafts and paid, and never duplicates", () => {
-    const overdue = addInvoice({ paymentDueDate: Date.now() - 20 * DAY });
+    const overdue = addInvoice({ paymentDueDate: dueIn(-20) });
     addInvoice({ status: "draft" });
     addInvoice({ status: "paid", datePaid: Date.now() });
     addInvoice({ paymentDueDate: null });
@@ -103,8 +107,8 @@ describe("todo links", () => {
   });
 
   it("puts new tasks at the top, earliest date first", () => {
-    const later = addInvoice({ paymentDueDate: Date.now() + 5 * DAY });
-    const sooner = addInvoice({ paymentDueDate: Date.now() + 1 * DAY });
+    const later = addInvoice({ paymentDueDate: dueIn(5) });
+    const sooner = addInvoice({ paymentDueDate: dueIn(1) });
     links.sync(userId);
     expect(listOpenRows(userId).map((r) => r.sourceId)).toEqual([sooner.id, later.id]);
   });
@@ -141,7 +145,7 @@ describe("todo links", () => {
     links.sync(userId);
     const before = taskFor("cashflow", invoice.id);
     db.update(cashflowInvoices)
-      .set({ invoiceNumber: "F-2", paymentDueDate: Date.now() + 5 * DAY })
+      .set({ invoiceNumber: "F-2", paymentDueDate: dueIn(5) })
       .where(eq(cashflowInvoices.id, invoice.id))
       .run();
     links.sync(userId);
@@ -178,12 +182,12 @@ describe("todo links", () => {
   it("leaves the list when the date moves past the window and returns inside it", () => {
     const invoice = addInvoice();
     links.sync(userId);
-    const later = Date.now() + 30 * DAY;
+    const later = dueIn(30);
     db.update(cashflowInvoices).set({ paymentDueDate: later }).where(eq(cashflowInvoices.id, invoice.id)).run();
     links.sync(userId);
     expect(taskFor("cashflow", invoice.id)?.deletedAt).not.toBeNull();
     expect(listOpenRows(userId)).toHaveLength(0);
-    const sooner = Date.now() + 2 * DAY;
+    const sooner = dueIn(2);
     db.update(cashflowInvoices).set({ paymentDueDate: sooner }).where(eq(cashflowInvoices.id, invoice.id)).run();
     links.sync(userId);
     expect(taskFor("cashflow", invoice.id)).toMatchObject({ deletedAt: null, dueDate: dayFromNow(2) });
@@ -204,7 +208,7 @@ describe("todo links", () => {
   });
 
   it("keeps the real payment date when the invoice was already paid", () => {
-    const paidAt = Date.now() - 5 * DAY;
+    const paidAt = dueIn(-5);
     const invoice = addInvoice({ status: "paid", datePaid: paidAt });
     const ref = { userId, sourceModule: "cashflow" as const, sourceId: invoice.id, sourcePreviousStatus: null };
     expect(links.onComplete(ref)).toBeNull();
@@ -230,7 +234,7 @@ describe("todo links", () => {
   });
 
   it("round-trips onComplete and onRevert on an invoice", () => {
-    const invoice = addInvoice({ status: "overdue", paymentDueDate: Date.now() - DAY });
+    const invoice = addInvoice({ status: "overdue", paymentDueDate: dueIn(-1) });
     const ref = { userId, sourceModule: "cashflow" as const, sourceId: invoice.id, sourcePreviousStatus: null };
     const previous = links.onComplete(ref);
     expect(previous).toBe("overdue");

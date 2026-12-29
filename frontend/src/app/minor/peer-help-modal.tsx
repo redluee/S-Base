@@ -6,9 +6,9 @@ import { today } from "@backend/shared/dates";
 import { api, apiErrorMessage, type MinorPeerHelp, type MinorSprint } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 
-const FIELD = "w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand";
+const FIELD = "max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand";
 
 export function PeerHelpModal({
   entry,
@@ -42,7 +42,7 @@ export function PeerHelpModal({
       sprintId,
       peerName: peerName.trim(),
       description: description.trim(),
-      links: links.trim() || undefined,
+      links: links.trim() || null,
     };
     try {
       onSaved(entry ? await api.minor.peerHelp.update(entry.id, data) : await api.minor.peerHelp.create(data));
@@ -55,7 +55,7 @@ export function PeerHelpModal({
   }
 
   return (
-    <ModalOverlay open onClose={onClose} label={title} className="p-3 sm:p-4 overflow-y-auto">
+    <FormOverlay open onClose={onClose} label={title} className="p-3 sm:p-4 overflow-y-auto">
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-6 max-w-md w-full space-y-4 shadow-2xl my-4 sm:my-8 max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-white flex items-center gap-2">
@@ -65,7 +65,7 @@ export function PeerHelpModal({
           <button
             type="button"
             onClick={onClose}
-            className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+            className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
           >
@@ -134,19 +134,19 @@ export function PeerHelpModal({
           <InlineAlert>{error}</InlineAlert>
 
           <div className="pt-2 flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer">
+            <button type="button" onClick={onClose} className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer">
               {t("Annuleren")}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+              className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold text-xs hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
             >
               {saving ? t("Opslaan...") : t("Opslaan")}
             </button>
           </div>
         </form>
       </div>
-    </ModalOverlay>
+    </FormOverlay>
   );
 }

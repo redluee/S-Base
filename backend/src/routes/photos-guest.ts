@@ -11,6 +11,7 @@ import {
   PHOTO_VARIANTS,
 } from "../shared/photos";
 import { NotFoundError, TooManyRequestsError, ValidationError } from "../utils/errors";
+import { literals } from "../utils/schema";
 
 const WRONG_TOKEN_LIMIT = 30;
 const WRONG_TOKEN_WINDOW_MS = 15 * 60 * 1000;
@@ -32,7 +33,6 @@ function limited<T>(request: Request, token: string, action: () => T): T {
   return action();
 }
 
-const literals = <T extends string>(values: readonly T[]) => t.Union(values.map((value) => t.Literal(value)));
 const strict = { additionalProperties: false } as const;
 const token = t.String({ maxLength: 100 });
 const uuid = t.String({ pattern: PHOTO_ID_PATTERN });

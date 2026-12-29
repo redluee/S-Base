@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import db from "../../db/client";
 import { todoCategories, todoProjects, todoSubtasks, todoTasks } from "../../db/schema";
+import { today } from "../../shared/dates";
 import { setupTestDb } from "../../test-utils";
 import { ValidationError } from "../../utils/errors";
+import { addDays } from "../dashboard/dashboard-dates";
 import { TodoService } from "./index";
 import { decodeCursor, encodeCursor, pulseDates } from "./todo-history";
 
@@ -100,7 +102,7 @@ describe("todo history", () => {
   it("builds a zero-filled 365 day pulse ending today", () => {
     insertTask({ completedAt: new Date().toISOString() });
     insertTask({ completedAt: new Date().toISOString() });
-    insertTask({ completedAt: new Date(Date.now() - 3 * 86_400_000).toISOString() });
+    insertTask({ completedAt: `${addDays(today(), -3)}T12:00:00.000Z` });
     insertTask({ completedAt: new Date(Date.now() - 400 * 86_400_000).toISOString() });
     const pulse = service.history.pulse(userId, {});
     expect(pulse).toHaveLength(365);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUp, ArrowDown, Download, GripVertical, Loader2, PencilLine } from "lucide-react";
 import type {
@@ -9,19 +9,40 @@ import type {
   ResumeEntry,
   ResumeExperience,
   ResumeEducation,
-  ResumeItemInput,
 } from "@backend/types/shared";
 import { t } from "@/lib/lang";
-import { api, apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
 import { formatPeriod, snapColumnWidth, snapScale } from "../resume";
-import { COLUMN_WIDTH, FONT_SCALE } from "@backend/shared/resume";
+import { COLUMN_WIDTH, FONT_SCALE, MAX_DESCRIPTION_LENGTH } from "@backend/shared/resume";
 import { ResumePdfPreview } from "../pdf/resume-pdf-preview";
 import { downloadResumePDF } from "../pdf/resume-pdf";
 import { FontPicker, SliderField } from "./font-picker";
+import { useResumeAutosave } from "./use-resume-autosave";
 
 type Kind = "experience" | "education";
 type Source = ResumeExperience | ResumeEducation;
 type Selection = { kind: Kind; refId: number; override: string | null };
+type Settings = Pick<
+  Resume,
+  "name" | "titleFont" | "textFont" | "accentColor" | "leftWidthPct" | "swapColumns" | "titleScalePct" | "textScalePct"
+>;
+
+function settingsOf({ resume }: ResumeFull): Settings {
+  return {
+    name: resume.name,
+    titleFont: resume.titleFont,
+    textFont: resume.textFont,
+    accentColor: resume.accentColor,
+    leftWidthPct: resume.leftWidthPct,
+    swapColumns: resume.swapColumns,
+    titleScalePct: resume.titleScalePct,
+    textScalePct: resume.textScalePct,
+  };
+}
+
+function selectionOf({ selected }: ResumeFull): Selection[] {
+  return selected.map((s) => ({ kind: s.kind, refId: s.refId, override: s.descriptionOverride ?? null }));
+}
 
 const inputCls =
   "w-full min-h-[44px] sm:min-h-[36px] rounded-lg bg-zinc-950 border border-border px-3 text-sm text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
@@ -53,55 +74,34 @@ interface Props {
 }
 
 export function ResumeEditorClient({ initial, experiences, educations }: Props) {
-  const [settings, setSettings] = useState<Pick<Resume, "name" | "titleFont" | "textFont" | "accentColor" | "leftWidthPct" | "swapColumns" | "titleScalePct" | "textScalePct">>({
-    name: initial.resume.name,
-    titleFont: initial.resume.titleFont,
-    textFont: initial.resume.textFont,
-    accentColor: initial.resume.accentColor,
-    leftWidthPct: initial.resume.leftWidthPct,
-    swapColumns: initial.resume.swapColumns,
-    titleScalePct: initial.resume.titleScalePct,
-    textScalePct: initial.resume.textScalePct,
-  });
-  const [selection, setSelection] = useState<Selection[]>(
-    initial.selected.map((s) => ({ kind: s.kind, refId: s.refId, override: s.descriptionOverride ?? null }))
-  );
+  const [settings, setSettings] = useState<Settings>(() => settingsOf(initial));
+  const [selection, setSelection] = useState<Selection[]>(() => selectionOf(initial));
+  const [edited, setEdited] = useState(false);
+  const [source, setSource] = useState(initial);
+  if (source !== initial) {
+    setSource(initial);
+    if (!edited) {
+      setSettings(settingsOf(initial));
+      setSelection(selectionOf(initial));
+    }
+  }
   const profile = initial.profile;
   const [tab, setTab] = useState<"edit" | "preview">("edit");
-  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [saveError, setSaveError] = useState("");
+  const { status: save, error: saveError, schedule, fail } = useResumeAutosave(initial.resume.id);
   const [exporting, setExporting] = useState(false);
   const [openOverride, setOpenOverride] = useState<string | null>(null);
-  const dirty = useRef(false);
 
-  useEffect(() => {
-    if (!dirty.current) return;
-    setSave("saving");
-    const timer = setTimeout(async () => {
-      try {
-        await api.resume.resumes.update(initial.resume.id, settings);
-        await api.resume.resumes.setItems(
-          initial.resume.id,
-          selection.map<ResumeItemInput>((s) => ({ kind: s.kind, refId: s.refId, descriptionOverride: s.override }))
-        );
-        setSave("saved");
-        setSaveError("");
-      } catch (err) {
-        setSave("error");
-        setSaveError(apiErrorMessage(err, "Er ging iets mis"));
-      }
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [settings, selection, initial.resume.id]);
-
-  const changeSettings = (patch: Partial<typeof settings>) => {
-    dirty.current = true;
-    setSettings((s) => ({ ...s, ...patch }));
-  };
-  const changeSelection = (next: Selection[]) => {
-    dirty.current = true;
-    setSelection(next);
-  };
+  function change(nextSettings: Settings, nextSelection: Selection[]) {
+    setEdited(true);
+    setSettings(nextSettings);
+    setSelection(nextSelection);
+    schedule({
+      settings: nextSettings,
+      items: nextSelection.map((s) => ({ kind: s.kind, refId: s.refId, descriptionOverride: s.override })),
+    });
+  }
+  const changeSettings = (patch: Partial<Settings>) => change({ ...settings, ...patch }, selection);
+  const changeSelection = (next: Selection[]) => change(settings, next);
 
   const full: ResumeFull = useMemo(() => {
     const build = (kind: Kind, lib: Source[]) =>
@@ -184,8 +184,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
     try {
       await downloadResumePDF(full);
     } catch (err) {
-      setSave("error");
-      setSaveError(apiErrorMessage(err, "Exporteren mislukt"));
+      fail(apiErrorMessage(err, "Exporteren mislukt"));
     } finally {
       setExporting(false);
     }
@@ -288,6 +287,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
               <textarea
                 className={`${inputCls} h-[100px] py-2 resize-y text-xs`}
                 value={sel.override ?? src.description}
+                maxLength={MAX_DESCRIPTION_LENGTH}
                 onChange={(e) => setOverride(kind, src.id, e.target.value)}
                 aria-label={t("Omschrijving voor dit CV")}
               />
@@ -315,7 +315,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
         {lib.length === 0 ? (
           <p className="text-xs text-zinc-500">
             {t("Nog niets in je bibliotheek.")}{" "}
-            <Link href={kind === "experience" ? "/resume/experience" : "/resume/education"} className="text-fuchsia-300 hover:underline">
+            <Link href={kind === "experience" ? "/resume/experience" : "/resume/education"} className="text-fuchsia-300 underline underline-offset-2 hover:text-fuchsia-200">
               {t("Toevoegen")}
             </Link>
           </p>
@@ -397,7 +397,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
         </div>
         <p className="text-xs text-zinc-500">
           {t("Foto, persoonsgegevens, vaardigheden, talen en hobby's beheer je op de")}{" "}
-          <Link href="/resume/profile" className="text-fuchsia-300 hover:underline">{t("profielpagina")}</Link>.
+          <Link href="/resume/profile" className="text-fuchsia-300 underline underline-offset-2 hover:text-fuchsia-200">{t("profielpagina")}</Link>.
         </p>
       </section>
       {renderGroup("experience", t("Ervaring"), experiences)}

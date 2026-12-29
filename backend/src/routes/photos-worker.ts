@@ -3,8 +3,8 @@ import { Elysia, t } from "elysia";
 import { photos } from "../context";
 import { PHOTO_COLOR_KEYS, PHOTO_ID_PATTERN, PHOTO_JOB_TYPES } from "../shared/photos";
 import { AppError, UnauthorizedError } from "../utils/errors";
+import { literals } from "../utils/schema";
 
-const literals = <T extends string>(values: readonly T[]) => t.Union(values.map((value) => t.Literal(value)));
 const strict = { additionalProperties: false } as const;
 const idParams = t.Object({ id: t.String({ pattern: PHOTO_ID_PATTERN }) });
 const dimension = t.Integer({ minimum: 1 });

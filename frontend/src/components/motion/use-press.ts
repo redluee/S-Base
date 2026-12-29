@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 export interface PressProps {
   "data-pressed"?: "";
@@ -14,8 +14,8 @@ export interface PressProps {
 }
 
 /**
- * Springy press feedback from the design: the element scales to 0.94 while held.
- * Spread the returned props on an element that also has the `fin-press` class.
+ * Springy press feedback: the element scales to 0.94 while held.
+ * Spread the returned props on an element that also has the module's press class (`fin-press`, `mov-press`).
  */
 export function usePress(disabled = false): PressProps {
   const [pressed, setPressed] = useState(false);
@@ -54,17 +54,4 @@ export function mergePress<P extends Partial<Record<keyof PressProps, unknown>>>
     onKeyUp: call(press.onKeyUp, props.onKeyUp),
     onBlur: call(press.onBlur, props.onBlur),
   };
-}
-
-const reducedQuery = "(prefers-reduced-motion: reduce)";
-
-function subscribeReduced(callback: () => void) {
-  const media = window.matchMedia(reducedQuery);
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
-}
-
-/** True when the user asks for reduced motion. Use it to skip JS-driven tweens. */
-export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
 }

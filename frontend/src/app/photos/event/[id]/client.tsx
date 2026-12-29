@@ -8,6 +8,7 @@ import type { PhotoEvent } from "@backend/types/photos";
 import { apiErrorMessage } from "@/lib/api/core";
 import { photosApi } from "@/lib/api/photos";
 import { t } from "@/lib/lang";
+import { useServerState } from "@/lib/use-server-state";
 import { ShareDialog } from "../../share/share-dialog";
 import { FaceAvatar } from "../../shared/faces";
 import { toggleFavorite } from "../../shared/favorite";
@@ -31,7 +32,7 @@ import { EventMenu, useSplit } from "./event-menu";
 export function EventClient({ initial }: { initial: PhotoEvent }) {
   const router = useRouter();
   const id = initial.id;
-  const [event, setEvent] = useState(initial);
+  const [event, setEvent] = useServerState(initial);
   const [openId, setOpenId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -56,7 +57,7 @@ export function EventClient({ initial }: { initial: PhotoEvent }) {
       off();
       setUploadTarget(undefined);
     };
-  }, [id]);
+  }, [id, setEvent]);
 
   const update = async (body: Parameters<typeof photosApi.updateEvent>[1], message: string) => {
     try {

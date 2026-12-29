@@ -37,11 +37,12 @@ export function NavHeader({ user, search }: { user: AuthUser; search?: ReactNode
           {current && (
             <Link
               href={current.href}
+              aria-label={t(current.title)}
               style={{ "--module-color": current.accentColor } as CSSProperties}
-              className="flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-(--module-color) transition-colors hover:bg-(--module-color)/15 [&_svg]:size-3.5"
+              className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[color-mix(in_oklab,var(--module-color)_var(--sb-accent-text,100%),var(--sb-foreground))] transition-colors hover:bg-(--module-color)/15 [&_svg]:size-3.5"
             >
               <ModuleIcon id={current.id} />
-              <span className="hidden xs:inline">{t(current.title)}</span>
+              <span className="hidden sm:inline">{t(current.title)}</span>
             </Link>
           )}
         </div>

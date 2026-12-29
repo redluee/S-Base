@@ -1,95 +1,79 @@
 ---
-last_mapped_commit: aecd703794ff6d79330d342f131628fb05b007a2
-last_mapped_at: 2026-10-12
+last_mapped_commit: 0e52c35e4d1eb19ae53995c85078b95a2299aba5
+last_mapped_at: 2026-12-29
 ---
 # Codebase Concerns
 
-**Analysis Date:** 2026-10-12
+**Analysis Date:** 2026-12-29
 
-## Tech Debt
+Only limitations that exist in the current code. Remove an entry when it is solved.
 
-**Monolithic Route Declaration in `backend/src/index.ts`:**
-- Issue: All backend HTTP routes for 10 distinct modules are declared in a single file (`backend/src/index.ts`, 1,274 lines). While done deliberately to avoid router splitting per convention, this file has high density and handles CORS, uploads, middleware, and dozens of endpoints simultaneously.
-- Files: `backend/src/index.ts`
-- Impact: Increased chance of merge conflicts and cognitive load when adding new module routes.
-- Fix approach: Maintain service delegation pattern; keep handlers strictly as 1-2 line delegations to domain services without business logic in `index.ts`.
+## Data
 
-**Frontend Component Complexity:**
-- Issue: Several frontend components are extremely large: `frontend/src/app/minor/sprints/[id]/client.tsx` (3,151 lines) and `frontend/src/components/workout-session-live.tsx` (2,098 lines).
-- Files: `frontend/src/app/minor/sprints/[id]/client.tsx`, `frontend/src/components/workout-session-live.tsx`
-- Impact: Difficult to maintain, high state complexity, risk of unintended re-renders.
-- Fix approach: Refactor sub-views into dedicated child components (e.g. split sprint story list, criteria checklist, and feedback drawers).
+**Two devices editing the same workout:**
+- The whole session is sent on every save, so the last device to save wins for sets both of them changed.
+- Files: `frontend/src/app/workouts/session/`, `backend/src/modules/workout/`
+- Within one device, tabs and lost connections are handled by the offline store.
 
-## Known Bugs
+**Late workout sync after the 12-hour cleanup:**
+- Starting a new workout removes open sessions of more than 12 hours old in which the server knows no completed set. A device that was offline all that time can then no longer save its sets.
+- The app sends pending work first when it opens, so this needs a second device.
+- Files: `backend/src/modules/workout/workout-sessions.ts` (`cleanupEmpty`)
 
-**Dev vs Production Environment Divergence:**
-- Symptoms: Functionality passing in local dev may fail on production Fedora server due to Cloudflare Access headers (`cf-access-authenticated-user-email`), cookie policies, or OS networking.
-- Files: `backend/src/security.ts`, `frontend/src/app/api/auth/cf-exchange/route.ts`
-- Trigger: Testing authentication or proxy headers locally without Cloudflare tunnel simulation.
-- Workaround: Use `CF_DEV_EMAIL` environment variable for local simulation.
+**Files of deleted records:**
+- Photos of deleted wines stay in the uploads directory. Nothing removes user files that no record points to any more.
+- Files: `backend/src/utils/uploads.ts`
 
-## Security Considerations
+**Recipes and wines are shared:**
+- Everyone with the `recipes` permission sees and edits the same recipes and wines. All other modules are per user.
 
-**Database Preservation:**
-- Risk: The local database `sbase.db` is stored at the repository root and contains user data. Accidental database resets (`bun run db:reset` or `bun run db:seed`) could overwrite custom user data.
-- Files: `sbase.db`, `backend/src/db/client.ts`, `backend/src/db/seed.ts`
-- Current mitigation: Safety checks in `backend/src/db/seed.ts` preventing prod seeding without `ALLOW_PROD_SEED=1`; explicit rule in `AGENTS.md`.
-- Recommendations: Keep automated backups verified; use migrations for all schema evolutions.
+## Security
 
-**Swallowed Exceptions in Background Routines:**
-- Risk: Multiple empty `catch {}` blocks exist in `backend/src/modules/minecraft/index.ts` and `backend/src/db/backup.ts`.
-- Files: `backend/src/modules/minecraft/index.ts`, `backend/src/db/backup.ts`
-- Current mitigation: Process continues running without crashing.
-- Recommendations: Add structured debug logging in catch blocks rather than silent suppression.
+**The Cloudflare login must be configured to be safe:**
+- With `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` set, only a token signed by Cloudflare logs someone in. Without them the email header is believed, and anyone who reaches port 3000 without the tunnel can log in as any user.
+- Files: `frontend/src/lib/cf-access.ts`
 
-## Performance Bottlenecks
+**Login errors are distinct:**
+- The login answers an unknown user, a wrong password and a paused account differently, so it can be used to find out which usernames exist. Attempts are limited per IP and per username.
+- Files: `backend/src/routes/auth.ts`, `backend/src/auth/index.ts`
 
-**Large Excel and PDF Generation in Browser:**
-- Problem: Generating comprehensive Minor portfolio PDFs or parsing massive Excel sheets runs on the client thread with `@react-pdf/renderer` and `exceljs`.
-- Files: `frontend/src/components/minor-pdf.tsx`, `frontend/src/lib/minor-excel.ts`
-- Cause: Synchronous DOM/PDF tree generation blocks UI thread momentarily on low-powered mobile devices.
-- Improvement path: Defer rendering with Web Workers or background asynchronous chunks.
+**`db:push` works on the real database:**
+- `bun run --cwd backend db:push` changes the database that `DB_PATH` points to, which is `sbase.db` by default, without a migration and possibly with data loss. Use `db:generate` and `db:migrate`.
 
-## Fragile Areas
+**Advisories without a compatible update:**
+- `bun audit` reports `unzipper` through `exceljs` (high) and a few moderate ones that are held back by the packages that use them. `exceljs` only writes files here and never opens an uploaded one.
 
-**Next.js 16.2.7 Pre-stable APIs:**
-- Files: `frontend/package.json`, `frontend/next.config.ts`, `frontend/src/app/**`
-- Why fragile: Next.js 16.2.7 is a pre-stable release; APIs, route conventions, or caching behaviors may shift between minor updates.
-- Safe modification: Check `node_modules/next/dist/docs/` before adopting newly released patterns; heed deprecation notices.
-- Test coverage: Automated build check (`bun run build`) in pre-push.
+**The backend port is open on every interface:**
+- n8n reads the minor snapshot from its container at `172.17.0.1:3001`, so the backend cannot listen on `127.0.0.1` only. Other machines are kept out by the firewall of the server, not by the code. Someone who can reach the port directly can also choose the client address that the login limit counts (`cf-connecting-ip`, `x-forwarded-for`).
+- Files: `backend/src/security.ts`, `docs/n8n/README.md`
 
-**Minecraft Server Lifecycle & Child Processes:**
-- Files: `backend/src/modules/minecraft/index.ts`, `backend/src/modules/pulse/shutdown-service.ts`
-- Why fragile: Server management relies on OS child processes, RCON sockets, and filesystem watches. Ungraceful kills can lock port 25565 or leave zombie java processes.
-- Safe modification: Ensure shutdown hooks and timeout guards remain active; test process kills gracefully.
+## Operations
 
-## Scaling Limits
+**Production differs from development:**
+- Cloudflare Access headers, `cloudflared`, cookies with the secure flag and Fedora only exist in production. Use `CF_DEV_EMAIL` to simulate the header.
+- Files: `backend/src/security.ts`, `frontend/src/proxy.ts`, `frontend/src/app/api/auth/`
 
-**SQLite Single Writer Concurrency:**
-- Current capacity: WAL mode supports concurrent readers with single serialized writer. Excellent for personal/single-organization load.
-- Limit: High concurrent write throughput could encounter SQLite `SQLITE_BUSY` contention (busy timeout set to 5000ms).
-- Scaling path: Keep transactions brief; use batch insertions for multi-row records.
+**The backend address is part of the frontend build:**
+- `API_URL` is read when the frontend is built, because Next stores the rewrite in the build output. Changing it needs a new build.
 
-## Dependencies at Risk
+**Upload size:**
+- `frontend/next.config.ts` lets bodies of up to 128 MB through, the limit of the backend. Cloudflare may refuse them earlier (100 MB on some plans).
 
-**`xlsx` Maintenance & Security Advisories:**
-- Risk: Community version of `xlsx` (^0.18.5) is pinned and has known audit warnings in some ecosystems.
-- Impact: Deprecation or security scan warnings in CI.
-- Migration plan: Transition remaining spreadsheet exports to `exceljs` which is actively maintained.
+**Minecraft servers and deploys:**
+- Servers run in tmux, started by the backend. Whether they survive a restart of the backend service depends on `KillMode` in the systemd unit, which is not part of this repository.
 
-## Missing Critical Features
+**SQLite has one writer:**
+- WAL mode allows readers next to one writer, with a busy timeout of 5 seconds. Fine for a handful of users; keep transactions short.
 
-**Automated End-to-End Browser Testing:**
-- Problem: No automated headless browser test suite (Playwright or Cypress) runs in CI/pre-push.
-- Blocks: Regressions in complex multi-step UI flows (e.g. live workout session tracker) must be manually verified.
+## Performance
 
-## Test Coverage Gaps
+**PDF and Excel in the browser:**
+- Portfolio, invoice and resume PDFs (`@react-pdf/renderer`) and the portfolio workbook (`exceljs`) are built on the main thread, which is noticeable on a slow phone. Both libraries are loaded on demand.
 
-**Live Workout Session State Machine:**
-- What's not tested: Complex recovery scenarios in `frontend/src/components/workout-session-live.tsx` when network drops mid-workout and reconnects.
-- Files: `frontend/src/components/workout-session-live.tsx`, `frontend/src/lib/offline-workout.ts`
-- Risk: Potential set duplication or missed offline sync during edge network disconnects.
+## Tests
 
----
+**No browser tests in the repository:**
+- Logic, routes, storage and sync engines have tests. Screens, focus, gestures and layout are checked by hand at 390 and 1280 pixels.
 
-*Concerns analysis: 2026-10-12*
+**Not covered:**
+- Discord bot against the real Discord API, sending over SMTP, TMDB and Gemini against the real services, and power off and system updates in Pulse.

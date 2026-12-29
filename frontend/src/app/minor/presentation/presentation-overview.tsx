@@ -1,4 +1,5 @@
 import { LayoutGrid, X } from "lucide-react";
+import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { t } from "@/lib/lang";
 import type { MinorSprintFull, MinorStory, MinorStoryType } from "@/lib/api";
 import { getStoryTypeDetails } from "@/app/minor/story-type-badge";
@@ -23,14 +24,16 @@ export function PresentationOverview({
   onClose,
 }: PresentationOverviewProps) {
   return (
-  <div
-    className="fixed inset-0 z-[115] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
-    onClick={() => onClose()}
+  <ModalOverlay
+    open
+    dark
+    onClose={onClose}
+    label={t("Presentatie Overzicht ({count} dia's)", { count: String(totalSlides) })}
+    className="z-[115]"
+    backdropClassName="z-[115] bg-black/85 backdrop-blur-md"
+    popupClassName="w-full max-w-4xl"
   >
-    <div
-      className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-4xl w-full max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl"
-      onClick={(e) => e.stopPropagation()}
-    >
+    <div className="max-h-[85vh] space-y-4 overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
       <div className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
           <LayoutGrid className="size-4.5 text-brand" />
@@ -41,7 +44,7 @@ export function PresentationOverview({
         <button
           type="button"
           onClick={() => onClose()}
-          className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+          className="size-11 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
           title={t("Sluiten")}
           aria-label={t("Sluiten")}
         >
@@ -53,17 +56,17 @@ export function PresentationOverview({
         <button
           type="button"
           onClick={() => goToSlide(0)}
-          className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+          className={`max-sm:min-h-11 p-3 rounded-xl border text-left cursor-pointer transition-all ${
             currentSlideIndex === 0
               ? "bg-brand/10 border-brand text-white shadow-lg"
               : "bg-zinc-950 border-white/10 hover:border-white/30 text-zinc-400"
           }`}
         >
-          <span className="text-[10px] font-mono block opacity-60">01. {t("Intro")}</span>
+          <span className="text-[10px] font-mono block opacity-80">01. {t("Intro")}</span>
           <span className="text-xs font-bold block truncate text-white mt-1">
             {sprint.name}
           </span>
-          <span className="text-[11px] text-zinc-500 font-mono block mt-0.5">
+          <span className="text-[11px] text-zinc-400 font-mono block mt-0.5">
             {sprint.sprintNumber}
           </span>
         </button>
@@ -78,7 +81,7 @@ export function PresentationOverview({
               type="button"
               key={st.id}
               onClick={() => goToSlide(slideNum)}
-              className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+              className={`max-sm:min-h-11 p-3 rounded-xl border text-left cursor-pointer transition-all ${
                 isCurrent
                   ? "bg-zinc-800 border-white/50 text-white shadow-lg"
                   : "bg-zinc-950 border-white/10 hover:border-white/30 text-zinc-400"
@@ -88,7 +91,7 @@ export function PresentationOverview({
               }}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-mono opacity-60">
+                <span className="text-[10px] font-mono opacity-80">
                   {String(slideNum + 1).padStart(2, "0")}.
                 </span>
                 <span
@@ -116,24 +119,24 @@ export function PresentationOverview({
         <button
           type="button"
           onClick={() => goToSlide(totalSlides - 1)}
-          className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+          className={`max-sm:min-h-11 p-3 rounded-xl border text-left cursor-pointer transition-all ${
             currentSlideIndex === totalSlides - 1
               ? "bg-brand/10 border-brand text-white shadow-lg"
               : "bg-zinc-950 border-white/10 hover:border-white/30 text-zinc-400"
           }`}
         >
-          <span className="text-[10px] font-mono block opacity-60">
+          <span className="text-[10px] font-mono block opacity-80">
             {String(totalSlides).padStart(2, "0")}. {t("Afsluiting")}
           </span>
           <span className="text-xs font-bold block truncate text-white mt-1">
             {t("Vragen & Feedback")}
           </span>
-          <span className="text-[11px] text-zinc-500 font-mono block mt-0.5">
+          <span className="text-[11px] text-zinc-400 font-mono block mt-0.5">
             {t("Q&A")}
           </span>
         </button>
       </div>
     </div>
-  </div>
+  </ModalOverlay>
   );
 }

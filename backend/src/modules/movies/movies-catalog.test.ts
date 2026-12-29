@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { movies } from "../../context";
+import { SEARCH_OFFSET_MAX } from "../../shared/movies";
+import { setupTestDb } from "../../test-utils";
 import { CatalogConnection } from "./catalog-db";
 import { ftsPrefixQuery, MoviesCatalog } from "./movies-catalog";
 import { MoviesProviders } from "./movies-providers";
@@ -12,18 +14,23 @@ import { createTestCatalog } from "./test-catalog";
 const dirs: string[] = [];
 const connections: CatalogConnection[] = [];
 
+beforeAll(async () => {
+  await setupTestDb();
+});
+
 afterEach(() => {
   for (const connection of connections.splice(0)) connection.close();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function setup(fetcher: (url: string) => Promise<Response>) {
+function setup(fetcher: (url: string) => Promise<Response>, extra: Parameters<typeof createTestCatalog>[0] = []) {
   const dir = mkdtempSync(join(tmpdir(), "movies-catalog-"));
   dirs.push(dir);
   const path = createTestCatalog(
     [
       { tconst: "tt0000001", title: "Manbiki kazoku", year: 2018, directors: ["Hirokazu Kore-eda"] },
       { tconst: "tt0000002", title: "Other", year: 2000 },
+      ...extra,
     ],
     { path: join(dir, "catalog.db") },
   );
@@ -98,6 +105,19 @@ describe("MoviesCatalog.detail", () => {
       backdropPath: null,
       streaming: null,
     });
+  });
+
+  it("stops offering more results where the search stops accepting an offset", () => {
+    const many = Array.from({ length: SEARCH_OFFSET_MAX + 40 }, (_, i) => ({
+      tconst: `tt1${String(i).padStart(6, "0")}`,
+      title: `Sequel ${i}`,
+      year: 2001,
+    }));
+    const { catalog } = setup(async () => Response.json({ movie_results: [] }), many);
+    const limit = 25;
+    let offset = 0;
+    while (catalog.search(1, "sequel", limit, offset).hasMore) offset += limit;
+    expect(offset).toBe(SEARCH_OFFSET_MAX);
   });
 
   it("queues search results without media for a background fetch", async () => {

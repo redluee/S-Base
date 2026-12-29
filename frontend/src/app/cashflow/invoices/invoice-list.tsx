@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { t } from "@/lib/lang";
 import type { CashflowInvoiceSummary } from "@/lib/api";
 import { Check, Pencil, Trash2, Eye } from "lucide-react";
 import { CashflowPDFButton } from "@/app/cashflow/cashflow-pdf";
 import { invoiceHref, statusConfig, SortHeaderIcon, type SortField, type SortOrder } from "./invoice-utils";
 import { formatDate, formatEuro } from "../cashflow-format";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 export function InvoiceList({
   sorted,
@@ -28,14 +28,13 @@ export function InvoiceList({
   handleMarkPaid: (id: number) => void;
   handleDelete: (id: number) => void;
 }) {
-  const router = useRouter();
   return (
     <div className="space-y-2">
       <div className="hidden sm:grid sm:grid-cols-[160px_1.5fr_1fr_1fr_110px_165px] gap-4 px-4 pb-2 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider select-none">
         <button
           type="button"
           onClick={() => handleHeaderSort("number")}
-          className={`flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "number" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "number" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Nummer")}</span>
           <SortHeaderIcon field="number" sortBy={sortBy} sortOrder={sortOrder} />
@@ -43,7 +42,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("client")}
-          className={`flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "client" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "client" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Klant / Project")}</span>
           <SortHeaderIcon field="client" sortBy={sortBy} sortOrder={sortOrder} />
@@ -51,7 +50,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("date")}
-          className={`flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "date" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "date" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Datum")}</span>
           <SortHeaderIcon field="date" sortBy={sortBy} sortOrder={sortOrder} />
@@ -59,7 +58,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("dueDate")}
-          className={`flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "dueDate" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center gap-1 hover:text-zinc-300 transition-colors text-left cursor-pointer group ${sortBy === "dueDate" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Vervaldatum")}</span>
           <SortHeaderIcon field="dueDate" sortBy={sortBy} sortOrder={sortOrder} />
@@ -67,7 +66,7 @@ export function InvoiceList({
         <button
           type="button"
           onClick={() => handleHeaderSort("total")}
-          className={`flex items-center justify-end gap-1 hover:text-zinc-300 transition-colors text-right cursor-pointer group ${sortBy === "total" ? "text-blue-400 font-bold" : ""}`}
+          className={`max-sm:min-h-11 flex items-center justify-end gap-1 hover:text-zinc-300 transition-colors text-right cursor-pointer group ${sortBy === "total" ? "text-blue-400 font-bold" : ""}`}
         >
           <span>{t("Totaal")}</span>
           <SortHeaderIcon field="total" sortBy={sortBy} sortOrder={sortOrder} />
@@ -83,18 +82,7 @@ export function InvoiceList({
         return (
           <div key={inv.id}>
             <div
-              onClick={() => router.push(invoiceHref(inv))}
-              role="button"
-              tabIndex={0}
-              aria-label={`${t(inv.status === "draft" ? "Factuur bewerken" : "Details bekijken")}: ${inv.invoiceNumber} — ${inv.clientName}`}
-              onKeyDown={(e) => {
-                if (e.target !== e.currentTarget) return;
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  router.push(invoiceHref(inv));
-                }
-              }}
-              className={`hidden sm:grid sm:grid-cols-[160px_1.5fr_1fr_1fr_110px_165px] gap-4 items-center px-4 py-3 bg-zinc-900 border rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+              className={`relative hidden sm:grid sm:grid-cols-[160px_1.5fr_1fr_1fr_110px_175px] gap-4 items-center px-4 py-3 bg-zinc-900 border rounded-xl transition-colors ${
                 isOverdue ? "border-rose-500/30 hover:border-rose-500/50" : "border-zinc-800 hover:border-zinc-700"
               }`}
             >
@@ -105,8 +93,7 @@ export function InvoiceList({
                 </span>
                 <Link
                   href={invoiceHref(inv)}
-                  onClick={e => e.stopPropagation()}
-                  className="text-xs font-mono font-bold text-white hover:text-blue-400 transition-colors shrink-0"
+                  className="text-xs font-mono font-bold text-white hover:text-blue-400 transition-colors shrink-0 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
                 >
                   {inv.invoiceNumber}
                 </Link>
@@ -140,51 +127,23 @@ export function InvoiceList({
                 <p className="text-sm font-bold text-white">{formatEuro(inv.total)}</p>
               </div>
 
-              <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
+              <div className="relative z-10 flex items-center justify-end">
                 {inv.status !== "paid" && (
-                  <button
+                  <IconAction
+                    icon={Check}
+                    label={t("Markeer als betaald")}
+                    subject={inv.invoiceNumber}
+                    tone="positive"
                     onClick={() => handleMarkPaid(inv.id)}
                     disabled={markingPaid === inv.id}
-                    title={t("Markeer als betaald")}
-                    className="p-1.5 rounded-lg text-zinc-400 hover:text-brand hover:bg-brand/10 transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <Check className="size-3.5" />
-                  </button>
+                  />
                 )}
-                <Link
-                  href={`/cashflow/invoices/${inv.id}`}
-                  title={t("Details bekijken")}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-400 hover:bg-blue-500/10 transition-colors"
-                >
-                  <Eye className="size-3.5" />
-                </Link>
-                <Link
-                  href={`/cashflow/invoices/new?edit=${inv.id}`}
-                  title={t("Factuur bewerken")}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
-                >
-                  <Pencil className="size-3.5" />
-                </Link>
-                  <CashflowPDFButton invoiceId={inv.id} iconOnly />
-                  <button onClick={() => handleDelete(inv.id)} disabled={deleting === inv.id} className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer">
-                    <Trash2 className="size-3.5" />
-                  </button>
+                <InvoiceActions invoice={inv} deleting={deleting === inv.id} onDelete={() => handleDelete(inv.id)} />
               </div>
             </div>
 
             <div
-              onClick={() => router.push(invoiceHref(inv))}
-              role="button"
-              tabIndex={0}
-              aria-label={`${t(inv.status === "draft" ? "Factuur bewerken" : "Details bekijken")}: ${inv.invoiceNumber} — ${inv.clientName}`}
-              onKeyDown={(e) => {
-                if (e.target !== e.currentTarget) return;
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  router.push(invoiceHref(inv));
-                }
-              }}
-              className={`sm:hidden p-4 bg-zinc-900 border rounded-xl space-y-3 cursor-pointer hover:border-zinc-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+              className={`relative sm:hidden p-4 bg-zinc-900 border rounded-xl space-y-3 hover:border-zinc-700 transition-colors ${
                 isOverdue ? "border-rose-500/30 hover:border-rose-500/50" : "border-zinc-800"
               }`}
             >
@@ -196,8 +155,7 @@ export function InvoiceList({
                   </span>
                   <Link
                     href={invoiceHref(inv)}
-                    onClick={e => e.stopPropagation()}
-                    className="text-xs font-mono font-bold text-white hover:text-blue-400"
+                    className="text-xs font-mono font-bold text-white hover:text-blue-400 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
                   >
                     {inv.invoiceNumber}
                   </Link>
@@ -228,33 +186,23 @@ export function InvoiceList({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80" onClick={e => e.stopPropagation()}>
-                <div>
-                  {inv.status !== "paid" && (
-                    <button
-                      onClick={() => handleMarkPaid(inv.id)}
-                      disabled={markingPaid === inv.id}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-brand/10 text-brand border border-brand/20 hover:bg-brand/20 transition-colors cursor-pointer"
-                    >
-                      <Check className="size-3.5" /> {t("Markeer als betaald")}
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={`/cashflow/invoices/${inv.id}`}
-                    title={t("Details bekijken")}
-                    className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-400 hover:bg-blue-500/10 transition-colors"
+              <div className="relative z-10 flex flex-wrap items-center justify-end gap-x-2 border-t border-zinc-800/80 pt-2">
+                {inv.status !== "paid" && (
+                  <button
+                    onClick={() => handleMarkPaid(inv.id)}
+                    disabled={markingPaid === inv.id}
+                    className="mr-auto flex min-h-11 cursor-pointer items-center gap-1 rounded-lg border border-brand/20 bg-brand/10 px-2.5 text-xs text-brand transition-colors hover:bg-brand/20 disabled:opacity-50"
                   >
-                    <Eye className="size-3.5" />
-                  </Link>
-                  <Link href={`/cashflow/invoices/new?edit=${inv.id}`} className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800">
-                    <Pencil className="size-3.5" />
-                  </Link>
-                  <CashflowPDFButton invoiceId={inv.id} iconOnly />
-                  <button onClick={() => handleDelete(inv.id)} disabled={deleting === inv.id} className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer">
-                    <Trash2 className="size-3.5" />
+                    <Check className="size-3.5" /> {t("Markeer als betaald")}
                   </button>
+                )}
+                <div className="flex items-center">
+                  <InvoiceActions
+                    invoice={inv}
+                    deleting={deleting === inv.id}
+                    onDelete={() => handleDelete(inv.id)}
+                    withoutCardTarget
+                  />
                 </div>
               </div>
             </div>
@@ -262,5 +210,28 @@ export function InvoiceList({
         );
       })}
     </div>
+  );
+}
+
+/** On a phone the whole card is a link, so the action that opens the same page can go. */
+function InvoiceActions({ invoice, deleting, onDelete, withoutCardTarget = false }: {
+  invoice: CashflowInvoiceSummary;
+  deleting: boolean;
+  onDelete: () => void;
+  withoutCardTarget?: boolean;
+}) {
+  const subject = invoice.invoiceNumber;
+  const viewHref = `/cashflow/invoices/${invoice.id}`;
+  const showView = !withoutCardTarget || invoiceHref(invoice) !== viewHref;
+  const showEdit = !withoutCardTarget || invoiceHref(invoice) === viewHref;
+  return (
+    <>
+      {showView && <IconAction icon={Eye} label={t("Details bekijken")} subject={subject} tone="view" href={viewHref} />}
+      {showEdit && (
+        <IconAction icon={Pencil} label={t("Factuur bewerken")} subject={subject} href={`/cashflow/invoices/new?edit=${invoice.id}`} />
+      )}
+      <CashflowPDFButton invoiceId={invoice.id} iconOnly />
+      <IconAction icon={Trash2} label={t("Verwijderen")} subject={subject} tone="danger" onClick={onDelete} disabled={deleting} />
+    </>
   );
 }

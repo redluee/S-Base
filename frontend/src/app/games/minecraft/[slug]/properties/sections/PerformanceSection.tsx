@@ -1,3 +1,4 @@
+import { PROPERTY_LIMITS } from "@backend/shared/minecraft";
 import { Gauge } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,13 +50,12 @@ export function PerformanceSection({ activeTab, props, isRunning, handleChange, 
               {matchesSearch("view-distance", "View Distance (chunks)") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("View Distance (chunks)")}</Label>
+                    <Label htmlFor="prop-view-distance" className="text-zinc-200">{t("View Distance (chunks)")}</Label>
                     {renderStatusBadge("view-distance")}
                   </div>
-                  <Input
+                  <Input id="prop-view-distance"
                     type="number"
-                    min={3}
-                    max={32}
+                    {...PROPERTY_LIMITS["view-distance"]}
                     step={1}
                     inputMode="numeric"
                     value={props["view-distance"] ?? "10"}
@@ -70,13 +70,12 @@ export function PerformanceSection({ activeTab, props, isRunning, handleChange, 
               {matchesSearch("simulation-distance", "Simulation Distance (chunks)") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Simulation Distance (chunks)")}</Label>
+                    <Label htmlFor="prop-simulation-distance" className="text-zinc-200">{t("Simulation Distance (chunks)")}</Label>
                     {renderStatusBadge("simulation-distance")}
                   </div>
-                  <Input
+                  <Input id="prop-simulation-distance"
                     type="number"
-                    min={3}
-                    max={32}
+                    {...PROPERTY_LIMITS["simulation-distance"]}
                     step={1}
                     inputMode="numeric"
                     value={props["simulation-distance"] ?? "10"}
@@ -91,13 +90,12 @@ export function PerformanceSection({ activeTab, props, isRunning, handleChange, 
               {matchesSearch("player-idle-timeout", "Player Idle Timeout (min)") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Player Idle Timeout (min)")}</Label>
+                    <Label htmlFor="prop-player-idle-timeout" className="text-zinc-200">{t("Player Idle Timeout (min)")}</Label>
                     {renderStatusBadge("player-idle-timeout")}
                   </div>
-                  <Input
+                  <Input id="prop-player-idle-timeout"
                     type="number"
-                    min={0}
-                    max={1440}
+                    {...PROPERTY_LIMITS["player-idle-timeout"]}
                     step={1}
                     inputMode="numeric"
                     value={props["player-idle-timeout"] ?? "0"}
@@ -111,13 +109,12 @@ export function PerformanceSection({ activeTab, props, isRunning, handleChange, 
               {matchesSearch("entity-broadcast-range-percentage", "Entity Broadcast Range (%)") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Entity Broadcast Range (%)")}</Label>
+                    <Label htmlFor="prop-entity-broadcast-range-percentage" className="text-zinc-200">{t("Entity Broadcast Range (%)")}</Label>
                     {renderStatusBadge("entity-broadcast-range-percentage")}
                   </div>
-                  <Input
+                  <Input id="prop-entity-broadcast-range-percentage"
                     type="number"
-                    min={10}
-                    max={500}
+                    {...PROPERTY_LIMITS["entity-broadcast-range-percentage"]}
                     step={5}
                     inputMode="numeric"
                     value={props["entity-broadcast-range-percentage"] ?? "100"}

@@ -28,16 +28,17 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="lg:col-span-2 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
-          <input
+          <input aria-label={t("Zoek op titel, nummer, criterium, rol...")}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t("Zoek op titel, nummer, criterium, rol...")}
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-brand transition-colors"
+            className="max-sm:min-h-11 w-full pl-9 pr-4 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-brand transition-colors"
           />
         </div>
 
         <select
+          aria-label={t("Sprint")}
           value={selectedSprintId}
           onChange={(e) => setSelectedSprintId(e.target.value)}
           className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand transition-colors cursor-pointer"
@@ -52,6 +53,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
         </select>
 
         <select
+          aria-label={t("Story Type")}
           value={selectedType}
           onChange={(e) => setSelectedType(e.target.value)}
           className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand transition-colors cursor-pointer"
@@ -61,6 +63,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
         </select>
 
         <select
+          aria-label={t("Status")}
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
           className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand transition-colors cursor-pointer"
@@ -76,7 +79,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
         <span className="text-[11px] font-semibold text-zinc-500 mr-1">{t("Leeruitkomst:")}</span>
         <button
           onClick={() => setSelectedLU("all")}
-          className={`px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+          className={`max-sm:min-h-11 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
             selectedLU === "all"
               ? "bg-brand/20 border border-brand/40 text-brand"
               : "bg-zinc-950 border border-white/5 text-zinc-400 hover:text-zinc-200"
@@ -88,7 +91,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
           <button
             key={lu}
             onClick={() => setSelectedLU(selectedLU === String(lu) ? "all" : String(lu))}
-            className={`px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+            className={`max-sm:min-h-11 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
               selectedLU === String(lu)
                 ? "bg-brand/20 border border-brand/40 text-brand"
                 : "bg-zinc-950 border border-white/5 text-zinc-400 hover:text-zinc-200"
@@ -107,7 +110,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
               setSelectedStatus("all");
               setSelectedLU("all");
             }}
-            className="text-[11px] text-zinc-500 hover:text-red-400 ml-auto cursor-pointer"
+            className="max-sm:min-h-11 text-[11px] text-zinc-500 hover:text-red-400 ml-auto cursor-pointer"
           >
             {t("Filters resetten")}
           </button>

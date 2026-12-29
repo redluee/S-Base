@@ -1,10 +1,14 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { existsSync } from "fs";
 import { readFile, writeFile } from "fs/promises";
 import db from "../../db/client";
 import { mc_player_sessions, mc_player_stats } from "../../db/schema/minecraft";
 import type { MinecraftService } from "./index";
+import { parsePlayerEvent, playerInDisplayName } from "./player-events";
 import { bannedPlayersPath } from "./server-layout";
+import type { PingResult } from "./server-ping";
+
+const PING_LAG_MS = 30_000;
 
 type PlayerStat = typeof mc_player_stats.$inferSelect;
 
@@ -28,6 +32,9 @@ async function readBanList(path: string): Promise<BannedPlayer[]> {
 }
 
 export class MinecraftPlayers {
+  private readonly loginIds = new Map<string, string>();
+  private readonly loggingIn = new Map<number, Set<string>>();
+
   constructor(private readonly parts: Pick<MinecraftService, "idle" | "lifecycle" | "servers">) {}
 
   private statByUuid(serverId: number, uuid: string) {
@@ -38,66 +45,130 @@ export class MinecraftPlayers {
       .get();
   }
 
+  private uuidByName(serverId: number, name: string): string | undefined {
+    const stat = db
+      .select({ uuid: mc_player_stats.playerUuid })
+      .from(mc_player_stats)
+      .where(and(eq(mc_player_stats.serverId, serverId), eq(mc_player_stats.playerName, name)))
+      .orderBy(desc(mc_player_stats.statId))
+      .get();
+    return this.loginIds.get(`${serverId}:${name}`) ?? stat?.uuid;
+  }
+
   parseEvent(slug: string, line: string) {
-    const server = this.parts.servers.get(slug);
+    const event = parsePlayerEvent(line);
+    if (!event) return;
+    const { serverId } = this.parts.servers.get(slug);
 
-    const joinMatch = line.match(/UUID of player (\S+) is ([0-9a-fA-F-]+)/);
-    if (joinMatch) {
-      const [, name, uuid] = joinMatch;
-      const stat = this.statByUuid(server.serverId, uuid);
-      if (!stat) {
-        db.insert(mc_player_stats).values({ serverId: server.serverId, playerUuid: uuid, playerName: name }).run();
-      } else if (stat.playerName !== name) {
-        db.update(mc_player_stats).set({ playerName: name }).where(eq(mc_player_stats.statId, stat.statId)).run();
-      }
-      const joinedAt = new Date().toISOString();
-      db.update(mc_player_sessions)
-        .set({ leftAt: joinedAt })
-        .where(
-          and(
-            eq(mc_player_sessions.serverId, server.serverId),
-            eq(mc_player_sessions.playerUuid, uuid),
-            isNull(mc_player_sessions.leftAt),
-          ),
-        )
-        .run();
-      db.insert(mc_player_sessions).values({ serverId: server.serverId, playerUuid: uuid, joinedAt }).run();
-      this.parts.idle.clearEmpty(slug);
+    if (event.type === "identified") {
+      this.identify(serverId, event.name, event.uuid);
+      return;
     }
-
-    const leaveMatch = line.match(/(?:^|:\s*|\s)([A-Za-z0-9_]{1,32})\s+(?:left the game|lost connection)/);
-    if (leaveMatch) {
-      const stat = db
-        .select()
-        .from(mc_player_stats)
-        .where(and(eq(mc_player_stats.serverId, server.serverId), eq(mc_player_stats.playerName, leaveMatch[1])))
-        .get();
-      if (stat) {
-        this.closeOpenSessions(server.serverId, stat.playerUuid);
-        if (this.getOnline(slug).length === 0) this.parts.idle.markEmpty(slug);
-      }
+    const uuid = this.uuidOfEvent(slug, serverId, event);
+    if (!uuid) return;
+    this.closeOpenSessions(serverId, { playerUuid: uuid });
+    if (event.type === "joined") {
+      this.openSession(serverId, uuid);
+      this.parts.idle.clearEmpty(slug);
+    } else if (this.getOnline(slug).length === 0) {
+      this.parts.idle.markEmpty(slug);
     }
   }
 
-  closeOpenSessions(serverId: number, playerUuid?: string) {
+  private uuidOfEvent(
+    slug: string,
+    serverId: number,
+    { type, displayName }: { type: "joined" | "left"; displayName: string },
+  ): string | undefined {
+    const loggingIn = this.loggingIn.get(serverId);
+    const candidates =
+      type === "joined" ? [...(loggingIn ?? [])] : this.getOnline(slug).map((player) => player.playerName);
+    const name = playerInDisplayName(displayName, candidates);
+    if (type === "joined" && name) loggingIn?.delete(name);
+    return this.uuidByName(serverId, name ?? displayName);
+  }
+
+  private identify(serverId: number, name: string, uuid: string) {
+    this.loginIds.set(`${serverId}:${name}`, uuid);
+    this.loggingIn.set(serverId, (this.loggingIn.get(serverId) ?? new Set()).add(name));
+    const stat = this.statByUuid(serverId, uuid);
+    if (!stat) {
+      db.insert(mc_player_stats).values({ serverId, playerUuid: uuid, playerName: name }).run();
+    } else if (stat.playerName !== name) {
+      db.update(mc_player_stats).set({ playerName: name }).where(eq(mc_player_stats.statId, stat.statId)).run();
+    }
+  }
+
+  private openSession(serverId: number, playerUuid: string) {
+    db.insert(mc_player_sessions).values({ serverId, playerUuid, joinedAt: new Date().toISOString() }).run();
+  }
+
+  private openSessions(serverId: number, playerUuid?: string) {
     const filters = [eq(mc_player_sessions.serverId, serverId), isNull(mc_player_sessions.leftAt)];
     if (playerUuid) filters.push(eq(mc_player_sessions.playerUuid, playerUuid));
-    const open = db
+    return db
       .select()
       .from(mc_player_sessions)
       .where(and(...filters))
       .all();
-    const leftAt = new Date().toISOString();
-    for (const session of open) {
-      db.update(mc_player_sessions).set({ leftAt }).where(eq(mc_player_sessions.sessionId, session.sessionId)).run();
-      const stat = this.statByUuid(serverId, session.playerUuid);
-      if (!stat) continue;
-      const seconds = Math.max(0, Math.floor((Date.parse(leftAt) - Date.parse(session.joinedAt)) / 1000));
-      db.update(mc_player_stats)
-        .set({ lastSeen: leftAt, totalPlaytime: (stat.totalPlaytime || 0) + seconds })
-        .where(eq(mc_player_stats.statId, stat.statId))
-        .run();
+  }
+
+  closeOpenSessions(
+    serverId: number,
+    { playerUuid, leftAt = new Date() }: { playerUuid?: string; leftAt?: Date } = {},
+  ) {
+    for (const session of this.openSessions(serverId, playerUuid)) this.closeSession(session, leftAt);
+  }
+
+  private closeSession(session: typeof mc_player_sessions.$inferSelect, leftAt: Date) {
+    const end = new Date(Math.max(leftAt.getTime(), Date.parse(session.joinedAt)));
+    db.update(mc_player_sessions)
+      .set({ leftAt: end.toISOString() })
+      .where(eq(mc_player_sessions.sessionId, session.sessionId))
+      .run();
+    const stat = this.statByUuid(session.serverId, session.playerUuid);
+    if (!stat) return;
+    const seconds = Math.floor((end.getTime() - Date.parse(session.joinedAt)) / 1000);
+    db.update(mc_player_stats)
+      .set({ lastSeen: end.toISOString(), totalPlaytime: (stat.totalPlaytime || 0) + seconds })
+      .where(eq(mc_player_stats.statId, stat.statId))
+      .run();
+  }
+
+  reconcile(serverId: number, ping: Pick<PingResult, "onlineCount" | "players">) {
+    if (ping.players.length !== ping.onlineCount) return;
+    const present = new Set<string>();
+    for (const name of ping.players) {
+      const uuid = this.uuidByName(serverId, name);
+      if (!uuid) return;
+      present.add(uuid);
     }
+
+    const settledBefore = Date.now() - PING_LAG_MS;
+    const open = this.openSessions(serverId);
+    for (const session of open) {
+      if (!present.has(session.playerUuid) && Date.parse(session.joinedAt) < settledBefore) {
+        this.closeSession(session, new Date());
+      }
+    }
+    const tracked = new Set(open.map((session) => session.playerUuid));
+    for (const uuid of present) {
+      if (!tracked.has(uuid) && !this.leftSince(serverId, uuid, settledBefore)) this.openSession(serverId, uuid);
+    }
+  }
+
+  private leftSince(serverId: number, playerUuid: string, since: number): boolean {
+    return !!db
+      .select({ sessionId: mc_player_sessions.sessionId })
+      .from(mc_player_sessions)
+      .where(
+        and(
+          eq(mc_player_sessions.serverId, serverId),
+          eq(mc_player_sessions.playerUuid, playerUuid),
+          gte(mc_player_sessions.leftAt, new Date(since).toISOString()),
+        ),
+      )
+      .get();
   }
 
   async list(slug: string) {

@@ -42,6 +42,7 @@ const transactionColumns = {
   counterpartyKey: transactions.counterpartyKey,
   counterparty: transactions.counterparty,
   transferOverride: transactions.transferOverride,
+  method: transactions.method,
 };
 
 type TransactionRow = Pick<typeof transactions.$inferSelect, keyof typeof transactionColumns>;
@@ -51,7 +52,7 @@ export class FinanceTransactions {
     const accountsByNumber = new Map<string, number[]>();
     for (const source of db.select().from(sources).where(eq(sources.userId, userId)).all())
       accountsByNumber.set(source.numberKey, [...(accountsByNumber.get(source.numberKey) ?? []), source.accountId]);
-    return ({ counterpartyKey, transferOverride, ...entry }: TransactionRow) => {
+    return ({ counterpartyKey, transferOverride, method, ...entry }: TransactionRow) => {
       const savingsNumber =
         savingsTransferAccount(entry.description, entry.amountCents)?.replace(/[- ]/g, "").toUpperCase() ?? null;
       const automaticTransfer =
@@ -67,6 +68,7 @@ export class FinanceTransactions {
       const counterpartyAccountId = counterparties.length === 1 ? counterparties[0] : undefined;
       return {
         ...entry,
+        method: method ?? undefined,
         internalTransfer: transferOverride ?? automaticTransfer,
         automaticTransfer,
         counterpartyAccountId,

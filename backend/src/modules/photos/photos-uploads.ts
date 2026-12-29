@@ -4,7 +4,7 @@ import { type AnyColumn, and, eq, inArray, isNull, lt } from "drizzle-orm";
 import db from "../../db/client";
 import { photoAssets, photoEvents, photoTombstones, photoUploads } from "../../db/schema";
 import { PHOTO_CHUNK_BYTES, type PhotoSource, photoExtension, photoKindOf } from "../../shared/photos";
-import type { PhotoAssetRow, PhotoUploadDone, PhotoUploadStart } from "../../types/photos";
+import type { PhotoAssetRow, PhotoUploadDone, PhotoUploadStart, PhotoUploadInput } from "../../types/photos";
 import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
 import type { PhotosJobs } from "./photos-jobs";
 import { nowIso, refreshEvents, withLivePartners } from "./photos-records";
@@ -19,14 +19,6 @@ export interface PhotoUploadContext {
   guestName?: string | null;
   eventId?: string | null;
   manual?: boolean;
-}
-
-export interface PhotoUploadInput {
-  name: string;
-  size: number;
-  sha256?: string;
-  modifiedAt?: string;
-  folder?: string;
 }
 
 type UploadRow = typeof photoUploads.$inferSelect;

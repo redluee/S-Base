@@ -1,4 +1,4 @@
-import { checkDay, isDueOn, runProgress, type Progress } from "@backend/shared/lists";
+import { byPosition, checkDay, isDueOn, runProgress, type Progress } from "@backend/shared/lists";
 import { today } from "@backend/shared/dates";
 import type { ListItem, SList } from "@backend/types/lists";
 import type { ListsIndex } from "./selectors";
@@ -50,7 +50,7 @@ function checklistPreview(index: ListsIndex, list: SList, now: Date): ChecklistP
   const checked = new Set(checks.map((check) => `${check.itemId}|${check.day}`));
   const order = new Map(groups.map((group, i) => [group.id, i]));
   const ranked = [...items].sort(
-    (a, b) => (order.get(a.groupId ?? "") ?? -1) - (order.get(b.groupId ?? "") ?? -1) || a.position - b.position,
+    (a, b) => (order.get(a.groupId ?? "") ?? -1) - (order.get(b.groupId ?? "") ?? -1) || byPosition(a, b),
   );
   const next =
     ranked.find((item) => {

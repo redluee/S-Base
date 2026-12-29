@@ -4,12 +4,13 @@ import { getServicePeriod } from "./cashflow-service-period";
 import { useState, useCallback } from "react";
 import { Download, AlertTriangle, X } from "lucide-react";
 import { t } from "@/lib/lang";
-import { api } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import type { CashflowInvoiceFull } from "@/lib/api";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { buildInvoicePDFBlob } from "./cashflow-pdf-builder";
 import { invoicePdfFilename } from "@backend/shared/cashflow";
 import { downloadBlob } from "@/lib/download";
+import { IconAction } from "@/app/cashflow/icon-action";
 
 export { buildInvoicePDFBlob };
 
@@ -82,8 +83,9 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
     setShowWarningModal(false);
     try {
       await buildAndDownloadPDF(activeInvoice);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "PDF fout");
+    } catch (err) {
+      console.error("Building the invoice PDF failed", err);
+      setError(apiErrorMessage(err, "cashflow.pdfFailed"));
     } finally {
       setLoading(false);
     }
@@ -111,8 +113,8 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
       } else {
         await startDownload(inv);
       }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Fout bij ophalen factuur");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Fout bij ophalen factuur"));
       setLoading(false);
     }
   }, [initialInvoice, invoiceId, startDownload]);
@@ -132,7 +134,7 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
           </div>
           <button
             onClick={() => setShowWarningModal(false)}
-            className="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+            className="-m-2 flex size-11 shrink-0 items-center justify-center text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
             aria-label={t("Sluiten")}
           >
             <X className="size-4" />
@@ -152,13 +154,13 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
         <div className="flex justify-end gap-2 pt-2">
           <button
             onClick={() => setShowWarningModal(false)}
-            className="px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer"
+            className="min-h-11 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer"
           >
             {t("Annuleren")}
           </button>
           <button
             onClick={() => startDownload()}
-            className="px-3 py-1.5 text-xs font-medium text-white bg-amber-600 hover:bg-amber-500 rounded-lg transition-colors cursor-pointer"
+            className="min-h-11 px-3 py-1.5 text-xs font-semibold text-zinc-950 bg-amber-500 hover:bg-amber-400 rounded-lg transition-colors cursor-pointer"
           >
             {t("Toch downloaden")}
           </button>
@@ -170,19 +172,14 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
   if (iconOnly) {
     return (
       <div className="inline-flex items-center">
-        <button
+        <IconAction
+          icon={Download}
+          label={loading ? t("PDF genereren...") : t("PDF downloaden")}
+          tone="view"
           onClick={handleClick}
-          disabled={loading}
-          title={loading ? t("PDF genereren...") : t("PDF downloaden")}
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-400 hover:bg-blue-500/10 transition-colors cursor-pointer disabled:opacity-60"
-        >
-          {loading ? (
-            <div className="size-3.5 rounded-full border-2 border-blue-400 border-t-transparent animate-spin" />
-          ) : (
-            <Download className="size-3.5" />
-          )}
-        </button>
-        {error && <p className="text-xs text-rose-400 mt-1">{error}</p>}
+          busy={loading}
+        />
+        {error && <p role="alert" className="text-xs text-rose-400 mt-1">{error}</p>}
         {modal}
       </div>
     );
@@ -193,13 +190,13 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
       <button
         onClick={handleClick}
         disabled={loading}
-        title={loading ? t("PDF genereren...") : t("PDF downloaden")}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all disabled:opacity-60 cursor-pointer"
+        aria-label={loading ? t("PDF genereren...") : t("PDF downloaden")}
+        className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold hover:bg-zinc-700 transition-all disabled:opacity-60 cursor-pointer"
       >
         <Download className="size-3.5" />
         <span className="hidden sm:inline">{loading ? t("PDF genereren...") : t("PDF downloaden")}</span>
       </button>
-      {error && <p className="text-xs text-rose-400 mt-1">{error}</p>}
+      {error && <p role="alert" className="text-xs text-rose-400 mt-1">{error}</p>}
       {modal}
     </div>
   );

@@ -14,7 +14,20 @@ import {
   conflictResolution,
   type ActiveSessionInfo,
   type CloseSessionClient,
+  type ConflictResolution,
 } from "@/app/workouts/session/session-conflict";
+
+const CONSEQUENCE_LABELS: Record<ConflictResolution, string> = {
+  complete: "The running workout will be finished and saved to your history.",
+  review: "The running workout has been open for hours. Check its duration first, then start the new one.",
+  delete: "The running workout has no completed sets and will be permanently deleted.",
+};
+
+const ACTION_LABELS: Record<ConflictResolution, string> = {
+  complete: "Finish old and start new",
+  review: "Finish old workout",
+  delete: "Delete old and start new",
+};
 
 const closeClient: CloseSessionClient = {
   complete: (id) => api.workouts.sessions.complete(id),
@@ -37,7 +50,7 @@ export function SessionConflictDialog({
 }: {
   session: ActiveSessionInfo;
   busy: boolean;
-  onResume: () => void;
+  onResume: (options?: { finish: boolean }) => void;
   onStartNew: () => void | Promise<void>;
   onCancel: () => void;
 }) {
@@ -57,6 +70,10 @@ export function SessionConflictDialog({
 
   async function handleCloseAndStart() {
     if (disabled) return;
+    if (resolution === "review") {
+      onResume({ finish: true });
+      return;
+    }
     setClosing(true);
     setError(null);
     try {
@@ -93,11 +110,13 @@ export function SessionConflictDialog({
         </p>
         <p className="text-xs text-muted-foreground">
           {startedLabel ? `${t("Started")} ${startedLabel} · ` : ""}
-          {session.completedSetsCount} {t("sets completed")}
+          {t(session.completedSetsCount === 1 ? "workout.setsCompletedOne" : "workout.setsCompleted", {
+            count: String(session.completedSetsCount),
+          })}
         </p>
         <div className="flex flex-col gap-2">
           <Button
-            onClick={onResume}
+            onClick={() => onResume()}
             disabled={disabled}
             className="min-h-11 bg-brand text-zinc-950 font-semibold hover:bg-brand-hover"
           >
@@ -111,9 +130,7 @@ export function SessionConflictDialog({
                 : "mt-1 text-xs text-muted-foreground break-words"
             }
           >
-            {resolution === "complete"
-              ? t("The running workout will be finished and saved to your history.")
-              : t("The running workout has no completed sets and will be permanently deleted.")}
+            {t(CONSEQUENCE_LABELS[resolution])}
           </p>
           <Button
             onClick={handleCloseAndStart}
@@ -126,11 +143,7 @@ export function SessionConflictDialog({
                 : "min-h-11 h-auto py-2 whitespace-normal"
             }
           >
-            {closing
-              ? t("Bezig...")
-              : resolution === "complete"
-                ? t("Finish old and start new")
-                : t("Delete old and start new")}
+            {closing ? t("Bezig...") : t(ACTION_LABELS[resolution])}
           </Button>
           <InlineAlert>{error}</InlineAlert>
           <Button

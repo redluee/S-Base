@@ -4,6 +4,12 @@ import { mkdirSync, readdirSync, rmSync } from "fs";
 import { BACKUP_DIR } from "./paths";
 
 const FIRST_BACKUP_DELAY_MS = 30_000;
+const DAY_PREFIX_LENGTH = "sbase-2026-01-01".length;
+
+const backupsToKeep = (files: string[], keep: number) => {
+  const lastOfDay = new Map(files.map((file) => [file.slice(0, DAY_PREFIX_LENGTH), file]));
+  return new Set([...files.slice(-keep), ...[...lastOfDay.values()].slice(-keep)]);
+};
 
 export const createBackup = (sqlite: Database, dir = BACKUP_DIR, keep = Number(process.env.BACKUP_KEEP) || 14) => {
   mkdirSync(dir, { recursive: true });
@@ -13,7 +19,8 @@ export const createBackup = (sqlite: Database, dir = BACKUP_DIR, keep = Number(p
   const files = readdirSync(dir)
     .filter((f) => /^sbase-.*\.db$/.test(f))
     .sort();
-  for (const old of files.slice(0, Math.max(0, files.length - keep))) rmSync(join(dir, old), { force: true });
+  const kept = backupsToKeep(files, keep);
+  for (const old of files.filter((file) => !kept.has(file))) rmSync(join(dir, old), { force: true });
   return target;
 };
 

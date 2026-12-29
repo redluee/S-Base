@@ -22,7 +22,7 @@ export function PresentationTopBar({
   return (
         <div
     className={`absolute top-4 left-4 right-4 z-20 flex items-center justify-between transition-opacity duration-300 ${
-      controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+      controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none focus-within:pointer-events-auto focus-within:opacity-100"
     }`}
   >
     <div className="flex items-center gap-2">
@@ -38,7 +38,7 @@ export function PresentationTopBar({
       <button
         type="button"
         onClick={() => onOpenOverview()}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/80 border border-white/10 hover:bg-zinc-800 text-xs text-zinc-300 hover:text-white transition-colors cursor-pointer backdrop-blur-md"
+        className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/80 border border-white/10 hover:bg-zinc-800 text-xs text-zinc-300 hover:text-white transition-colors cursor-pointer backdrop-blur-md"
         title={t("Miniaturen & Overzicht")}
       >
         <LayoutGrid className="size-3.5" />
@@ -48,7 +48,7 @@ export function PresentationTopBar({
       <button
         type="button"
         onClick={onToggleFullscreen}
-        className="p-1.5 rounded-lg bg-zinc-900/80 border border-white/10 hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer backdrop-blur-md"
+        className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 rounded-lg bg-zinc-900/80 border border-white/10 hover:bg-zinc-800 text-zinc-300 hover:text-white transition-colors cursor-pointer backdrop-blur-md"
         title={isFullscreen ? t("Volledig scherm verlaten (F)") : t("Volledig scherm (F)")}
       >
         {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -57,7 +57,7 @@ export function PresentationTopBar({
       <button
         type="button"
         onClick={onClose}
-        className="size-8 flex items-center justify-center rounded-lg bg-zinc-900/80 border border-white/10 hover:bg-zinc-800 hover:border-white/20 text-zinc-300 hover:text-white transition-all cursor-pointer backdrop-blur-md shrink-0"
+        className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg bg-zinc-900/80 border border-white/10 hover:bg-zinc-800 hover:border-white/20 text-zinc-300 hover:text-white transition-all cursor-pointer backdrop-blur-md shrink-0"
         title={t("Sluiten")}
         aria-label={t("Sluiten")}
       >

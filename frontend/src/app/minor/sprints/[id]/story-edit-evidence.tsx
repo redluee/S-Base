@@ -31,7 +31,7 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
               <button
                 type="button"
                 onClick={() => setEvidenceList((prev) => [...prev, { type: "github", title: "", url: "" }])}
-                className="text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm cursor-pointer font-medium"
+                className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm cursor-pointer font-medium"
               >
                 <Plus className="size-3.5" />
                 <span>{t("Link")}</span>
@@ -44,6 +44,7 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
               <div key={idx} className="p-2.5 rounded-xl bg-zinc-900/60 border border-white/5 space-y-2 sm:space-y-0 sm:grid sm:grid-cols-4 sm:gap-2 sm:items-center">
                 <div className="flex items-center gap-2">
                   <select
+                    aria-label={t("Type")}
                     value={ev.type}
                     onChange={(e) => {
                       const val = e.target.value as "link" | "github" | "document" | "app";
@@ -61,13 +62,13 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
                   <button
                     type="button"
                     onClick={() => setEvidenceList((prev) => prev.filter((_, i) => i !== idx))}
-                    className="sm:hidden text-zinc-400 hover:text-red-400 p-2 rounded hover:bg-white/5 cursor-pointer transition-colors"
-                    title={t("Verwijderen")}
+                    className="max-sm:min-h-11 sm:hidden text-zinc-400 hover:text-red-400 p-2 rounded hover:bg-white/5 cursor-pointer transition-colors"
+                    aria-label={t("Verwijderen")}
                   >
                     ✕
                   </button>
                 </div>
-                <input
+                <input aria-label={t("Titel/Omschrijving")}
                   type="text"
                   placeholder={t("Titel/Omschrijving")}
                   value={ev.title}
@@ -77,11 +78,12 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
                       prev.map((item, i) => (i === idx ? { ...item, title: val } : item))
                     );
                   }}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-brand"
                 />
                 <input
                   type="text"
                   placeholder="https://... of /api/uploads/..."
+                  aria-label={t("Link")}
                   value={ev.url}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -89,14 +91,14 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
                       prev.map((item, i) => (i === idx ? { ...item, url: val } : item))
                     );
                   }}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-brand font-mono"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-brand font-mono"
                 />
                 <div className="hidden sm:flex justify-end">
                   <button
                     type="button"
                     onClick={() => setEvidenceList((prev) => prev.filter((_, i) => i !== idx))}
-                    className="text-zinc-400 hover:text-red-400 p-2 rounded hover:bg-white/5 cursor-pointer transition-colors"
-                    title={t("Verwijderen")}
+                    className="max-sm:min-h-11 text-zinc-400 hover:text-red-400 p-2 rounded hover:bg-white/5 cursor-pointer transition-colors"
+                    aria-label={t("Verwijderen")}
                   >
                     ✕
                   </button>

@@ -48,8 +48,12 @@ describe("placeChoices", () => {
   const rome = { id: null, name: "Rome", country: "IT", lat: 41.9, lon: 12.5, custom: false, count: 0 };
 
   it("offers the typed name as an own place unless it already exists", () => {
-    expect(placeChoices([rome], " Thuis ").at(-1)).toMatchObject({ name: "Thuis", custom: true, id: null });
-    expect(placeChoices([rome], "rome")).toEqual([rome]);
-    expect(placeChoices([rome], "")).toEqual([rome]);
+    expect(placeChoices([rome], " Thuis ", "Thuis").at(-1)).toMatchObject({ name: "Thuis", custom: true, id: null });
+    expect(placeChoices([rome], "rome", "rome")).toEqual([rome]);
+    expect(placeChoices([rome], "", "")).toEqual([rome]);
+  });
+
+  it("waits for the answer to the text that was typed last", () => {
+    expect(placeChoices([], "Zermatt", "Zer")).toEqual([]);
   });
 });

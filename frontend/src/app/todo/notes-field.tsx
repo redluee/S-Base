@@ -105,7 +105,6 @@ export function NotesField({ value, onSave }: Props) {
               setEditing(true);
             }
           }}
-          aria-label={t("todo.block.notes")}
           className="block min-h-11 w-full cursor-text rounded-lg p-3 text-left transition-colors hover:bg-foreground/[0.04] focus-visible:outline-2 focus-visible:outline-brand"
         >
           {draft.trim() ? (

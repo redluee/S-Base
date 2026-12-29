@@ -15,7 +15,7 @@ Bun workspace monorepo (`backend/`, `frontend/`). Features automated test suites
 | `bun run db:migrate` | Run Drizzle SQLite migrations |
 | `bun run db:seed` | Seed sample data (admin/admin, tester/tester) |
 | `bun run db:user` | User management CLI (`backend/src/scripts/user-manager.ts` - create, pause, edit permissions) |
-| `bun run --cwd backend db:push` | Push schema directly (drizzle-kit push) |
+| `bun run --cwd backend db:push` | Push schema directly (drizzle-kit push). Changes `sbase.db` without a migration: do not use it, generate a migration instead |
 | `bun run --cwd backend db:generate` | Generate migration files (drizzle-kit generate) |
 | `bun run --cwd frontend lint` | ESLint (frontend only) |
 | `bun run --cwd frontend build` | Next.js production build |
@@ -27,11 +27,11 @@ In restricted agent sandboxes, Git writes to `.git`, SSH pushes, and Next.js Tur
 ## Architecture
 
 - **Backend** (`backend/src/index.ts`, routes in `backend/src/routes/`): Elysia.js on port `:3001`, Drizzle ORM + `bun:sqlite` (WAL mode). Session-based auth via `session_id` cookie (7-day expiry). Module-level permissions checked via `AuthService.moduleAccessCheck()`.
-- **Frontend** (`frontend/src/`): Next.js 16.2.7 App Router (React 19, Tailwind CSS v4). Proxies `/api/*` → `localhost:3001/api/*` via `next.config.ts` rewrites.
+- **Frontend** (`frontend/src/`): Next.js 16.5.3 App Router (React 19, Tailwind CSS v4). Proxies `/api/*` → `localhost:3001/api/*` via `next.config.ts` rewrites.
 - **API clients**:
-  - `src/lib/api.ts` for client components (uses `/api/*` proxy rewrite, forwards credentials).
+  - `src/lib/api/` for client components (uses `/api/*` proxy rewrite, forwards credentials). Every request names the user the page was rendered for (`x-page-user`); the backend refuses it with 409 `auth.userChanged` when another tab logged in as someone else.
   - `src/lib/server-api.ts` for server components (direct fetch to `http://localhost:3001`, forwards incoming request cookies/headers).
-- **Database**: SQLite at repo root `sbase.db` (committed). Schema split per module in `backend/src/db/schema/`.
+- **Database**: SQLite at repo root `sbase.db` (gitignored). Schema split per module in `backend/src/db/schema/`.
 
 ## Modules & Domains
 
@@ -48,12 +48,12 @@ Backend routes and frontend views are structured around discrete domain modules:
 - **Lists** (`lists`, "Lijstjes"): Private per-user lists in three kinds, each with its own view: wishlist (groups as persons, prices, options to compare), checklist (scheduled groups, rounds with a saved snapshot) and collection (`plain`, `quotes`, `stages`, `links`). Client-generated UUIDs make every write an idempotent PUT, so the frontend works offline through a replayed queue. Link previews go through an SSRF guard (`modules/lists/link-*.ts`); never fetch a user URL outside it. Rules live in `backend/src/shared/lists.ts`. See `docs/lists-spec.md` and `frontend/src/app/lists/README.md`. Motion shared with Todo lives in `frontend/src/components/motion/` (see its README).
 - **Photos** (`photos`, "Momenten"): Per-user photo and video library. Originals in `PHOTOS_DIR`, web twins in `PHOTOS_CACHE_DIR`, embeddings in `PHOTOS_INDEX_PATH` (the last two are rebuildable). Resumable chunked uploads with SHA-256 dedupe, automatic events on a timeline, flashback stories, faces, places, Dutch/English search, 30-day trash and per-event guest links (`/m/[token]`). `photos-worker/` (Python, its own systemd user service, not restarted by the deploy script) makes the twins and runs the models; `android/` is the backup app. Never write to originals and never send images or queries to an outside service. See `docs/photos-spec.md`.
 
-- **Dashboard** (no permission of its own): the start page. `backend/src/modules/dashboard/` composes the module services into one `GET /api/dashboard` with a small glance per module the user may open; a failing module is left out, never fatal. `frontend/src/app/dashboard/` renders the greeting, attention signals, bento tiles (`tile-layout.ts`; order, sizes and visibility are saved per user through `/api/dashboard/layout`, shared rules in `backend/src/shared/dashboard.ts`), and the ⌘K menu (`shortcuts.ts`). A new module adds an entry in `DASHBOARD_MODULES`, a glance, a case in `tile-content.tsx`, a glyph in `components/module-icon.tsx` and an identity colour (see "Module identity" in `DESIGN.md`).
+- **Dashboard** (no permission of its own): the start page. `backend/src/modules/dashboard/` composes the module services into one `GET /api/dashboard` with a small glance per module the user may open; a failing module is left out, never fatal. `frontend/src/app/dashboard/` renders the greeting, attention signals, bento tiles (`tile-layout.ts`; order, sizes and visibility are saved per user through `/api/dashboard/layout`, shared rules in `backend/src/shared/dashboard.ts`), and the ⌘K menu (`shortcuts.ts`). The todo tile has a plus button (`tile-add-task.tsx`) that opens the todo quick-add sheet (`dashboard-quick-add.tsx`). The workout tile marks each day as workout, sport, both or rest (`week-dots.tsx`); its sport button logs the last used sport for today and its dots open a sheet for other sports and the last seven days (`sport-sheet.tsx`). Sports live in `sport_activities`, apart from workout sessions, so they never count towards volume or records. A new module adds an entry in `DASHBOARD_MODULES`, a glance, a case in `tile-content.tsx`, a glyph in `components/module-icon.tsx` and an identity colour (see "Module identity" in `DESIGN.md`).
 
 ## Environments & Infrastructure
 
 - **Development (`dev`)**: Local environment running via `bun run dev`. Authentication is tested via session cookies with seed users or dev headers.
-- **Production (`prod`)**: Hosted on a private server running **Fedora Linux**. External traffic and authentication pass through `cloudflared` (Cloudflare Access / Tunnels, injecting headers like `cf-access-authenticated-user-email`).
+- **Production (`prod`)**: Hosted on a private server running **Fedora Linux**. External traffic and authentication pass through `cloudflared` (Cloudflare Access / Tunnels, injecting headers like `cf-access-authenticated-user-email`). `frontend/src/lib/cf-access.ts` verifies the signed token when `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` are set. The backend listens on every interface because n8n calls it from a container (`docs/n8n/README.md`); do not default it to loopback.
 - **Deploys**: a push to `main` runs `.github/workflows/deploy.yml`: a clean-install `verify` job (`test:all` + staging build) on a GitHub runner, then `scripts/deploy.sh` on the server's self-hosted runner. The script builds into `frontend/.next_build` (typechecked with `frontend/tsconfig.staging.json`), migrates and swaps the build only after it passes, health-checks the restarted service, and rolls code and build back on failure. Logs land in `deploy-logs/` on the server. Keep tracked files on the server unmodified; the script refuses to deploy over local changes.
 - **Debugging & Development Note**: When developing features or fixing issues, always take into account that user-reported errors may have occurred in the production environment. Such issues may not be directly or identically reproducible in the local dev environment due to differences in OS (Fedora Linux), reverse proxy / tunnel behavior (`cloudflared`), proxy headers, cookie policies, or networking. Keep these differences in mind when analyzing stack traces or environment-sensitive features.
 
@@ -67,7 +67,7 @@ Backend routes and frontend views are structured around discrete domain modules:
   - Typography: Space Grotesk for display headers (1 per page rule), Epilogue sans for body and labels.
   - No nested cards, no gradient text fills, no colored border stripes.
   - Exception: the finance module follows its own design system in `frontend/src/app/finance/DESIGN.md` (tokens in `frontend/src/app/finance/finance.css`).
-- **Responsive**: Every page must be fully functional and designed for both mobile (min 44×44px tap targets) and desktop.
+- **Responsive**: Every page must be fully functional and designed for both mobile (min 44×44px tap targets) and desktop. The base layer of `globals.css` gives plain controls their size on touch screens; utilities on the element win from it.
 - **Testing**: Run `bun run test` or `bun run test:all` before pushing. Backend tests use in-memory SQLite (`DB_PATH=:memory: bun test`).
 - Backend uses `bun:sqlite` with WAL pragma + foreign keys enabled.
 - Path alias `@/*` → `frontend/src/*` and `@backend/*` → `backend/src/*` (configured in frontend tsconfig).
@@ -100,7 +100,13 @@ Apply these to new code and to code you touch. Do not rewrite untouched modules.
 
 **Frontend**
 9. Module code lives in `app/<module>/`: `page.tsx` (server fetch), `client.tsx` (interactivity), plus its own components, hooks and helpers. Only genuinely shared code goes in `components/` and `lib/`.
-10. Server code uses `server-api.ts`, client code uses `api.ts`. No raw `fetch`.
+10. Server code uses `server-api.ts`, client code uses `lib/api/`. No raw `fetch`.
+    - Data from the page that the client also changes: `useServerState` (`lib/use-server-state.ts`), so a refresh replaces it. Forms: `key={dataKey(data)}`, so a refresh with the same data keeps what is being typed.
+    - Actions: `useActionError()` for the message and `ActionErrorScope` as the outer element of the page, so the message also shows inside an open window, `useConfirm()` before anything that cannot be undone, `ModalOverlay` or `BottomSheet` for dialogs (both hold the focus and close on Escape), `FormOverlay` for a form in a dialog (asks before a stray Escape or click discards what was typed).
+    - A page that cannot be made shows `app/error.tsx`, which tries again by itself once the backend answers (`lib/use-retry-when-back.ts`); an unknown address or `notFound()` shows `app/not-found.tsx`.
+    - A link that looks like a button is a `ButtonLink` (`components/ui/button-link.tsx`), never a `Button` that renders a link.
+    - Every field has a label and every icon button a name (`aria-label`); check it with the keyboard.
+    - Offline data goes through `lib/offline-storage.ts` and `lib/offline-queue.ts`, never straight to `localStorage`. Send a queue inside `oneTabAtATime()` (`lib/one-tab.ts`), so two tabs do not send the same change.
 11. One lang file per domain, all strings via `t()`.
 12. Style with Tailwind and `DESIGN.md` tokens. No inline `style={{}}` except for dynamic values.
 
@@ -120,7 +126,7 @@ Apply these to new code and to code you touch. Do not rewrite untouched modules.
 
 ## Next.js version caveats
 
-**Next.js 16.2.7 is a pre-stable release** — APIs, conventions, and file structure may differ from documented defaults. Before writing frontend code, check:
+**Next.js 16.5.3 is newer than most documentation and training data** — APIs, conventions, and file structure may differ from documented defaults. Before writing frontend code, check:
 - `node_modules/next/dist/docs/` for authoritative guides
 - Heed deprecation notices in the build output
 

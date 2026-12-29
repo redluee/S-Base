@@ -3,7 +3,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { t } from "@/lib/lang";
 import { ApiError } from "@/lib/api/core";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 /** Joins class names. Do not use `cn()`/tailwind-merge with fin-* tokens: it confuses `text-fin-<size>` with colours. */
 export function cx(...classes: (string | false | null | undefined)[]): string {

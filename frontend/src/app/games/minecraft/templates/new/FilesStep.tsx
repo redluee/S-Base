@@ -20,7 +20,7 @@ export function FilesStep({ stagedFiles, fileTab, setFileTab, handleFileUpload, 
               <button
                 type="button"
                 onClick={() => setFileTab("mods")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ${
+                className={`max-sm:min-h-11 px-4 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ${
                   fileTab === "mods" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -30,7 +30,7 @@ export function FilesStep({ stagedFiles, fileTab, setFileTab, handleFileUpload, 
               <button
                 type="button"
                 onClick={() => setFileTab("datapacks")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ${
+                className={`max-sm:min-h-11 px-4 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ${
                   fileTab === "datapacks" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -39,7 +39,7 @@ export function FilesStep({ stagedFiles, fileTab, setFileTab, handleFileUpload, 
               <button
                 type="button"
                 onClick={() => setFileTab("resourcepacks")}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ${
+                className={`max-sm:min-h-11 px-4 py-2 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 ${
                   fileTab === "resourcepacks" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >

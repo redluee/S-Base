@@ -2,28 +2,17 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
-import { api, ApiError, type McServerDetail, type McServerStatus, type McPlayerStat, type McBannedPlayer } from "@/lib/api";
+import { api, ApiError, type McServerDetail, type McServerStatus } from "@/lib/api";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import Link from "next/link";
-import { Play, Square, RotateCw, Terminal, Users, FileText, Folder, Loader2, Gamepad2, Shield, UserMinus, Ban, ShieldCheck, AlertTriangle, ArrowLeft, Copy, Check, Map } from "lucide-react";
+import { Play, Square, RotateCw, Terminal, FileText, Folder, Loader2, Gamepad2, AlertTriangle, ArrowLeft, Copy, Check, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Input } from "@/components/ui/input";
-
-function formatPlaytime(seconds?: number | null) {
-  if (!seconds || seconds <= 0) return "< 1 min";
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  if (hours > 0) {
-    return `${hours}u ${minutes}m`;
-  }
-  if (minutes > 0) {
-    return `${minutes} min`;
-  }
-  return "< 1 min";
-}
+import { PlayerPanel, type PlayerLists, type PlayerRef } from "./player-panel";
 
 export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: boolean }) {
   const params = useParams<{ slug: string }>();
@@ -35,7 +24,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
   const [status, setStatus] = useState<McServerStatus>({ online: false, playerCount: 0 });
   const [consoleLines, setConsoleLines] = useState<string[]>([]);
   const [cmd, setCmd] = useState("");
-  const [players, setPlayers] = useState<{ online: McPlayerStat[]; history: McPlayerStat[]; banned: McBannedPlayer[] }>({ online: [], history: [], banned: [] });
+  const [players, setPlayers] = useState<PlayerLists>({ online: [], history: [], banned: [] });
   const [errorLines, setErrorLines] = useState<string[]>([]);
   const [loadingAction, setLoadingAction] = useState("");
   const [copiedPath, setCopiedPath] = useState(false);
@@ -167,31 +156,40 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
     }
   };
 
-  const handleBan = async (playerUuid: string, playerName?: string) => {
-    if (!slug) return;
-    const reason = prompt(t("Ban this player?") + (playerName ? ` (${playerName})` : ""));
-    if (reason === null) return;
+  const playerAction = async (action: () => Promise<unknown>) => {
+    actionError.clear();
     try {
-      await api.minecraft.servers.players.ban(slug, playerUuid, reason);
-      refreshStatus();
+      await action();
+      await refreshStatus();
     } catch (e: unknown) {
       actionError.report(e, "minecraft.actionFailed");
     }
   };
 
-  const handleUnban = async (uuidOrName: string) => {
-    if (!slug) return;
-    if (!(await confirm(t("Unban this player?"), { confirmLabel: t("Unban") }))) return;
-    try {
-      await api.minecraft.servers.players.unban(slug, uuidOrName);
-      refreshStatus();
-    } catch (e: unknown) {
-      actionError.report(e, "minecraft.actionFailed");
-    }
+  const handleOp = async ({ uuid, name }: PlayerRef) => {
+    const confirmed = await confirm(t("minecraft.players.opConfirm", { name }), {
+      description: t("minecraft.players.opHint"),
+      confirmLabel: t("minecraft.players.opAction"),
+    });
+    if (confirmed) await playerAction(() => api.minecraft.servers.players.op(slug, uuid));
   };
 
-  const isBanned = (uuid: string, name?: string) => {
-    return players.banned?.some((b) => b.uuid === uuid || (name && b.name?.toLowerCase() === name.toLowerCase()));
+  const handleKick = async ({ uuid, name }: PlayerRef) => {
+    const confirmed = await confirm(t("minecraft.players.kickConfirm", { name }), {
+      description: t("minecraft.players.kickHint"),
+      confirmLabel: t("Kick"),
+    });
+    if (confirmed) await playerAction(() => api.minecraft.servers.players.kick(slug, uuid));
+  };
+
+  const handleBan = async ({ uuid, name }: PlayerRef) => {
+    const reason = prompt(`${t("Ban this player?")} (${name})`);
+    if (reason !== null) await playerAction(() => api.minecraft.servers.players.ban(slug, uuid, reason));
+  };
+
+  const handleUnban = async ({ uuid, name }: PlayerRef) => {
+    const confirmed = await confirm(t("Unban this player?"), { description: name, confirmLabel: t("Unban") });
+    if (confirmed) await playerAction(() => api.minecraft.servers.players.unban(slug, uuid));
   };
 
   if (loading) {
@@ -217,10 +215,10 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
             </p>
           </div>
           <div className="pt-2">
-            <Button render={<Link href="/games/minecraft" />} variant="outline" className="gap-2">
+            <ButtonLink href="/games/minecraft" variant="outline" className="gap-2">
               <ArrowLeft className="size-4" />
               {t("Back to server overview")}
-            </Button>
+            </ButtonLink>
           </div>
         </div>
       </div>
@@ -230,7 +228,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {dialog}
-      <InlineAlert>{actionError.error ?? pollError}</InlineAlert>
+      <PageAlert>{actionError.error ?? pollError}</PageAlert>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-zinc-900 border border-white/10">
         <div className="flex items-center gap-4">
           <div className="size-12 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shadow-[0_0_1.5rem_-0.25rem_rgba(14,165,233,0.4)]">
@@ -300,7 +298,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
               )}
             </>
           ) : (
-            <Button size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-white" onClick={() => handleAction("start")} disabled={!!loadingAction}>
+            <Button size="sm" className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950" onClick={() => handleAction("start")} disabled={!!loadingAction}>
               {loadingAction === "start" ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 mr-1.5 fill-current" />}
               {t("Start")}
             </Button>
@@ -308,21 +306,21 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
         </div>
       </div>
       <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        <Link href={`/games/minecraft/${slug}`} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-100 text-sm font-semibold whitespace-nowrap">
+        <Link href={`/games/minecraft/${slug}`} className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center px-4 py-2 rounded-lg bg-zinc-800 text-zinc-100 text-sm font-semibold whitespace-nowrap">
           {t("Server Dashboard")}
         </Link>
         {hasFullAccess && (
           <>
-            <Link href={`/games/minecraft/${slug}/properties`} className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
+            <Link href={`/games/minecraft/${slug}/properties`} className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
               <FileText className="size-4" /> {t("Properties")}
             </Link>
-            <Link href={`/games/minecraft/${slug}/files`} className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
+            <Link href={`/games/minecraft/${slug}/files`} className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
               <Folder className="size-4" /> {t("File Manager")}
             </Link>
           </>
         )}
         {server.hasMap && (
-          <Link href={`/games/minecraft/${slug}/map`} className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
+          <Link href={`/games/minecraft/${slug}/map`} className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
             <Map className="size-4 text-emerald-400" /> {t("World Map")}
           </Link>
         )}
@@ -345,7 +343,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
             <Terminal className="size-4" />
             {t("Console")}
           </div>
-          <div ref={consoleRef} onScroll={handleConsoleScroll} className="flex-1 overflow-y-auto p-4 font-mono text-[11px] leading-snug text-zinc-300">
+          <div ref={consoleRef} onScroll={handleConsoleScroll} tabIndex={0} role="log" aria-label={t("Console")} className="flex-1 overflow-y-auto p-4 font-mono text-[11px] leading-snug text-zinc-300">
             {consoleLines.map((line, i) => (
               <div key={i} className="whitespace-pre-wrap break-words">{line}</div>
             ))}
@@ -355,6 +353,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
               value={cmd}
               onChange={(e) => setCmd(e.target.value)}
               placeholder={t("Type a command...")}
+              aria-label={t("Type a command...")}
               className="bg-black/50 border-white/10 font-mono text-sm focus-visible:ring-sky-500"
               disabled={!status.online || !hasFullAccess}
               autoCapitalize="off"
@@ -363,135 +362,15 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
             />
           </form>
         </div>
-        <div className="flex flex-col h-[500px] rounded-2xl bg-zinc-900 border border-white/10 overflow-hidden">
-          <div className="p-3 bg-zinc-900 border-b border-white/10 flex items-center justify-between text-zinc-400 font-semibold text-sm">
-            <div className="flex items-center gap-2">
-              <Users className="size-4" />
-              {t("Players")}
-            </div>
-            <span className="text-xs bg-zinc-800 px-2 py-0.5 rounded text-zinc-300">{status.playerCount} {t("Online").toLowerCase()}</span>
-          </div>
-          
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            {players.online.length === 0 ? (
-              <div className="p-4 text-center text-zinc-500 text-sm">
-                {t("No players online.")}
-              </div>
-            ) : (
-              players.online.map((p) => (
-                <div key={`online-${p.playerUuid}`} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800 transition-colors group">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img 
-                      src={`https://mc-heads.net/avatar/${p.playerName || p.playerUuid}/32`} 
-                      alt={p.playerName || "Player"} 
-                      className="size-8 rounded bg-zinc-800 shrink-0"
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).src = `https://minotar.net/avatar/${p.playerName || "MHF_Steve"}/32`;
-                      }}
-                    />
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-zinc-200 truncate">{p.playerName || p.playerUuid}</div>
-                      <div className="text-[10px] text-zinc-500">{formatPlaytime(p.totalPlaytime)} {t("Total playtime")}</div>
-                    </div>
-                  </div>
-                  {hasFullAccess && (
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">
-                      <Button size="icon" variant="ghost" className="size-7 text-sky-400 hover:bg-sky-500/20" title={t("Op")} onClick={() => api.minecraft.servers.players.op(slug, p.playerUuid)}>
-                        <Shield className="size-3.5" />
-                      </Button>
-                      <Button size="icon" variant="ghost" className="size-7 text-amber-400 hover:bg-amber-500/20" title={t("Kick")} onClick={() => api.minecraft.servers.players.kick(slug, p.playerUuid)}>
-                        <UserMinus className="size-3.5" />
-                      </Button>
-                      <Button size="icon" variant="ghost" className="size-7 text-red-400 hover:bg-red-500/20" title={t("Ban")} onClick={() => handleBan(p.playerUuid, p.playerName)}>
-                        <Ban className="size-3.5" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-            
-            {players.history.filter((h) => !players.online.some((o) => o.playerUuid === h.playerUuid) && !isBanned(h.playerUuid, h.playerName)).length > 0 && (
-              <>
-                <div className="px-2 pt-4 pb-2 text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
-                  {t("History")}
-                </div>
-                {players.history
-                  .filter((h) => !players.online.some((o) => o.playerUuid === h.playerUuid) && !isBanned(h.playerUuid, h.playerName))
-                  .slice(0, 15)
-                  .map((p) => (
-                    <div key={`history-${p.playerUuid}`} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-800/60 transition-colors group">
-                      <div className="flex items-center gap-2 min-w-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img 
-                          src={`https://mc-heads.net/avatar/${p.playerName || p.playerUuid}/24`} 
-                          alt={p.playerName || "Player"} 
-                          className="size-6 rounded bg-zinc-800 grayscale shrink-0"
-                          onError={(e) => {
-                            (e.currentTarget as HTMLImageElement).src = `https://minotar.net/avatar/${p.playerName || "MHF_Steve"}/24`;
-                          }}
-                        />
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-zinc-300 truncate">{p.playerName || p.playerUuid}</div>
-                          <div className="text-[10px] text-zinc-500">
-                            {formatPlaytime(p.totalPlaytime)} • {t("Last seen")} {p.lastSeen ? new Date(p.lastSeen).toLocaleString() : "-"}
-                          </div>
-                        </div>
-                      </div>
-                      {hasFullAccess && (
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">
-                          <Button size="icon" variant="ghost" className="size-7 text-red-400 hover:bg-red-500/20" title={t("Ban")} onClick={() => handleBan(p.playerUuid, p.playerName)}>
-                            <Ban className="size-3.5" />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-              </>
-            )}
-
-            {players.banned && players.banned.length > 0 && (
-              <>
-                <div className="px-2 pt-4 pb-2 text-[10px] font-bold text-red-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Ban className="size-3" />
-                  {t("Banned Players")} ({players.banned.length})
-                </div>
-                {players.banned.map((b) => (
-                  <div key={`banned-${b.uuid || b.name}`} className="flex items-center justify-between p-2 rounded-lg bg-red-950/20 border border-red-500/20 group">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img 
-                        src={`https://mc-heads.net/avatar/${b.name || b.uuid}/24`} 
-                        alt={b.name} 
-                        className="size-6 rounded bg-zinc-800 grayscale shrink-0"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = `https://minotar.net/avatar/${b.name || "MHF_Steve"}/24`;
-                        }}
-                      />
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-red-200 truncate">{b.name || b.uuid}</div>
-                        <div className="text-[10px] text-red-400/80 truncate">{b.reason || t("Banned")}</div>
-                      </div>
-                    </div>
-                    {hasFullAccess && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 text-xs text-emerald-400 hover:bg-emerald-500/20 px-2 flex items-center gap-1 shrink-0"
-                        title={t("Unban")}
-                        onClick={() => handleUnban(b.uuid || b.name)}
-                      >
-                        <ShieldCheck className="size-3.5" />
-                        <span>{t("Unban")}</span>
-                      </Button>
-                    )}
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
-        </div>
+        <PlayerPanel
+          players={players}
+          playerCount={status.playerCount}
+          hasFullAccess={hasFullAccess}
+          onOp={handleOp}
+          onKick={handleKick}
+          onBan={handleBan}
+          onUnban={handleUnban}
+        />
       </div>
     </div>
   );

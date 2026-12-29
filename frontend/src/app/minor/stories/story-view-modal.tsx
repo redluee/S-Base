@@ -27,7 +27,7 @@ export function StoryViewModal({ sprints, viewingStory, handleLinkStoryToSprint,
         sprintHref ? (
           <Link
             href={sprintHref}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs sm:text-sm font-semibold transition-all"
+            className="max-sm:min-h-11 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs sm:text-sm font-semibold transition-all"
           >
             <span>{viewingStory.sprintNumber || t("Sprint")}</span>
             <ExternalLink className="size-3.5 text-brand" />
@@ -39,20 +39,21 @@ export function StoryViewModal({ sprints, viewingStory, handleLinkStoryToSprint,
         )
       }
       beforeNarrative={
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-950 border border-white/5">
+        <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-950 border border-white/5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="flex items-center gap-2 text-xs text-zinc-300">
             <Link2 className="size-4 text-brand" />
             <span className="font-semibold">{t("Gekoppelde sprint")}:</span>
-            <span className="text-zinc-400">
+            <span className="hidden text-zinc-400 sm:inline">
               {viewingStory.sprintNumber
                 ? `${viewingStory.sprintNumber}: ${viewingStory.sprintName || ""}`
                 : t("Geen sprint (Concept / Backlog)")}
             </span>
           </div>
           <select
+            aria-label={t("Sprint Koppeling")}
             value={viewingStory.sprintId ? String(viewingStory.sprintId) : ""}
             onChange={(e) => handleLinkStoryToSprint(viewingStory.id, e.target.value ? Number(e.target.value) : null)}
-            className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand cursor-pointer"
+            className="min-w-0 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand cursor-pointer sm:max-w-xs"
           >
             <option value="">{t("Geen sprint (Concept)")}</option>
             {sprints.map((sp) => (
@@ -68,14 +69,14 @@ export function StoryViewModal({ sprints, viewingStory, handleLinkStoryToSprint,
           <button
             type="button"
             onClick={rest.onClose}
-            className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer"
+            className="max-sm:min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs sm:text-sm cursor-pointer"
           >
             {t("Sluiten")}
           </button>
           {sprintHref ? (
             <Link
               href={sprintHref}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
+              className="max-sm:min-h-11 flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
             >
               <span>{t("Sprint openen")}</span>
               <ExternalLink className="size-4" />

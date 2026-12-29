@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useReducedMotion } from "./use-press";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 const DURATION = 820;
 

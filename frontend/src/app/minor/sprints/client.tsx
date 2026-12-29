@@ -12,10 +12,11 @@ import { SprintList } from "./sprint-list";
 import { SprintFormModal } from "./sprint-form-modal";
 import { useSprintDates } from "./use-sprint-dates";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { today } from "@backend/shared/dates";
 import { DEFAULT_SPRINT_DAYS, formatDate } from "@backend/shared/minor";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 interface MinorSprintsClientProps {
   initialSprints: MinorSprint[];
@@ -23,9 +24,10 @@ interface MinorSprintsClientProps {
 
 export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) {
   const { confirm, dialog } = useConfirm();
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const router = useRouter();
-  const [sprints, setSprints] = useState<MinorSprint[]>(initialSprints);
+  const [sprints, setSprints] = useServerState<MinorSprint[]>(initialSprints);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -130,9 +132,8 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {dialog}
-      <InlineAlert>{actionError}</InlineAlert>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
@@ -149,7 +150,7 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
             onClick={() => setIsImportModalOpen(true)}
             title={t("Sprint Importeren")}
             aria-label={t("Sprint Importeren")}
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
           >
             <Download className="size-4 text-zinc-400" />
             <span className="hidden sm:inline">{t("Sprint Importeren")}</span>
@@ -158,7 +159,7 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
             onClick={openCreateModal}
             title={t("Nieuwe Sprint")}
             aria-label={t("Nieuwe Sprint")}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer"
           >
             <Plus className="size-4" />
             <span className="hidden sm:inline">{t("Nieuwe Sprint")}</span>
@@ -176,7 +177,7 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
           <button
             key={tab.id}
             onClick={() => setStatusFilter(tab.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+            className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               statusFilter === tab.id
                 ? "bg-brand/15 text-brand border border-brand/30"
                 : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
@@ -225,6 +226,6 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
           router.push(`/minor/sprints/${imported.id}`);
         }}
       />
-    </div>
+    </ActionErrorScope>
   );
 }

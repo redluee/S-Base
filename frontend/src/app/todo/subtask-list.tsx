@@ -82,7 +82,10 @@ export function SubtaskList({ task, color }: Props) {
     setDraft("");
     if (keepOpen) addInput.current?.focus();
     else setAdding(false);
-    await actions.create(task.id, title, afterId);
+    const created = await actions.create(task.id, title, afterId);
+    if (created) return;
+    setDraft((typed) => typed || title);
+    setAdding(true);
   };
 
   const canSave = draft.trim() !== "";

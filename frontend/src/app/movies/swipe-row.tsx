@@ -3,7 +3,7 @@
 import { useRef, type PointerEvent, type ReactNode } from "react";
 import { clampOffset, resolveSwipe, shouldEngage, swipeThreshold } from "./library-swipe";
 import { cx } from "./ui";
-import { useReducedMotion } from "./use-press";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 export interface SwipeRowProps {
   children: ReactNode;

@@ -20,7 +20,8 @@ export function SprintHeader({ setIsPresentationOpen, data, exporter }: SprintHe
       <div className="flex items-center gap-3">
         <Link
           href="/minor/sprints"
-          className="p-2 rounded-xl bg-zinc-900 border border-white/10 hover:border-brand/40 text-zinc-400 hover:text-white transition-all cursor-pointer"
+            aria-label={t("minor.backToSprints")}
+          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-xl bg-zinc-900 border border-white/10 hover:border-brand/40 text-zinc-400 hover:text-white transition-all cursor-pointer"
         >
           <ArrowLeft className="size-4" />
         </Link>
@@ -34,7 +35,7 @@ export function SprintHeader({ setIsPresentationOpen, data, exporter }: SprintHe
             </span>
           </div>
           <p className="text-xs text-zinc-400 mt-1">
-            Periode: {sprint.startDate} t/m {sprint.endDate} · Show & Grow:{" "}
+            {t("minor.sprintPeriod", { start: sprint.startDate, end: sprint.endDate })} · {t("Show & Grow")}:{" "}
             <strong className="text-white">{sprint.showAndGrowDate}</strong>
           </p>
         </div>
@@ -53,7 +54,7 @@ export function SprintHeader({ setIsPresentationOpen, data, exporter }: SprintHe
         </button>
         <button
           onClick={() => handleTriggerExport("pdf")}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/10 transition-all cursor-pointer shrink-0"
+          className="max-sm:min-h-11 flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/10 transition-all cursor-pointer shrink-0"
           title={t("Exporteer deze sprint als PDF")}
           aria-label="PDF"
         >
@@ -62,7 +63,7 @@ export function SprintHeader({ setIsPresentationOpen, data, exporter }: SprintHe
         </button>
         <button
           onClick={() => handleTriggerExport("excel")}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/10 transition-all cursor-pointer shrink-0"
+          className="max-sm:min-h-11 flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/10 transition-all cursor-pointer shrink-0"
           title={t("Exporteer deze sprint als Excel")}
           aria-label="Excel"
         >
@@ -72,7 +73,7 @@ export function SprintHeader({ setIsPresentationOpen, data, exporter }: SprintHe
         <button
           type="button"
           onClick={handleExportSprintJson}
-          className="p-2 rounded-lg text-zinc-400 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 transition-all cursor-pointer flex items-center justify-center shrink-0"
+          className="max-sm:size-11 p-2 rounded-lg text-zinc-400 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 transition-all cursor-pointer flex items-center justify-center shrink-0"
           title={copiedSprintExport ? t("Gekopieerd naar klembord!") : t("Sprint kopiëren naar klembord")}
           aria-label={t("Sprint kopiëren naar klembord")}
         >

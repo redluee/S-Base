@@ -2,6 +2,8 @@ import { timingSafeEqual } from "crypto";
 
 export const isProduction = () => process.env.NODE_ENV === "production";
 
+export const resolveHost = () => process.env.HOST || "0.0.0.0";
+
 export const resolveCorsOrigin = (): boolean | string[] => {
   const configured = (process.env.ALLOWED_ORIGINS || "")
     .split(",")
@@ -19,7 +21,7 @@ export const securityHeaders: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
 
-const FRAMEABLE_PATH = /^\/api\/minecraft\/servers\/[^/]+\/map(?:\/(?!status$).*)?$/;
+const FRAMEABLE_PATH = /^\/api\/(?:minecraft\/servers\/[^/]+\/map(?:\/(?!status$).*)?|uploads\/[^/]+\.pdf)$/i;
 
 export const securityHeadersFor = (pathname: string): Record<string, string> =>
   FRAMEABLE_PATH.test(pathname) ? { ...securityHeaders, "X-Frame-Options": "SAMEORIGIN" } : securityHeaders;

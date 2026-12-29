@@ -7,11 +7,14 @@ import type {
   ExerciseSuggestion,
   FullWorkoutTemplate,
   SearchSuggestion,
+  SessionUpdateInput,
+  TemplateCreateInput,
+  TemplateUpdateInput,
   WorkoutSession,
   WorkoutStatsSummary,
   WorkoutTemplate,
 } from "@backend/types/workout";
-import type { SessionStatusFilter } from "@backend/shared/workout";
+import type { SessionStatusFilter, Sport } from "@backend/shared/workout";
 
 export const createWorkoutsApi = (request: Fetcher) => ({
   templates: {
@@ -19,10 +22,10 @@ export const createWorkoutsApi = (request: Fetcher) => ({
 
     get: (id: number) => request<FullWorkoutTemplate>(`/workouts/templates/${id}`),
 
-    create: (data: unknown) =>
+    create: (data: TemplateCreateInput) =>
       request<FullWorkoutTemplate>("/workouts/templates", { method: "POST", body: JSON.stringify(data) }),
 
-    update: (id: number, data: unknown) =>
+    update: (id: number, data: TemplateUpdateInput) =>
       request<FullWorkoutTemplate>(`/workouts/templates/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
     delete: (id: number) =>
@@ -33,6 +36,14 @@ export const createWorkoutsApi = (request: Fetcher) => ({
         method: "PATCH",
         body: JSON.stringify({ templateIds }),
       }),
+  },
+
+  sports: {
+    log: (date: string, sport: Sport) =>
+      request<{ date: string; sport: Sport }>(`/workouts/sports/${date}/${sport}`, { method: "PUT" }),
+
+    remove: (date: string, sport: Sport) =>
+      request<{ date: string; sport: Sport }>(`/workouts/sports/${date}/${sport}`, { method: "DELETE" }),
   },
 
   sessions: {
@@ -52,7 +63,7 @@ export const createWorkoutsApi = (request: Fetcher) => ({
         body: JSON.stringify({ templateId, ...(force ? { force: true } : {}) }),
       }),
 
-    update: (id: number, data: unknown) =>
+    update: (id: number, data: SessionUpdateInput) =>
       request<FullWorkoutSession>(`/workouts/sessions/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data),

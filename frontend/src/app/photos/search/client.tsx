@@ -4,7 +4,7 @@ import { PHOTO_COLORS } from "@backend/shared/photos";
 import type { PhotoSearchResult } from "@backend/types/photos";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { photosApi } from "@/lib/api/photos";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
@@ -17,7 +17,8 @@ import { PageTitle } from "../shared/states";
 export function SearchClient({ query }: { query: string }) {
   const [result, setResult] = useState<PhotoSearchResult | null>(null);
   const { assets, setAssets, update, remove } = useLocalAssets();
-  const { error, report } = useActionError();
+  const actionError = useActionError();
+  const { error, report } = actionError;
 
   const load = useCallback(async () => {
     if (!query) return;
@@ -36,7 +37,7 @@ export function SearchClient({ query }: { query: string }) {
   }, [load]);
 
   return (
-    <div className="flex flex-col gap-4 py-4">
+    <ActionErrorScope state={actionError} className="flex flex-col gap-4 py-4">
       <PageTitle>{t("photos.search.title")}</PageTitle>
       {result && result.chips.length > 0 && (
         <ul aria-label={t("photos.search.understood")} className="flex flex-wrap gap-2">
@@ -68,7 +69,6 @@ export function SearchClient({ query }: { query: string }) {
           </li>
         ))}
       </ul>
-      <InlineAlert>{error}</InlineAlert>
       {query && !result && !error && <p role="status" className="text-sm text-muted-foreground">{t("photos.search.busy")}</p>}
       {result && !result.semantic && <p className="max-w-prose text-sm text-pretty text-muted-foreground">{t("photos.search.noSemantic")}</p>}
       {result && (
@@ -77,6 +77,6 @@ export function SearchClient({ query }: { query: string }) {
         </p>
       )}
       <AssetBrowser pages={{ assets, update, remove, reload: load }} />
-    </div>
+    </ActionErrorScope>
   );
 }

@@ -16,6 +16,9 @@ HEALTH_TIMEOUT="${SBASE_HEALTH_TIMEOUT:-60}"
 STAGING_DIR=".next_build"
 LOG_DIR="deploy-logs"
 KEEP_LOGS=20
+# Tabs that were open during a deploy still ask for the files of their own version. Those of the running
+# build are always kept, and those of earlier builds up to this many days before it.
+KEEP_STATIC_DAYS=30
 PREVIOUS=""
 
 step() {
@@ -78,7 +81,13 @@ backup_database() {
 swap_build() {
   if [ -d frontend/.next/static ]; then
     mkdir -p "frontend/$STAGING_DIR/static"
-    cp -rn frontend/.next/static/* "frontend/$STAGING_DIR/static/" 2>/dev/null || true
+    local running_since
+    running_since="$(stat -c %Y frontend/.next/BUILD_ID 2>/dev/null || date +%s)"
+    (
+      cd frontend/.next/static
+      find . -type f -newermt "@$((running_since - KEEP_STATIC_DAYS * 86400))" -print0 |
+        xargs -0 -r cp -np --parents -t "../../$STAGING_DIR/static/" 2>/dev/null
+    ) || true
   fi
   rm -rf frontend/.next_old
   if [ -d frontend/.next ]; then

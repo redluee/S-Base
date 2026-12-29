@@ -1,3 +1,4 @@
+import { afterAll } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,4 +19,4 @@ mkdirSync(process.env.PHOTOS_DIR, { recursive: true });
 delete process.env.TMDB_API_KEY;
 delete process.env.TMDB_READ_ACCESS_TOKEN;
 
-process.on("exit", () => rmSync(fixtureDir, { recursive: true, force: true }));
+afterAll(() => rmSync(fixtureDir, { recursive: true, force: true }));

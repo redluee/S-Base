@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -6,68 +5,19 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import Link from "next/link";
 import { ArrowLeft, Play, Upload, Check } from "lucide-react";
 import { useStartTemplate } from "@/app/workouts/templates/use-start-template";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { InlineAlert, PageAlert } from "@/components/ui/inline-alert";
 import { formatNumberNl } from "@/app/workouts/number-input";
 import { trackingKind } from "@backend/shared/workout";
 import { formatClock } from "@/app/workouts/duration";
+import { templateToJson } from "@/app/workouts/templates/template-json";
+import type { FullWorkoutTemplate } from "@backend/types/workout";
 
-export function cleanTemplateForExport(template: any) {
-  const cleaned: Record<string, any> = {
-    name: template.name,
-  };
-  if (template.description) cleaned.description = template.description;
-  if (template.targetMuscleGroups) cleaned.targetMuscleGroups = template.targetMuscleGroups;
-  if (template.estimatedTime) cleaned.estimatedTime = template.estimatedTime;
-
-  if (Array.isArray(template.exercises)) {
-    cleaned.exercises = template.exercises.map((ex: any) => {
-      const cleanedEx: Record<string, any> = {
-        exerciseName: ex.exerciseName,
-      };
-      if (ex.category) cleanedEx.category = ex.category;
-
-      const sets = ex.defaultSets ?? ex.sets;
-      if (sets != null) cleanedEx.sets = sets;
-
-      const reps = ex.defaultReps ?? ex.reps;
-      if (reps != null) cleanedEx.reps = reps;
-
-      const weight = ex.defaultWeight ?? ex.weight;
-      if (weight != null && weight !== 0) cleanedEx.weight = weight;
-
-      const distance = ex.defaultDistance ?? ex.distance;
-      if (distance != null && distance > 0) cleanedEx.distance = distance;
-
-      const duration = ex.defaultDuration ?? ex.duration;
-      if (duration != null && duration > 0) cleanedEx.duration = duration;
-
-      const restTime = ex.defaultRestTime ?? ex.restTime;
-      if (restTime != null && restTime > 0) cleanedEx.defaultRestTime = restTime;
-
-      if (ex.equipment) cleanedEx.equipment = ex.equipment;
-      if (ex.perSide) cleanedEx.perSide = Number(ex.perSide);
-      if (ex.isAssisted) cleanedEx.isAssisted = Number(ex.isAssisted);
-
-      const rpe = ex.defaultRpe ?? ex.rpe;
-      if (rpe != null) cleanedEx.rpe = rpe;
-
-      const heartRate = ex.defaultHeartRate ?? ex.heartRate;
-      if (heartRate != null) cleanedEx.heartRate = heartRate;
-
-      return cleanedEx;
-    });
-  } else {
-    cleaned.exercises = [];
-  }
-
-  return cleaned;
-}
-
-export function WorkoutTemplateDetail({ template }: { template: any }) {
+export function WorkoutTemplateDetail({ template }: { template: FullWorkoutTemplate }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const { start, startingId, error: startError, dialog: conflictDialog } = useStartTemplate();
@@ -77,8 +27,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
   const [deleting, setDeleting] = useState(false);
 
   function handleExport() {
-    const cleaned = cleanTemplateForExport(template);
-    const jsonString = JSON.stringify(cleaned, null, 2);
+    const jsonString = JSON.stringify(templateToJson(template), null, 2);
     setActionError(null);
     navigator.clipboard
       .writeText(jsonString)
@@ -160,13 +109,13 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
               {copied ? t("Copied!") : t("Export")}
             </span>
           </Button>
-          <Button
-            render={<Link href={`/workouts/t/${template.templateId}/edit`} />}
+          <ButtonLink
+            href={`/workouts/t/${template.templateId}/edit`}
             variant="outline"
             className="rounded-full px-4 min-h-11"
           >
             {t("Edit")}
-          </Button>
+          </ButtonLink>
           <Button
             variant="outline"
             onClick={() => setShowDeleteConfirm(true)}
@@ -177,7 +126,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
         </div>
       </div>
 
-      <InlineAlert className="mb-4">{actionError}</InlineAlert>
+      <PageAlert className="mb-4">{actionError}</PageAlert>
 
       <ConfirmDialog
         open={showDeleteConfirm}
@@ -213,7 +162,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
         </div>
         {template.exercises?.length > 0 ? (
           <div className="flex flex-col gap-3">
-            {template.exercises.map((ex: any, i: number) => {
+            {template.exercises.map((ex, i) => {
 
               const categoryLabels: Record<string, string> = {
                 resistance: t("Free Weights"),
@@ -228,7 +177,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
               const equipmentList = ex.equipment
                 ? ex.equipment
                     .split(",")
-                    .map((item: string) => item.trim())
+                    .map((item) => item.trim())
                     .filter(Boolean)
                 : [];
 
@@ -248,7 +197,7 @@ export function WorkoutTemplateDetail({ template }: { template: any }) {
                         <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-white/[0.06] text-foreground">
                           {categoryLabel}
                         </span>
-                        {equipmentList.map((eqItem: string, idx: number) => (
+                        {equipmentList.map((eqItem, idx) => (
                           <span
                             key={idx}
                             className="px-2 py-0.5 rounded-full text-xs font-medium bg-white/[0.06] text-muted-foreground"

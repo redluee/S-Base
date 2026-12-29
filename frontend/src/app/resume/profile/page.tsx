@@ -1,6 +1,7 @@
 import { serverApi } from "@/lib/server-api";
 import { t } from "@/lib/lang";
 import { ResumeProfileClient } from "./client";
+import { dataKey } from "@/lib/data-key";
 
 export default async function ResumeProfilePage() {
   const profile = await serverApi.resume.profile.get().catch(() => null);
@@ -11,5 +12,5 @@ export default async function ResumeProfilePage() {
       </div>
     );
   }
-  return <ResumeProfileClient initialProfile={profile} />;
+  return <ResumeProfileClient key={dataKey(profile)} initialProfile={profile} />;
 }

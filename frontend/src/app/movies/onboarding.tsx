@@ -121,7 +121,7 @@ export function Onboarding({ open, onClose, onChanged }: OnboardingProps) {
         movie ? t("movies.onboarding.caption", { current: String(index + 1), total: String(total) }) : undefined
       }
     >
-      {error && <Notice error>{error}</Notice>}
+      {error && !movie && <Notice error>{error}</Notice>}
       {movies === null && !error && <div role="status" aria-label={t("movies.loading")} className="aspect-video animate-pulse rounded-mov-group bg-mov-raised" />}
       {movies !== null && total === 0 && <EmptyNote>{t("movies.onboarding.empty")}</EmptyNote>}
 
@@ -152,6 +152,7 @@ export function Onboarding({ open, onClose, onChanged }: OnboardingProps) {
           </div>
 
           <OnboardingRating disabled={busy} onRate={(rating) => void answer({ kind: "rate", rating })} />
+          {error && <Notice error>{error}</Notice>}
 
           <div className="flex flex-col gap-2.5 sm:flex-row [&>button]:sm:flex-auto [&>button]:sm:px-4">
             <Action variant="secondary" disabled={busy} onClick={() => void answer({ kind: "seen" })}>

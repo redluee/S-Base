@@ -13,10 +13,10 @@ export function KitchenCombobox({
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  const query = value;
   const filtered = kitchens.filter(
     (k) =>
       k.name.toLowerCase().includes(query.toLowerCase()) ||
@@ -24,14 +24,12 @@ export function KitchenCombobox({
   );
 
   function select(kitchen: Kitchen) {
-    setQuery(kitchen.name);
     onChange(kitchen.name);
     setOpen(false);
     inputRef.current?.blur();
   }
 
   function clear() {
-    setQuery("");
     onChange("");
     setOpen(false);
   }
@@ -66,13 +64,15 @@ export function KitchenCombobox({
         placeholder={t("Search a kitchen…")}
         value={query}
         onChange={(e) => {
-          setQuery(e.target.value);
+          onChange(e.target.value);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={(e) => {
           if (e.key === "Escape") setOpen(false);
-          if (e.key === "Enter" && filtered.length > 0) {
+          if (e.key === "Tab") setOpen(false);
+          if (e.key === "Enter" && open && query && filtered.length > 0) {
+            e.preventDefault();
             select(filtered[0]);
           }
         }}

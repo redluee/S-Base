@@ -5,9 +5,11 @@ import { Plus, Pencil, Trash2, X } from "lucide-react";
 import type { ResumeExperience, ResumeEducation } from "@backend/types/shared";
 import { t } from "@/lib/lang";
 import { api, apiErrorMessage } from "@/lib/api";
+import { MAX_DESCRIPTION_LENGTH } from "@backend/shared/resume";
 import { formatPeriod, MONTH_OPTIONS } from "./resume";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 type Kind = "experience" | "education";
 type Item = ResumeExperience | ResumeEducation;
@@ -52,7 +54,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
   const { confirm, dialog } = useConfirm();
   const isExp = kind === "experience";
   const service = isExp ? api.resume.experiences : api.resume.educations;
-  const [items, setItems] = useState<Item[]>(initialItems);
+  const [items, setItems] = useServerState<Item[]>(initialItems);
   const [editing, setEditing] = useState<Item | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -183,7 +185,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
       )}
 
       {open && (
-        <ModalOverlay
+        <FormOverlay
           open
           onClose={() => setOpen(false)}
           label={editing ? t("Bewerken") : t("Toevoegen")}
@@ -196,7 +198,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t("Sluiten")}
-                className="size-10 flex items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                className="max-sm:size-11 size-10 flex items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
               >
                 <X className="size-4" />
               </button>
@@ -241,7 +243,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
 
               <label className="block">
                 <span className="block text-zinc-400 mb-1">{t("Omschrijving")}</span>
-                <textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={10} maxLength={2000} className={`${inputCls} py-2 resize-y`} />
+                <textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={10} maxLength={MAX_DESCRIPTION_LENGTH} className={`${inputCls} py-2 resize-y`} />
                 <span className={`block mt-1 text-xs ${form.description.length > 250 ? "text-amber-400" : "text-zinc-500"}`}>
                   {form.description.length} / 250 {t("tekens aanbevolen")}
                 </span>
@@ -259,7 +261,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
               </div>
             </form>
           </div>
-        </ModalOverlay>
+        </FormOverlay>
       )}
     </div>
   );

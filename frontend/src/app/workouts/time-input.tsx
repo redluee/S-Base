@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
-import { shiftClockDigits } from "@/app/workouts/duration";
+import { useClockField } from "@/app/workouts/use-clock-field";
 import { cn } from "@/lib/utils";
 
 interface TimeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
@@ -11,8 +11,9 @@ interface TimeInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement
 }
 
 export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
-  ({ value, onChange, onFocus, className, ...props }, ref) => {
+  ({ value, onChange, onFocus, onClick, className, ...props }, ref) => {
     const [displayValue, setDisplayValue] = useState(value);
+    const clock = useClockField();
 
     useEffect(() => {
       setDisplayValue(value);
@@ -20,14 +21,14 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
-      
+      let formatted = clock.type(raw, displayValue);
+
       if (!raw) {
         setDisplayValue("");
         onChange("");
         return;
       }
 
-      let formatted = shiftClockDigits(raw);
       if (formatted === "00:00" && raw.length < displayValue.length) formatted = "";
 
       setDisplayValue(formatted);
@@ -44,9 +45,12 @@ export const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
         value={displayValue}
         onChange={handleChange}
         onFocus={(e) => {
-          const input = e.currentTarget;
-          requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+          clock.open(e.currentTarget);
           onFocus?.(e);
+        }}
+        onClick={(e) => {
+          clock.click(e.currentTarget);
+          onClick?.(e);
         }}
         placeholder="00:00"
         className={cn("tabular-nums tracking-wider", className)}

@@ -1,15 +1,16 @@
 import { Elysia, t } from "elysia";
 import { auth, dashboard, sessionAuth } from "../context";
 import { DASHBOARD_MODULES, DASHBOARD_MONEY_MODULES, DASHBOARD_TILE_SIZES } from "../shared/dashboard";
+import { literals } from "../utils/schema";
 
-const moduleList = t.Array(t.UnionEnum(DASHBOARD_MODULES), { uniqueItems: true });
+const moduleList = t.Array(literals(DASHBOARD_MODULES), { uniqueItems: true });
 const layoutBody = t.Object({
   order: moduleList,
-  sizes: t.Partial(t.Record(t.Union(DASHBOARD_MODULES.map((id) => t.Literal(id))), t.UnionEnum(DASHBOARD_TILE_SIZES)), {
+  sizes: t.Partial(t.Record(literals(DASHBOARD_MODULES), literals(DASHBOARD_TILE_SIZES)), {
     additionalProperties: false,
   }),
   collapsed: moduleList,
-  chartOnly: t.Array(t.UnionEnum(DASHBOARD_MONEY_MODULES), { uniqueItems: true }),
+  chartOnly: t.Array(literals(DASHBOARD_MONEY_MODULES), { uniqueItems: true }),
 });
 
 export const dashboardRoutes = new Elysia().group("/api/dashboard", (app) =>

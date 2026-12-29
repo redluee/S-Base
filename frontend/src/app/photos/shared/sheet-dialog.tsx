@@ -2,14 +2,24 @@
 
 import { X } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { FormOverlay } from "@/components/ui/form-overlay";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { t } from "@/lib/lang";
 import { IconButton } from "./icon-button";
 
-export function SheetDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+interface SheetDialogProps {
+  title: string;
+  onClose: () => void;
+  /** Something can be typed here: ask before a stray press or Escape throws it away. */
+  form?: boolean;
+  children: ReactNode;
+}
+
+export function SheetDialog({ title, onClose, form = false, children }: SheetDialogProps) {
+  const Overlay = form ? FormOverlay : ModalOverlay;
   const titleId = useId();
   return (
-    <ModalOverlay
+    <Overlay
       open
       onClose={onClose}
       label={title}
@@ -29,6 +39,6 @@ export function SheetDialog({ title, onClose, children }: { title: string; onClo
         </div>
         <div className="min-h-0 overflow-y-auto">{children}</div>
       </div>
-    </ModalOverlay>
+    </Overlay>
   );
 }

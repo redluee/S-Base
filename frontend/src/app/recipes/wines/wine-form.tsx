@@ -82,20 +82,13 @@ export function WineForm({ wine }: { wine?: Wine }) {
       router.push("/recipes/wines");
       router.refresh();
     } catch (err: unknown) {
-      console.error("Failed to save wine:", err);
       setError(apiErrorMessage(err, "Save failed"));
       setIsSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-xl mx-auto bg-card p-5 sm:p-7 rounded-2xl ring-1 ring-foreground/10">
-      {error && (
-        <div className="p-3 text-sm rounded-xl bg-destructive/10 text-destructive border border-destructive/20 font-medium">
-          {error}
-        </div>
-      )}
-
+    <form onSubmit={handleSubmit} className="space-y-6 bg-card p-5 sm:p-7 rounded-2xl ring-1 ring-foreground/10">
       <WinePhotoField
         imageUrl={imageUrl}
         scanOnUpload={!wine}
@@ -110,15 +103,15 @@ export function WineForm({ wine }: { wine?: Wine }) {
         </Label>
         <Input
           id="brand"
-          placeholder="e.g. Château Margaux, Salentein, Barefoot..."
+          placeholder={t("recipes.wineBrandExample")}
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
           required
-          className="bg-background"
+          className="h-9 bg-background"
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
         <div className="space-y-2">
           <Label htmlFor="type" className="text-foreground font-medium">
             {t("Wine type")} <span className="text-destructive">*</span>
@@ -131,7 +124,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
               scanned.current.type = "";
             }}
             required
-            className="w-full h-10 px-3 text-sm leading-none rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="w-full h-9 px-2.5 text-sm leading-none rounded-lg border border-input bg-background text-foreground dark:bg-input/30 focus:outline-none focus:ring-2 focus:ring-ring"
           >
             {WINE_TYPES.map((wt) => (
               <option key={wt} value={wt}>
@@ -147,16 +140,16 @@ export function WineForm({ wine }: { wine?: Wine }) {
           </Label>
           <Input
             id="variety"
-            placeholder="e.g. Cabernet Sauvignon, Pinot Noir..."
+            placeholder={t("recipes.wineVarietyExample")}
             value={variety}
             onChange={(e) => setVariety(e.target.value)}
             required
-            className="bg-background"
+            className="h-9 bg-background"
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-6">
         <div className="space-y-2">
           <Label htmlFor="vintage" className="text-foreground font-medium">
             {t("Vintage / Year")} <span className="text-muted-foreground font-normal">({t("optional")})</span>
@@ -164,12 +157,12 @@ export function WineForm({ wine }: { wine?: Wine }) {
           <Input
             id="vintage"
             type="number"
-            placeholder="e.g. 2019"
+            placeholder={t("recipes.wineVintageExample")}
             value={vintage}
             onChange={(e) => setVintage(e.target.value)}
             min={WINE_VINTAGE_RANGE.min}
             max={WINE_VINTAGE_RANGE.max}
-            className="bg-background"
+            className="h-9 bg-background"
           />
         </div>
 
@@ -179,10 +172,10 @@ export function WineForm({ wine }: { wine?: Wine }) {
           </Label>
           <Input
             id="countryRegion"
-            placeholder="e.g. Frankrijk, Bordeaux"
+            placeholder={t("recipes.wineRegionExample")}
             value={countryRegion}
             onChange={(e) => setCountryRegion(e.target.value)}
-            className="bg-background"
+            className="h-9 bg-background"
           />
         </div>
       </div>
@@ -195,7 +188,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
           id="purchaseLocation"
           value={purchaseLocation}
           onChange={(e) => setPurchaseLocation(e.target.value)}
-          className="w-full h-10 px-3 text-sm leading-none rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="w-full h-9 px-2.5 text-sm leading-none rounded-lg border border-input bg-background text-foreground dark:bg-input/30 focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="">-- {t("Select location")} --</option>
           {PURCHASE_LOCATIONS.map((loc) => (
@@ -206,53 +199,59 @@ export function WineForm({ wine }: { wine?: Wine }) {
         </select>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
+      <div>
+        <div className="flex min-h-11 items-center justify-between gap-2 sm:min-h-8">
           <Label htmlFor="rating" className="text-foreground font-medium">
             {t("Rating")} (0-10) <span className="text-muted-foreground font-normal">({t("optional")})</span>
           </Label>
-          <span className="text-sm font-bold text-brand">
-            {rating !== "" ? `${rating}/10` : "-"}
-          </span>
+          <div className="flex items-center gap-1">
+            {rating !== "" && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setRating("")}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                {t("Clear")}
+              </Button>
+            )}
+            <span className="text-sm font-bold text-brand tabular-nums">{rating !== "" ? `${rating}/10` : "-"}</span>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <input
-            id="rating"
-            type="range"
-            min="0"
-            max="10"
-            step="1"
-            value={rating !== "" ? rating : "5"}
-            onChange={(e) => setRating(e.target.value)}
-            className="flex-1 accent-brand cursor-pointer"
-          />
-          {rating !== "" && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setRating("")}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              {t("Clear")}
-            </Button>
-          )}
-        </div>
+        {/* A tap on the 5 it already points at changes nothing, so it gives no change event. */}
+        <input
+          id="rating"
+          type="range"
+          min="0"
+          max="10"
+          step="1"
+          value={rating !== "" ? rating : "5"}
+          onChange={(e) => setRating(e.target.value)}
+          onPointerUp={(e) => setRating(e.currentTarget.value)}
+          className={`block h-11 w-full cursor-pointer accent-brand sm:h-6 ${rating === "" ? "opacity-50" : ""}`}
+        />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="notes" className="text-foreground font-medium">
+        <Label htmlFor="notes" className="flex-wrap text-foreground font-medium">
           {t("Notes / Why you liked it")} <span className="text-muted-foreground font-normal">({t("optional")})</span>
         </Label>
         <Textarea
           id="notes"
-          placeholder="e.g. Fruity notes of blackberry, smooth tannins, pairs wonderfully with grilled steak..."
+          placeholder={t("recipes.wineNotesExample")}
           rows={3}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="bg-background resize-y"
         />
       </div>
+
+      {error && (
+        <div role="alert" className="p-3 text-sm rounded-xl bg-destructive/10 text-destructive border border-destructive/20 font-medium">
+          {error}
+        </div>
+      )}
 
       <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
         <Button

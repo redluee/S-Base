@@ -25,6 +25,14 @@ describe("isQuickStartSession", () => {
 });
 
 describe("sessionToTemplatePrefill", () => {
+  it("does not add repetitions to an exercise that is only timed", () => {
+    const sets = [1, 2].map((setNumber) => ({ setNumber, reps: null, weight: null, duration: 45, completed: 1 }));
+    const prefill = sessionToTemplatePrefill(
+      session({ exercises: [{ exerciseName: "Plank", sortOrder: 0, category: "bodyweight", sets }] })
+    );
+    expect(buildInitialExercises(prefill)[0].trackingFields).toMatchObject({ reps: false, time: true });
+  });
+
   it("maps exercises in order using completed sets and the heaviest set", () => {
     const prefill = sessionToTemplatePrefill(
       session({

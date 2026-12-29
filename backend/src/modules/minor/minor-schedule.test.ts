@@ -98,4 +98,28 @@ describe("MinorSchedule", () => {
 
     minor.storyTypes.remove(custom.id, adminId);
   });
+
+  it("moves the end date when only the length of a sprint changes", () => {
+    const sprint = minor.sprints.create(adminId, { startDate: "2026-09-07", durationDays: 14 });
+    expect(sprint.endDate).toBe("2026-09-20");
+    const longer = minor.sprints.update(sprint.id, adminId, { startDate: "2026-09-07", durationDays: 21 });
+    expect(longer).toMatchObject({ durationDays: 21, endDate: "2026-09-27", showAndGrowDate: "2026-09-23" });
+    expect(minor.sprints.update(sprint.id, adminId, { name: "Same dates" }).endDate).toBe("2026-09-27");
+  });
+
+  it("refuses impossible sprint lengths and vacation periods", () => {
+    for (const days of [-1, 1.5, 366, 1e12]) {
+      expect(() => minor.schedule.calculateSprintDates(adminId, "2026-09-07", days)).toThrow("minor.invalidDuration");
+    }
+    const vacation = (startDate: string, endDate: string) => () =>
+      minor.schedule.createVacation(adminId, { name: "Break", startDate, endDate });
+    expect(vacation("2026-10-10", "2026-10-09")).toThrow("minor.vacationEndBeforeStart");
+    expect(vacation("0001-01-01", "9999-12-31")).toThrow("minor.vacationTooLong");
+    expect(vacation("2026-10-10", "later")).toThrow("minor.invalidDate");
+    const created = vacation("2026-10-10", "2026-10-10")();
+    expect(() => minor.schedule.updateVacation(created.id, adminId, { startDate: "2026-10-11" })).toThrow(
+      "minor.vacationEndBeforeStart",
+    );
+    expect(minor.schedule.updateVacation(created.id, adminId, { name: "Day off" }).name).toBe("Day off");
+  });
 });

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { EASE_OUT } from "./choreography";
+import { cycleFocus } from "./use-focus-trap";
 import { prefersReducedMotion } from "./use-reduced-motion";
 import { keyboardInset, sheetDragOffset, shouldCloseSheet } from "./sheet-drag";
 import { MORPH_EASING, MORPH_MS, morphFrames, type SheetOrigin } from "./sheet-morph";
@@ -21,8 +22,6 @@ interface BottomSheetProps {
 }
 
 const CENTERED_QUERY = "(min-width: 40rem)";
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])';
-
 function useOpenMorph(panelRef: RefObject<HTMLDivElement | null>, open: boolean, origin: SheetOrigin | "instant" | null) {
   const originRef = useRef(origin);
   useLayoutEffect(() => {
@@ -133,18 +132,7 @@ export function BottomSheet({
       onClose();
       return;
     }
-    if (e.key !== "Tab" || !panel.current) return;
-    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null);
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    cycleFocus(e, panel.current);
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {

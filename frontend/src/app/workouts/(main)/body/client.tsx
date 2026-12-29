@@ -5,11 +5,13 @@ import { today as todayDate } from "@backend/shared/dates";
 import { useState } from "react";
 import { api, apiErrorMessage } from "@/lib/api";
 import { t } from "@/lib/lang";
+import { cn } from "@/lib/utils";
+import type { MeasurementPhoto } from "@backend/types/workout";
 import { WorkoutPageHeader } from "@/app/workouts/page-header";
-import { Scale, Plus, X } from "lucide-react";
+import { Plus, Scale, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
 import { BodyChart } from "./body-chart";
 import { BodyEditCard } from "./body-edit-card";
 import { BodyLogCard } from "./body-log-card";
@@ -28,6 +30,9 @@ import {
   type Measurement,
 } from "./body-utils";
 
+const PHOTO_BUTTON =
+  "flex size-11 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors";
+
 const newestFirst = (logs: Measurement[]) =>
   [...logs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
@@ -45,7 +50,8 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
   const [pendingDeleteLogId, setPendingDeleteLogId] = useState<number | null>(null);
   const [deletingLog, setDeletingLog] = useState(false);
 
-  const [activePhotoUrl, setActivePhotoUrl] = useState<string | null>(null);
+  const [activePhoto, setActivePhoto] = useState<MeasurementPhoto | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const [chartTab, setChartTab] = useState<ChartTab>("weight");
 
@@ -58,6 +64,12 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
 
   const { uploadingLogId, uploadProgress, uploadStage, optimisticPhotoUrl, handlePhotoUpload, handleDeletePhoto } =
     usePhotoUpload(fetchLogs, setActionError);
+
+  async function askDeletePhoto(photoId: number) {
+    if (!(await confirm(t("workout.body.photoDeleteConfirm")))) return;
+    setActivePhoto(null);
+    await handleDeletePhoto(photoId);
+  }
 
   const handleFieldChange = (key: keyof FormValues, value: string) => {
     setForm((prev) => {
@@ -238,8 +250,8 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
                       log={log}
                       onEdit={handleEditEntry}
                       onDelete={setPendingDeleteLogId}
-                      onViewPhoto={setActivePhotoUrl}
-                      onDeletePhoto={handleDeletePhoto}
+                      onViewPhoto={setActivePhoto}
+                      onDeletePhoto={(photoId) => void askDeletePhoto(photoId)}
                       onUpload={handlePhotoUpload}
                       uploadingLogId={uploadingLogId}
                       optimisticPhotoUrl={optimisticPhotoUrl}
@@ -290,25 +302,33 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
         </div>
       </div>
 
-      {activePhotoUrl && (
+      {activePhoto && (
         <ModalOverlay
           open
-          onClose={() => setActivePhotoUrl(null)}
+          onClose={() => setActivePhoto(null)}
           label={t("Measurement large view")}
           backdropClassName="bg-background/90 backdrop-blur-md"
         >
-          <button
-            onClick={() => setActivePhotoUrl(null)}
-            className="absolute top-6 right-6 size-10 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-            aria-label={t("Sluiten")}
-          >
-            <X className="size-5" />
-          </button>
-          <div className="max-w-4xl max-h-[85vh] overflow-hidden rounded-xl border border-border bg-card">
-            <img src={activePhotoUrl} alt="Meting groot scherm" className="max-w-full max-h-[85vh] object-contain mx-auto" />
+          <div className="absolute top-6 right-6 flex gap-2">
+            <button
+              type="button"
+              onClick={() => void askDeletePhoto(activePhoto.photoId)}
+              className={cn(PHOTO_BUTTON, "hover:text-destructive")}
+              aria-label={t("Delete photo")}
+            >
+              <Trash2 className="size-5" />
+            </button>
+            <button type="button" onClick={() => setActivePhoto(null)} className={cn(PHOTO_BUTTON, "hover:text-foreground")} aria-label={t("Sluiten")}>
+              <X className="size-5" />
+            </button>
           </div>
+          <div className="max-w-4xl max-h-[85vh] overflow-hidden rounded-xl border border-border bg-card">
+            <img src={activePhoto.filePath} alt={t("workout.body.photoLarge")} className="max-w-full max-h-[85vh] object-contain mx-auto" />
+          </div>
+          {confirmDialog}
         </ModalOverlay>
       )}
+      {!activePhoto && confirmDialog}
 
       <ConfirmDialog
         open={pendingDeleteLogId !== null}

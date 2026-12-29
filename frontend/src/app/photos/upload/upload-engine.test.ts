@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { USER_CHANGED_KEY } from "@backend/shared/session";
 import { UploadEngine, type UploadEngineOptions, type UploadTransport } from "./upload-engine";
 
 const file = (name: string, content = "0123456789") => new File([content], name, { lastModified: 1_700_000_000_000 });
@@ -141,6 +142,33 @@ describe("UploadEngine", () => {
     engine.setOnline(true);
     await settled(engine);
     expect(fake.received.get("a.jpg")).toBe("0123456789");
+  });
+
+  test("stops at once when someone else logged in", async () => {
+    let calls = 0;
+    const fake = server({
+      start: async () => {
+        calls += 1;
+        throw failure(409, { error: USER_CHANGED_KEY });
+      },
+    });
+    const engine = make(fake.transport);
+    engine.add([{ file: file("a.jpg") }]);
+    await settled(engine);
+    expect(calls).toBe(1);
+    expect(engine.getSnapshot().failed).toBe(1);
+  });
+
+  test("forgets finished and busy files on a reset", async () => {
+    const fake = server();
+    const chunk = fake.transport.chunk;
+    fake.transport.chunk = (id, ...rest) => (id === "b.jpg" ? new Promise(() => {}) : chunk(id, ...rest));
+    const engine = make(fake.transport);
+    engine.add([{ file: file("a.jpg") }, { file: file("b.jpg") }]);
+    await Bun.sleep(20);
+    expect(engine.getSnapshot()).toMatchObject({ done: 1, pending: 1 });
+    engine.reset();
+    expect(engine.getSnapshot().items).toEqual([]);
   });
 
   test("cancelling removes the file and drops the server upload", async () => {

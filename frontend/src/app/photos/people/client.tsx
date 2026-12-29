@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { PhotoPerson, PhotoStatus } from "@backend/types/photos";
 import { jobCount } from "@/app/photos/devices/pairing";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { photosApi } from "@/lib/api/photos";
 import { t } from "@/lib/lang";
+import { useServerState } from "@/lib/use-server-state";
 import { useActionError } from "@/lib/use-action-error";
 import { FaceReview } from "./face-review";
 import { groupPeople } from "./people-logic";
@@ -14,9 +15,10 @@ import { PersonCard } from "./person-card";
 import { PageTitle } from "../shared/states";
 
 export function PeopleClient({ initial, status }: { initial: PhotoPerson[] | null; status: PhotoStatus | null }) {
-  const [people, setPeople] = useState(initial);
+  const [people, setPeople] = useServerState(initial);
   const [hidden, setHidden] = useState<PhotoPerson[] | null>(null);
-  const { error, report, clear } = useActionError();
+  const actionError = useActionError();
+  const { report, clear } = actionError;
 
   const reload = useCallback(async () => {
     try {
@@ -24,7 +26,7 @@ export function PeopleClient({ initial, status }: { initial: PhotoPerson[] | nul
     } catch (err) {
       report(err, "photos.people.loadFailed");
     }
-  }, [report]);
+  }, [report, setPeople]);
 
   useEffect(() => {
     if (!initial) void Promise.resolve().then(reload);
@@ -44,9 +46,8 @@ export function PeopleClient({ initial, status }: { initial: PhotoPerson[] | nul
   const empty = people?.length === 0;
 
   return (
-    <div className="flex flex-col gap-6 py-4">
+    <ActionErrorScope state={actionError} className="flex flex-col gap-6 py-4">
       <PageTitle>{t("photos.people.title")}</PageTitle>
-      <InlineAlert>{error}</InlineAlert>
       {busy > 0 && (
         <p role="status" className="text-sm text-pretty text-muted-foreground">
           {t("photos.people.processing", { count: busy.toLocaleString("nl-NL") })}
@@ -96,6 +97,6 @@ export function PeopleClient({ initial, status }: { initial: PhotoPerson[] | nul
       <Link href="/photos/devices" className="flex min-h-11 items-center self-start text-sm text-muted-foreground underline underline-offset-4">
         {t("photos.people.serverLink")}
       </Link>
-    </div>
+    </ActionErrorScope>
   );
 }

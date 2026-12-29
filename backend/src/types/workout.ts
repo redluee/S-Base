@@ -18,3 +18,8 @@ export type ExerciseSuggestion = ReturnType<WorkoutSuggestions["exercises"]>[num
 export type SearchSuggestion = ReturnType<WorkoutSuggestions["search"]>[number];
 export type WorkoutStatsSummary = ReturnType<WorkoutStats["summary"]>;
 export type { ExerciseRecord } from "../modules/workout/workout-records";
+export type {
+  SessionUpdateInput,
+  TemplateCreateInput,
+  TemplateUpdateInput,
+} from "../modules/workout/workout-schemas";

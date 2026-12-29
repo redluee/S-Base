@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import type { PhotoDevice, PhotoStatus } from "@backend/types/photos";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { InlineAlert } from "@/components/ui/inline-alert";
 import { photosApi } from "@/lib/api/photos";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
+import { useServerState } from "@/lib/use-server-state";
 import { PairingCard } from "./pairing-card";
 import { ServerStatus } from "./server-status";
 import { PageTitle } from "../shared/states";
@@ -17,9 +18,10 @@ const REFRESH_MS = 5000;
 const moment = (iso: string) => new Date(iso).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export function DevicesClient({ initialDevices, initialStatus }: { initialDevices: PhotoDevice[] | null; initialStatus: PhotoStatus | null }) {
-  const [devices, setDevices] = useState(initialDevices);
-  const [status, setStatus] = useState(initialStatus);
-  const { error, report, clear } = useActionError();
+  const [devices, setDevices] = useServerState(initialDevices);
+  const [status, setStatus] = useServerState(initialStatus);
+  const actionError = useActionError();
+  const { report, clear } = actionError;
   const { confirm, dialog } = useConfirm();
 
   const refresh = useCallback(async () => {
@@ -30,7 +32,7 @@ export function DevicesClient({ initialDevices, initialStatus }: { initialDevice
     } catch (err) {
       report(err, "photos.devices.loadFailed");
     }
-  }, [report]);
+  }, [report, setDevices, setStatus]);
 
   useEffect(() => {
     const timer = setInterval(refresh, REFRESH_MS);
@@ -49,9 +51,8 @@ export function DevicesClient({ initialDevices, initialStatus }: { initialDevice
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-4">
+    <ActionErrorScope state={actionError} className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-4">
       <PageTitle>{t("photos.devices.title")}</PageTitle>
-      <InlineAlert>{error}</InlineAlert>
       <PairingCard />
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-semibold">{t("photos.devices.linked")}</h2>
@@ -78,6 +79,6 @@ export function DevicesClient({ initialDevices, initialStatus }: { initialDevice
         <p>{t("photos.devices.install")}</p>
       </section>
       {dialog}
-    </div>
+    </ActionErrorScope>
   );
 }

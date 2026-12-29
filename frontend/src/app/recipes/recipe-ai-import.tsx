@@ -8,16 +8,31 @@ import { api } from "@/lib/api";
 import { apiErrorMessage } from "@/lib/api/core";
 import { t } from "@/lib/lang";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Textarea } from "@/components/ui/textarea";
 
-export function RecipeAiImport({ onDraft }: { onDraft: (draft: RecipeDraft) => void }) {
+export function RecipeAiImport({
+  onDraft,
+  formHasInput,
+}: {
+  onDraft: (draft: RecipeDraft) => void;
+  formHasInput: boolean;
+}) {
+  const { confirm, dialog } = useConfirm();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
   async function generate() {
+    const replace =
+      !formHasInput ||
+      (await confirm(t("recipes.importReplaceTitle"), {
+        description: t("recipes.importReplaceText"),
+        confirmLabel: t("recipes.importReplaceConfirm"),
+      }));
+    if (!replace) return;
     setLoading(true);
     setError(null);
     try {
@@ -66,6 +81,7 @@ export function RecipeAiImport({ onDraft }: { onDraft: (draft: RecipeDraft) => v
         className="bg-white/5 border-border min-h-[120px] max-h-[40vh] transition-all duration-150 focus-visible:border-brand/50"
       />
       <InlineAlert>{error}</InlineAlert>
+      {dialog}
       <Button
         type="button"
         variant="outline"

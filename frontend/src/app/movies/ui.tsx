@@ -3,7 +3,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Search } from "lucide-react";
 import { t } from "@/lib/lang";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 /** Joins class names. Do not use `cn()`/tailwind-merge with mov-* tokens: it confuses `text-mov-<size>` with colours. */
 export function cx(...classes: (string | false | null | undefined)[]): string {
@@ -127,11 +127,6 @@ export function Notice({ children, error = false }: { children: ReactNode; error
       {children}
     </p>
   );
-}
-
-/** Screen heading (h2, Space Grotesk 34px). One per screen. */
-export function ScreenTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <h2 className={cx("font-mov-display text-mov-title text-mov-strong", className)}>{children}</h2>;
 }
 
 /** Quiet centred line for an empty list ("Nog geen films."). */

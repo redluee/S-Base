@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MovieDetail, MovieEntryState } from "@backend/types/movies";
 import { apiErrorMessage } from "@/lib/api/core";
@@ -15,7 +15,8 @@ import { HeartIcon } from "../../heart-icon";
 import { LogSheet } from "../../log-sheet";
 import { MovieArt } from "../../movie-art";
 import { Action, Notice, cx } from "../../ui";
-import { usePress } from "../../use-press";
+import { usePress } from "@/components/motion/use-press";
+import { useServerState } from "@/lib/use-server-state";
 
 export interface MovieDetailClientProps {
   /** Server-fetched detail; the client refetches `/movies/movie/:tconst` after its own mutations. */
@@ -26,7 +27,7 @@ type Busy = "watchlist" | "dismiss" | "rating" | "favourite" | null;
 
 export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
   const router = useRouter();
-  const [movie, setMovie] = useState(initial);
+  const [movie, setMovie] = useServerState(initial);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState("");
   const [logOpen, setLogOpen] = useState(false);
@@ -42,20 +43,15 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
     } catch {
       return;
     }
-  }, [movie.tconst]);
+  }, [movie.tconst, setMovie]);
 
   const applyEntry = useCallback(
     (next: MovieEntryState | null) => {
       setMovie((current) => ({ ...current, entry: next }));
       void refresh();
     },
-    [refresh],
+    [refresh, setMovie],
   );
-
-  // A Back/Forward navigation can restore a cached payload: refresh once on mount so earlier mutations show.
-  useEffect(() => {
-    void Promise.resolve().then(refresh);
-  }, [refresh]);
 
   const mutate = async (kind: Exclude<Busy, null>, action: () => Promise<MovieEntryState | null>) => {
     setBusy(kind);
@@ -134,7 +130,7 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
       <div className="relative -mt-14 grid gap-5 px-5 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10 lg:px-0">
         <div className="flex min-w-0 flex-col gap-5">
           <header className="animate-mov-rise flex flex-col gap-3">
-            {movie.year !== null && <span className="mov-eyebrow-sm text-mov-muted tabular-nums">{movie.year}</span>}
+            {movie.year !== null && <span className="mov-eyebrow-sm text-mov-soft tabular-nums lg:text-mov-muted">{movie.year}</span>}
             <div className="flex flex-col gap-1.5">
               <h1 className="font-mov-display text-[40px] leading-[1.02] font-bold tracking-[-0.02em] text-balance break-words text-mov-strong lg:text-[clamp(40px,4vw,56px)]">
                 {movie.title}

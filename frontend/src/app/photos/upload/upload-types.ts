@@ -1,4 +1,4 @@
-import type { PhotoUploadDone, PhotoUploadStart } from "@backend/types/photos";
+import type { PhotoUploadBody, PhotoUploadDone, PhotoUploadStart } from "@backend/types/photos";
 
 export interface UploadSource {
   name: string;
@@ -13,17 +13,8 @@ export interface UploadInput {
   folder?: string;
 }
 
-export interface UploadStartBody {
-  name: string;
-  size: number;
-  sha256?: string;
-  modifiedAt?: string;
-  folder?: string;
-  eventId?: string;
-}
-
 export interface UploadTransport {
-  start: (body: UploadStartBody) => Promise<PhotoUploadStart>;
+  start: (body: PhotoUploadBody) => Promise<PhotoUploadStart>;
   chunk: (id: string, offset: number, chunk: Blob, signal: AbortSignal) => Promise<{ offset: number }>;
   finish: (id: string) => Promise<PhotoUploadDone>;
   cancel?: (id: string) => Promise<unknown>;

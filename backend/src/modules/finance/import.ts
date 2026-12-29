@@ -199,6 +199,7 @@ export class FinanceImport {
               description: entry.description,
               counterpartyKey: entry.counterparty ? accountNumberKey(userId, entry.counterparty) : null,
               counterparty: entry.counterparty || null,
+              method: entry.method,
             })
             .onConflictDoNothing()
             .returning({ id: transactions.id })
@@ -206,17 +207,18 @@ export class FinanceImport {
           if (inserted) {
             result.transactionsInserted++;
             insertedIds.add(inserted.id);
-          } else if (entry.counterparty) {
-            tx.update(transactions)
-              .set({ counterparty: entry.counterparty })
-              .where(
-                and(
-                  eq(transactions.accountId, account.id),
-                  eq(transactions.fingerprint, fingerprint),
-                  isNull(transactions.counterparty),
-                ),
-              )
-              .run();
+          } else {
+            const existing = and(eq(transactions.accountId, account.id), eq(transactions.fingerprint, fingerprint));
+            if (entry.counterparty)
+              tx.update(transactions)
+                .set({ counterparty: entry.counterparty })
+                .where(and(existing, isNull(transactions.counterparty)))
+                .run();
+            if (entry.method)
+              tx.update(transactions)
+                .set({ method: entry.method })
+                .where(and(existing, isNull(transactions.method)))
+                .run();
           }
         }
         const prior = tx.select().from(transactions).where(eq(transactions.accountId, account.id)).all();
@@ -235,15 +237,19 @@ export class FinanceImport {
             .all()
         : [];
       if (inactiveRules.length) {
-        const sourceKeys = new Set(
-          this.transactions
-            .periodTransactions(userId, "1900-01-01", "9999-12-31")
-            .filter((entry) => insertedIds.has(entry.id) && entry.amountCents < 0 && !entry.internalTransfer)
-            .map(subscriptionSourceKey),
-        );
-        const groups = new Set(
-          inactiveRules.filter((rule) => sourceKeys.has(rule.sourceKey)).map((rule) => rule.groupKey),
-        );
+        const groupOf = new Map(inactiveRules.map((rule) => [rule.sourceKey, rule.groupKey]));
+        const latestKnown = new Map<string, string>();
+        const latestImported = new Map<string, string>();
+        for (const entry of this.transactions.periodTransactions(userId, "1900-01-01", "9999-12-31")) {
+          if (entry.amountCents >= 0 || entry.internalTransfer) continue;
+          const groupKey = groupOf.get(subscriptionSourceKey(entry));
+          if (!groupKey) continue;
+          const latest = insertedIds.has(entry.id) ? latestImported : latestKnown;
+          if (entry.date > (latest.get(groupKey) ?? "")) latest.set(groupKey, entry.date);
+        }
+        const groups = [...latestImported]
+          .filter(([groupKey, date]) => date > (latestKnown.get(groupKey) ?? ""))
+          .map(([groupKey]) => groupKey);
         for (const groupKey of groups) {
           tx.update(preferences)
             .set({ inactive: false })

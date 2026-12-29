@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { FOLDER_TYPES, type FolderType } from "@backend/shared/minecraft";
 import { api, type McFileInfo, type McServer } from "@/lib/api";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formatFileSize } from "../../file-size";
 import { t } from "@/lib/lang";
@@ -185,11 +185,11 @@ export default function FileManagerPage() {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
       {dialog}
-      <InlineAlert>{error ?? notice}</InlineAlert>
+      <PageAlert>{error ?? notice}</PageAlert>
       <div className="flex items-center gap-4 mb-6">
-        <Link href={`/games/minecraft/${slug}`} className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
+        <Link href={`/games/minecraft/${slug}`} aria-label={t("Back")} className="flex size-11 items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 transition-colors">
           <ArrowLeft className="size-5" />
         </Link>
         <div>
@@ -206,7 +206,8 @@ export default function FileManagerPage() {
           <button
             key={tName}
             onClick={() => setTab(tName)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${tab === tName ? "bg-brand text-zinc-950" : "bg-zinc-900 text-zinc-400 hover:text-zinc-200"}`}
+            aria-pressed={tab === tName}
+            className={`min-h-11 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${tab === tName ? "bg-brand text-zinc-950" : "bg-zinc-900 text-zinc-400 hover:text-zinc-200"}`}
           >
             {t(tName.charAt(0).toUpperCase() + tName.slice(1))}
           </button>
@@ -214,15 +215,15 @@ export default function FileManagerPage() {
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <label className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm font-semibold cursor-pointer transition-colors w-fit">
+        <label className="flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm font-semibold cursor-pointer transition-colors w-fit has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
           {uploading ? <Loader2 className="size-4 animate-spin" /> : <UploadIcon className="size-4" />}
           {uploadProgress ? `${t("Uploading files...")} (${uploadProgress.current}/${uploadProgress.total})` : t("Upload files")}
-          <input type="file" multiple className="hidden" onChange={handleUpload} disabled={uploading} />
+          <input type="file" multiple className="sr-only" onChange={handleUpload} disabled={uploading} />
         </label>
         
         <div className="flex flex-wrap items-center gap-2">
           <Select value={sourceSlug} onValueChange={(v) => handleSourceSlugChange(v ?? "")}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger aria-label={t("Copy from server")} className="w-[180px]">
               <SelectValue placeholder={t("Copy from server")} />
             </SelectTrigger>
             <SelectContent>
@@ -235,7 +236,7 @@ export default function FileManagerPage() {
           {sourceSlug && sourceFiles.length > 0 && (
             <>
               <Select value={selectedSourceFile} onValueChange={(v) => setSelectedSourceFile(v ?? "")}>
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger aria-label={t("Select file")} className="w-[200px]">
                   <SelectValue placeholder={t("Select file")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -259,28 +260,36 @@ export default function FileManagerPage() {
         ) : files.length === 0 ? (
           <div className="p-12 text-center text-zinc-500">{t("No files yet.")}</div>
         ) : (
-          <table className="w-full text-sm text-left">
-            <thead className="bg-zinc-950/50 text-zinc-400 text-xs uppercase">
+          <table className="w-full table-fixed text-sm text-left">
+            <thead className="bg-zinc-950/50 text-zinc-400 text-xs">
               <tr>
-                <th className="px-6 py-3 font-semibold">{t("Name")}</th>
-                <th className="px-6 py-3 font-semibold">{t("Size")}</th>
-                <th className="px-6 py-3 font-semibold">{t("Modified")}</th>
-                <th className="px-6 py-3 font-semibold text-right">{t("Actions")}</th>
+                <th className="px-4 sm:px-6 py-3 font-semibold">{t("Name")}</th>
+                <th className="hidden sm:table-cell w-28 px-6 py-3 font-semibold">{t("Size")}</th>
+                <th className="hidden sm:table-cell w-48 px-6 py-3 font-semibold">{t("Modified")}</th>
+                <th className="w-20 px-4 py-3 font-semibold text-right"><span className="sr-only">{t("Actions")}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {files.map((f) => (
-                <tr key={f.name} className="hover:bg-zinc-800/50">
-                  <td className="px-6 py-3 font-medium text-zinc-200">{f.name}</td>
-                  <td className="px-6 py-3 text-zinc-400" title={typeof f.size === "number" ? `${f.size.toLocaleString()} bytes` : undefined}>{formatFileSize(f.size)}</td>
-                  <td className="px-6 py-3 text-zinc-400">{f.modified ? new Date(f.modified).toLocaleString() : "-"}</td>
-                  <td className="px-6 py-3 text-right space-x-2">
-                    <Button size="icon" variant="ghost" className="size-8 text-red-400 hover:bg-red-500/20" onClick={() => handleDelete(f.name)}>
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+              {files.map((f) => {
+                const modified = f.modified ? new Date(f.modified).toLocaleString("nl-NL", { dateStyle: "short", timeStyle: "short" }) : "-";
+                return (
+                  <tr key={f.name} className="hover:bg-zinc-800/50">
+                    <td className="px-4 sm:px-6 py-3 font-medium text-zinc-200 break-words">
+                      {f.name}
+                      <span className="mt-0.5 block text-xs font-normal text-zinc-400 sm:hidden">
+                        {formatFileSize(f.size)} • {modified}
+                      </span>
+                    </td>
+                    <td className="hidden sm:table-cell px-6 py-3 text-zinc-400" title={typeof f.size === "number" ? `${f.size.toLocaleString("nl-NL")} bytes` : undefined}>{formatFileSize(f.size)}</td>
+                    <td className="hidden sm:table-cell px-6 py-3 text-zinc-400">{modified}</td>
+                    <td className="px-4 py-1 text-right">
+                      <Button size="icon" variant="ghost" className="size-11 text-red-400 hover:bg-red-500/20" aria-label={`${t("Delete")}: ${f.name}`} onClick={() => handleDelete(f.name)}>
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

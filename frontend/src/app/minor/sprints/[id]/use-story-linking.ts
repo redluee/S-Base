@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { useState, useEffect } from "react";
 import type { MinorSprint, MinorSprintFull, MinorStory, MinorStoryWithSprint } from "@/lib/api";
 
-export function useStoryLinking(sprint: MinorSprintFull, setSprint: React.Dispatch<React.SetStateAction<MinorSprintFull>>, reloadSprint: (keepLocalEvals?: boolean) => Promise<void>, setViewingStoryId: (id: number | null) => void, report: (err: unknown, fallbackKey: string) => void) {
+export function useStoryLinking(sprint: MinorSprintFull, setSprint: React.Dispatch<React.SetStateAction<MinorSprintFull>>, reloadSprint: () => Promise<void>, setViewingStoryId: (id: number | null) => void, report: (err: unknown, fallbackKey: string) => void) {
   const [isUnlinkModalOpen, setIsUnlinkModalOpen] = useState(false);
   const [storyToUnlink, setStoryToUnlink] = useState<MinorStory | null>(null);
   const [targetSprintIdForUnlink, setTargetSprintIdForUnlink] = useState<string>("");

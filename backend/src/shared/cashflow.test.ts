@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm } from "./cashflow";
+import { computeInvoiceStatus, computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm } from "./cashflow";
 
 describe("computePaymentDueDate", () => {
   it("adds the payment term in days to the invoice date", () => {
@@ -23,5 +23,24 @@ describe("isValidPaymentTerm", () => {
   it("accepts whole days from 1 to 365", () => {
     expect([1, 14, 365].map(isValidPaymentTerm)).toEqual([true, true, true]);
     expect([0, -1, 366, 14.5, Number.NaN].map(isValidPaymentTerm)).toEqual([false, false, false, false, false]);
+  });
+});
+
+describe("computeInvoiceStatus", () => {
+  const due = Date.parse("2026-01-15T00:00:00Z");
+  const statusAt = (now: string) =>
+    computeInvoiceStatus("sent", due, Date.parse("2026-01-01T00:00:00Z"), Date.parse(now));
+
+  it("calls an invoice overdue from the day after its due date", () => {
+    expect(statusAt("2026-01-15T08:00:00Z")).toBe("sent");
+    expect(statusAt("2026-01-15T22:59:00Z")).toBe("sent");
+    expect(statusAt("2026-01-15T23:01:00Z")).toBe("overdue");
+    expect(statusAt("2026-01-16T08:00:00Z")).toBe("overdue");
+  });
+
+  it("leaves drafts and paid invoices as they are", () => {
+    const later = Date.parse("2026-02-01T00:00:00Z");
+    expect(computeInvoiceStatus("draft", due, null, later)).toBe("draft");
+    expect(computeInvoiceStatus("paid", due, null, later)).toBe("paid");
   });
 });

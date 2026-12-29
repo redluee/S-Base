@@ -80,11 +80,6 @@ export function subscriptionCounts(entries: readonly Pick<FinanceSubscription, "
   return { active, inactive: entries.length - active };
 }
 
-/** Page holding the most recent payments (the API pages oldest first, 50 per page). */
-export function lastPaymentsPage(total: number, pageSize = 50): number {
-  return Math.max(1, Math.ceil(total / pageSize));
-}
-
 /** Payments sorted newest first (date, then id), without duplicates. */
 export function newestPaymentsFirst(...lists: readonly (readonly FinanceTransaction[])[]): FinanceTransaction[] {
   const byId = new Map<number, FinanceTransaction>();
@@ -94,34 +89,19 @@ export function newestPaymentsFirst(...lists: readonly (readonly FinanceTransact
 
 export type PaymentPageLoader = (page: number) => Promise<FinanceTransactionPage>;
 
-/** Loaded payment history: rows newest first, `page` is the oldest API page loaded (older pages remain when > 1). */
+/** Loaded payment history: rows newest first, `page` is the last API page loaded (the API pages newest first). */
 export interface PaymentHistory {
   rows: FinanceTransaction[];
   page: number;
-  total: number;
+  hasOlder: boolean;
 }
 
-/**
- * Loads the newest payments. The API pages oldest first, so this starts at the last page (from the expected
- * count, corrected once when the count changed) and also takes the page before it when the last one is short.
- */
-export async function loadLatestPayments(loadPage: PaymentPageLoader, expectedTotal: number, minRows = 10): Promise<PaymentHistory> {
-  let result = await loadPage(lastPaymentsPage(expectedTotal));
-  const last = lastPaymentsPage(result.total, result.pageSize);
-  if (result.page !== last) result = await loadPage(last);
-  let rows = newestPaymentsFirst(result.entries);
-  let page = result.page;
-  if (rows.length < minRows && page > 1) {
-    const previous = await loadPage(page - 1);
-    rows = newestPaymentsFirst(rows, previous.entries);
-    page = previous.page;
-  }
-  return { rows, page, total: result.total };
-}
-
-/** Loads the next older page and appends it to the history. */
-export async function loadOlderPayments(loadPage: PaymentPageLoader, history: PaymentHistory): Promise<PaymentHistory> {
-  if (history.page <= 1) return history;
-  const result = await loadPage(history.page - 1);
-  return { rows: newestPaymentsFirst(history.rows, result.entries), page: result.page, total: result.total };
+/** Loads the newest page of payments, or the next older page after `history`. */
+export async function loadPayments(loadPage: PaymentPageLoader, history?: PaymentHistory): Promise<PaymentHistory> {
+  const result = await loadPage((history?.page ?? 0) + 1);
+  return {
+    rows: newestPaymentsFirst(history?.rows ?? [], result.entries),
+    page: result.page,
+    hasOlder: result.page * result.pageSize < result.total,
+  };
 }

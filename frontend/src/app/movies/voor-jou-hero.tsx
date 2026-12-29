@@ -7,7 +7,7 @@ import { MovieArt } from "./movie-art";
 import { recMeta } from "./rec-meta";
 import { CheckIcon, PlusIcon, movieInk, recHref, useCountUp } from "./rec-shared";
 import { Action, cx } from "./ui";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 
 const linkButton =
   "mov-press mov-focus inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-mov-raised px-6 text-sm font-semibold text-mov-fg";

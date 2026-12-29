@@ -38,10 +38,16 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
   const [message, setMessage] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const editVersion = useRef(0);
+
+  const edited = () => {
+    editVersion.current += 1;
+    setStatus("idle");
+  };
 
   const set = <K extends keyof ResumeProfile>(key: K, value: ResumeProfile[K]) => {
     setP((prev) => ({ ...prev, [key]: value }));
-    setStatus("idle");
+    edited();
   };
 
   const toLines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -71,6 +77,7 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    const sentVersion = editVersion.current;
     setStatus("saving");
     try {
       const saved = await api.resume.profile.update({
@@ -85,10 +92,12 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
         links: p.links,
         sections: p.sections.map((s) => ({ ...s, items: toLines(sectionItemsText[s.id] ?? "") })),
       });
+      setMessage("");
+      // Typed on while saving: that text is newer than the answer
+      if (editVersion.current !== sentVersion) return;
       setP(saved);
       setSectionItemsText(Object.fromEntries(saved.sections.map((s) => [s.id, s.items.join("\n")])));
       setStatus("saved");
-      setMessage("");
     } catch (err) {
       setStatus("error");
       setMessage(apiErrorMessage(err, "Er ging iets mis"));
@@ -126,7 +135,7 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
       <Section title={t("Profielfoto")}>
         <div className="flex items-center gap-4">
           <div
-            className={`size-24 bg-zinc-800 border border-border overflow-hidden shrink-0 flex items-center justify-center text-zinc-600 text-xs ${
+            className={`size-24 bg-zinc-800 border border-border overflow-hidden shrink-0 flex items-center justify-center text-zinc-300 text-xs ${
               p.photoShape === "circle" ? "rounded-full" : "rounded-md"
             }`}
           >
@@ -248,7 +257,7 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
         {p.sections.map((s: ResumeSection) => (
           <div key={s.id} className="space-y-1.5 border border-border rounded-xl p-3">
             <div className="flex items-center gap-2">
-              <input
+              <input aria-label={t("Titel van de sectie")}
                 className={`${inputCls} flex-1`}
                 placeholder={t("Titel van de sectie")}
                 value={s.title}
@@ -265,12 +274,13 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
               </button>
             </div>
             <textarea
+              aria-label={s.title || t("resume.sectionItems")}
               rows={4}
               className={`${inputCls} py-2 resize-y`}
               value={sectionItemsText[s.id] ?? ""}
               onChange={(e) => {
                 setSectionItemsText((prev) => ({ ...prev, [s.id]: e.target.value }));
-                setStatus("idle");
+                edited();
               }}
             />
           </div>

@@ -28,14 +28,14 @@ export function GameplaySection({ activeTab, props, isRunning, handleChange, han
               {matchesSearch("gamemode", "Game Mode") && (
                 <div className="space-y-1.5 p-3.5 rounded-xl bg-black/20 border border-white/5">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Game Mode")}</Label>
+                    <Label htmlFor="prop-gamemode" className="text-zinc-200">{t("Game Mode")}</Label>
                     {renderStatusBadge("gamemode")}
                   </div>
                   <Select
                     value={props["gamemode"] || "survival"}
                     onValueChange={(v) => handleChange("gamemode", v ?? "survival")}
                   >
-                    <SelectTrigger className="bg-black/40 border-white/10">
+                    <SelectTrigger id="prop-gamemode" className="bg-black/40 border-white/10">
                       <SelectValue placeholder={t("Select mode")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -52,14 +52,14 @@ export function GameplaySection({ activeTab, props, isRunning, handleChange, han
               {matchesSearch("difficulty", "Difficulty") && (
                 <div className="space-y-1.5 p-3.5 rounded-xl bg-black/20 border border-white/5">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Difficulty")}</Label>
+                    <Label htmlFor="prop-difficulty" className="text-zinc-200">{t("Difficulty")}</Label>
                     {renderStatusBadge("difficulty")}
                   </div>
                   <Select
-                    value={props["difficulty"] || "normal"}
-                    onValueChange={(v) => handleChange("difficulty", v ?? "normal")}
+                    value={props["difficulty"] || "easy"}
+                    onValueChange={(v) => handleChange("difficulty", v ?? "easy")}
                   >
-                    <SelectTrigger className="bg-black/40 border-white/10">
+                    <SelectTrigger id="prop-difficulty" className="bg-black/40 border-white/10">
                       <SelectValue placeholder={t("Select difficulty")} />
                     </SelectTrigger>
                     <SelectContent>

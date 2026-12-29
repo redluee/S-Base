@@ -149,6 +149,21 @@ describe("upload type policy", () => {
     expect(avifServed.headers.get("content-disposition")).toBeNull();
   });
 
+  it("lets the app itself show a pdf in a frame, and nothing else", async () => {
+    const cookie = await login("admin");
+    for (const [ext, frame] of [
+      ["pdf", "SAMEORIGIN"],
+      ["png", "DENY"],
+    ]) {
+      const name = `${crypto.randomUUID()}.${ext}`;
+      await placeFile(name, "content");
+      const res = await call(cookie, "GET", `/api/uploads/${name}`);
+      expect([res.status, res.headers.get("x-frame-options")]).toEqual([200, frame]);
+    }
+    const missing = await call(cookie, "GET", "/api/cashflow/clients");
+    expect(missing.headers.get("x-frame-options")).toBe("DENY");
+  });
+
   it("SEC-03: legacy html/svg uploads are served as downloads and resume photos are not exposed", async () => {
     const cookie = await login("admin");
     const html = `${crypto.randomUUID()}.html`;

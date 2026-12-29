@@ -1,5 +1,5 @@
 import { request as clientRequest, uploadFormDataWithProgress, type Fetcher } from "./core";
-import type { WineScan } from "@backend/types/recipes";
+import type { WineCreateInput, WineScan, WineUpdateInput } from "@backend/types/recipes";
 import type { Wine } from "./types";
 
 export const createWinesApi = (request: Fetcher) => ({
@@ -13,9 +13,9 @@ export const createWinesApi = (request: Fetcher) => ({
     return request<Wine[]>(`/wines${qs ? `?${qs}` : ""}`);
   },
   get: (id: number) => request<Wine>(`/wines/${id}`),
-  create: (data: unknown) =>
+  create: (data: WineCreateInput) =>
     request<Wine>("/wines", { method: "POST", body: JSON.stringify(data) }),
-  update: (id: number, data: unknown) =>
+  update: (id: number, data: WineUpdateInput) =>
     request<Wine>(`/wines/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   delete: (id: number) =>
     request<{ success: boolean }>(`/wines/${id}`, { method: "DELETE" }),

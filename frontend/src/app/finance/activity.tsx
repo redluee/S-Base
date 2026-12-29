@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import type { FinanceTransaction } from "@backend/types/finance";
+import { Search, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import { ActivityRow } from "./activity-row";
+import { ActivitySearch } from "./activity-search";
 import {
   ACTIVITY_PAGE,
   activityGroupings,
@@ -29,19 +31,29 @@ import {
   formatOutgoingMoney,
   formatSignedMoney,
 } from "./lib/finance-format";
+import { emptySearch, isSearching, searchTransactions } from "./lib/finance-search";
 import type { ActivityProps } from "./screen-types";
 import { Segmented } from "./segmented";
-import { Action, EmptyNote, Notice, ScreenTitle, Select, cx, fieldLabelClass } from "./ui";
+import { useFinanceTransactions } from "./use-finance-transactions";
+import { Action, EmptyNote, Notice, RoundButton, ScreenTitle, Select, cx, fieldLabelClass } from "./ui";
 
 const ROW_STAGGER = 14;
+const SEARCH_START = "1900-01-01";
 
-export function Activity({ data, report, period, periodLabel, periodSelector, transactions, invalidateTransactions }: ActivityProps) {
+export function Activity(props: ActivityProps) {
+  const { data, report, today, period, periodLabel, periodSelector } = props;
   const [type, setType] = useState<ActivityType>("all");
   const [sort, setSort] = useState<ActivitySort>("newest");
   const [group, setGroup] = useState<ActivityGrouping>("day");
   const [view, setView] = useState({ key: "", limit: ACTIVITY_PAGE, base: 0 });
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
-  const [kept, setKept] = useState<FinanceTransaction[] | null>(transactions.entries);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState(emptySearch);
+  const searching = isSearching(search);
+  const all = useFinanceTransactions(SEARCH_START, today);
+  const transactions = searching ? all.transactions : props.transactions;
+  const invalidateTransactions = searching ? all.invalidate : props.invalidateTransactions;
+  const [kept, setKept] = useState<FinanceTransaction[] | null>(props.transactions.entries);
 
   const { load } = transactions;
   useEffect(() => load(), [load]);
@@ -49,13 +61,17 @@ export function Activity({ data, report, period, periodLabel, periodSelector, tr
   if (transactions.entries && transactions.entries !== kept) setKept(transactions.entries);
   const entries = transactions.entries ?? (transactions.error ? null : kept);
   const loading = !transactions.entries && !transactions.error;
-  const activity = useMemo(
-    () => (entries ? buildActivity(entries, { type, sort, group }) : null),
-    [entries, type, sort, group],
+  const found = useMemo(
+    () => (entries && searching ? searchTransactions(entries, search) : entries),
+    [entries, searching, search],
   );
-  const totals = activityTotals(type, report.activity, loading ? null : activity);
+  const activity = useMemo(
+    () => (found ? buildActivity(found, { type, sort, group }) : null),
+    [found, type, sort, group],
+  );
+  const totals = activityTotals(type, searching ? undefined : report.activity, loading ? null : activity);
 
-  const listKey = `${transactions.start}|${transactions.end}|${type}|${sort}|${group}`;
+  const listKey = `${transactions.start}|${transactions.end}|${type}|${sort}|${group}|${Object.values(search).join("|")}`;
   const limit = view.key === listKey ? view.limit : ACTIVITY_PAGE;
   const base = view.key === listKey ? view.base : 0;
   const { visible, shown } = visibleActivity(activity?.groups ?? [], limit);
@@ -89,7 +105,7 @@ export function Activity({ data, report, period, periodLabel, periodSelector, tr
         meta = entry.amountCents < 0 ? `${own} → ${other}` : `${other} → ${own}`;
       }
     }
-    if (group !== "day") meta += ` · ${period.period === "month" ? formatDayMonth(entry.date) : formatDayMonthYear(entry.date)}`;
+    if (group !== "day") meta += ` · ${!searching && period.period === "month" ? formatDayMonth(entry.date) : formatDayMonthYear(entry.date)}`;
     return meta;
   };
   const toggle = (id: number) =>
@@ -101,51 +117,95 @@ export function Activity({ data, report, period, periodLabel, periodSelector, tr
   const delay = (index: number): CSSProperties =>
     ({ animationDelay: `${Math.min(Math.max(index - base, 0), ROW_STAGGER) * 28}ms` });
 
+  const typeFilter = (
+    <Segmented
+      label={t("finance.activityScreen.typeLabel")}
+      tone="neutral"
+      value={type}
+      onChange={setType}
+      options={activityTypes.map((value) => ({
+        value,
+        label: t(`finance.activityScreen.type.${value}`),
+        fullLabel: value === "transfer" ? t("finance.activityScreen.type.transferFull") : undefined,
+      }))}
+    />
+  );
+  const viewSelects = (
+    <div className="grid grid-cols-2 gap-2">
+      <label className={fieldLabelClass}>
+        {t("finance.activityScreen.sortLabel")}
+        <Select tone="surface" value={sort} onChange={(event) => setSort(event.target.value as ActivitySort)}>
+          {activitySorts.map((value) => (
+            <option key={value} value={value}>{t(`finance.activityScreen.sort.${value}`)}</option>
+          ))}
+        </Select>
+      </label>
+      <label className={fieldLabelClass}>
+        {t("finance.activityScreen.groupLabel")}
+        <Select tone="surface" value={group} onChange={(event) => setGroup(event.target.value as ActivityGrouping)}>
+          {activityGroupings.map((value) => (
+            <option key={value} value={value}>{t(`finance.activityScreen.group.${value}`)}</option>
+          ))}
+        </Select>
+      </label>
+    </div>
+  );
+
   return (
     <section aria-label={t("finance.transactions")} className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
-      <ScreenTitle>{t("finance.transactions")}</ScreenTitle>
-      {periodSelector}
-
-      <div className={cx("grid grid-cols-2 gap-2 transition-opacity duration-300 sm:grid-cols-3", loading && totals && "opacity-60")}>
-        <ActivityStat
-          label={t("finance.activityScreen.count")}
-          value={totals ? formatCount(totals.count) : EMPTY_VALUE}
-          compact
-        />
-        <ActivityStat label={t("finance.activityScreen.in")} value={totals ? formatSignedMoney(totals.inCents) : EMPTY_VALUE} accent />
-        <ActivityStat label={t("finance.activityScreen.out")} value={totals ? formatOutgoingMoney(totals.outCents) : EMPTY_VALUE} />
+      <div className="flex items-center justify-between gap-3">
+        <ScreenTitle>{t("finance.transactions")}</ScreenTitle>
+        <RoundButton
+          label={t(searchOpen ? "finance.search.close" : "finance.search.open")}
+          aria-expanded={searchOpen}
+          aria-controls="finance-search"
+          onClick={() => {
+            if (searchOpen) setSearch(emptySearch);
+            setSearchOpen(!searchOpen);
+          }}
+        >
+          {searchOpen ? <X className="size-5" aria-hidden="true" /> : <Search className="size-5" aria-hidden="true" />}
+        </RoundButton>
       </div>
+      {searchOpen ? (
+        <>
+          <ActivitySearch
+            value={search}
+            onChange={setSearch}
+            missingMethods={!!entries?.some((entry) => !entry.method)}
+            direction={typeFilter}
+            directionLabel={type === "all" ? "" : t(`finance.activityScreen.type.${type}`)}
+            view={viewSelects}
+          />
+          {!searching && periodSelector}
+          <p role="status" className="px-1 text-fin-meta font-semibold text-fin-muted tabular-nums">
+            {totals
+              ? t("finance.search.summary", {
+                  count: formatCount(totals.count),
+                  income: formatSignedMoney(totals.inCents),
+                  spending: formatOutgoingMoney(totals.outCents),
+                })
+              : EMPTY_VALUE}
+          </p>
+        </>
+      ) : (
+        <>
+          {periodSelector}
 
-      <Segmented
-        label={t("finance.activityScreen.typeLabel")}
-        tone="neutral"
-        value={type}
-        onChange={setType}
-        options={activityTypes.map((value) => ({
-          value,
-          label: t(`finance.activityScreen.type.${value}`),
-          fullLabel: value === "transfer" ? t("finance.activityScreen.type.transferFull") : undefined,
-        }))}
-      />
+          <div className={cx("grid grid-cols-2 gap-2 transition-opacity duration-300 sm:grid-cols-3", loading && totals && "opacity-60")}>
+            <ActivityStat
+              label={t("finance.activityScreen.count")}
+              value={totals ? formatCount(totals.count) : EMPTY_VALUE}
+              compact
+            />
+            <ActivityStat label={t("finance.activityScreen.in")} value={totals ? formatSignedMoney(totals.inCents) : EMPTY_VALUE} accent />
+            <ActivityStat label={t("finance.activityScreen.out")} value={totals ? formatOutgoingMoney(totals.outCents) : EMPTY_VALUE} />
+          </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <label className={fieldLabelClass}>
-          {t("finance.activityScreen.sortLabel")}
-          <Select tone="surface" value={sort} onChange={(event) => setSort(event.target.value as ActivitySort)}>
-            {activitySorts.map((value) => (
-              <option key={value} value={value}>{t(`finance.activityScreen.sort.${value}`)}</option>
-            ))}
-          </Select>
-        </label>
-        <label className={fieldLabelClass}>
-          {t("finance.activityScreen.groupLabel")}
-          <Select tone="surface" value={group} onChange={(event) => setGroup(event.target.value as ActivityGrouping)}>
-            {activityGroupings.map((value) => (
-              <option key={value} value={value}>{t(`finance.activityScreen.group.${value}`)}</option>
-            ))}
-          </Select>
-        </label>
-      </div>
+          {typeFilter}
+          {viewSelects}
+        </>
+      )}
 
       {transactions.error && (
         <div className="flex flex-col items-start gap-3">
@@ -157,14 +217,14 @@ export function Activity({ data, report, period, periodLabel, periodSelector, tr
       {!entries && loading && <ActivitySkeleton />}
 
       {entries && activity && activity.list.length === 0 && (
-        <EmptyNote>{t(entries.length === 0 ? "finance.transactions.empty" : "finance.activityScreen.noMatch")}</EmptyNote>
+        <EmptyNote>{t(entries.length === 0 && !searching ? "finance.transactions.empty" : "finance.activityScreen.noMatch")}</EmptyNote>
       )}
 
       {activity && activity.list.length > 0 && (
         <div
           key={listKey}
           aria-busy={loading}
-          aria-label={t("finance.activityScreen.listLabel", { period: periodLabel })}
+          aria-label={searching ? t("finance.search.results") : t("finance.activityScreen.listLabel", { period: periodLabel })}
           role="region"
           inert={loading}
           className={cx("flex flex-col gap-[18px] transition-opacity duration-300", loading && "opacity-60")}

@@ -1,4 +1,5 @@
 import { PHOTO_CHUNK_BYTES, PHOTO_MAX_BYTES, photoKindOf } from "@backend/shared/photos";
+import { USER_CHANGED_KEY } from "@backend/shared/session";
 import type { UploadInput, UploadItem, UploadSnapshot, UploadState, UploadTransport } from "./upload-types";
 
 export type { UploadInput, UploadItem, UploadSnapshot, UploadState, UploadTransport } from "./upload-types";
@@ -28,7 +29,7 @@ interface Job {
 interface Failure {
   status?: number;
   message?: string;
-  data?: { offset?: unknown };
+  data?: { offset?: unknown; error?: unknown };
 }
 
 const RETRYABLE = [0, 404, 408, 409, 429];
@@ -116,6 +117,11 @@ export class UploadEngine {
     this.drop(this.jobs.filter((job) => !FINISHED.includes(job.item.state)));
   }
 
+  /** Forgets everything, for example because someone else uses the page now. */
+  reset(): void {
+    this.drop(this.jobs);
+  }
+
   clearFinished(): void {
     this.jobs = this.jobs.filter((job) => !FINISHED.includes(job.item.state));
     this.emit();
@@ -157,7 +163,7 @@ export class UploadEngine {
         const failure = reason as Failure;
         const status = failure.status ?? 0;
         progress.attempts += 1;
-        const retry = status >= 500 || RETRYABLE.includes(status);
+        const retry = failure.data?.error !== USER_CHANGED_KEY && (status >= 500 || RETRYABLE.includes(status));
         if (!retry || progress.attempts >= this.options.maxAttempts) {
           return this.patch(job, { state: "error", error: failure.message });
         }

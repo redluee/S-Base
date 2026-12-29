@@ -90,7 +90,7 @@ export function BulletsBlock({
                     <button
                       type="button"
                       onClick={() => setListStyle("bullets")}
-                      className={`px-2.5 py-1 rounded transition-all cursor-pointer ${
+                      className={`max-sm:min-h-11 px-2.5 py-1 rounded transition-all cursor-pointer ${
                         listStyle === "bullets"
                           ? "bg-zinc-800 text-white font-semibold shadow-sm"
                           : "text-zinc-400 hover:text-zinc-200"
@@ -101,7 +101,7 @@ export function BulletsBlock({
                     <button
                       type="button"
                       onClick={() => setListStyle("steps")}
-                      className={`px-2.5 py-1 rounded transition-all cursor-pointer ${
+                      className={`max-sm:min-h-11 px-2.5 py-1 rounded transition-all cursor-pointer ${
                         listStyle === "steps"
                           ? "bg-zinc-800 text-white font-semibold shadow-sm"
                           : "text-zinc-400 hover:text-zinc-200"
@@ -113,7 +113,7 @@ export function BulletsBlock({
                   <button
                     type="button"
                     onClick={() => setBullets((prev) => [...prev, ""])}
-                    className="text-brand hover:underline flex items-center gap-1 text-xs font-medium cursor-pointer"
+                    className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1 text-xs font-medium cursor-pointer"
                   >
                     <Plus className="size-3.5" />
                     <span>{t("Punt toevoegen")}</span>
@@ -126,7 +126,7 @@ export function BulletsBlock({
                       <span className="text-zinc-500 font-mono text-xs w-5 text-center shrink-0">
                         {listStyle === "steps" ? `${idx + 1}.` : "•"}
                       </span>
-                      <input
+                      <input aria-label={t("bijv. API endpoints gerealiseerd volgens specificatie...")}
                         type="text"
                         value={b}
                         onChange={(e) => {
@@ -134,13 +134,13 @@ export function BulletsBlock({
                           setBullets((prev) => prev.map((item, i) => (i === idx ? val : item)));
                         }}
                         placeholder={t("bijv. API endpoints gerealiseerd volgens specificatie...")}
-                        className="flex-1 bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-brand"
+                        className="max-sm:min-h-11 flex-1 bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-brand"
                       />
                       {bullets.length > 1 && (
                         <button
                           type="button"
                           onClick={() => setBullets((prev) => prev.filter((_, i) => i !== idx))}
-                          className="p-1.5 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-900 transition-colors cursor-pointer"
+                          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-900 transition-colors cursor-pointer"
                           title={t("Verwijderen")}
                         >
                           <Trash2 className="size-3.5" />
@@ -185,7 +185,7 @@ export function WebsitesBlock({
                       setWebsites((prev) => [...prev, { title: "", url: "" }]);
                       onExpand();
                     }}
-                    className="text-brand hover:underline flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 hover:border-brand/40 text-xs font-medium cursor-pointer transition-colors"
+                    className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 hover:border-brand/40 text-xs font-medium cursor-pointer transition-colors"
                   >
                     <Plus className="size-3.5" />
                     <span>{t("Website toevoegen")}</span>
@@ -199,7 +199,7 @@ export function WebsitesBlock({
                       className="p-2.5 rounded-xl bg-zinc-900/90 border border-white/10 space-y-2"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,6fr)_minmax(0,5fr)_auto] gap-2 items-center">
-                        <input
+                        <input aria-label={t("Weergavenaam (bijv. Live Applicatie, Staging Omgeving)")}
                           type="text"
                           value={site.title || site.name || ""}
                           onChange={(e) => {
@@ -209,10 +209,11 @@ export function WebsitesBlock({
                             );
                           }}
                           placeholder={t("Weergavenaam (bijv. Live Applicatie, Staging Omgeving)")}
-                          className="min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-brand font-medium"
+                          className="max-sm:min-h-11 min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-brand font-medium"
                         />
                         <input
                           type="text"
+                          aria-label={t("Link")}
                           value={site.url}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -221,7 +222,7 @@ export function WebsitesBlock({
                             );
                           }}
                           placeholder="https://..."
-                          className="min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-brand"
+                          className="max-sm:min-h-11 min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-brand"
                         />
                         <div className="flex items-center justify-end gap-1">
                           {site.url.trim().length > 0 && (
@@ -229,8 +230,8 @@ export function WebsitesBlock({
                               href={toExternalHref(site.url)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
-                              title={t("Testen in nieuw tabblad")}
+                              className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+                              title={t("Testen in nieuw tabblad")} aria-label={t("Testen in nieuw tabblad")}
                             >
                               <SquareArrowOutUpRight className="size-3.5" />
                             </a>
@@ -238,7 +239,7 @@ export function WebsitesBlock({
                           <button
                             type="button"
                             onClick={() => setWebsites((prev) => prev.filter((_, i) => i !== idx))}
-                            className="p-1.5 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+                            className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
                             title={t("Verwijderen")}
                           >
                             <Trash2 className="size-3.5" />
@@ -297,7 +298,7 @@ export function DocumentsBlock({
                     <button
                       type="button"
                       onClick={() => setDocuments((prev) => [...prev, { title: "", url: "" }])}
-                      className="text-brand hover:underline flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 hover:border-brand/40 text-xs font-medium cursor-pointer transition-colors"
+                      className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 hover:border-brand/40 text-xs font-medium cursor-pointer transition-colors"
                     >
                       <Plus className="size-3.5" />
                       <span>{t("URL toevoegen")}</span>
@@ -312,7 +313,7 @@ export function DocumentsBlock({
                       className="p-2.5 rounded-xl bg-zinc-900/90 border border-white/10 space-y-2"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <input
+                        <input aria-label={t("Titel (bijv. Onderzoeksrapport, Figma, Live Link)")}
                           type="text"
                           value={doc.title}
                           onChange={(e) => {
@@ -322,10 +323,11 @@ export function DocumentsBlock({
                             );
                           }}
                           placeholder={t("Titel (bijv. Onderzoeksrapport, Figma, Live Link)")}
-                          className="min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-brand font-medium"
+                          className="max-sm:min-h-11 min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-brand font-medium"
                         />
                         <input
                           type="text"
+                          aria-label={t("Link")}
                           value={doc.url}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -334,7 +336,7 @@ export function DocumentsBlock({
                             );
                           }}
                           placeholder="/api/minor/uploads/... of https://..."
-                          className="min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-brand"
+                          className="max-sm:min-h-11 min-w-0 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-brand"
                         />
                         <div className="flex items-center justify-end gap-1">
                           {doc.url.trim().length > 0 && (
@@ -342,8 +344,8 @@ export function DocumentsBlock({
                               href={toExternalHref(doc.url)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
-                              title={t("Testen in nieuw tabblad")}
+                              className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+                              title={t("Testen in nieuw tabblad")} aria-label={t("Testen in nieuw tabblad")}
                             >
                               <SquareArrowOutUpRight className="size-3.5" />
                             </a>
@@ -351,7 +353,7 @@ export function DocumentsBlock({
                           <button
                             type="button"
                             onClick={() => setDocuments((prev) => prev.filter((_, i) => i !== idx))}
-                            className="p-1.5 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+                            className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
                             title={t("Verwijderen")}
                           >
                             <Trash2 className="size-3.5" />
@@ -410,7 +412,7 @@ export function ImagesBlock({
                     <button
                       type="button"
                       onClick={() => setImages((prev) => [...prev, { url: "", caption: "" }])}
-                      className="text-brand hover:underline flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 hover:border-brand/40 text-xs font-medium cursor-pointer transition-colors"
+                      className="max-sm:min-h-11 text-brand hover:underline flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 hover:border-brand/40 text-xs font-medium cursor-pointer transition-colors"
                     >
                       <Plus className="size-3.5" />
                       <span>{t("URL toevoegen")}</span>
@@ -441,6 +443,7 @@ export function ImagesBlock({
                         </div>
                         <input
                           type="text"
+                          aria-label={t("Link")}
                           value={img.url}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -449,9 +452,9 @@ export function ImagesBlock({
                             );
                           }}
                           placeholder="/api/minor/uploads/... of https://..."
-                          className="sm:col-span-6 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-brand"
+                          className="max-sm:min-h-11 sm:col-span-6 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-brand"
                         />
-                        <input
+                        <input aria-label={t("Onderschrift (optioneel)")}
                           type="text"
                           value={img.caption || ""}
                           onChange={(e) => {
@@ -461,13 +464,13 @@ export function ImagesBlock({
                             );
                           }}
                           placeholder={t("Onderschrift (optioneel)")}
-                          className="sm:col-span-4 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-brand"
+                          className="max-sm:min-h-11 sm:col-span-4 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-brand"
                         />
                         <div className="sm:col-span-1 flex items-center justify-end">
                           <button
                             type="button"
                             onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                            className="p-1.5 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+                            className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-1.5 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
                             title={t("Verwijderen")}
                           >
                             <Trash2 className="size-3.5" />

@@ -1,3 +1,4 @@
+import { PROPERTY_LIMITS } from "@backend/shared/minecraft";
 import { Globe } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,10 +30,10 @@ export function WorldSection({ activeTab, props, isRunning, handleChange, handle
               {matchesSearch("level-name", "World Name") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("World Name")}</Label>
+                    <Label htmlFor="prop-level-name" className="text-zinc-200">{t("World Name")}</Label>
                     {renderStatusBadge("level-name")}
                   </div>
-                  <Input
+                  <Input id="prop-level-name"
                     value={props["level-name"] ?? "world"}
                     maxLength={64}
                     onChange={(e) => handleChange("level-name", e.target.value)}
@@ -46,10 +47,10 @@ export function WorldSection({ activeTab, props, isRunning, handleChange, handle
               {matchesSearch("level-seed", "World Seed") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("World Seed")}</Label>
+                    <Label htmlFor="prop-level-seed" className="text-zinc-200">{t("World Seed")}</Label>
                     {renderStatusBadge("level-seed")}
                   </div>
-                  <Input
+                  <Input id="prop-level-seed"
                     value={props["level-seed"] ?? ""}
                     maxLength={64}
                     onChange={(e) => handleChange("level-seed", e.target.value)}
@@ -64,7 +65,7 @@ export function WorldSection({ activeTab, props, isRunning, handleChange, handle
               {matchesSearch("level-type", "World Type") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("World Type")}</Label>
+                    <Label htmlFor="prop-level-type" className="text-zinc-200">{t("World Type")}</Label>
                     {renderStatusBadge("level-type")}
                   </div>
                   <Select
@@ -72,7 +73,7 @@ export function WorldSection({ activeTab, props, isRunning, handleChange, handle
                     onValueChange={(v) => handleChange("level-type", v ?? "minecraft:normal")}
                     disabled={isRunning}
                   >
-                    <SelectTrigger className="bg-black/40 border-white/10 disabled:opacity-50">
+                    <SelectTrigger id="prop-level-type" className="bg-black/40 border-white/10 disabled:opacity-50">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -90,13 +91,12 @@ export function WorldSection({ activeTab, props, isRunning, handleChange, handle
               {matchesSearch("spawn-protection", "Spawn Protection (blocks)") && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-zinc-200">{t("Spawn Protection (blocks)")}</Label>
+                    <Label htmlFor="prop-spawn-protection" className="text-zinc-200">{t("Spawn Protection (blocks)")}</Label>
                     {renderStatusBadge("spawn-protection")}
                   </div>
-                  <Input
+                  <Input id="prop-spawn-protection"
                     type="number"
-                    min={0}
-                    max={1000}
+                    {...PROPERTY_LIMITS["spawn-protection"]}
                     step={1}
                     inputMode="numeric"
                     value={props["spawn-protection"] ?? "16"}

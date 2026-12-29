@@ -1,9 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { FinanceTransaction, FinanceTransactionPage } from "@backend/types/finance";
 import {
-  lastPaymentsPage,
-  loadLatestPayments,
-  loadOlderPayments,
+  loadPayments,
   newestPaymentsFirst,
   orderSubscriptions,
   paymentDateAfter,
@@ -61,21 +59,15 @@ describe("list helpers", () => {
     expect(orderSubscriptions(entries).map((entry) => entry.id)).toEqual(["b", "d", "a", "c"]);
     expect(subscriptionCounts(entries)).toEqual({ active: 2, inactive: 2 });
   });
-
-  it("finds the page with the latest payments", () => {
-    expect(lastPaymentsPage(0)).toBe(1);
-    expect(lastPaymentsPage(50)).toBe(1);
-    expect(lastPaymentsPage(51)).toBe(2);
-  });
 });
 
 function payment(id: number, date: string): FinanceTransaction {
   return { id, date } as FinanceTransaction;
 }
 
-/** Fake API: `count` payments oldest first, one per day, 50 per page; records requested pages. */
+/** Fake API: `count` payments newest first, one per day, 50 per page; records requested pages. */
 function api(count: number) {
-  const all = Array.from({ length: count }, (_, index) => payment(index + 1, `2026-${String(1 + Math.floor(index / 28)).padStart(2, "0")}-${String(1 + (index % 28)).padStart(2, "0")}`));
+  const all = Array.from({ length: count }, (_, index) => payment(index + 1, `2026-${String(1 + Math.floor(index / 28)).padStart(2, "0")}-${String(1 + (index % 28)).padStart(2, "0")}`)).reverse();
   const requested: number[] = [];
   const load = async (page: number): Promise<FinanceTransactionPage> => {
     requested.push(page);
@@ -90,37 +82,17 @@ describe("payment history", () => {
     expect(rows.map((row) => row.id)).toEqual([3, 2, 1]);
   });
 
-  it("starts at the last page and tops up a short one", async () => {
+  it("loads the newest payments first and older pages on request", async () => {
     const { load, requested } = api(120);
-    const history = await loadLatestPayments(load, 120);
-    expect(requested).toEqual([3]);
+    let history = await loadPayments(load);
     expect(history.rows.map((row) => row.id).slice(0, 2)).toEqual([120, 119]);
-    expect(history).toMatchObject({ page: 3, total: 120 });
-
-    const short = api(103);
-    const topped = await loadLatestPayments(short.load, 103);
-    expect(short.requested).toEqual([3, 2]);
-    expect(topped.rows).toHaveLength(53);
-    expect(topped.page).toBe(2);
-  });
-
-  it("corrects the page when the count changed", async () => {
-    const { load, requested } = api(51);
-    const history = await loadLatestPayments(load, 120);
-    expect(requested).toEqual([3, 2, 1]);
-    expect(history.rows).toHaveLength(51);
-    expect(history.rows[0].id).toBe(51);
-    expect(history.page).toBe(1);
-  });
-
-  it("loads older pages until the first", async () => {
-    const { load } = api(160);
-    let history = await loadLatestPayments(load, 160);
-    expect(history.page).toBe(4);
-    for (let step = 0; step < 3; step++) history = await loadOlderPayments(load, history);
-    expect(history.page).toBe(1);
-    expect(history.rows).toHaveLength(160);
+    expect(history).toMatchObject({ page: 1, hasOlder: true });
+    history = await loadPayments(load, history);
+    expect(history.hasOlder).toBe(true);
+    history = await loadPayments(load, history);
+    expect(history).toMatchObject({ page: 3, hasOlder: false });
+    expect(history.rows).toHaveLength(120);
     expect(history.rows.at(-1)?.id).toBe(1);
-    expect(await loadOlderPayments(load, history)).toBe(history);
+    expect(requested).toEqual([1, 2, 3]);
   });
 });

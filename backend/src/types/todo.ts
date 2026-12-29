@@ -78,6 +78,7 @@ export interface TodoTaskInput {
   categoryId?: number | null;
   projectId?: number | null;
   dueDate?: string | null;
+  clientKey?: string;
 }
 
 export interface TodoTaskPatch {

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { type Engine, SLUG_MAX_LENGTH, SLUG_PATTERN, toServerSlug } from "@backend/shared/minecraft";
+import { type Engine, toServerSlug } from "@backend/shared/minecraft";
 import { api, apiErrorMessage, type McServerInspection, type McUnregisteredServerScan } from "@/lib/api";
 import { t } from "@/lib/lang";
 import {
@@ -21,8 +21,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label, LabelText } from "@/components/ui/label";
+import { ServerIdentityFields, VersionAndEngineFields } from "@/app/games/minecraft/components/server-fields";
 import { JavaMemorySelector } from "@/app/games/minecraft/components/JavaMemorySelector";
 
 export default function ImportServerPage() {
@@ -35,8 +35,9 @@ export default function ImportServerPage() {
   const [serverDir, setServerDir] = useState("");
   const [inspecting, setInspecting] = useState(false);
   const [inspection, setInspection] = useState<McServerInspection | null>(null);
-  const [displayName, setDisplayName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [identity, setIdentity] = useState({ displayName: "", slug: "" });
+  const [identityKey, setIdentityKey] = useState("");
+  const { displayName, slug } = identity;
   const [mcVersion, setMcVersion] = useState("");
   const [engine, setEngine] = useState<Engine>("vanilla");
   const [javaArgs, setJavaArgs] = useState("");
@@ -46,9 +47,8 @@ export default function ImportServerPage() {
 
   const applyInspectionData = useCallback((insp: McServerInspection, fallbackSlug?: string) => {
     const name = insp.detectedDisplayName || insp.folderName;
-    setDisplayName(name);
-    const calculatedSlug = fallbackSlug || toServerSlug(name);
-    setSlug(calculatedSlug);
+    setIdentity({ displayName: name, slug: fallbackSlug || toServerSlug(name) });
+    setIdentityKey(insp.serverDir);
     setEngine(insp.detectedEngine || "vanilla");
     if (insp.detectedVersion) {
       setMcVersion(insp.detectedVersion);
@@ -149,7 +149,7 @@ export default function ImportServerPage() {
 
         <Link
           href="/games/minecraft"
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 hover:border-brand/40 text-xs font-semibold text-zinc-300 hover:text-white transition-colors"
+          className="max-sm:min-h-11 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 hover:border-brand/40 text-xs font-semibold text-zinc-300 hover:text-white transition-colors"
         >
           <ArrowLeft className="size-3.5" />
           {t("Lobby Control")}
@@ -159,7 +159,7 @@ export default function ImportServerPage() {
         <button
           type="button"
           onClick={() => setMode("scan")}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-colors ${
+          className={`max-sm:min-h-11 flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-colors ${
             mode === "scan" ? "bg-brand text-zinc-950 shadow" : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
@@ -174,7 +174,7 @@ export default function ImportServerPage() {
         <button
           type="button"
           onClick={() => setMode("custom")}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-colors ${
+          className={`max-sm:min-h-11 flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-colors ${
             mode === "custom" ? "bg-brand text-zinc-950 shadow" : "text-zinc-400 hover:text-zinc-200"
           }`}
         >
@@ -265,10 +265,10 @@ export default function ImportServerPage() {
           <div className="space-y-2">
             <Label>{t("Folder path on server")}</Label>
             <div className="flex gap-2">
-              <Input
+              <Input aria-label={t("Folder path on server")}
                 value={serverDir}
                 onChange={(e) => setServerDir(e.target.value)}
-                placeholder={t("e.g. /home/stevo/minecraft/servers/my-server")}
+                placeholder={t("e.g. /home/minecraft/servers/my-server")}
                 className="font-mono text-xs"
               />
               <Button
@@ -318,19 +318,19 @@ export default function ImportServerPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-white/5 text-[11px]">
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <FileCode className="size-3.5 text-brand" />
-                <span>{inspection.hasProperties ? t("Properties found") : "Geen properties"}</span>
+                <span>{inspection.hasProperties ? t("Properties found") : t("No properties found")}</span>
               </div>
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <HardDrive className="size-3.5 text-brand" />
-                <span>{inspection.hasWorld ? t("World directory found") : "Geen wereldmap"}</span>
+                <span>{inspection.hasWorld ? t("World directory found") : t("No world directory found")}</span>
               </div>
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <Check className="size-3.5 text-brand" />
-                <span>{inspection.hasJar ? t("Jar file found") : "Geen .jar"}</span>
+                <span>{inspection.hasJar ? t("Jar file found") : t("No jar file found")}</span>
               </div>
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <ShieldAlert className="size-3.5 text-brand" />
-                <span>{inspection.eulaAccepted ? t("EULA accepted") : "EULA auto-accept"}</span>
+                <span>{inspection.eulaAccepted ? t("EULA accepted") : t("EULA is accepted on import")}</span>
               </div>
             </div>
           )}
@@ -342,96 +342,33 @@ export default function ImportServerPage() {
         </h2>
 
         {error && (
-          <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-sm">
+          <div role="alert" className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-sm">
             {error}
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t("Server name")}</Label>
-            <Input
-              value={displayName}
-              onChange={(e) => {
-                setDisplayName(e.target.value);
-                if (!slug) {
-                  setSlug(toServerSlug(e.target.value));
-                }
-              }}
-              placeholder={t("Mijn Minecraft Server")}
-              maxLength={64}
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>{t("Server slug")}</Label>
-            <Input
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, SLUG_MAX_LENGTH))}
-              placeholder={t("mijn-server")}
-              pattern={SLUG_PATTERN}
-              minLength={3}
-              maxLength={32}
-              autoComplete="off"
-              required
-            />
-            <p className="text-[10px] text-zinc-500">{t("Slug must be 3-32 chars, lowercase, hyphens only.")}</p>
-          </div>
+          <ServerIdentityFields key={identityKey} {...identity} onChange={setIdentity} />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t("Game version")}</Label>
-            <Select value={mcVersion} onValueChange={(v) => setMcVersion(v ?? "")}>
-              <SelectTrigger>
-                <SelectValue placeholder={t("Game version")} />
-              </SelectTrigger>
-              <SelectContent>
-                {versions.map((v) => (
-                  <SelectItem key={v} value={v}>{v}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label>{t("Engine")}</Label>
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant={engine === "vanilla" ? "default" : "outline"}
-                onClick={() => setEngine("vanilla")}
-                className={`flex-1 ${engine === "vanilla" ? "bg-emerald-500 hover:bg-emerald-600 text-white font-bold" : ""}`}
-              >
-                {t("Vanilla")}
-              </Button>
-              <Button
-                type="button"
-                variant={engine === "fabric" ? "default" : "outline"}
-                onClick={() => setEngine("fabric")}
-                className={`flex-1 ${engine === "fabric" ? "bg-amber-500 hover:bg-amber-600 text-white font-bold" : ""}`}
-              >
-                {t("Fabric")}
-              </Button>
-            </div>
-          </div>
+          <VersionAndEngineFields versions={versions} mcVersion={mcVersion} onVersion={setMcVersion} engine={engine} onEngine={setEngine} />
         </div>
 
         <div className="pt-2 border-t border-white/5">
           <JavaMemorySelector value={javaArgs} onChange={setJavaArgs} engine={engine} />
         </div>
 
-        <div className="space-y-2">
-          <Label>{t("Folder path on server")}</Label>
+        <label className="block space-y-2">
+          <LabelText>{t("Folder path on server")}</LabelText>
           <Input
             value={serverDir}
             onChange={(e) => setServerDir(e.target.value)}
-            placeholder="/path/to/server"
+            placeholder="/pad/naar/server"
             className="font-mono text-xs"
             required
           />
-        </div>
+        </label>
 
         <div className="flex justify-end pt-4 border-t border-white/5">
           <Button

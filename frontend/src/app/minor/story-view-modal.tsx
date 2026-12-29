@@ -1,13 +1,14 @@
 "use client";
 
-import type { StoryStatus } from "@backend/shared/minor";
+import { CRITERION_TYPES, type StoryStatus } from "@backend/shared/minor";
 import type { ReactNode } from "react";
-import { ExternalLink, CheckSquare, Square, Sparkles, X } from "lucide-react";
+import { ExternalLink, CheckSquare, Sparkles, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import { toExternalHref } from "@/lib/uri";
 import { StoryTypeBadge } from "@/app/minor/story-type-badge";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import type { MinorStory, MinorStoryType } from "@/lib/api";
+import { CRITERIA_TITLE, CriteriaList, criteriaOf } from "@/app/minor/criteria-list";
 import { learningOutcomeShort } from "@/app/minor/learning-outcomes";
 
 interface StoryViewModalProps {
@@ -36,6 +37,7 @@ export function StoryViewModal({
         open
         onClose={() => onClose()}
         label={viewingStory.storyNumber ? `${t("Story")} ${viewingStory.storyNumber}` : t("Story details")}
+        popupClassName="max-sm:w-full"
         className="p-3 sm:p-4 overflow-y-auto"
       >
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-7 max-w-3xl w-full space-y-4 sm:space-y-5 shadow-2xl my-4 sm:my-8 max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -53,7 +55,7 @@ export function StoryViewModal({
               <button
                 type="button"
                 onClick={() => onClose()}
-                className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+                className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
                 title={t("Sluiten")}
                 aria-label={t("Sluiten")}
               >
@@ -73,6 +75,7 @@ export function StoryViewModal({
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-zinc-400 text-xs font-medium">{t("Status")}:</span>
                 <select
+                  aria-label={t("Status")}
                   value={viewingStory.status}
                   onChange={(e) => handleStatusChange(viewingStory.id, e.target.value as StoryStatus)}
                   className={`text-xs font-semibold uppercase px-3 py-1.5 rounded-lg border cursor-pointer ${
@@ -144,99 +147,20 @@ export function StoryViewModal({
             )}
 
             <div className="space-y-4">
-              <div className="space-y-3 p-4 sm:p-5 rounded-xl bg-zinc-950 border border-white/5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-zinc-100 text-sm">{t("Acceptatiecriteria")}</span>
-                  <span className="text-xs px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 font-mono font-medium">
-                    {viewingStory.criteria?.filter((c) => c.type === "acceptance" && c.isCompleted).length || 0}
-                    /
-                    {viewingStory.criteria?.filter((c) => c.type === "acceptance").length || 0}
-                  </span>
-                </div>
-
-                <div className="space-y-2 max-h-72 overflow-y-auto overflow-x-hidden pr-2">
-                  {viewingStory.criteria?.filter((c) => c.type === "acceptance").length === 0 ? (
-                    <p className="text-sm text-zinc-500 italic py-1">{t("Geen criteria opgegeven.")}</p>
-                  ) : (
-                    viewingStory.criteria
-                      ?.filter((c) => c.type === "acceptance")
-                      .map((crit) => {
-                        const isSub = (crit.indent ?? 0) > 0;
-                        return (
-                          <button
-                            key={crit.id}
-                            type="button"
-                            onClick={() => handleToggleCriterion(crit.id, crit.isCompleted)}
-                            className={`flex items-start gap-2.5 text-left w-full text-sm text-zinc-300 hover:text-white group cursor-pointer transition-colors py-0.5 ${
-                              isSub ? "pl-4 sm:pl-6 border-l-2 border-brand/40 ml-2" : ""
-                            }`}
-                          >
-                            {crit.isCompleted ? (
-                              <CheckSquare className="size-4.5 text-brand shrink-0 mt-0.5" />
-                            ) : (
-                              <Square className="size-4.5 text-zinc-600 group-hover:text-zinc-400 shrink-0 mt-0.5" />
-                            )}
-                            <span className={`flex-1 min-w-0 break-words leading-relaxed ${crit.isCompleted ? "line-through text-zinc-500" : ""}`}>
-                              {isSub ? (
-                                <span className="text-zinc-500 mr-1.5 font-mono text-xs">↳</span>
-                              ) : (
-                                <span className="text-zinc-400 mr-1.5 font-medium">{crit.orderIndex}.</span>
-                              )}
-                              {crit.text}
-                            </span>
-                          </button>
-                        );
-                      })
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-3 p-4 sm:p-5 rounded-xl bg-zinc-950 border border-white/5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-zinc-100 text-sm">{t("Kwaliteitscriteria")}</span>
-                  <span className="text-xs px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 font-mono font-medium">
-                    {viewingStory.criteria?.filter((c) => c.type === "quality" && c.isCompleted).length || 0}
-                    /
-                    {viewingStory.criteria?.filter((c) => c.type === "quality").length || 0}
-                  </span>
-                </div>
-
-                <div className="space-y-2 max-h-72 overflow-y-auto overflow-x-hidden pr-2">
-                  {viewingStory.criteria?.filter((c) => c.type === "quality").length === 0 ? (
-                    <p className="text-sm text-zinc-500 italic py-1">{t("Geen criteria opgegeven.")}</p>
-                  ) : (
-                    viewingStory.criteria
-                      ?.filter((c) => c.type === "quality")
-                      .map((crit) => {
-                        const isSub = (crit.indent ?? 0) > 0;
-                        return (
-                          <button
-                            key={crit.id}
-                            type="button"
-                            onClick={() => handleToggleCriterion(crit.id, crit.isCompleted)}
-                            className={`flex items-start gap-2.5 text-left w-full text-sm text-zinc-300 hover:text-white group cursor-pointer transition-colors py-0.5 ${
-                              isSub ? "pl-4 sm:pl-6 border-l-2 border-brand/40 ml-2" : ""
-                            }`}
-                          >
-                            {crit.isCompleted ? (
-                              <CheckSquare className="size-4.5 text-brand shrink-0 mt-0.5" />
-                            ) : (
-                              <Square className="size-4.5 text-zinc-600 group-hover:text-zinc-400 shrink-0 mt-0.5" />
-                            )}
-                            <span className={`flex-1 min-w-0 break-words leading-relaxed ${crit.isCompleted ? "line-through text-zinc-500" : ""}`}>
-                              {isSub ? (
-                                <span className="text-zinc-500 mr-1.5 font-mono text-xs">↳</span>
-                              ) : (
-                                <span className="text-zinc-400 mr-1.5 font-medium">{crit.orderIndex}.</span>
-                              )}
-                              {crit.text}
-                            </span>
-                          </button>
-                        );
-                      })
-                  )}
-                </div>
-              </div>
+              {CRITERION_TYPES.map((type) => {
+                const criteria = criteriaOf(viewingStory, type);
+                return (
+                  <div key={type} className="space-y-3 rounded-xl border border-white/5 bg-zinc-950 p-4 sm:p-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-zinc-100">{t(CRITERIA_TITLE[type])}</span>
+                      <span className="rounded bg-zinc-900 px-2 py-0.5 font-mono text-xs font-medium text-zinc-400">
+                        {criteria.filter((criterion) => criterion.isCompleted).length}/{criteria.length}
+                      </span>
+                    </div>
+                    <CriteriaList criteria={criteria} onToggle={handleToggleCriterion} />
+                  </div>
+                );
+              })}
             </div>
 
             {viewingStory.evidence && viewingStory.evidence.length > 0 && (
@@ -249,7 +173,7 @@ export function StoryViewModal({
                       href={toExternalHref(ev.url)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-900 border border-white/10 text-sky-400 hover:text-sky-300 hover:border-sky-500/40 text-xs sm:text-sm font-medium transition-all cursor-pointer"
+                      className="max-sm:min-h-11 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-900 border border-white/10 text-sky-400 hover:text-sky-300 hover:border-sky-500/40 text-xs sm:text-sm font-medium transition-all cursor-pointer"
                     >
                       <ExternalLink className="size-3.5 shrink-0" />
                       <span className="break-all">

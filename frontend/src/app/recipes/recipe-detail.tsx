@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import {
   AlertDialogRoot,
   AlertDialogTrigger,
@@ -19,6 +21,7 @@ import { getFlag } from "@/app/recipes/kitchens";
 import Link from "next/link";
 import { ArrowLeft, CircleDashed } from "lucide-react";
 import type { FullRecipe } from "@backend/types/recipes";
+import { RatingPicker } from "./rating-picker";
 import { RECIPE_STATUSES, STATUS_SELECTED, statusBadge } from "./recipe-status";
 
 const unitLabels: Record<string, string> = {
@@ -36,27 +39,34 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 
-	async function handleDelete() {
-		await api.recipes.delete(recipe.recipeId);
-		router.push("/recipes");
-		router.refresh();
+	const [error, setError] = useState<string | null>(null);
+
+	async function run(action: () => Promise<unknown>, after: () => void = () => router.refresh()) {
+		setError(null);
+		try {
+			await action();
+			after();
+		} catch (err) {
+			setError(apiErrorMessage(err, "Save failed"));
+		}
 	}
 
-	async function handleStatusChange(status: string) {
-		await api.recipes.updateStatus(recipe.recipeId, status);
-		router.refresh();
-	}
-
-	async function handleRatingChange(rating: number) {
-		await api.recipes.updateRating(recipe.recipeId, rating);
-		router.refresh();
-	}
+	const handleDelete = () =>
+		run(
+			() => api.recipes.delete(recipe.recipeId),
+			() => {
+				router.push("/recipes");
+				router.refresh();
+			},
+		);
+	const handleStatusChange = (status: string) => run(() => api.recipes.updateStatus(recipe.recipeId, status));
+	const handleRatingChange = (rating: number | null) => run(() => api.recipes.updateRating(recipe.recipeId, rating));
 
 	return (
 		<div>
 			<Link
 				href="/recipes"
-				className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6 group"
+				className="group -mt-3 mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
 			>
 				<ArrowLeft className="size-4 transition-transform duration-150 ease-out group-hover:-translate-x-0.5" />
 				{t("Taste tracker")}
@@ -71,7 +81,7 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 						<Badge className={statusBadge(recipe.status)}>
 							{t(recipe.status)}
 						</Badge>
-						{recipe.cookingTime && (
+						{recipe.cookingTime != null && recipe.cookingTime > 0 && (
 							<span className="inline-flex items-center gap-1">
 								<svg
 									className="size-3.5"
@@ -98,13 +108,13 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 					</div>
 				</div>
 				<div className="flex gap-2 shrink-0">
-					<Button
-						render={<Link href={`/recipes/${recipe.recipeId}/edit`} />}
+					<ButtonLink
+						href={`/recipes/${recipe.recipeId}/edit`}
 						variant="outline"
 						size="sm"
 					>
 						{t("Edit")}
-					</Button>
+					</ButtonLink>
 				<AlertDialogRoot open={open} onOpenChange={setOpen}>
 					<AlertDialogTrigger
 						render={
@@ -146,6 +156,8 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 				</div>
 			</div>
 
+			<InlineAlert className="mb-6">{error}</InlineAlert>
+
 			{recipe.description && (
 				<p className="text-foreground mb-8 leading-relaxed max-w-prose">
 					{recipe.description}
@@ -156,24 +168,7 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 				<h2 className="text-sm font-medium text-muted-foreground mb-3">
 					{t("Rating")}
 				</h2>
-				<div className="flex gap-1">
-					{Array.from({ length: 10 }, (_, i) => {
-						const val = i + 1;
-						return (
-							<button
-								key={val}
-								onClick={() => handleRatingChange(val)}
-								className={`size-8 inline-flex items-center justify-center rounded-lg text-xs font-bold leading-none origin-center transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-out active:scale-[1.03] ${
-									recipe.rating != null && val <= recipe.rating
-										? "bg-brand text-zinc-900"
-										: "bg-zinc-800/60 border border-zinc-700 text-foreground hover:bg-zinc-700/60 hover:border-zinc-600"
-								}`}
-							>
-								{val}
-							</button>
-						);
-					})}
-				</div>
+				<RatingPicker value={recipe.rating} onChange={handleRatingChange} />
 			</section>
 
 			<section className="mb-8">
@@ -185,8 +180,10 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 						(s) => (
 							<button
 								key={s}
+								type="button"
+								aria-pressed={recipe.status === s}
 								onClick={() => handleStatusChange(s)}
-								className={`px-3 py-1.5 rounded-lg text-sm font-medium origin-center transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-out active:scale-[1.03] ${
+								className={`min-h-11 px-3 py-1.5 sm:min-h-0 rounded-lg text-sm font-medium origin-center transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-out active:scale-[1.03] ${
 									recipe.status === s
 										? STATUS_SELECTED[s]
 										: "bg-zinc-800/60 border border-zinc-700 text-foreground hover:bg-zinc-700/60 hover:border-zinc-600"

@@ -3,7 +3,7 @@
 import type { StoryStatus } from "@backend/shared/minor";
 import { Sparkles, Plus, Check, X } from "lucide-react";
 import { t } from "@/lib/lang";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 import type { MinorSprint, MinorStoryType } from "@/lib/api";
 import { LEARNING_OUTCOMES, learningOutcomeShort } from "@/app/minor/learning-outcomes";
 import { StoryTypeOptions } from "@/app/minor/story-type-badge";
@@ -40,7 +40,7 @@ interface StoryCreateModalProps {
 
 export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteriaForType, newSprintId, setNewSprintId, newStoryTypeCode, setNewStoryTypeCode, newStoryNumber, setNewStoryNumber, newStoryTitle, setNewStoryTitle, newAsA, setNewAsA, newIWant, setNewIWant, newSoThat, setNewSoThat, newSelectedLUs, setNewSelectedLUs, newStatus, setNewStatus, newAcceptanceCriteria, setNewAcceptanceCriteria, setNewQualityCriteria, savingNewStory, onClose, onSubmit }: StoryCreateModalProps) {
   return (
-      <ModalOverlay
+      <FormOverlay
         open
         onClose={() => onClose()}
         label={t("Nieuwe Story Aanmaken")}
@@ -55,7 +55,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
             <button
               type="button"
               onClick={() => onClose()}
-              className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+              className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
               title={t("Sluiten")}
               aria-label={t("Sluiten")}
             >
@@ -65,8 +65,8 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
 
           <form onSubmit={onSubmit} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <label className="text-zinc-400 font-medium">{t("Story Type")}</label>
+              <label className="block space-y-1">
+                <span className="text-zinc-400 font-medium">{t("Story Type")}</span>
                 <select
                   value={newStoryTypeCode}
                   onChange={(e) => {
@@ -78,21 +78,21 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                 >
                   <StoryTypeOptions storyTypes={storyTypes} />
                 </select>
-              </div>
+              </label>
 
-              <div className="space-y-1">
-                <label className="text-zinc-400 font-medium">{t("Story Nummer (optioneel)")}</label>
+              <label className="block space-y-1">
+                <span className="text-zinc-400 font-medium">{t("Story Nummer (optioneel)")}</span>
                 <input
                   type="text"
                   value={newStoryNumber}
                   onChange={(e) => setNewStoryNumber(e.target.value)}
                   placeholder="US 1.1"
-                  className="w-full bg-zinc-950 border border-white/10 rounded-xl p-2.5 text-zinc-200 text-xs font-mono focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-xl p-2.5 text-zinc-200 text-xs font-mono focus:outline-none focus:border-brand"
                 />
-              </div>
+              </label>
 
-              <div className="space-y-1">
-                <label className="text-zinc-400 font-medium">{t("Sprint Koppeling")}</label>
+              <label className="block space-y-1">
+                <span className="text-zinc-400 font-medium">{t("Sprint Koppeling")}</span>
                 <select
                   value={newSprintId}
                   onChange={(e) => setNewSprintId(e.target.value)}
@@ -105,20 +105,20 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                     </option>
                   ))}
                 </select>
-              </div>
+              </label>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-zinc-400 font-medium">{t("Titel van de story")} *</label>
+            <label className="block space-y-1">
+              <span className="text-zinc-400 font-medium">{t("Titel van de story")} *</span>
               <input
                 type="text"
                 required
                 value={newStoryTitle}
                 onChange={(e) => setNewStoryTitle(e.target.value)}
                 placeholder={t("bv. Recepten filteren op bereidingstijd")}
-                className="w-full bg-zinc-950 border border-white/10 rounded-xl p-2.5 text-white text-xs sm:text-sm focus:outline-none focus:border-brand"
+                className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-xl p-2.5 text-white text-xs sm:text-sm focus:outline-none focus:border-brand"
               />
-            </div>
+            </label>
 
             <div className="p-4 rounded-xl bg-zinc-950/70 border border-white/5 space-y-3">
               <div className="text-zinc-300 font-semibold text-xs flex items-center gap-1.5">
@@ -126,26 +126,26 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                 <span>{t("User Story Template")}</span>
               </div>
               <div className="space-y-2">
-                <input
+                <input aria-label={t("Als [rol/gebruiker], bv. thuiskok")}
                   type="text"
                   value={newAsA}
                   onChange={(e) => setNewAsA(e.target.value)}
                   placeholder={t("Als [rol/gebruiker], bv. thuiskok")}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
                 />
-                <input
+                <input aria-label={t("wil ik [wens/functionaliteit], bv. recepten kunnen sorteren op kooktijd")}
                   type="text"
                   value={newIWant}
                   onChange={(e) => setNewIWant(e.target.value)}
                   placeholder={t("wil ik [wens/functionaliteit], bv. recepten kunnen sorteren op kooktijd")}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
                 />
-                <input
+                <input aria-label={t("zodat [doel/waarde], bv. ik snel een recept kan vinden dat past bij mijn beschikbare tijd")}
                   type="text"
                   value={newSoThat}
                   onChange={(e) => setNewSoThat(e.target.value)}
                   placeholder={t("zodat [doel/waarde], bv. ik snel een recept kan vinden dat past bij mijn beschikbare tijd")}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
+                  className="max-sm:min-h-11 w-full bg-zinc-900 border border-white/10 rounded-lg p-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
@@ -165,7 +165,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                           prev.includes(lu) ? prev.filter((x) => x !== lu) : [...prev, lu]
                         );
                       }}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
+                      className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
                         selected
                           ? "bg-brand/20 border-brand/40 text-brand"
                           : "bg-zinc-950 border-white/10 text-zinc-400 hover:text-white"
@@ -183,8 +183,8 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-zinc-400 font-medium">{t("Status")}</label>
+            <label className="block space-y-1">
+              <span className="text-zinc-400 font-medium">{t("Status")}</span>
               <select
                 value={newStatus}
                 onChange={(e) => setNewStatus(e.target.value as StoryStatus)}
@@ -194,7 +194,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                 <option value="in_progress">{t("Bezig")}</option>
                 <option value="done">{t("Voltooid")}</option>
               </select>
-            </div>
+            </label>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -202,14 +202,14 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                 <button
                   type="button"
                   onClick={() => setNewAcceptanceCriteria((prev) => [...prev, { text: "", isCompleted: false, indent: 0 }])}
-                  className="text-xs text-brand hover:underline cursor-pointer"
+                  className="max-sm:min-h-11 text-xs text-brand hover:underline cursor-pointer"
                 >
                   + {t("Criterium toevoegen")}
                 </button>
               </div>
               {newAcceptanceCriteria.map((c, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <input
+                  <input aria-label={t("bv. Er is een sorteerknop beschikbaar op de receptenpagina")}
                     type="text"
                     value={c.text}
                     onChange={(e) => {
@@ -217,12 +217,13 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                       setNewAcceptanceCriteria((prev) => prev.map((item, idx) => (idx === i ? { ...item, text: val } : item)));
                     }}
                     placeholder={t("bv. Er is een sorteerknop beschikbaar op de receptenpagina")}
-                    className="flex-1 bg-zinc-950 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-brand"
+                    className="max-sm:min-h-11 flex-1 bg-zinc-950 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-brand"
                   />
                   <button
                     type="button"
-                    onClick={() => setNewAcceptanceCriteria((prev) => prev.filter((_, idx) => idx !== i))}
-                    className="text-zinc-500 hover:text-red-400 p-1.5 cursor-pointer"
+                    aria-label={t("Verwijderen")}
+                        onClick={() => setNewAcceptanceCriteria((prev) => prev.filter((_, idx) => idx !== i))}
+                    className="max-sm:min-h-11 text-zinc-500 hover:text-red-400 p-1.5 cursor-pointer"
                   >
                     ✕
                   </button>
@@ -234,14 +235,14 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
               <button
                 type="button"
                 onClick={() => onClose()}
-                className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
+                className="max-sm:min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
               >
                 {t("Annuleren")}
               </button>
               <button
                 type="submit"
                 disabled={savingNewStory || !newStoryTitle.trim()}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                className="max-sm:min-h-11 flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm disabled:opacity-50"
               >
                 <Check className="size-4" />
                 <span>{savingNewStory ? t("Aanmaken...") : t("Story Aanmaken")}</span>
@@ -249,6 +250,6 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
             </div>
           </form>
         </div>
-      </ModalOverlay>
+      </FormOverlay>
   );
 }

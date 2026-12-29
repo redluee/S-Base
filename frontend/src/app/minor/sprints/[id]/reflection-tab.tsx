@@ -10,7 +10,7 @@ interface ReflectionTabProps {
 }
 
 export function ReflectionTab({ data }: ReflectionTabProps) {
-  const { teacherAssessments, setTeacherAssessments, refDate, setRefDate, whatLearned, setWhatLearned, whatRetained, setWhatRetained, whatChange, setWhatChange, savingReflection, refSaveSuccess, handleSaveReflection } = data;
+  const { teacherAssessments, setTeacherAssessments, reflection, setReflection, savingReflection, refSaveSuccess, handleSaveReflection } = data;
   return (
     <>
       <form onSubmit={handleSaveReflection} className="p-6 rounded-2xl bg-zinc-900/80 border border-white/10 space-y-5">
@@ -29,7 +29,7 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
             disabled={savingReflection}
             title={savingReflection ? t("Opslaan...") : refSaveSuccess ? t("Opgeslagen!") : t("Reflectie opslaan")}
             aria-label={t("Reflectie opslaan")}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
           >
             <Save className="size-3.5" />
             <span className="hidden sm:inline">{savingReflection ? t("Opslaan...") : refSaveSuccess ? t("Opgeslagen!") : t("Reflectie opslaan")}</span>
@@ -37,55 +37,55 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
         </div>
 
         <div className="space-y-4 text-xs">
-          <div className="max-w-xs">
-            <label className="block text-zinc-400 mb-1">{t("Datum van reflectie")}</label>
+          <label className="block max-w-xs">
+            <span className="block text-zinc-400 mb-1">{t("Datum van reflectie")}</span>
             <input
               type="date"
-              value={refDate}
-              onChange={(e) => setRefDate(e.target.value)}
-              className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+              value={reflection.date}
+              onChange={(e) => setReflection({ date: e.target.value })}
+              className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
-          </div>
+          </label>
 
-          <div className="space-y-1.5">
-            <label className="block text-zinc-300 font-bold">
+          <label className="block space-y-1.5">
+            <span className="block text-zinc-300 font-bold">
               1. {t("Wat heb je geleerd?")}
-            </label>
+            </span>
             <textarea
               rows={3}
-              value={whatLearned}
-              onChange={(e) => setWhatLearned(e.target.value)}
+              value={reflection.whatLearned}
+              onChange={(e) => setReflection({ whatLearned: e.target.value })}
               placeholder={t("Nieuwe technieken, methodieken, inzichten of feedback...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />
-          </div>
+          </label>
 
-          <div className="space-y-1.5">
-            <label className="block text-zinc-300 font-bold">
+          <label className="block space-y-1.5">
+            <span className="block text-zinc-300 font-bold">
               2. {t("Wat behoud je?")}
-            </label>
+            </span>
             <textarea
               rows={3}
-              value={whatRetained}
-              onChange={(e) => setWhatRetained(e.target.value)}
+              value={reflection.whatRetained}
+              onChange={(e) => setReflection({ whatRetained: e.target.value })}
               placeholder={t("Werkwijzen, structuur of routines die goed werkten...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />
-          </div>
+          </label>
 
-          <div className="space-y-1.5">
-            <label className="block text-zinc-300 font-bold">
+          <label className="block space-y-1.5">
+            <span className="block text-zinc-300 font-bold">
               3. {t("Wat ga je anders doen?")}
-            </label>
+            </span>
             <textarea
               rows={3}
-              value={whatChange}
-              onChange={(e) => setWhatChange(e.target.value)}
+              value={reflection.whatChange}
+              onChange={(e) => setReflection({ whatChange: e.target.value })}
               placeholder={t("Aanpassingen in planning, communicatie of voorbereiding voor de volgende sprint...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />
-          </div>
+          </label>
 
           <div className="pt-3 border-t border-white/10 space-y-2.5">
             <div>
@@ -113,7 +113,7 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
                         )
                       );
                     }}
-                    className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`max-sm:min-h-11 flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       isPassed
                         ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                         : "bg-zinc-950/60 border-white/5 text-zinc-400 hover:border-white/15"

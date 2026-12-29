@@ -1,4 +1,4 @@
-import { type Fetcher, request as clientRequest } from "./core";
+import { type Fetcher, request as clientRequest, requestInBackground } from "./core";
 import type { PhotoVariant } from "@backend/shared/photos";
 import type {
   PhotoDetail,
@@ -16,6 +16,7 @@ import type {
   PhotoShare,
   PhotoStatus,
   PhotoTimeline,
+  PhotoUploadBody,
   PhotoUploadDone,
   PhotoUploadStart,
   PhotoYear,
@@ -40,15 +41,6 @@ export interface PhotoAssetQuery extends Query {
   everydayStart?: string;
   everydayEnd?: string;
   noPlace?: boolean;
-}
-
-export interface PhotoUploadBody {
-  name: string;
-  size: number;
-  sha256?: string;
-  modifiedAt?: string;
-  folder?: string;
-  eventId?: string;
 }
 
 const json = (method: string, body?: unknown): RequestInit => ({
@@ -78,7 +70,7 @@ export const photoFaceUrl = (faceId: string) => `/api/photos/faces/${faceId}/ima
 export const guestFileUrl = (token: string, id: string, variant: PhotoVariant, download = false) =>
   `/api/photos-guest/${token}/assets/${id}/file/${variant}${download ? "?download=1" : ""}`;
 
-export const createPhotosApi = (request: Fetcher) => ({
+export const createPhotosApi = (request: Fetcher, transfer: Fetcher = request) => ({
   assets: (params: PhotoAssetQuery = {}) => request<PhotoPage>(`/photos/assets${query(params)}`),
   asset: (id: string) => request<PhotoDetail>(`/photos/assets/${id}`),
   updateAsset: (id: string, body: { takenAt?: string; favorite?: boolean }) =>
@@ -92,12 +84,12 @@ export const createPhotosApi = (request: Fetcher) => ({
   status: () => request<PhotoStatus>("/photos/status"),
   retryJobs: () => request<{ count: number }>("/photos/jobs/retry", json("POST")),
 
-  checkUploads: (hashes: string[]) => request<{ known: string[] }>("/photos/uploads/check", json("POST", { hashes })),
-  startUpload: (body: PhotoUploadBody) => request<PhotoUploadStart>("/photos/uploads", json("POST", body)),
+  checkUploads: (hashes: string[]) => transfer<{ known: string[] }>("/photos/uploads/check", json("POST", { hashes })),
+  startUpload: (body: PhotoUploadBody) => transfer<PhotoUploadStart>("/photos/uploads", json("POST", body)),
   uploadChunk: (id: string, offset: number, chunk: Blob, signal?: AbortSignal) =>
-    request<{ offset: number }>(`/photos/uploads/${id}?offset=${offset}`, chunkInit(chunk, signal)),
-  finishUpload: (id: string) => request<PhotoUploadDone>(`/photos/uploads/${id}/finish`, json("POST")),
-  cancelUpload: (id: string) => request<Success>(`/photos/uploads/${id}`, json("DELETE")),
+    transfer<{ offset: number }>(`/photos/uploads/${id}?offset=${offset}`, chunkInit(chunk, signal)),
+  finishUpload: (id: string) => transfer<PhotoUploadDone>(`/photos/uploads/${id}/finish`, json("POST")),
+  cancelUpload: (id: string) => transfer<Success>(`/photos/uploads/${id}`, json("DELETE")),
 
   createPairing: () => request<{ code: string; expiresAt: string }>("/photos/devices/pairing", json("POST")),
   devices: () => request<PhotoDevice[]>("/photos/devices"),
@@ -146,12 +138,12 @@ export const createPhotosApi = (request: Fetcher) => ({
   guestAssets: (token: string, cursor?: string | null) =>
     request<PhotoPage>(`/photos-guest/${token}/assets${query({ cursor })}`),
   startGuestUpload: (token: string, body: { guestName: string; name: string; size: number; sha256?: string }) =>
-    request<PhotoUploadStart>(`/photos-guest/${token}/uploads`, json("POST", body)),
+    transfer<PhotoUploadStart>(`/photos-guest/${token}/uploads`, json("POST", body)),
   uploadGuestChunk: (token: string, id: string, offset: number, chunk: Blob, signal?: AbortSignal) =>
-    request<{ offset: number }>(`/photos-guest/${token}/uploads/${id}?offset=${offset}`, chunkInit(chunk, signal)),
+    transfer<{ offset: number }>(`/photos-guest/${token}/uploads/${id}?offset=${offset}`, chunkInit(chunk, signal)),
   finishGuestUpload: (token: string, id: string) =>
-    request<PhotoUploadDone>(`/photos-guest/${token}/uploads/${id}/finish`, json("POST")),
+    transfer<PhotoUploadDone>(`/photos-guest/${token}/uploads/${id}/finish`, json("POST")),
 });
 
 export type PhotosApi = ReturnType<typeof createPhotosApi>;
-export const photosApi = createPhotosApi(clientRequest);
+export const photosApi = createPhotosApi(clientRequest, requestInBackground);

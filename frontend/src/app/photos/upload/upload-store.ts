@@ -1,3 +1,4 @@
+import { onPageUserChange, pageUserId } from "@/lib/api/page-user";
 import { photosApi } from "@/lib/api/photos";
 import { notifyPhotosChanged } from "../shared/photos-bus";
 import { UploadEngine } from "./upload-engine";
@@ -11,6 +12,7 @@ export interface UploadDialogState {
 let engine: UploadEngine | null = null;
 let dialog: UploadDialogState = { open: false };
 let target: string | undefined;
+let owner: number | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 const dialogListeners = new Set<() => void>();
 
@@ -50,6 +52,13 @@ export function uploadEngine(): UploadEngine {
   created.setOnline(navigator.onLine);
   window.addEventListener("online", () => created.setOnline(true));
   window.addEventListener("offline", () => created.setOnline(false));
+  owner = pageUserId();
+  onPageUserChange(() => {
+    const user = pageUserId();
+    if (user === null || user === owner) return;
+    if (owner !== null) created.reset();
+    owner = user;
+  });
   created.subscribe(() => {
     if (created.getSnapshot().pending > 0) window.addEventListener("beforeunload", warnBeforeUnload);
     else window.removeEventListener("beforeunload", warnBeforeUnload);

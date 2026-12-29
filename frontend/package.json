@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
-    "test": "bun test",
+    "test": "bun test --parallel",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
@@ -18,18 +18,17 @@
     "clsx": "^2.1.1",
     "d3-geo": "^3.1.2",
     "exceljs": "^4.4.0",
+    "jose": "^6.3.1",
     "lucide-react": "^1.17.0",
-    "next": "16.2.7",
+    "next": "16.5.3",
     "pdfjs-dist": "^6.3.289",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "shadcn": "^4.10.0",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "tailwind-merge": "^3.6.0",
     "topojson-client": "^3.1.0",
     "tw-animate-css": "^1.4.0",
     "uqr": "^0.1.3",
-    "world-atlas": "^2.0.2",
-    "xlsx": "^0.18.5"
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -40,7 +39,7 @@
     "@types/react-dom": "^19",
     "@types/topojson-client": "^3.1.5",
     "eslint": "^9",
-    "eslint-config-next": "16.2.7",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   },

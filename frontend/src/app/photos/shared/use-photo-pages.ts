@@ -100,6 +100,7 @@ export function usePhotoPages(load: (cursor: string | null) => Promise<PhotoPage
     if (!latest.current.loaded) void reload();
     return onPhotosChanged(() => void reload());
   }, [reload]);
+  useReloadOnRefresh(initial, reload);
 
   const remove = useCallback((ids: string[]) => {
     const gone = new Set(ids);
@@ -134,6 +135,16 @@ export function usePhotoPages(load: (cursor: string | null) => Promise<PhotoPage
     remove,
     reload,
   };
+}
+
+/** Loads again when the page itself was refreshed, for example after going back. Keeps as much in view as before. */
+export function useReloadOnRefresh(initial: unknown, reload: () => Promise<void>) {
+  const seen = useRef(initial);
+  useEffect(() => {
+    if (Object.is(seen.current, initial)) return;
+    seen.current = initial;
+    void reload();
+  }, [initial, reload]);
 }
 
 export function usePendingRefresh(assets: PhotoAsset[], update: (ids: string[], patch: Partial<PhotoAsset>) => void) {

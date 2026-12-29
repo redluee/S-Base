@@ -1,9 +1,8 @@
-import { eq, like } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import db from "../../db/client";
 import { ingredients, recipeIngredients, recipeSteps } from "../../db/schema";
 import { ValidationError } from "../../utils/errors";
-import { normalizeSearchString } from "../../shared/search";
-import { sqlNormalize } from "../../utils/search";
+import { matchesSearch } from "../../utils/search";
 
 export interface IngredientInput {
   name: string;
@@ -19,23 +18,30 @@ export interface StepInput {
 
 export class RecipeIngredients {
   search(q: string) {
-    const normalizedQ = normalizeSearchString(q);
     return db
       .select({ ingredientId: ingredients.ingredientId, name: ingredients.name })
       .from(ingredients)
-      .where(like(sqlNormalize(ingredients.name), `%${normalizedQ}%`))
+      .where(matchesSearch(ingredients.name, q))
       .limit(8)
       .all();
   }
 
   assertValid(list: IngredientInput[] | undefined) {
-    if (list?.some((ing) => !(ing.quantity > 0))) throw new ValidationError("recipes.ingredientQuantityPositive");
+    if (!list) return;
+    const names = new Set<string>();
+    for (const { name, quantity } of list) {
+      const trimmed = name.trim();
+      if (!trimmed) throw new ValidationError("recipes.ingredientNameRequired");
+      if (!(quantity > 0)) throw new ValidationError("recipes.ingredientQuantityPositive");
+      if (names.has(trimmed)) throw new ValidationError("recipes.ingredientTwice", { name: trimmed });
+      names.add(trimmed);
+    }
   }
 
   replaceIngredients(recipeId: number, list: IngredientInput[]) {
     db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, recipeId)).run();
     list.forEach((ing, i) => {
-      const ingredient = this.findOrCreate(ing.name);
+      const ingredient = this.findOrCreate(ing.name.trim());
       db.insert(recipeIngredients)
         .values({
           recipeId,

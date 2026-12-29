@@ -91,6 +91,9 @@ describe("pulse routes error contract", () => {
       const reboot = await call(cookie, "POST", "/api/pulse/reboot");
       expect(reboot.status).toBe(409);
       expect(await reboot.json()).toEqual({ error: "pulse.updateRunning" });
+      const shutdown = await call(cookie, "POST", "/api/pulse/shutdown-now");
+      expect(shutdown.status).toBe(409);
+      expect(await shutdown.json()).toEqual({ error: "pulse.updateRunning" });
     } finally {
       running.mockRestore();
     }

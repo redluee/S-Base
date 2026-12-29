@@ -64,6 +64,7 @@ export const todoTasks = sqliteTable(
     sourceModule: text("source_module", { enum: TODO_SOURCES }),
     sourceId: integer("source_id"),
     sourcePreviousStatus: text("source_previous_status"),
+    clientKey: text("client_key"),
     createdAt: text("created_at").notNull(),
     lastEditedAt: text("last_edited_at").notNull(),
     completedAt: text("completed_at"),
@@ -75,6 +76,7 @@ export const todoTasks = sqliteTable(
     uniqueIndex("todo_tasks_source")
       .on(table.userId, table.sourceModule, table.sourceId)
       .where(sql`${table.sourceModule} IS NOT NULL`),
+    uniqueIndex("todo_tasks_client_key").on(table.userId, table.clientKey).where(sql`${table.clientKey} IS NOT NULL`),
     check("todo_task_flagged", sql`${table.flagged} IN (0, 1)`),
     check(
       "todo_task_source",

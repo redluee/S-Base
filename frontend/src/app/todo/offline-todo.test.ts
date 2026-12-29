@@ -68,24 +68,36 @@ describe("enqueueOp coalescing", () => {
     ]);
   });
 
-  test("only the last move per task survives", () => {
+  test("an edit joins the last edit of the task, so no older text is sent after it", () => {
+    const queue: QueuedOp[] = [
+      { kind: "update", id: 5, patch: { flagged: true } },
+      { kind: "update", id: 5, patch: { notes: "older" } },
+    ];
+    expect(enqueueOp(queue, { kind: "update", id: 5, patch: { notes: "newer" } })).toEqual([
+      { kind: "update", id: 5, patch: { flagged: true } },
+      { kind: "update", id: 5, patch: { notes: "newer" } },
+    ]);
+  });
+
+  test("moves in a row for one task merge, a move in between keeps the order", () => {
     let ops: QueuedOp[] = [];
     ops = enqueueOp(ops, { kind: "move", id: 1, move: { afterId: 2, beforeId: null } });
     ops = enqueueOp(ops, { kind: "move", id: 3, move: { afterId: null, beforeId: 1 } });
     ops = enqueueOp(ops, { kind: "move", id: 1, move: { afterId: 4, beforeId: null } });
+    ops = enqueueOp(ops, { kind: "move", id: 1, move: { afterId: 5, beforeId: null } });
     expect(ops).toEqual([
+      { kind: "move", id: 1, move: { afterId: 2, beforeId: null } },
       { kind: "move", id: 3, move: { afterId: null, beforeId: 1 } },
-      { kind: "move", id: 1, move: { afterId: 4, beforeId: null } },
+      { kind: "move", id: 1, move: { afterId: 5, beforeId: null } },
     ]);
   });
 
-  test("complete then uncomplete cancels out, and so do remove and undelete", () => {
-    let ops = enqueueOp([], { kind: "complete", id: 1 });
-    ops = enqueueOp(ops, { kind: "uncomplete", id: 1 });
-    expect(ops).toEqual([]);
-    ops = enqueueOp(ops, { kind: "remove", id: 2 });
-    ops = enqueueOp(ops, { kind: "undelete", id: 2 });
-    expect(ops).toEqual([]);
+  test("undoing a state change is sent as well: the server may already have the change", () => {
+    const ops = (["complete", "uncomplete", "remove", "undelete"] as const).reduce<QueuedOp[]>(
+      (queue, kind) => enqueueOp(queue, { kind, id: 1 }),
+      [],
+    );
+    expect(ops.map((o) => o.kind)).toEqual(["complete", "uncomplete", "remove", "undelete"]);
   });
 
   test("a repeated state op is ignored and unrelated ops are kept", () => {
@@ -96,11 +108,11 @@ describe("enqueueOp coalescing", () => {
     expect(ops.map((o) => o.kind)).toEqual(["complete", "remove", "complete"]);
   });
 
-  test("undelete after complete+remove only cancels the remove", () => {
-    let ops = enqueueOp([], { kind: "complete", id: 1 });
-    ops = enqueueOp(ops, { kind: "remove", id: 1 });
-    ops = enqueueOp(ops, { kind: "undelete", id: 1 });
-    expect(ops).toEqual([{ kind: "complete", id: 1 }]);
+  test("an edit made while a task was open again keeps its place between the state changes", () => {
+    let ops = enqueueOp([], { kind: "uncomplete", id: 1 });
+    ops = enqueueOp(ops, { kind: "update", id: 1, patch: { notes: "x" } });
+    ops = enqueueOp(ops, { kind: "complete", id: 1 });
+    expect(ops.map((o) => o.kind)).toEqual(["uncomplete", "update", "complete"]);
   });
 });
 

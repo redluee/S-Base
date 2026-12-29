@@ -1,12 +1,11 @@
-import { and, desc, eq, like, lt, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, lt, or, type SQL } from "drizzle-orm";
 import db from "../../db/client";
 import { todoTasks } from "../../db/schema";
 import { today } from "../../shared/dates";
-import { normalizeSearchString } from "../../shared/search";
 import { HISTORY_PULSE_DAYS } from "../../shared/todo";
 import type { TodoHistoryPage, TodoHistoryQuery, TodoPulsePoint, TodoPulseQuery, TodoTask } from "../../types/todo";
 import { ValidationError } from "../../utils/errors";
-import { sqlNormalize } from "../../utils/search";
+import { matchesSearch } from "../../utils/search";
 import type { TodoLinks } from "./todo-links";
 import { completedTask, findTaskRow, hydrateHistory, hydrateTasks, topPosition } from "./todo-records";
 import type { TodoSubtasks } from "./todo-subtasks";
@@ -53,8 +52,7 @@ export class TodoHistory {
     const limit = query.limit ?? DEFAULT_LIMIT;
     const conditions: (SQL | undefined)[] = [completedTask(userId), ...scopeConditions(query)];
     if (query.q?.trim()) {
-      const pattern = `%${normalizeSearchString(query.q)}%`;
-      conditions.push(or(like(sqlNormalize(todoTasks.title), pattern), like(sqlNormalize(todoTasks.notes), pattern)));
+      conditions.push(or(matchesSearch(todoTasks.title, query.q), matchesSearch(todoTasks.notes, query.q)));
     }
     if (query.cursor) {
       const { completedAt, id } = decodeCursor(query.cursor);

@@ -1,10 +1,11 @@
 import { existsSync } from "fs";
-import { copyFile, readdir, stat, unlink, writeFile } from "fs/promises";
+import { readdir, stat, unlink } from "fs/promises";
 import { join } from "path";
 import { NotFoundError, ValidationError } from "../../utils/errors";
 import { MAX_UPLOAD_BYTES, UPLOAD_EXTENSIONS } from "../../shared/minecraft";
 import { resolveUploadExtension } from "../../utils/uploads";
 import type { MinecraftService } from "./index";
+import { replaceWithBytes, replaceWithCopy } from "./replace-file";
 import { validateFilename, validateFolderType, validateSlug } from "./validation";
 
 export interface McFileInfo {
@@ -60,7 +61,7 @@ export class MinecraftFiles {
     validateFilename(filename);
     const server = this.parts.servers.get(slug);
     const dirPath = await this.parts.dirs.subdir(server.serverDir, folder);
-    await writeFile(join(dirPath, filename), Buffer.from(buffer));
+    await replaceWithBytes(join(dirPath, filename), buffer);
     await this.reloadDatapacks(slug, folder);
   }
 
@@ -96,7 +97,7 @@ export class MinecraftFiles {
     const sourceDir = await this.parts.dirs.subdir(source.serverDir, folder);
     if (!existsSync(join(sourceDir, filename))) throw new NotFoundError("minecraft.fileNotFound");
     const targetDir = await this.parts.dirs.subdir(target.serverDir, folder);
-    await copyFile(join(sourceDir, filename), join(targetDir, filename));
+    await replaceWithCopy(join(sourceDir, filename), join(targetDir, filename));
     await this.reloadDatapacks(slug, folder);
     return { ok: true };
   }

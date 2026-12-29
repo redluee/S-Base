@@ -40,6 +40,7 @@ describe("todo history routes", () => {
     ).json()) as TodoHistoryPage;
     expect(next.items.map((i) => i.title)).toEqual(["A"]);
     expect(next.nextCursor).toBeNull();
+    expect((await call(cookie, "GET", "/api/todo/history?limit=1.5")).status).toBe(400);
     const bad = await call(cookie, "GET", "/api/todo/history?cursor=zzz");
     expect(bad.status).toBe(400);
     expect(await bad.json()).toEqual({ error: "todo.invalidCursor" });

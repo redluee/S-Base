@@ -4,7 +4,7 @@ import { useState } from "react";
 import { t } from "@/lib/lang";
 import { AIKAR_FLAGS, DEFAULT_JAVA_ARGS, FABRIC_LAUNCH_JAR, VANILLA_JAR, ZGC_FLAGS } from "@backend/shared/minecraft";
 import { Cpu, Terminal, Sparkles, Zap, ShieldCheck } from "lucide-react";
-import { Label } from "@/components/ui/label";
+import { Label, LabelText } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 
 export interface RamPreset {
@@ -273,7 +273,7 @@ export function JavaMemorySelector({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleSelectPreset(preset.id)}
-                className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
+                className={`max-sm:min-h-11 p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
                   isSelected
                     ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.3)]"
                     : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"
@@ -305,7 +305,7 @@ export function JavaMemorySelector({
             type="button"
             disabled={disabled}
             onClick={() => handleSelectPreset("custom")}
-            className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
+            className={`max-sm:min-h-11 p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
               selectedPreset === "custom"
                 ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.3)]"
                 : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"
@@ -346,7 +346,7 @@ export function JavaMemorySelector({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleSelectGcProfile(profile.id)}
-                className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 disabled:opacity-50 ${
+                className={`max-sm:min-h-11 p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 disabled:opacity-50 ${
                   isSelected
                     ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.25)]"
                     : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"
@@ -380,8 +380,8 @@ export function JavaMemorySelector({
         </div>
       </div>
       {selectedPreset === "custom" || selectedGc === "custom" ? (
-        <div className="space-y-2">
-          <Label className="text-xs text-zinc-300">{t("Custom Java Arguments")}</Label>
+        <label className="block space-y-2">
+          <LabelText className="text-xs text-zinc-300">{t("Custom Java Arguments")}</LabelText>
           <Input
             value={customArgs}
             onChange={(e) => handleCustomArgsChange(e.target.value)}
@@ -392,12 +392,12 @@ export function JavaMemorySelector({
           <p className="text-[11px] text-zinc-500">
             {t("Include -Xms and -Xmx memory flags and any custom JVM parameters.")}
           </p>
-        </div>
+        </label>
       ) : (
-        <div className="space-y-2">
-          <Label className="text-xs text-zinc-300">
+        <label className="block space-y-2">
+          <LabelText className="text-xs text-zinc-300">
             {t("Additional Java Arguments")} <span className="text-zinc-500 font-normal">({t("Optional")})</span>
-          </Label>
+          </LabelText>
           <Input
             value={extraFlags}
             onChange={(e) => handleExtraFlagsChange(e.target.value)}
@@ -408,7 +408,7 @@ export function JavaMemorySelector({
           <p className="text-[11px] text-zinc-500">
             {t("RAM and GC optimizations are configured automatically. Add extra JVM flags here.")}
           </p>
-        </div>
+        </label>
       )}
       <div className="p-3 rounded-xl bg-black/50 border border-white/5 space-y-1.5">
         <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-400">
@@ -427,7 +427,7 @@ export function JavaMemorySelector({
             </span>
           )}
         </div>
-        <div className="text-[11px] font-mono text-zinc-300 bg-black/60 p-2.5 rounded-lg border border-white/5 break-all leading-relaxed max-h-28 overflow-y-auto">
+        <div tabIndex={0} role="region" aria-label={t("Launch Command Preview")} className="text-[11px] font-mono text-zinc-300 bg-black/60 p-2.5 rounded-lg border border-white/5 break-all leading-relaxed max-h-28 overflow-y-auto">
           <span className="text-emerald-400 font-bold">java</span>{" "}
           <span className="text-brand/90">{previewArgs}</span>{" "}
           <span className="text-sky-400 font-medium">-jar {jarName} nogui</span>

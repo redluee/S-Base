@@ -16,10 +16,11 @@ import { PeerHelpModal } from "./peer-help-modal";
 import { SprintFormModal } from "./sprints/sprint-form-modal";
 import { useSprintDates } from "./sprints/use-sprint-dates";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { TOTAL_REQUIRED_PASSES } from "@/app/minor/learning-outcomes";
 import { today } from "@backend/shared/dates";
 import { DEFAULT_SPRINT_DAYS, passProgress } from "@backend/shared/minor";
+import { useServerState } from "@/lib/use-server-state";
 
 interface MinorDashboardClientProps {
   initialStats: MinorDashboardStats;
@@ -27,9 +28,10 @@ interface MinorDashboardClientProps {
 }
 
 export function MinorDashboardClient({ initialStats, initialSprints }: MinorDashboardClientProps) {
-  const { error: actionError, report } = useActionError();
-  const [stats, setStats] = useState<MinorDashboardStats>(initialStats);
-  const [sprints, setSprints] = useState<MinorSprint[]>(initialSprints);
+  const actionError = useActionError();
+  const { report } = actionError;
+  const [stats, setStats] = useServerState<MinorDashboardStats>(initialStats);
+  const [sprints, setSprints] = useServerState<MinorSprint[]>(initialSprints);
   const [isPeerModalOpen, setIsPeerModalOpen] = useState(false);
 
   const [isSprintModalOpen, setIsSprintModalOpen] = useState(false);
@@ -87,8 +89,7 @@ export function MinorDashboardClient({ initialStats, initialSprints }: MinorDash
   const projectedPercentage = Math.min(100, Math.round((totalProjected / TOTAL_REQUIRED_PASSES) * 100));
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
@@ -103,7 +104,7 @@ export function MinorDashboardClient({ initialStats, initialSprints }: MinorDash
             href="/minor/sprints"
             title={t("Alle sprints bekijken")}
             aria-label={t("Alle sprints bekijken")}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
           >
             <Layers className="size-3.5" />
             <span className="hidden sm:inline">{t("Alle sprints")}</span>
@@ -112,7 +113,7 @@ export function MinorDashboardClient({ initialStats, initialSprints }: MinorDash
             href="/minor/export"
             title={t("Exporteer Portfolio")}
             aria-label={t("Exporteer Portfolio")}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer"
           >
             <Upload className="size-3.5" />
             <span className="hidden sm:inline">{t("Exporteer Portfolio")}</span>
@@ -188,6 +189,6 @@ export function MinorDashboardClient({ initialStats, initialSprints }: MinorDash
           onSubmit={handleSaveSprint}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

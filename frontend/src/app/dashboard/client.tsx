@@ -6,6 +6,7 @@ import { LayoutDashboard } from "lucide-react";
 import Image from "next/image";
 import { type CSSProperties, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RunningWorkoutCard } from "@/app/workouts/running-workout-card";
+import type { SheetOrigin } from "@/components/motion/sheet-morph";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { UserMenu } from "@/components/user-menu";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -15,6 +16,8 @@ import { canOpen, moduleById, MODULES, type ModuleId } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import { CommandMenu } from "./command-menu";
 import { CoverMenu } from "./cover-menu";
+import { CoverPhoto } from "./cover-photo";
+import { DashboardQuickAdd } from "./dashboard-quick-add";
 import { NO_COVER_IMAGE } from "./cover-settings";
 import { headerControl } from "./header-control";
 import { ModuleTile, type TileActions } from "./module-tile";
@@ -25,6 +28,10 @@ import { arrangeTiles, moveTile, neighbour, reopenTile, resetTiles, resizeTile, 
 import { useCover } from "./use-cover";
 import { useTileLayout } from "./use-tile-layout";
 import { useTileMotion } from "./use-tile-motion";
+import { useServerState } from "@/lib/use-server-state";
+
+/** Longer than the whole entrance, charts included. */
+const ENTRANCE_MS = 2000;
 
 /** Keeps the shown tasks (so a checked one can be undone) while everything around them updates. */
 function keepTasks(current: DashboardGlances, next: DashboardGlances): DashboardGlances {
@@ -40,13 +47,16 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   initialLayout: DashboardLayout;
 }) {
   const { username, modules: userModules, isImpersonated, impersonatedBy } = user;
-  const [glances, setGlances] = useState(initialGlances);
+  const [checkedOff, setCheckedOff] = useState(false);
+  const [glances, setGlances] = useServerState(initialGlances, checkedOff ? keepTasks : undefined);
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const { layout, change, error: layoutError } = useTileLayout(initialLayout);
   const { cover, update: updateCover, saved: coverSaved } = useCover(username);
+  const [addOrigin, setAddOrigin] = useState<SheetOrigin | "instant" | null>(null);
   const latestRequest = useRef(0);
+  const [settled, setSettled] = useState(false);
 
   const { tiles, mobileRows, desktopRows } = useMemo(
     () => arrangeTiles(MODULES.filter((module) => canOpen(module, userModules)).map((module) => module.id), layout),
@@ -62,10 +72,21 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
       const next = await api.dashboard.glances();
       if (request !== latestRequest.current) return;
       setGlances((current) => (merge ? merge(current, next) : next));
-      if (!merge) setRevision((current) => current + 1);
+      if (merge) return;
+      setRevision((current) => current + 1);
+      setCheckedOff(false);
     } catch (error) {
       console.error("Could not refresh the dashboard", error);
     }
+  }, [setGlances]);
+
+  const closeAdd = useCallback(() => setAddOrigin(null), []);
+  const showAdded = useCallback(() => void refresh((_, next) => next), [refresh]);
+
+  // A tile that moves in the page would otherwise play its entrance again.
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setSettled(true), ENTRANCE_MS);
+    return () => window.clearTimeout(timeout);
   }, []);
 
   useEffect(() => {
@@ -105,11 +126,15 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   };
 
   const actions: TileActions = {
-    onChanged: () => void refresh(keepTasks),
+    onChanged: () => {
+      setCheckedOff(true);
+      void refresh(keepTasks);
+    },
     onVisibility: (id, visibility) => update(setVisibility(layout, id, visibility)),
     onResize: (id, size) => update(size === "reopen" ? reopenTile(layout, id) : resizeTile(layout, id, size)),
     onStep: step,
     onGrab: grab,
+    onAddTask: setAddOrigin,
   };
 
   const trackPointer = (event: PointerEvent) => {
@@ -122,26 +147,17 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip bg-black text-foreground">
+    <div className={cn("dash-page relative min-h-screen w-full overflow-x-clip bg-black text-foreground", settled && "dash-settled")}>
       {isImpersonated && impersonatedBy && <ImpersonationBanner username={username} impersonatedBy={impersonatedBy} />}
 
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[27rem] overflow-hidden sm:h-[30rem]">
-        {cover && cover.image !== NO_COVER_IMAGE && (
-          <div
-            className="absolute inset-0 bg-cover bg-[center_38%] duration-1000 animate-in fade-in"
-            style={{
-              backgroundImage: `url(${JSON.stringify(cover.image)})`,
-              filter: `blur(${cover.blur}px) brightness(${cover.brightness}%)`,
-              transform: cover.blur > 0 ? "scale(1.12)" : undefined,
-            }}
-          />
-        )}
+        {cover && cover.image !== NO_COVER_IMAGE && <CoverPhoto cover={cover} />}
         <div className="absolute inset-0 bg-linear-to-r from-black/55 to-transparent to-70%" />
         <div className="absolute inset-0 bg-linear-to-b from-black/45 via-black/35 via-40% to-black to-95%" />
       </div>
 
       <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing ? "pb-28" : "pb-12")}>
-        <header className="relative z-20 flex h-20 items-center justify-between">
+        <header style={{ "--order": 0 } as CSSProperties} className="dash-enter relative z-20 flex h-20 items-center justify-between">
           <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
             <Image src="/logo.svg" alt="" width={48} height={18} priority />
             <span className="max-[22rem]:sr-only">S-Base</span>
@@ -159,22 +175,24 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
                 <LayoutDashboard className="size-4.5" aria-hidden="true" />
               </button>
             )}
-            {cover && <CoverMenu cover={cover} saved={coverSaved} onChange={updateCover} />}
+            {cover ? <CoverMenu cover={cover} saved={coverSaved} onChange={updateCover} /> : <span aria-hidden="true" className="w-11" />}
             <UserMenu user={user} />
           </div>
         </header>
 
         <main id="main-content">
           <section className="flex min-h-40 flex-col justify-end pb-6 sm:min-h-52 sm:pb-8">
-            <p className="text-sm font-medium text-zinc-200">{date}</p>
-            <h1 className="mt-1.5 mb-4 font-display text-[clamp(2.125rem,5.5vw,3.75rem)] leading-[1.05] font-medium tracking-tight text-balance wrap-break-word">
+            <p style={{ "--order": 0 } as CSSProperties} className="dash-enter text-sm font-medium text-zinc-200">{date}</p>
+            <h1 style={{ "--order": 1 } as CSSProperties} className="dash-enter mt-1.5 mb-4 font-display text-[clamp(2.125rem,5.5vw,3.75rem)] leading-[1.05] font-medium tracking-tight text-balance wrap-break-word">
               {greeting}
             </h1>
-            {signals.length > 0 ? (
-              <SignalLinks signals={signals} />
-            ) : (
-              tiles.length > 0 && <p className="flex min-h-10 items-center text-sm text-zinc-200">{t("dashboard.signal.none")}</p>
-            )}
+            <div style={{ "--order": 2 } as CSSProperties} className="dash-enter">
+              {signals.length > 0 ? (
+                <SignalLinks signals={signals} />
+              ) : (
+                tiles.length > 0 && <p className="flex min-h-10 items-center text-sm text-zinc-200">{t("dashboard.signal.none")}</p>
+              )}
+            </div>
           </section>
 
           {activeWorkout && (
@@ -196,7 +214,8 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
             >
               {tiles.map((tile, index) => (
                 <ModuleTile
-                  key={tile.id === "todo" ? `todo-${revision}` : tile.id}
+                  key={tile.id}
+                  revision={revision}
                   tile={tile}
                   index={index}
                   glances={glances}
@@ -211,6 +230,9 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
           <p role="status" className="sr-only">{announcement}</p>
         </main>
       </div>
+      {canOpen(moduleById("todo"), userModules) && (
+        <DashboardQuickAdd userId={user.id} origin={addOrigin} onOpen={setAddOrigin} onClose={closeAdd} onAdded={showAdded} />
+      )}
       {editing && <EditBar onReset={() => update(resetTiles(layout))} onDone={() => setEditing(false)} />}
     </div>
   );

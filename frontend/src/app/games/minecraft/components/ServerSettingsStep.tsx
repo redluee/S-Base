@@ -1,6 +1,6 @@
 import { Settings, Swords, Globe, Gauge } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, LabelText } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { JavaMemorySelector } from "@/app/games/minecraft/components/JavaMemorySelector";
@@ -27,7 +27,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab("general")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeSettingsTab === "general" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -37,7 +37,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab("gameplay")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeSettingsTab === "gameplay" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -47,7 +47,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab("world")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeSettingsTab === "world" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -57,7 +57,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
               <button
                 type="button"
                 onClick={() => setActiveSettingsTab("performance")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeSettingsTab === "performance" ? "bg-zinc-800 text-brand shadow" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
@@ -67,19 +67,19 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
             </div>
             {activeSettingsTab === "general" && (
               <div className="space-y-4 animate-in fade-in">
-                <div className="space-y-2">
-                  <Label>{t("Message of the Day (MOTD)")}</Label>
+                <label className="block space-y-2">
+                  <LabelText>{t("Message of the Day (MOTD)")}</LabelText>
                   <Input
                     value={motd}
                     onChange={(e) => setMotd(e.target.value)}
                     maxLength={128}
                     placeholder={defaultMotd(serverName || "Server")}
                   />
-                </div>
+                </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>{t("Server Port")}</Label>
+                  <label className="block space-y-2">
+                    <LabelText>{t("Server Port")}</LabelText>
                     <Input
                       type="number"
                       min={1}
@@ -89,9 +89,9 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
                       value={serverPort}
                       onChange={(e) => setServerPort(e.target.value)}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("Max Players")}</Label>
+                  </label>
+                  <label className="block space-y-2">
+                    <LabelText>{t("Max Players")}</LabelText>
                     <Input
                       type="number"
                       min={1}
@@ -101,7 +101,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
                       value={maxPlayers}
                       onChange={(e) => setMaxPlayers(e.target.value)}
                     />
-                  </div>
+                  </label>
                 </div>
 
                 <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/20 border border-white/5">
@@ -124,8 +124,8 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
             {activeSettingsTab === "gameplay" && (
               <div className="space-y-4 animate-in fade-in">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>{t("Gamemode")}</Label>
+                  <label className="block space-y-2">
+                    <LabelText>{t("Gamemode")}</LabelText>
                     <Select value={gamemode} onValueChange={(v) => setGamemode(v ?? "survival")}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -135,10 +135,10 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
                         <SelectItem value="spectator">{t("Spectator")}</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  </label>
 
-                  <div className="space-y-2">
-                    <Label>{t("Difficulty")}</Label>
+                  <label className="block space-y-2">
+                    <LabelText>{t("Difficulty")}</LabelText>
                     <Select value={difficulty} onValueChange={(v) => setDifficulty(v ?? "normal")}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -148,7 +148,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
                         <SelectItem value="hard">{t("Hard")}</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  </label>
                 </div>
 
                 <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/20 border border-white/5">
@@ -195,40 +195,40 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
             {activeSettingsTab === "world" && (
               <div className="space-y-4 animate-in fade-in">
                 <div className={showSeed ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : "space-y-2"}>
-                  <div className="space-y-2">
-                    <Label>{t("World Name")}</Label>
+                  <label className="block space-y-2">
+                    <LabelText>{t("World Name")}</LabelText>
                     <Input
                       value={levelName}
                       maxLength={64}
                       onChange={(e) => setLevelName(e.target.value)}
                     />
-                  </div>
+                  </label>
                   {showSeed && (
-                  <div className="space-y-2">
-                    <Label>{t("World Seed")}</Label>
+                  <label className="block space-y-2">
+                    <LabelText>{t("World Seed")}</LabelText>
                     <Input
                       value={levelSeed}
                       maxLength={64}
                       onChange={(e) => setLevelSeed(e.target.value)}
                       placeholder={t("Willekeurig (Random)")}
                     />
-                  </div>
+                  </label>
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label>{t("World Type")}</Label>
+                <label className="block space-y-2">
+                  <LabelText>{t("World Type")}</LabelText>
                   <Select value={levelType} onValueChange={(v) => setLevelType(v ?? "minecraft:normal")}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="minecraft:normal">{t("Default")} (normal)</SelectItem>
+                      <SelectItem value="minecraft:normal">{t("Default")}</SelectItem>
                       <SelectItem value="minecraft:flat">{t("Flat")}</SelectItem>
                       <SelectItem value="minecraft:large_biomes">{t("Large Biomes")}</SelectItem>
                       <SelectItem value="minecraft:amplified">{t("Amplified")}</SelectItem>
                       <SelectItem value="minecraft:single_biome_surface">{t("Single Biome")}</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
+                </label>
 
                 <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/20 border border-white/5">
                   <div>
@@ -268,8 +268,8 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
                 <JavaMemorySelector value={javaArgs} onChange={setJavaArgs} engine={engine} />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/5">
-                  <div className="space-y-2">
-                    <Label>{t("View Distance (chunks)")}</Label>
+                  <label className="block space-y-2">
+                    <LabelText>{t("View Distance (chunks)")}</LabelText>
                     <Input
                       type="number"
                       min={3}
@@ -279,9 +279,9 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
                       value={viewDistance}
                       onChange={(e) => setViewDistance(e.target.value)}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("Simulation Distance (chunks)")}</Label>
+                  </label>
+                  <label className="block space-y-2">
+                    <LabelText>{t("Simulation Distance (chunks)")}</LabelText>
                     <Input
                       type="number"
                       min={3}
@@ -291,7 +291,7 @@ export function ServerSettingsStep({ settings, serverName, javaArgs, setJavaArgs
                       value={simulationDistance}
                       onChange={(e) => setSimulationDistance(e.target.value)}
                     />
-                  </div>
+                  </label>
                 </div>
               </div>
             )}

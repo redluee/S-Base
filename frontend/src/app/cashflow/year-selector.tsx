@@ -68,12 +68,12 @@ export function YearSelector({
   };
 
   return (
-    <div className={`inline-flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1 h-8 box-border ${className}`}>
+    <div className={`inline-flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg box-border h-11 px-1 sm:h-8 sm:p-1 ${className}`}>
       <button
         type="button"
         onClick={handlePrev}
         disabled={year <= minYear}
-        className="size-6 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-zinc-400 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center justify-center"
+        className="h-11 w-11 rounded-md sm:size-6 text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-zinc-400 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center justify-center"
         aria-label={t("Previous year")}
       >
         <ChevronLeft className="size-4" />
@@ -81,6 +81,7 @@ export function YearSelector({
 
       {isEditing ? (
         <input
+          aria-label={t("Jaar")}
           ref={inputRef}
           type="number"
           min={minYear}
@@ -89,13 +90,13 @@ export function YearSelector({
           onChange={(e) => setInputValue(e.target.value)}
           onBlur={commitValue}
           onKeyDown={handleKeyDown}
-          className="w-14 h-6 text-center bg-zinc-800 text-white font-semibold text-sm rounded border border-blue-500/50 outline-none focus-visible:ring-2 focus-visible:ring-brand leading-none px-0 box-border [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="h-9 w-14 text-center sm:h-6 bg-zinc-800 text-white font-semibold text-sm rounded border border-blue-500/50 outline-none focus-visible:ring-2 focus-visible:ring-brand leading-none px-0 box-border [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
       ) : (
         <button
           type="button"
           onClick={() => setIsEditing(true)}
-          className="h-6 px-2 rounded text-sm font-semibold text-white hover:bg-zinc-800 transition-colors cursor-pointer flex items-center justify-center"
+          className="h-11 min-w-11 px-2 rounded sm:h-6 text-sm font-semibold text-white hover:bg-zinc-800 transition-colors cursor-pointer flex items-center justify-center"
           title={t("Click to enter year manually")}
         >
           {year}
@@ -106,7 +107,7 @@ export function YearSelector({
         type="button"
         onClick={handleNext}
         disabled={year >= maxYear}
-        className="size-6 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-zinc-400 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center justify-center"
+        className="h-11 w-11 rounded-md sm:size-6 text-zinc-400 hover:text-white hover:bg-zinc-800 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-zinc-400 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center justify-center"
         aria-label={t("Next year")}
       >
         <ChevronRight className="size-4" />

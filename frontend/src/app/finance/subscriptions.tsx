@@ -12,7 +12,7 @@ import type { SubscriptionsProps } from "./screen-types";
 import { Sheet } from "./sheet";
 import { ShapeIcon, financeShapes } from "./shapes";
 import { SubscriptionRow, type SubscriptionRowActions } from "./subscription-row";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 import { Action, EmptyNote, Notice, ScreenTitle, cx, errorText, fieldLabelClass, inputClass } from "./ui";
 
 function nameList(names: string[]): string {
@@ -136,7 +136,7 @@ export function Subscriptions({
         <span className="relative text-sm font-medium text-fin-budget-note">
           {t("finance.subs.summary", {
             active: formatCount(counts.active),
-            yearly: formatMoney(subscriptions.monthlyCents * 12),
+            yearly: formatMoney(subscriptions.yearlyCents),
           })}
         </span>
       </div>

@@ -19,17 +19,17 @@ const ingredientInput = t.Object({
 });
 
 const recipeFields = {
-  cookingTime: t.Optional(t.Number()),
-  kitchen: t.Optional(t.String()),
+  cookingTime: t.Optional(t.Nullable(t.Number())),
+  kitchen: t.Optional(t.Nullable(t.String())),
   status: t.Optional(t.String()),
-  description: t.Optional(t.String()),
-  rating: t.Optional(t.Number()),
+  description: t.Optional(t.Nullable(t.String())),
+  rating: t.Optional(t.Nullable(t.Number())),
   ingredients: t.Optional(t.Array(ingredientInput)),
   steps: t.Optional(t.Array(t.Object({ description: t.String() }))),
 };
 
 const wineFields = {
-  vintage: t.Optional(t.Nullable(t.Number())),
+  vintage: t.Optional(t.Nullable(t.Integer())),
   countryRegion: t.Optional(t.Nullable(t.String())),
   purchaseLocation: t.Optional(t.Nullable(t.String())),
   rating: t.Optional(t.Nullable(t.Number())),
@@ -68,7 +68,7 @@ export const recipeRoutes = new Elysia()
       })
       .patch("/:id/rating", ({ params: { id }, body }) => recipes.catalog.updateRating(id, body.rating), {
         params: idParams,
-        body: t.Object({ rating: t.Number() }),
+        body: t.Object({ rating: t.Nullable(t.Number()) }),
       }),
   )
   .group("/api/wines", (app) =>

@@ -35,6 +35,20 @@ describe("toRecipeDraft", () => {
     });
   });
 
+  it("adds up an ingredient that is listed twice in the same unit", () => {
+    const ingredients = [
+      { name: "Bloem", quantity: 250, unit: "g", isOptional: false },
+      { name: "Zout", quantity: 1, unit: "pinch", isOptional: true },
+      { name: "bloem", quantity: 50, unit: "g", isOptional: false },
+      { name: "Zout", quantity: 1, unit: "tsp", isOptional: false },
+    ];
+    expect(toRecipeDraft({ ...sample, ingredients }).ingredients).toEqual([
+      { name: "Bloem", quantity: 300, unit: "g", isOptional: false },
+      { name: "Zout", quantity: 1, unit: "pinch", isOptional: true },
+      { name: "Zout", quantity: 1, unit: "tsp", isOptional: false },
+    ]);
+  });
+
   it("tolerates malformed output", () => {
     expect(toRecipeDraft("nonsense")).toEqual({
       name: "",

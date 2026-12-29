@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { parseDecimal, parseInteger, sanitizeDecimalInput, sanitizeIntegerInput } from "@/app/workouts/number-input";
-import { formatClockInput, parseClock, shiftClockDigits } from "@/app/workouts/duration";
+import { formatClockInput, parseClock } from "@/app/workouts/duration";
+import { useClockField } from "@/app/workouts/use-clock-field";
 import type { InputKind } from "@/app/workouts/session/workout-exercise-card-utils";
 
 interface AutoSaveInputProps
@@ -23,6 +24,7 @@ function sameInputValue(kind: InputKind, a: string, b: string): boolean {
 
 export function AutoSaveInput({ kind, value, onSave, className, ...props }: AutoSaveInputProps) {
   const [{ localValue, edited }, setDraft] = useState({ localValue: value, edited: false });
+  const clock = useClockField();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -43,9 +45,13 @@ export function AutoSaveInput({ kind, value, onSave, className, ...props }: Auto
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     props.onFocus?.(e);
     if (kind !== "time") return;
-    const input = e.currentTarget;
     if (!edited) setDraft({ localValue: formatClockInput(parseClock(localValue)) || "00:00", edited: false });
-    requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+    clock.open(e.currentTarget);
+  };
+
+  const handleClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    props.onClick?.(e);
+    if (kind === "time") clock.click(e.currentTarget);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -58,7 +64,7 @@ export function AutoSaveInput({ kind, value, onSave, className, ...props }: Auto
     const raw = e.target.value;
     const sanitized = kind === "decimal" ? sanitizeDecimalInput(raw)
       : kind === "integer" ? sanitizeIntegerInput(raw)
-        : shiftClockDigits(raw);
+        : clock.type(raw, localValue);
     setDraft({ localValue: sanitized, edited: true });
   };
 
@@ -73,6 +79,7 @@ export function AutoSaveInput({ kind, value, onSave, className, ...props }: Auto
       value={localValue}
       onChange={handleChange}
       onFocus={handleFocus}
+      onClick={handleClick}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
     />

@@ -10,6 +10,16 @@ import type {
 
 export type PhotoAssetRow = typeof photoAssets.$inferSelect;
 
+export interface PhotoUploadInput {
+  name: string;
+  size: number;
+  sha256?: string;
+  modifiedAt?: string;
+  folder?: string;
+}
+
+export type PhotoUploadBody = PhotoUploadInput & { eventId?: string };
+
 export interface PhotoAsset {
   id: string;
   kind: PhotoKind;

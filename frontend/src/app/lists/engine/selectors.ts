@@ -1,6 +1,6 @@
 import type { ListGroup, ListItem, ListOption, ListRun, SList } from "@backend/types/lists";
 import type { ListsData } from "./data";
-import { byPosition } from "./positions";
+import { byPosition } from "@backend/shared/lists";
 
 export interface ListsIndex {
   lists: SList[];

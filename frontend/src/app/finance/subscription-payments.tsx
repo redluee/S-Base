@@ -5,11 +5,11 @@ import type { FinanceAccount } from "@backend/types/finance";
 import { financeApi } from "@/lib/api/finance";
 import { t } from "@/lib/lang";
 import { formatCount, formatDayMonthYear, formatMoney } from "./lib/finance-format";
-import { loadLatestPayments, loadOlderPayments, type PaymentHistory } from "./lib/finance-subscriptions";
+import { loadPayments, type PaymentHistory } from "./lib/finance-subscriptions";
 import { Action } from "./ui";
 
 /**
- * Full payment history of one subscription, newest first, loaded page by page from the newest end.
+ * Full payment history of one subscription, newest first, loaded page by page.
  * Render with a key of the subscription id, payment count and last date so a different subscription or new
  * payments start from a clean state.
  */
@@ -34,7 +34,7 @@ export function SubscriptionPayments({
 
   useEffect(() => {
     const token = ++request.current;
-    loadLatestPayments((page) => financeApi.subscriptionTransactions(subscriptionId, page), paymentCount).then(
+    loadPayments((page) => financeApi.subscriptionTransactions(subscriptionId, page)).then(
       (value) => {
         if (request.current !== token) return;
         setHistory(value);
@@ -46,7 +46,7 @@ export function SubscriptionPayments({
         setLoading(false);
       },
     );
-  }, [subscriptionId, paymentCount, attempt]);
+  }, [subscriptionId, attempt]);
 
   useEffect(
     () => () => {
@@ -60,7 +60,7 @@ export function SubscriptionPayments({
     const token = ++request.current;
     setLoading(true);
     setFailed(false);
-    loadOlderPayments((page) => financeApi.subscriptionTransactions(subscriptionId, page), history).then(
+    loadPayments((page) => financeApi.subscriptionTransactions(subscriptionId, page), history).then(
       (value) => {
         if (request.current !== token) return;
         setHistory(value);
@@ -118,7 +118,7 @@ export function SubscriptionPayments({
           </Action>
         </div>
       )}
-      {history && history.page > 1 && !loading && !failed && (
+      {history?.hasOlder && !loading && !failed && (
         <Action size="sm" variant="secondary" className="self-start" onClick={loadMore}>
           {t("finance.subs.loadMore")}
         </Action>

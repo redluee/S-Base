@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, apiErrorMessage } from "@/lib/api";
+import { setPageUser } from "@/lib/api/page-user";
 import { t } from "@/lib/lang";
 import { UserCheck, ArrowRightLeft, Loader2 } from "lucide-react";
 
@@ -20,7 +21,8 @@ export function useStopImpersonation() {
     setIsStopping(true);
     setError(null);
     try {
-      await api.stopImpersonate();
+      const { user } = await api.stopImpersonate();
+      setPageUser(user.id);
       router.push("/pulse");
       router.refresh();
     } catch (err) {
@@ -57,7 +59,7 @@ export function ImpersonationBanner({ username, impersonatedBy }: ImpersonationB
         <button
           onClick={handleStopImpersonation}
           disabled={isStopping}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          className="max-sm:min-h-11 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50 shrink-0"
         >
           {isStopping ? (
             <>

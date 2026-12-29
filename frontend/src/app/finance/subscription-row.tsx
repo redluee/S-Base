@@ -7,7 +7,7 @@ import { formatDayMonth, formatDayMonthYear, formatMoney } from "./lib/finance-f
 import { upcomingPayments } from "./lib/finance-subscriptions";
 import { financeShapes } from "./shapes";
 import { SubscriptionPayments } from "./subscription-payments";
-import { mergePress, usePress } from "./use-press";
+import { mergePress, usePress } from "@/components/motion/use-press";
 import { Action, cx, errorText, inputClass } from "./ui";
 
 function upcomingLabel(date: string, today: string): string {

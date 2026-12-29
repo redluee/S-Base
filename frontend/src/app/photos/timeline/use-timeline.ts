@@ -5,7 +5,7 @@ import type { PhotoAsset, PhotoChapter, PhotoTimeline } from "@backend/types/pho
 import { apiErrorMessage } from "@/lib/api/core";
 import { photosApi } from "@/lib/api/photos";
 import { onPhotosChanged } from "../shared/photos-bus";
-import { usePendingRefresh } from "../shared/use-photo-pages";
+import { usePendingRefresh, useReloadOnRefresh } from "../shared/use-photo-pages";
 
 function patchPreviews(chapters: PhotoChapter[], change: (preview: PhotoAsset[]) => PhotoAsset[]): PhotoChapter[] {
   return chapters.map((chapter) => ({ ...chapter, preview: change(chapter.preview) }));
@@ -62,6 +62,7 @@ export function useTimeline(initial: PhotoTimeline | null) {
     if (!latest.current) void reload();
     return onPhotosChanged(() => void reload());
   }, [reload]);
+  useReloadOnRefresh(initial, reload);
 
   const update = useCallback((ids: string[], patch: Partial<PhotoAsset>) => {
     const wanted = new Set(ids);

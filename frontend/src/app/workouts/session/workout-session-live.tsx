@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
+import { useHydrated } from "@/lib/use-hydrated";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -14,9 +15,9 @@ import { WorkoutCompletionSummary } from "@/app/workouts/session/workout-complet
 import { SessionRecordsCard } from "@/app/workouts/session/session-records-card";
 import { RepTimerModal } from "@/app/workouts/session/rep-timer-modal";
 import { SessionConflictDialog } from "@/app/workouts/session/session-conflict-dialog";
-import { parseSessionConflict, type ActiveSessionInfo } from "@/app/workouts/session/session-conflict";
+import { parseSessionConflict, sessionPath, type ActiveSessionInfo } from "@/app/workouts/session/session-conflict";
 import type { FullWorkoutSession } from "@backend/types/shared";
-import { getOfflineSession, ensureExerciseIds } from "@/app/workouts/session/offline-workout";
+import { leavePage, rememberSession, restoreSession } from "@/app/workouts/session/session-memory";
 import { calculateTotalVolume } from "@/app/workouts/session/workout-session-helpers";
 import { areAllExercisesFinished } from "@/app/workouts/session/workout-exercise-card-utils";
 import { WorkoutSessionHeader } from "@/app/workouts/session/workout-session-header";
@@ -38,27 +39,23 @@ function isExercisePerSide(ex: FullWorkoutSession["exercises"][number] | undefin
   return ex.perSide != null ? Boolean(ex.perSide) : Boolean(ex.templateExercise?.perSide);
 }
 
-export function WorkoutSessionLive({
-  session: initialSession,
-  autoFinish = false,
-}: {
-  session?: FullWorkoutSession | null;
+interface WorkoutSessionProps {
+  session?: FullWorkoutSession;
   autoFinish?: boolean;
-}) {
+}
+
+export function WorkoutSessionLive({ session, autoFinish }: WorkoutSessionProps) {
+  const hydrated = useHydrated();
+  const [opened] = useState(session);
+  const restored = useMemo(() => (hydrated && opened ? restoreSession(opened) : opened), [hydrated, opened]);
+  // A refresh brings newer props, and the back button can return with any of them
+  useEffect(() => () => void (session && leavePage(session)), [session]);
+  return <LiveSession key={restored === opened ? "page" : "device"} session={restored} autoFinish={autoFinish} />;
+}
+
+function LiveSession({ session: initialSession, autoFinish = false }: WorkoutSessionProps) {
   const router = useRouter();
-  const [session, setSession] = useState<FullWorkoutSession | null>(() => {
-    if (initialSession?.sessionId) {
-      const offlineData = getOfflineSession(initialSession.sessionId);
-      if (offlineData?.pendingSync && offlineData.session) {
-        return {
-          ...initialSession,
-          ...offlineData.session,
-          exercises: ensureExerciseIds(offlineData.session.exercises ?? initialSession.exercises ?? []),
-        };
-      }
-    }
-    return initialSession ?? null;
-  });
+  const [session, setSession] = useState<FullWorkoutSession | null>(initialSession ?? null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -70,6 +67,7 @@ export function WorkoutSessionLive({
   const sessionRef = useRef(session);
   useEffect(() => {
     sessionRef.current = session;
+    if (session) rememberSession(session);
   }, [session]);
 
   const loadedSessionId = session?.sessionId;
@@ -151,14 +149,17 @@ export function WorkoutSessionLive({
   });
   const { summaryNotes, setSummaryNotes } = finish;
 
-  // Sync name and notes only when a different session is loaded, never on set updates
+  // A newer version from the server replaces the name and notes, but not text that is being typed
+  const savedName = session?.name || t("Workout Session");
+  const savedNotes = session?.notes || "";
+  const filled = useRef<{ name: string; notes: string } | null>(null);
   useEffect(() => {
-    const current = sessionRef.current;
-    if (current) {
-      setSessionName(current.name || t("Workout Session"));
-      setSummaryNotes(current.notes || "");
-    }
-  }, [loadedSessionId, setSummaryNotes]);
+    if (!loadedSessionId) return;
+    const before = filled.current;
+    filled.current = { name: savedName, notes: savedNotes };
+    setSessionName((typed) => (!before || typed === before.name ? savedName : typed));
+    setSummaryNotes((typed) => (!before || typed === before.notes ? savedNotes : typed));
+  }, [loadedSessionId, savedName, savedNotes, setSummaryNotes]);
 
   const setActions = useSessionSetActions({
     session,
@@ -172,7 +173,7 @@ export function WorkoutSessionLive({
     moveRestTimer: restTimer.moveRestTimer,
   });
 
-  const exerciseActions = useSessionExerciseActions({ session, setSession, saveExercises, setPreviousSetsMap });
+  const exerciseActions = useSessionExerciseActions({ session, sessionRef, setSession, saveExercises, setPreviousSetsMap });
 
   const { activeRepTimer, closeRepTimer, handleStartRepTimer, handleFinishRepTimer } = useRepTimer({
     session,
@@ -227,7 +228,7 @@ export function WorkoutSessionLive({
         key={startConflict.sessionId}
         session={startConflict}
         busy={loading}
-        onResume={() => router.replace(`/workouts/session/${startConflict.sessionId}`)}
+        onResume={(options) => router.replace(sessionPath(startConflict.sessionId, options?.finish))}
         onStartNew={async () => {
           setStartConflict(null);
           await createSession();
@@ -338,7 +339,7 @@ export function WorkoutSessionLive({
             <FileText className="size-3.5 text-brand" />
             <span>{t("Notes")}</span>
           </div>
-          <Textarea
+          <Textarea aria-label={t("Write session feedback, how you felt, details...")}
             value={summaryNotes}
             onChange={(e) => setSummaryNotes(e.target.value)}
             placeholder={t("Write session feedback, how you felt, details...")}
@@ -359,9 +360,7 @@ export function WorkoutSessionLive({
           setReplaceName: exerciseActions.setReplaceName,
           replaceExercise: exerciseActions.replaceExercise,
           onStartEditing: exerciseActions.startEditingExercise,
-          updateCategory: exerciseActions.updateCategory,
-          updateEquipment: exerciseActions.updateEquipment,
-          updateIsAssisted: exerciseActions.updateIsAssisted,
+          updateExercise: exerciseActions.updateExercise,
           removeExercise: handleRemoveExercise,
           moveExerciseUpDirect: (idx) => handleMoveExercise(idx, idx - 1),
           moveExerciseDownDirect: (idx) => handleMoveExercise(idx, idx + 1),
@@ -392,7 +391,7 @@ export function WorkoutSessionLive({
         addExerciseFromDraft={exerciseActions.addExerciseFromDraft}
         editingExerciseIdx={exerciseActions.editingExerciseIdx}
         editingExerciseDraft={exerciseActions.editingExerciseDraft}
-        setEditingExerciseIdx={exerciseActions.setEditingExerciseIdx}
+        stopEditing={exerciseActions.stopEditing}
         setEditingExerciseDraft={exerciseActions.setEditingExerciseDraft}
         saveEditedExercise={exerciseActions.saveEditedExercise}
         onFinish={session.completedAt ? undefined : finish.handleFinishClick}

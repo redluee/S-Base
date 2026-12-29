@@ -3,13 +3,27 @@ import db from "../../db/client";
 import { minorVacations } from "../../db/schema";
 import type { MinorVacation } from "../../types/shared";
 import { orNotFound, ValidationError } from "../../utils/errors";
-import { isCalendarDate, today } from "../../shared/dates";
-import { addDays, DEFAULT_SPRINT_DAYS, formatDate, parseDate } from "../../shared/minor";
+import { daysBetween, isCalendarDate, today } from "../../shared/dates";
+import {
+  addDays,
+  DEFAULT_SPRINT_DAYS,
+  formatDate,
+  MAX_SPRINT_DAYS,
+  MAX_VACATION_DAYS,
+  parseDate,
+} from "../../shared/minor";
 
 export interface VacationInput {
   name?: string;
   startDate?: string;
   endDate?: string;
+}
+
+function requireVacationPeriod(startDate: string, endDate: string) {
+  if (!isCalendarDate(startDate) || !isCalendarDate(endDate)) throw new ValidationError("minor.invalidDate");
+  const nights = daysBetween(startDate, endDate);
+  if (nights < 0) throw new ValidationError("minor.vacationEndBeforeStart");
+  if (nights >= MAX_VACATION_DAYS) throw new ValidationError("minor.vacationTooLong", { days: MAX_VACATION_DAYS });
 }
 
 export class MinorSchedule {
@@ -25,6 +39,7 @@ export class MinorSchedule {
   createVacation(userId: number, data: { name: string; startDate: string; endDate: string }) {
     if (!data.name.trim()) throw new ValidationError("minor.vacationNameRequired");
     if (!data.startDate || !data.endDate) throw new ValidationError("minor.vacationDatesRequired");
+    requireVacationPeriod(data.startDate, data.endDate);
     return db
       .insert(minorVacations)
       .values({
@@ -39,13 +54,12 @@ export class MinorSchedule {
 
   updateVacation(id: number, userId: number, data: VacationInput) {
     const existing = this.requireVacation(id, userId);
+    const startDate = data.startDate ?? existing.startDate;
+    const endDate = data.endDate ?? existing.endDate;
+    if (data.startDate !== undefined || data.endDate !== undefined) requireVacationPeriod(startDate, endDate);
     return db
       .update(minorVacations)
-      .set({
-        name: data.name?.trim() ?? existing.name,
-        startDate: data.startDate ?? existing.startDate,
-        endDate: data.endDate ?? existing.endDate,
-      })
+      .set({ name: data.name?.trim() ?? existing.name, startDate, endDate })
       .where(eq(minorVacations.id, id))
       .returning()
       .get();
@@ -61,6 +75,8 @@ export class MinorSchedule {
     const startInput = startDateStr || today();
     if (!isCalendarDate(startInput)) throw new ValidationError("minor.invalidDate");
     const duration = durationDays || DEFAULT_SPRINT_DAYS;
+    if (!Number.isInteger(duration) || duration < 1 || duration > MAX_SPRINT_DAYS)
+      throw new ValidationError("minor.invalidDuration", { days: MAX_SPRINT_DAYS });
     const vacations = this.listVacations(userId);
     const start = parseDate(startInput);
     let extendedDays = 0;
@@ -116,7 +132,7 @@ export class MinorSchedule {
     return {
       startDate: formatDate(start),
       endDate: formatDate(currentEnd),
-      durationDays: durationDays || DEFAULT_SPRINT_DAYS,
+      durationDays: duration,
       extendedDays,
       extensionReason: overlappingVacationNames.length > 0 ? overlappingVacationNames.join(", ") : null,
       showAndGrowDate: formatDate(showAndGrow),

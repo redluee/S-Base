@@ -39,9 +39,9 @@ export function UploadList({ items, onCancel }: { items: UploadItem[]; onCancel:
         return (
           <li key={item.key} className="flex items-center gap-1 border-t border-white/10 py-2">
             <div className="min-w-0 flex-1">
-              <div className="mb-1.5 flex justify-between gap-3 text-sm">
+              <div className={cn("mb-1.5 flex justify-between gap-x-3 text-sm", item.state === "error" && "flex-col")}>
                 <span className="min-w-0 break-all text-white">{item.name}</span>
-                <span className={cn("shrink-0 text-right text-zinc-400", item.state === "error" && "text-destructive")}>
+                <span className={cn(item.state === "error" ? "text-destructive" : "shrink-0 text-right text-zinc-400")}>
                   {statusText(item)}
                 </span>
               </div>

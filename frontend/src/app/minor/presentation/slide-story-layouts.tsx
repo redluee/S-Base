@@ -230,7 +230,7 @@ export function MediaLayout({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-white border transition-colors cursor-pointer"
+              className="max-sm:min-h-11 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-white border transition-colors cursor-pointer"
               style={{ borderColor: `${storyColor}40` }}
             >
               <Globe className="size-3.5" style={{ color: storyColor }} />
@@ -375,7 +375,7 @@ export function BulletsLayout({
               <button
                 type="button"
                 onClick={onOpenCriteria}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-950 border border-white/10 hover:border-brand/40 text-brand transition-all cursor-pointer"
+                className="max-sm:min-h-11 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-950 border border-white/10 hover:border-brand/40 text-brand transition-all cursor-pointer"
               >
                 <ListChecks className="size-3.5" />
                 <span>{t("Alle criteria")}</span>
@@ -401,7 +401,7 @@ export function BulletsLayout({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="flex items-center justify-between p-3 rounded-xl bg-zinc-950/80 border border-white/5 hover:border-white/20 text-xs text-zinc-300 hover:text-white transition-all cursor-pointer group gap-2.5"
+                className="max-sm:min-h-11 flex items-center justify-between p-3 rounded-xl bg-zinc-950/80 border border-white/5 hover:border-white/20 text-xs text-zinc-300 hover:text-white transition-all cursor-pointer group gap-2.5"
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   {ev.type === "github" ? (

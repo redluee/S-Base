@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { cycleFocus } from "@/components/motion/use-focus-trap";
 import { t } from "@/lib/lang";
 import { RoundButton, cx } from "./ui";
 
@@ -62,7 +63,8 @@ export function Sheet({
     return () => clearTimeout(timer);
   }, [open]);
 
-  useEffect(() => {
+  // A layout effect, so it knows what opened the sheet before a field in it takes the focus in an effect.
+  useLayoutEffect(() => {
     if (!mounted) return;
     const previous = document.activeElement as HTMLElement | null;
     const { body } = document;
@@ -97,21 +99,7 @@ export function Sheet({
       closeRef.current();
       return;
     }
-    if (event.key !== "Tab" || !dialog.current) return;
-    const items = [...dialog.current.querySelectorAll<HTMLElement>(focusable)].filter((item) => item.offsetParent !== null);
-    if (items.length === 0) {
-      event.preventDefault();
-      return;
-    }
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    cycleFocus(event, dialog.current);
   }
 
   return createPortal(

@@ -11,13 +11,13 @@ import { createRunActions } from "./actions-runs";
 import { createWriteActions, type ActionContext } from "./actions-write";
 import { EMPTY_DATA } from "./engine/data";
 import { createListsEngine, type EngineState } from "./engine/engine";
-import { browserStorage } from "./engine/storage";
+import { LISTS_QUEUE_KEY } from "./engine/storage";
 import { buildIndex } from "./engine/selectors";
 import { type ListsStore } from "./lists-context";
 import type { ListsActions, LoadStatus, UndoEntry } from "./store-types";
 import { t } from "@/lib/lang";
-
-export { useLists, ListsContext, type ListsStore } from "./lists-context";
+import { browserStorage } from "@/lib/offline-storage";
+import { oneTabAtATime } from "@/lib/one-tab";
 
 const undoKey = (entry: UndoEntry) => entry.key;
 
@@ -32,6 +32,7 @@ export function useListsStore(initial: ListsSnapshot | null, userId: number): Li
       storage: browserStorage(userId),
       isOnline: () => typeof navigator === "undefined" || navigator.onLine !== false,
       initial,
+      exclusive: (work) => oneTabAtATime(`${LISTS_QUEUE_KEY}_${userId}`, work),
     }),
   );
   const serverState = useMemo<EngineState>(

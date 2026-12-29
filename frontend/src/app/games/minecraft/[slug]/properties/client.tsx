@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
 import { Loader2, Save, FileText, ArrowLeft, Search, Plus, Trash2, Settings, Swords, Globe, Gauge, Sliders, CheckCircle2, X, Lock, AlertTriangle, Radio } from "lucide-react";
@@ -12,11 +12,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { LIVE_PROPERTY_SET, KNOWN_KEYS, type TabKey } from "./constants";
+import { withRemovedKeys } from "./removed-keys";
 import { GeneralSection } from "./sections/GeneralSection";
 import { GameplaySection } from "./sections/GameplaySection";
 import { WorldSection } from "./sections/WorldSection";
 import { PerformanceSection } from "./sections/PerformanceSection";
 import { CustomSection } from "./sections/CustomSection";
+
+const TABS: { key: TabKey; label: string; icon: typeof Sliders }[] = [
+  { key: "all", label: "All", icon: Sliders },
+  { key: "general", label: "General", icon: Settings },
+  { key: "gameplay", label: "Gameplay", icon: Swords },
+  { key: "world", label: "World & Generation", icon: Globe },
+  { key: "performance", label: "Performance", icon: Gauge },
+  { key: "custom", label: "Custom Properties", icon: Plus },
+];
 
 export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boolean }) {
   const params = useParams<{ slug: string }>();
@@ -24,6 +34,7 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
   const router = useRouter();
 
   const [props, setProps] = useState<Record<string, string>>({});
+  const [removedKeys, setRemovedKeys] = useState<string[]>([]);
   const [javaArgs, setJavaArgs] = useState<string>("");
   const [serverEngine, setServerEngine] = useState<string>("vanilla");
   const [isRunning, setIsRunning] = useState(false);
@@ -41,7 +52,11 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
   const handleDeleteServer = async () => {
     if (!slug) return;
     if (!(await confirm(t("Delete Server") + " " + slug + "?"))) return;
-    const alsoDisk = await confirm(t("Also delete files from disk") + "?");
+    const alsoDisk = await confirm(t("minecraft.delete.filesConfirm"), {
+      description: t("minecraft.delete.filesHint"),
+      confirmLabel: t("minecraft.delete.filesWipe"),
+      cancelLabel: t("minecraft.delete.filesKeep"),
+    });
     setDeleting(true);
     try {
       await api.minecraft.servers.delete(slug, alsoDisk);
@@ -69,6 +84,11 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
       .finally(() => setLoading(false));
   }, [slug, report]);
 
+  const saveProperties = async (next: Record<string, string>) => {
+    await api.minecraft.servers.properties.update(slug, withRemovedKeys(next, removedKeys));
+    setRemovedKeys([]);
+  };
+
   const handleChange = (key: string, val: string) => {
     if (isRunning && !LIVE_PROPERTY_SET.has(key)) return;
     setProps((prev) => ({ ...prev, [key]: val }));
@@ -82,7 +102,7 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
     setSaveSuccess(false);
     if (!slug) return;
     try {
-      await api.minecraft.servers.properties.update(slug, nextProps);
+      await saveProperties(nextProps);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3500);
     } catch (e: unknown) {
@@ -97,6 +117,7 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
       delete next[key];
       return next;
     });
+    setRemovedKeys((prev) => [...prev, key]);
     setSaveSuccess(false);
   };
 
@@ -117,7 +138,7 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
     clear();
     try {
       await Promise.all([
-        api.minecraft.servers.properties.update(slug, props),
+        saveProperties(props),
         !isRunning ? api.minecraft.servers.update(slug, { javaArgs: javaArgs.trim() || null }) : Promise.resolve(),
       ]);
       setSaveSuccess(true);
@@ -171,12 +192,13 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
       {dialog}
-      <InlineAlert>{error}</InlineAlert>
+      <PageAlert>{error}</PageAlert>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Link
             href={`/games/minecraft/${slug}`}
-            className="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors border border-white/10"
+            aria-label={t("Back")}
+            className="flex size-11 items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors border border-white/10"
           >
             <ArrowLeft className="size-5" />
           </Link>
@@ -212,85 +234,30 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
           <div>
             <p className="font-bold text-amber-200">{t("Server is running")}</p>
             <p className="mt-0.5 text-amber-300/80">
-              The server is active. Only dynamic properties (Game Mode, Difficulty, Whitelist, Idle Timeout, Fire Tick) can be modified in real-time via console commands. Stop the server to edit other properties.
+              {t("minecraft.properties.runningHint")}
             </p>
           </div>
         </div>
       )}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-2 bg-zinc-900 rounded-2xl border border-white/10">
         <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-          <button
-            type="button"
-            onClick={() => setActiveTab("all")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "all"
-                ? "bg-brand text-zinc-950 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
-            }`}
-          >
-            <Sliders className="size-3.5" />
-            {t("All")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("general")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "general"
-                ? "bg-brand text-zinc-950 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
-            }`}
-          >
-            <Settings className="size-3.5" />
-            {t("General")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("gameplay")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "gameplay"
-                ? "bg-brand text-zinc-950 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
-            }`}
-          >
-            <Swords className="size-3.5" />
-            {t("Gameplay")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("world")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "world"
-                ? "bg-brand text-zinc-950 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
-            }`}
-          >
-            <Globe className="size-3.5" />
-            {t("World & Generation")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("performance")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "performance"
-                ? "bg-brand text-zinc-950 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
-            }`}
-          >
-            <Gauge className="size-3.5" />
-            {t("Performance")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("custom")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "custom"
-                ? "bg-brand text-zinc-950 shadow-sm"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
-            }`}
-          >
-            <Plus className="size-3.5" />
-            Custom Properties ({customKeys.length})
-          </button>
+          {TABS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={activeTab === key}
+              onClick={() => setActiveTab(key)}
+              className={`min-h-11 sm:min-h-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
+                activeTab === key
+                  ? "bg-brand text-zinc-950 shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60"
+              }`}
+            >
+              <Icon className="size-3.5" />
+              {t(label)}
+              {key === "custom" && ` (${customKeys.length})`}
+            </button>
+          ))}
         </div>
 
         <div className="relative min-w-[200px]">
@@ -299,6 +266,7 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t("Search properties...")}
+            aria-label={t("Search properties...")}
             className="pl-9 pr-8 h-9 text-xs bg-black/40 border-white/10 rounded-xl"
           />
           {searchQuery && (

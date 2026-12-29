@@ -10,6 +10,7 @@ import { clearOfflineSession } from "@/app/workouts/session/offline-workout";
 import { clearSetTimerSnapshot } from "@/app/workouts/session/set-timer";
 import { t } from "@/lib/lang";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { WorkoutIcon } from "@/app/workouts/templates/workout-icon";
 import { sessionIcon } from "@/app/workouts/templates/template-meta";
 import { Play, CheckCircle2, Trash2, Timer } from "lucide-react";
@@ -155,21 +156,21 @@ export function RunningWorkoutCard({
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
           <div className="flex flex-col sm:flex-row items-stretch gap-2 w-full sm:w-auto">
-            <Button
-              render={<Link href={sessionHref} />}
+            <ButtonLink
+              href={sessionHref}
               className="rounded-full px-5 min-h-11 bg-brand text-zinc-950 hover:bg-brand-hover font-semibold text-sm"
             >
               <Play className="size-4 mr-1.5 fill-zinc-950" />
               {continueLabel}
-            </Button>
-            <Button
-              render={<Link href={`${sessionHref}?afronden=1`} />}
+            </ButtonLink>
+            <ButtonLink
+              href={`${sessionHref}?afronden=1`}
               variant="outline"
               className="rounded-full px-5 min-h-11 font-semibold text-sm"
             >
               <CheckCircle2 className="size-4 mr-1.5 text-brand" />
               {t("Workout afronden")}
-            </Button>
+            </ButtonLink>
           </div>
 
           {showConfirmDelete ? (

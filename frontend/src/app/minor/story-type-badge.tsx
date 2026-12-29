@@ -1,10 +1,15 @@
-import React from "react";
 import type { MinorStoryType } from "@/lib/api";
 
 interface StoryTypeDetails {
   code: string;
   name: string;
   color: string;
+}
+
+/** A chosen colour, moved towards the text colour until it can be read on its own tint. */
+export function readableTypeColor(color: string): string {
+  const mixed = `color-mix(in oklab, ${color} var(--sb-type-text, 78%), var(--sb-foreground))`;
+  return `oklch(from ${mixed} clamp(var(--sb-type-darkest, 0.7), l, var(--sb-type-lightest, 1)) c h)`;
 }
 
 const UNKNOWN_TYPE_COLOR = "#71717a";
@@ -51,7 +56,7 @@ export function StoryTypeBadge({
       className={`inline-flex items-center font-bold rounded-lg border leading-none whitespace-nowrap shadow-sm ${
         fullNameOnly ? "font-sans font-semibold" : "font-mono"
       } ${sizeClasses} ${className}`}
-      style={{ backgroundColor: `${details.color}20`, color: details.color, borderColor: `${details.color}40` }}
+      style={{ backgroundColor: `${details.color}20`, color: readableTypeColor(details.color), borderColor: `${details.color}40` }}
       title={details.name}
     >
       {fullNameOnly ? (
@@ -61,7 +66,7 @@ export function StoryTypeBadge({
           <span className="tracking-wider">{details.code}</span>
           {showName && details.name && (
             <span
-              className={`font-sans font-medium text-[11px] opacity-90 border-l border-current/20 pl-1.5 ${
+              className={`font-sans font-medium text-[11px] border-l border-current/20 pl-1.5 ${
                 hideNameOnMobile ? "hidden sm:inline" : ""
               }`}
             >

@@ -30,6 +30,7 @@ export function PresentationLightbox({ image, onClose }: PresentationLightboxPro
   return (
     <ModalOverlay
       open
+      dark
       onClose={onClose}
       label={image.caption || t("Screenshot")}
       className="z-[120]"
@@ -42,7 +43,7 @@ export function PresentationLightbox({ image, onClose }: PresentationLightboxPro
         <button
           type="button"
           onClick={zoomIn}
-          className="p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           title={t("Inzoomen")}
           aria-label={t("Inzoomen")}
         >
@@ -51,7 +52,7 @@ export function PresentationLightbox({ image, onClose }: PresentationLightboxPro
         <button
           type="button"
           onClick={zoomOut}
-          className="p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           title={t("Uitzoomen")}
           aria-label={t("Uitzoomen")}
         >
@@ -60,7 +61,7 @@ export function PresentationLightbox({ image, onClose }: PresentationLightboxPro
         <button
           type="button"
           onClick={resetZoom}
-          className="p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           title={t("Herstel zoom")}
           aria-label={t("Herstel zoom")}
         >
@@ -70,7 +71,7 @@ export function PresentationLightbox({ image, onClose }: PresentationLightboxPro
           href={image.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           title={t("Openen in nieuw tabblad")}
           aria-label={t("Openen in nieuw tabblad")}
         >
@@ -80,7 +81,7 @@ export function PresentationLightbox({ image, onClose }: PresentationLightboxPro
         <button
           type="button"
           onClick={onClose}
-          className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-300 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+          className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-300 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
           title={t("Sluiten")}
           aria-label={t("Sluiten")}
         >

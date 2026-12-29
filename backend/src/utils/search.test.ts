@@ -10,7 +10,7 @@ const probe = sqliteTable("search_probe", { value: text("value") });
 describe("search normalisation", () => {
   it("normalises stored values in SQL exactly like the query in JS", () => {
     db.run(sql`CREATE TABLE IF NOT EXISTS search_probe (value TEXT)`);
-    for (const value of ["Kip/Rijst", "Pasta-Bolognese", " Hello World "]) {
+    for (const value of ["Kip/Rijst", "Pasta-Bolognese", " Hello World ", "Éclairs", "Crème brûlée", "PIÑA"]) {
       db.run(sql`DELETE FROM search_probe`);
       db.insert(probe).values({ value }).run();
       const stored = db

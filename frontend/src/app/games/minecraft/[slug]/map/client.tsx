@@ -21,6 +21,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 
 export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean }) {
   const params = useParams<{ slug: string }>();
@@ -131,10 +132,10 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
             </p>
           </div>
           <div className="pt-2">
-            <Button render={<Link href="/games/minecraft" />} variant="outline" className="gap-2">
+            <ButtonLink href="/games/minecraft" variant="outline" className="gap-2">
               <ArrowLeft className="size-4" />
               {t("Back to server overview")}
-            </Button>
+            </ButtonLink>
           </div>
         </div>
       </div>
@@ -152,7 +153,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
             <div className="flex items-center gap-4">
               <Link
                 href={`/games/minecraft/${slug}`}
-                className="p-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-750 text-zinc-400 hover:text-zinc-100 transition-colors border border-white/5"
+                className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center p-2.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-750 text-zinc-400 hover:text-zinc-100 transition-colors border border-white/5"
                 title={t("Back to server overview")}
               >
                 <ArrowLeft className="size-5" />
@@ -205,7 +206,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
 
                   <Button
                     size="sm"
-                    className="bg-emerald-500 hover:bg-emerald-600 text-white gap-1.5 font-semibold"
+                    className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 gap-1.5 font-semibold"
                     onClick={() => setIsFullscreen(true)}
                   >
                     <Maximize2 className="size-3.5" />
@@ -218,7 +219,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
           <div className="flex items-center gap-2 overflow-x-auto pb-2">
             <Link
               href={`/games/minecraft/${slug}`}
-              className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold whitespace-nowrap border border-white/5"
+              className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold whitespace-nowrap border border-white/5"
             >
               {t("Server Dashboard")}
             </Link>
@@ -226,13 +227,13 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
               <>
                 <Link
                   href={`/games/minecraft/${slug}/properties`}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5"
+                  className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5"
                 >
                   <FileText className="size-4" /> {t("Properties")}
                 </Link>
                 <Link
                   href={`/games/minecraft/${slug}/files`}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5"
+                  className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5"
                 >
                   <Folder className="size-4" /> {t("File Manager")}
                 </Link>
@@ -240,7 +241,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
             )}
             <Link
               href={`/games/minecraft/${slug}/map`}
-              className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-100 text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-emerald-500/20"
+              className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-800 text-zinc-100 text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-emerald-500/20"
             >
               <MapIcon className="size-4 text-emerald-400" /> {t("World Map")}
             </Link>
@@ -260,7 +261,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
             <Button
               size="sm"
               variant="ghost"
-              onClick={handleRefreshMap}
+              onClick={handleRefreshMap} aria-label={t("Restart")}
               className="h-8 px-2.5 text-zinc-300 hover:text-white"
             >
               <RotateCw className="size-4" />
@@ -319,7 +320,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
                 <Button
                   onClick={handleStartServer}
                   disabled={startingServer}
-                  className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold gap-2"
+                  className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold gap-2"
                 >
                   {startingServer ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current" />}
                   {t("Start")} Server

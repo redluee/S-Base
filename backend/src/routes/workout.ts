@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia";
 import { IMAGE_EXTENSIONS, saveUpload } from "../utils/uploads";
 import { literals } from "../utils/schema";
-import { SESSION_STATUS_FILTERS } from "../shared/workout";
+import { SESSION_STATUS_FILTERS, SPORTS } from "../shared/workout";
 import { workout, workoutAuth } from "../context";
 import {
   idParams,
@@ -15,6 +15,7 @@ import {
 } from "../modules/workout";
 
 const searchQuery = t.Object({ q: t.Optional(t.String()) });
+const sportParams = t.Object({ date: t.String(), sport: literals(SPORTS) });
 
 export const workoutRoutes = new Elysia()
   .group("/api/workouts", (app) =>
@@ -59,6 +60,16 @@ export const workoutRoutes = new Elysia()
       .delete("/sessions/:id", ({ params: { id }, userId }) => workout.sessions.remove(id, userId), {
         params: idParams,
       })
+      .put("/sports/:date/:sport", ({ params, userId }) => workout.sports.log(userId, params.date, params.sport), {
+        params: sportParams,
+      })
+      .delete(
+        "/sports/:date/:sport",
+        ({ params, userId }) => workout.sports.remove(userId, params.date, params.sport),
+        {
+          params: sportParams,
+        },
+      )
       .get("/exercises", ({ userId }) => workout.exercises.list(userId))
       .get("/stats", ({ userId }) => workout.stats.summary(userId))
       .get("/records", ({ userId }) => workout.records.top(userId))

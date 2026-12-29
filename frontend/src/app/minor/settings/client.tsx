@@ -9,8 +9,9 @@ import { StoryTypeSection } from "./story-type-section";
 import { VacationModal } from "./vacation-modal";
 import { StoryTypeModal } from "./story-type-modal";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 interface MinorSettingsClientProps {
   initialVacations: MinorVacation[];
@@ -20,9 +21,10 @@ interface MinorSettingsClientProps {
 
 export function MinorSettingsClient({ initialVacations, initialStoryTypes, initialSettings }: MinorSettingsClientProps) {
   const { confirm, dialog } = useConfirm();
-  const { error: actionError, report } = useActionError();
-  const [vacations, setVacations] = useState<MinorVacation[]>(initialVacations);
-  const [storyTypes, setStoryTypes] = useState<MinorStoryType[]>(initialStoryTypes || []);
+  const actionError = useActionError();
+  const { report } = actionError;
+  const [vacations, setVacations] = useServerState<MinorVacation[]>(initialVacations);
+  const [storyTypes, setStoryTypes] = useServerState<MinorStoryType[]>(initialStoryTypes);
 
   const [portfolioUrl, setPortfolioUrl] = useState(initialSettings?.portfolioUrl || "");
   const [lastName, setLastName] = useState(initialSettings?.lastName || "");
@@ -166,7 +168,7 @@ export function MinorSettingsClient({ initialVacations, initialStoryTypes, initi
         await api.minor.storyTypes.update(editingType.id, {
           code: typeCode.trim().toUpperCase(),
           name: typeName.trim(),
-          description: typeDesc.trim() || undefined,
+          description: typeDesc.trim() || null,
           color: typeColor || undefined,
           defaultQualityCriteria: filteredCriteria,
         });
@@ -174,7 +176,7 @@ export function MinorSettingsClient({ initialVacations, initialStoryTypes, initi
         await api.minor.storyTypes.create({
           code: typeCode.trim().toUpperCase(),
           name: typeName.trim(),
-          description: typeDesc.trim() || undefined,
+          description: typeDesc.trim() || null,
           color: typeColor || undefined,
           defaultQualityCriteria: filteredCriteria,
         });
@@ -200,9 +202,8 @@ export function MinorSettingsClient({ initialVacations, initialStoryTypes, initi
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <ActionErrorScope state={actionError} className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       {dialog}
-      <InlineAlert>{actionError}</InlineAlert>
       <div>
         <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
           {t("Minor Instellingen")}
@@ -272,6 +273,6 @@ export function MinorSettingsClient({ initialVacations, initialStoryTypes, initi
           onSubmit={handleSaveStoryType}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

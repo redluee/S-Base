@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import Link from "next/link";
 import { ArrowLeft, Trash2, Pencil, FileText, Upload, Check, CopyPlus } from "lucide-react";
 import confetti from "canvas-confetti";
@@ -13,7 +14,7 @@ import { parseDateString } from "@backend/shared/dates";
 import type { FullWorkoutSession, SessionSet } from "@backend/types/shared";
 import { isTimedExercise } from "@/app/workouts/session/workout-exercise-card";
 import { getOfflineSession, syncOfflineSession } from "@/app/workouts/session/offline-workout";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageAlert } from "@/components/ui/inline-alert";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatNumberNl } from "@/app/workouts/number-input";
 import { formatSessionDuration } from "@/app/workouts/workout-time";
@@ -209,8 +210,8 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
             </span>
           </Button>
           {canSaveAsTemplate && (
-            <Button
-              render={<Link href={`/workouts/new?vanSessie=${session.sessionId}`} />}
+            <ButtonLink
+              href={`/workouts/new?vanSessie=${session.sessionId}`}
               variant="outline"
               title={t("Save as template")}
               aria-label={t("Save as template")}
@@ -218,16 +219,16 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
             >
               <CopyPlus className="size-4" />
               <span className="hidden sm:inline">{t("Template")}</span>
-            </Button>
+            </ButtonLink>
           )}
-          <Button
-            render={<Link href={`/workouts/session/${session.sessionId}`} />}
+          <ButtonLink
+            href={`/workouts/session/${session.sessionId}`}
             variant="outline"
             className="rounded-full px-4 min-h-11 border-brand/40 text-brand hover:bg-brand/10 hover:text-brand"
           >
             <Pencil className="size-4 mr-1.5" />
             {t("Edit")}
-          </Button>
+          </ButtonLink>
           <Button
             variant="outline"
             onClick={() => setShowDeleteConfirm(true)}
@@ -240,7 +241,7 @@ export function WorkoutHistoryDetail({ session: initialSession }: { session: Ful
         </div>
       </div>
 
-      <InlineAlert className="mb-4">{actionError}</InlineAlert>
+      <PageAlert className="mb-4">{actionError}</PageAlert>
 
       {session.notes && (
         <div className="bg-card ring-1 ring-white/[0.06] rounded-[1.75rem] p-4 mb-6">

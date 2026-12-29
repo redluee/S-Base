@@ -4,11 +4,13 @@ import type { DashboardLayout, DashboardMoneyModule } from "@backend/shared/dash
 import type { DashboardGlances } from "@backend/types/dashboard";
 import { ArrowUpRight } from "lucide-react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { SheetOrigin } from "@/components/motion/sheet-morph";
 import { ModuleBadge } from "@/components/module-icon";
 import { t } from "@/lib/lang";
 import { type AppModule, type ModuleId, moduleById } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import { ModuleLink } from "./module-link";
+import { TileAddTask } from "./tile-add-task";
 import { tileContent, Watermark } from "./tile-content";
 import { ReopenButton, TileEditControls, VisibilityMenu } from "./tile-controls";
 import { type PlacedTile, type TileSize, type Visibility, visibilityOf } from "./tile-layout";
@@ -30,6 +32,7 @@ export interface TileActions {
   onResize: (id: ModuleId, size: TileSize | "reopen") => void;
   onStep: (id: ModuleId, step: -1 | 1) => void;
   onGrab: (event: PointerEvent<HTMLElement>, id: ModuleId) => void;
+  onAddTask: (origin: SheetOrigin) => void;
 }
 
 /** The money module of a tile that has figures to hide. */
@@ -43,9 +46,11 @@ function hasChart(id: ModuleId, glances: DashboardGlances): boolean {
 }
 
 /** One tile: a stretched link to the module with its live content on top. Buttons inside opt back into pointer events. */
-export function ModuleTile({ tile, index, glances, layout, editing, dragging, actions }: {
+export function ModuleTile({ tile, index, revision, glances, layout, editing, dragging, actions }: {
   tile: PlacedTile;
   index: number;
+  /** Goes up with every full refresh, which lets the tasks start over. */
+  revision: number;
   glances: DashboardGlances;
   layout: DashboardLayout;
   editing: boolean;
@@ -57,11 +62,11 @@ export function ModuleTile({ tile, index, glances, layout, editing, dragging, ac
   const compact = tile.size === "compact";
   const money = moneyModule(tile.id, glances);
   const visibility = money ? visibilityOf(layout, money) : "all";
-  const button = money ? (
-    <VisibilityMenu module={appModule} value={visibility} onChange={(next) => actions.onVisibility(money, next)} />
-  ) : (
-    compact && <ReopenButton title={title} onClick={() => actions.onResize(tile.id, "reopen")} />
-  );
+  const add = tile.id === "todo" ? <TileAddTask onAdd={actions.onAddTask} /> : null;
+  const reopen = compact ? <ReopenButton title={title} onClick={() => actions.onResize(tile.id, "reopen")} /> : null;
+  let button: ReactNode = reopen;
+  if (money) button = <VisibilityMenu module={appModule} value={visibility} onChange={(next) => actions.onVisibility(money, next)} />;
+  else if (add) button = <>{reopen}{add}</>;
   return (
     <article
       data-tile={tile.id}
@@ -95,9 +100,9 @@ export function ModuleTile({ tile, index, glances, layout, editing, dragging, ac
         {compact ? (
           <TileHeader module={appModule} size="compact">{button}</TileHeader>
         ) : tile.id === "todo" && glances.todo ? (
-          <TodoTile todo={glances.todo} size={tile.size} header={<TileHeader module={appModule} size={tile.size} />} onChanged={actions.onChanged} />
+          <TodoTile key={revision} todo={glances.todo} size={tile.size} header={<TileHeader module={appModule} size={tile.size} />} action={add} onChanged={actions.onChanged} />
         ) : tile.id === "workout" && glances.workout ? (
-          <WorkoutTile workout={glances.workout} size={tile.size} header={(extra) => <TileHeader module={appModule} size={tile.size}>{extra}</TileHeader>} />
+          <WorkoutTile workout={glances.workout} size={tile.size} header={(extra) => <TileHeader module={appModule} size={tile.size}>{extra}</TileHeader>} onChanged={actions.onChanged} />
         ) : (
           <TileBody module={appModule} size={tile.size} glances={glances} chartOnly={visibility === "chart"}>
             {button}

@@ -28,6 +28,8 @@ import { startPhotosMaintenance } from "./modules/photos/photos-maintenance";
 import { ensureDefaultModules } from "./auth/modules";
 import { AppError, errorResponse, NotFoundError, ValidationError } from "./utils/errors";
 
+const IDLE_TIMEOUT_SECONDS = 130;
+
 export const app = new Elysia()
   .use(cors({ origin: resolveCorsOrigin(), credentials: true }))
   .onAfterHandle({ as: "global" }, ({ set, path }) => {
@@ -99,11 +101,12 @@ if (process.env.NODE_ENV !== "test") {
       );
     }
   }
-  app.listen({ port: PORT, hostname: HOST });
+  app.listen({ port: PORT, hostname: HOST, idleTimeout: IDLE_TIMEOUT_SECONDS });
   console.log(`Backend running on http://${HOST}:${PORT}`);
 
   if (isProduction() && !IN_MEMORY_DB) startBackupSchedule(sqlite);
 
+  minecraft.lifecycle.resumeTracking();
   minecraft.idle.start();
   pulse.shutdown.startScheduler();
   const discordBot = createDiscordBot(minecraft);
@@ -111,6 +114,7 @@ if (process.env.NODE_ENV !== "test") {
 
   const shutdown = () => {
     minecraft.idle.stop();
+    minecraft.lifecycle.stopAllTracking();
     discordBot?.stop();
     photosMaintenance.stop();
     closeDatabase();

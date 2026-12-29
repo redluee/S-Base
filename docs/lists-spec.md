@@ -27,7 +27,7 @@ Ids are UUIDs made by the client, so every write is idempotent and can be replay
 - `status` done sets `doneAt`, any other status clears it. Choosing an option (`verdict: chosen`) turns a previously chosen sibling back to `open`; it does not complete the wish.
 - Finishing a run stores a `snapshot` of group names, item titles and checks, so history survives later edits. A finished run rejects checks (`ConflictError`); `finished: false` reopens it and drops the snapshot. A list has at most one open run: creating a second is a `ConflictError`.
 - `day` is `""` for `always` groups, else a date (`YYYY-MM-DD`), so daily and weekday sections start fresh every day.
-- Deleting a group keeps its items (`groupId` null); restoring it does not have to bring them back.
+- Deleting a group keeps its items (`groupId` null); restoring it does not have to bring them back. An item that was deleted before its group goes back into the group when both are restored.
 
 ### Link preview safety
 
@@ -70,6 +70,6 @@ Only http(s) on ports 80/443. Resolve the host and refuse when any address is pr
 
 - **Quick add**: a sheet that stays open; Enter chains. Pasting a URL turns into title + link: the item appears at once and the preview fills in when it arrives. A trailing price ("Broodrooster €45", "€30 - €80") is parsed out of the title. For quotes, `quote - author` splits. Pasting several lines adds one item per line, after showing the count.
 - **Undo**: delete and complete, 5 s, stacking, bottom left.
-- **Offline**: the last snapshot is cached per user; writes queue and replay in order; last write wins per field. Preview and image upload need a connection. Cloud-off icon while offline or pending.
+- **Offline**: the last snapshot is cached per user; writes queue and replay in order; last write wins per field. Unsent changes of all tabs are kept, also when the session expires; the same user sends them after logging in again. Preview and image upload need a connection. Cloud-off icon while offline or pending.
 - **Motion**: reduced motion replaces morphs, waves and dust by fades. Tap targets 44×44. Focus returns to the origin when an overlay closes.
 - **Desktop**: `N` quick add, `/` search, `Esc` back.

@@ -14,7 +14,7 @@ import { placeChoices } from "./place-choices";
 
 export function PlacePicker({ onPick, onClose }: { onPick: (placeId: string | null) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const [places, setPlaces] = useState<PhotoPlace[]>([]);
+  const [found, setFound] = useState<{ places: PhotoPlace[]; text: string }>({ places: [], text: "" });
   const [busy, setBusy] = useState(false);
   const { error, report, clear } = useActionError();
 
@@ -24,8 +24,8 @@ export function PlacePicker({ onPick, onClose }: { onPick: (placeId: string | nu
     const timer = setTimeout(
       async () => {
         try {
-          const found = text ? await photosApi.searchPlaces(text) : await photosApi.places();
-          if (!stale) setPlaces(found);
+          const places = text ? await photosApi.searchPlaces(text) : await photosApi.places();
+          if (!stale) setFound({ places, text });
         } catch (err) {
           if (!stale) report(err, "photos.places.loadFailed");
         }
@@ -59,7 +59,7 @@ export function PlacePicker({ onPick, onClose }: { onPick: (placeId: string | nu
     }
   };
 
-  const choices = placeChoices(places, query);
+  const choices = placeChoices(found.places, query, found.text);
 
   return (
     <SheetDialog title={t("photos.places.title")} onClose={onClose}>

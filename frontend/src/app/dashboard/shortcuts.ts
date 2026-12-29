@@ -53,7 +53,7 @@ export function commandsFor(userModules: string[]): Command[] {
 
 /** Every word must occur in the label or hint; without a query only the modules are listed. */
 export function filterCommands(commands: Command[], query: string): Command[] {
-  const words = normalizeSearchString(query).split(/\s+/).filter(Boolean);
+  const words = query.split(/\s+/).map(normalizeSearchString).filter(Boolean);
   if (words.length === 0) return commands.filter((command) => command.id === command.module.id);
   const matches = commands.filter((command) => {
     const text = normalizeSearchString(`${command.label} ${command.hint}`);

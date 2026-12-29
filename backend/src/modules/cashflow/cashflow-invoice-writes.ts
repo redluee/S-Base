@@ -1,7 +1,7 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowInvoiceLines, cashflowInvoices } from "../../db/schema";
-import { computePaymentDueDate, lineTotals } from "../../shared/cashflow";
+import { computePaymentDueDate, keepsPaymentDueDate, lineTotals } from "../../shared/cashflow";
 import { ConflictError, ValidationError } from "../../utils/errors";
 import type { CashflowClients } from "./cashflow-clients";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
@@ -103,7 +103,9 @@ export class CashflowInvoiceWrites {
       data.datePaid !== undefined ? data.datePaid : becamePaid ? Date.now() : leftPaid ? null : existing.datePaid;
     const client = this.clients.getById(userId, data.clientId ?? existing.clientId);
     const dateCreated = patch(data.dateCreated, existing.dateCreated);
-    const recomputeDueDate = data.clientId !== undefined || data.dateCreated !== undefined;
+    const datesUntouched =
+      existing.paymentDueDate !== null && data.clientId === undefined && data.dateCreated === undefined;
+    const keepDueDate = datesUntouched || keepsPaymentDueDate(existing, { clientId: client.id, dateCreated });
 
     db.update(cashflowInvoices)
       .set({
@@ -120,9 +122,9 @@ export class CashflowInvoiceWrites {
         name: patchText(data.name, existing.name),
         dateCreated,
         dateService: patch(data.dateService, existing.dateService),
-        paymentDueDate: recomputeDueDate
-          ? computePaymentDueDate(dateCreated, client.paymentTermDays)
-          : existing.paymentDueDate,
+        paymentDueDate: keepDueDate
+          ? existing.paymentDueDate
+          : computePaymentDueDate(dateCreated, client.paymentTermDays),
         datePaid,
         status,
         isKor: patch(data.isKor, existing.isKor),

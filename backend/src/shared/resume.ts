@@ -7,6 +7,7 @@ export interface StepRange {
 export const COLUMN_WIDTH: StepRange = { min: 50, max: 80, step: 5 };
 export const FONT_SCALE: StepRange = { min: 80, max: 140, step: 5 };
 export const RESUME_SECTIONS_MAX = 5;
+export const MAX_DESCRIPTION_LENGTH = 2000;
 
 export const CURATED_FONT_IDS = [
   "carlito",

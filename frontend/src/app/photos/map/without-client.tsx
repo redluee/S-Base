@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { PhotoPage } from "@backend/types/photos";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { photosApi } from "@/lib/api/photos";
@@ -21,7 +22,8 @@ export function WithoutPlaceClient({ initial }: { initial?: PhotoPage }) {
   const pages = usePhotoPages((cursor) => photosApi.assets({ noPlace: true, cursor }), initial);
   const selection = useSelection();
   const [picking, setPicking] = useState(false);
-  const { error, report, clear } = useActionError();
+  const actionError = useActionError();
+  const { report, clear } = actionError;
 
   const place = async (placeId: string | null) => {
     setPicking(false);
@@ -39,14 +41,14 @@ export function WithoutPlaceClient({ initial }: { initial?: PhotoPage }) {
   };
 
   return (
-    <div className="flex flex-col gap-4 py-4">
+    <ActionErrorScope state={actionError} className="flex flex-col gap-4 py-4">
       <Link href="/photos/map" className="flex min-h-11 items-center gap-2 self-start text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" />
         {t("photos.map.back")}
       </Link>
       <PageTitle>{t("photos.map.without")}</PageTitle>
       <p className="max-w-prose text-sm text-pretty text-muted-foreground">{t("photos.map.withoutHint")}</p>
-      <InlineAlert>{error ?? pages.error}</InlineAlert>
+      <InlineAlert>{pages.error}</InlineAlert>
       {pages.assets.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" className="min-h-11 px-4" onClick={() => selection.select(pages.assets.map((asset) => asset.id))}>
@@ -61,6 +63,6 @@ export function WithoutPlaceClient({ initial }: { initial?: PhotoPage }) {
       {!pages.loading && pages.assets.length === 0 && !pages.error && <p className="text-sm">{t("photos.map.allPlaced")}</p>}
       <AssetBrowser pages={pages} selection={selection} />
       {picking && <PlacePicker onClose={() => setPicking(false)} onPick={(placeId) => void place(placeId)} />}
-    </div>
+    </ActionErrorScope>
   );
 }

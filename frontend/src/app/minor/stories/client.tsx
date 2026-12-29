@@ -16,7 +16,8 @@ import { StoryList } from "./story-list";
 import { StoryViewModal } from "./story-view-modal";
 import { StoryCreateModal } from "./story-create-modal";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
+import { useServerState } from "@/lib/use-server-state";
 
 interface MinorStoriesClientProps {
   storyTypes: MinorStoryType[];
@@ -25,8 +26,9 @@ interface MinorStoriesClientProps {
 }
 
 export function MinorStoriesClient({ initialStories, sprints, storyTypes }: MinorStoriesClientProps) {
-  const { error: actionError, report } = useActionError();
-  const [stories, setStories] = useState<MinorStoryWithSprint[]>(initialStories);
+  const actionError = useActionError();
+  const { report } = actionError;
+  const [stories, setStories] = useServerState<MinorStoryWithSprint[]>(initialStories);
   const [viewingStoryId, setViewingStoryId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSprintId, setSelectedSprintId] = useState<string>("all");
@@ -278,8 +280,7 @@ export function MinorStoriesClient({ initialStories, sprints, storyTypes }: Mino
   }, [filteredStories, sprints, groupBySprint]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl text-white tracking-tight">
@@ -295,7 +296,7 @@ export function MinorStoriesClient({ initialStories, sprints, storyTypes }: Mino
             onClick={() => setGroupBySprint(!groupBySprint)}
             title={groupBySprint ? t("Gegroepeerd per sprint") : t("Vlakke lijst")}
             aria-label={groupBySprint ? t("Gegroepeerd per sprint") : t("Vlakke lijst")}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
+            className={`max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
               groupBySprint
                 ? "bg-zinc-800 border-white/20 text-white"
                 : "bg-zinc-900/60 border-white/5 text-zinc-400 hover:text-white"
@@ -310,7 +311,7 @@ export function MinorStoriesClient({ initialStories, sprints, storyTypes }: Mino
             onClick={openCreateStoryModal}
             title={t("Nieuwe Story")}
             aria-label={t("Nieuwe Story")}
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer shadow-sm"
           >
             <Plus className="size-3.5" />
             <span className="hidden sm:inline">{t("Nieuwe Story")}</span>
@@ -402,6 +403,6 @@ export function MinorStoriesClient({ initialStories, sprints, storyTypes }: Mino
           onSubmit={handleSaveNewStory}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }

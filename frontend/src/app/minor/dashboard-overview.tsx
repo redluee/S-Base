@@ -3,6 +3,7 @@
 import { ArrowRight, Plus, Users, ExternalLink } from "lucide-react";
 import { toExternalHref } from "@/lib/uri";
 import Link from "next/link";
+import { SprintStatusBadge } from "@/app/minor/sprint-status-badge";
 import { t } from "@/lib/lang";
 import type { MinorDashboardStats, MinorSprint } from "@/lib/api";
 
@@ -27,7 +28,7 @@ export function DashboardOverview({ stats, sprints, openCreateSprintModal, setIs
               onClick={openCreateSprintModal}
               title={t("Sprint toevoegen")}
               aria-label={t("Sprint toevoegen")}
-              className="text-xs text-zinc-300 hover:text-brand flex items-center gap-1 font-semibold transition-colors cursor-pointer"
+              className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 text-xs text-zinc-300 hover:text-brand flex items-center gap-1 font-semibold transition-colors cursor-pointer"
             >
               <Plus className="size-3.5" />
               <span className="hidden sm:inline">{t("Sprint toevoegen")}</span>
@@ -35,7 +36,7 @@ export function DashboardOverview({ stats, sprints, openCreateSprintModal, setIs
             <span className="text-zinc-600 text-xs">·</span>
             <Link
               href="/minor/sprints"
-              className="text-xs text-brand hover:underline flex items-center gap-1 font-semibold"
+              className="max-sm:min-h-11 text-xs text-brand hover:underline flex items-center gap-1 font-semibold"
             >
               <span>{t("Beheer sprints")}</span>
               <ArrowRight className="size-3" />
@@ -74,17 +75,7 @@ export function DashboardOverview({ stats, sprints, openCreateSprintModal, setIs
                       +{s.extendedDays}d
                     </span>
                   )}
-                  <span
-                    className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded ${
-                      s.status === "active"
-                        ? "bg-brand/10 text-brand border border-brand/20"
-                        : s.status === "completed"
-                        ? "bg-zinc-800 text-zinc-400"
-                        : "bg-zinc-800 text-zinc-300"
-                    }`}
-                  >
-                    {s.status}
-                  </span>
+                  <SprintStatusBadge status={s.status} />
                 </div>
               </Link>
             ))
@@ -100,7 +91,7 @@ export function DashboardOverview({ stats, sprints, openCreateSprintModal, setIs
           </h2>
           <Link
             href="/minor/peer-help"
-            className="text-xs text-purple-400 hover:underline flex items-center gap-1 font-semibold"
+            className="max-sm:min-h-11 text-xs text-purple-400 hover:underline flex items-center gap-1 font-semibold"
           >
             <span>{t("Alles bekijken")}</span>
             <ArrowRight className="size-3" />
@@ -109,7 +100,7 @@ export function DashboardOverview({ stats, sprints, openCreateSprintModal, setIs
 
         <button
           onClick={() => setIsPeerModalOpen(true)}
-          className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 border border-white/10 transition-all cursor-pointer"
+          className="max-sm:min-h-11 flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 border border-white/10 transition-all cursor-pointer"
         >
           <Plus className="size-3.5" />
           <span>{t("Kennisdeling loggen")}</span>

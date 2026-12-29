@@ -3,7 +3,7 @@
 import { Tag, Plus, Trash2, Edit2, CheckSquare } from "lucide-react";
 import { t } from "@/lib/lang";
 import type { MinorStoryType } from "@/lib/api";
-import { getStoryTypeDetails, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
+import { getStoryTypeDetails, readableTypeColor, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
 
 interface StoryTypeSectionProps {
   storyTypes: MinorStoryType[];
@@ -27,7 +27,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
           onClick={onCreate}
           title={t("Story Type toevoegen")}
           aria-label={t("Story Type toevoegen")}
-          className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
+          className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition-all cursor-pointer"
         >
           <Plus className="size-3.5" />
           <span className="hidden sm:inline">{t("Story Type toevoegen")}</span>
@@ -43,18 +43,18 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
             <div
               key={st.id}
               onClick={() => onEdit(st)}
-              style={{ ["--story-type-color" as string]: typeDetails.color } as React.CSSProperties}
+              style={{ ["--story-type-color" as string]: readableTypeColor(typeDetails.color) } as React.CSSProperties}
               className={`p-4 rounded-xl bg-zinc-900/80 border border-white/10 ${STORY_TYPE_HOVER_BORDER} hover:bg-zinc-800/40 flex flex-col justify-between gap-3 group cursor-pointer transition-all`}
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
                     <span
                       className="text-xs font-mono font-bold px-2 py-0.5 rounded border"
                       style={{
                         borderColor: `${typeDetails.color}40`,
                         backgroundColor: `${typeDetails.color}15`,
-                        color: typeDetails.color,
+                        color: readableTypeColor(typeDetails.color),
                       }}
                     >
                       {st.code}
@@ -64,11 +64,11 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={() => onEdit(st)}
-                      className={`text-zinc-400 ${STORY_TYPE_HOVER_TEXT} p-1 rounded hover:bg-zinc-800 transition-all cursor-pointer`}
+                      className={`max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-400 ${STORY_TYPE_HOVER_TEXT} p-1 rounded hover:bg-zinc-800 transition-all cursor-pointer`}
                       title={t("Story type en kwaliteitscriteria bewerken")}
                     >
                       <Edit2 className="size-3.5 transition-all group-hover:stroke-[2.75]" />
@@ -77,7 +77,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                       <button
                         type="button"
                         onClick={() => onDelete(st.id)}
-                        className="text-zinc-500 hover:text-red-400 p-1 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
+                        className="max-sm:flex max-sm:size-11 max-sm:items-center max-sm:justify-center text-zinc-500 hover:text-red-400 p-1 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
                         title={t("Verwijderen")}
                       >
                         <Trash2 className="size-3.5" />
@@ -112,7 +112,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                       ))}
                       {criteriaCount > 3 && (
                         <li className="text-[10px] text-zinc-500 italic pl-2">
-                          +{criteriaCount - 3} {t("overige criteria")}
+                          {t(criteriaCount === 4 ? "minor.moreCriteriaOne" : "minor.moreCriteria", { count: String(criteriaCount - 3) })}
                         </li>
                       )}
                     </ul>

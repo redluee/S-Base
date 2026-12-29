@@ -24,8 +24,9 @@ import {
 } from "./invoice-utils";
 import { OPEN_INVOICE_STATUSES } from "@backend/shared/cashflow";
 import { useActionError } from "@/lib/use-action-error";
-import { InlineAlert } from "@/components/ui/inline-alert";
+import { ActionErrorScope } from "@/components/ui/action-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 
 export function InvoicesClient({
@@ -37,7 +38,8 @@ export function InvoicesClient({
   clients: CashflowClient[];
   projects: CashflowProject[];
 }) {
-  const { error: actionError, report } = useActionError();
+  const actionError = useActionError();
+  const { report } = actionError;
   const { confirm, dialog } = useConfirm();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -49,7 +51,7 @@ export function InvoicesClient({
   const sortBy = (searchParams.get("sortBy") as SortField) || "date";
   const sortOrder = (searchParams.get("sortOrder") as SortOrder) || "desc";
 
-  const [invoices, setInvoices] = useState<CashflowInvoiceSummary[]>(initialInvoices);
+  const [invoices, setInvoices] = useServerState<CashflowInvoiceSummary[]>(initialInvoices);
   const [markingPaid, setMarkingPaid] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [now] = useState(() => Date.now());
@@ -215,26 +217,23 @@ export function InvoicesClient({
   ];
 
   return (
-    <div className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
-      <InlineAlert>{actionError}</InlineAlert>
+    <ActionErrorScope state={actionError} className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-5">
       {dialog}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <FileText className="size-5 text-blue-400" />{t("Facturen")}
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">{filtered.length} facturen · {formatEuro(totalVisible)}</p>
+          <p className="text-xs text-zinc-400 mt-0.5">{t(filtered.length === 1 ? "cashflow.invoiceCountOne" : "cashflow.invoiceCount", { count: String(filtered.length) })} · {formatEuro(totalVisible)}</p>
         </div>
-        <Link href="/cashflow/invoices/new">
-          <button className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold transition-all shadow-lg shadow-blue-500/20 cursor-pointer">
-            <Plus className="size-4" />{t("Nieuwe factuur")}
-          </button>
+        <Link href="/cashflow/invoices/new" className="flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all">
+          <Plus className="size-4" />{t("Nieuwe factuur")}
         </Link>
       </div>
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-medium mr-1">
               <Filter className="size-3.5 text-blue-400" />
               <span>{t("Filter op")}:</span>
@@ -243,7 +242,8 @@ export function InvoicesClient({
             <select
               value={selectedClientId ?? ""}
               onChange={e => handleClientChange(e.target.value)}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
+              aria-label={t("Klant")}
+              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="">{t("Alle klanten")}</option>
               {clients.map(c => (
@@ -256,7 +256,8 @@ export function InvoicesClient({
             <select
               value={selectedProjectId ?? ""}
               onChange={e => handleProjectChange(e.target.value)}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
+              aria-label={t("Project")}
+              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="">{t("Alle projecten")}</option>
               {availableProjects.map(p => (
@@ -269,7 +270,8 @@ export function InvoicesClient({
             <select
               value={selectedYear}
               onChange={e => handleYearChange(e.target.value)}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
+              aria-label={t("Jaar")}
+              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="">{t("Alle jaren")}</option>
               {yearsInInvoices.map(y => (
@@ -282,7 +284,7 @@ export function InvoicesClient({
             {hasActiveFilters && (
               <button
                 onClick={handleResetFilters}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition-colors cursor-pointer"
+                className="max-sm:min-h-11 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition-colors cursor-pointer"
                 title={t("Wis filters")}
               >
                 <X className="size-3.5" />
@@ -291,16 +293,17 @@ export function InvoicesClient({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-medium">
+          <div className="flex shrink-0 items-center gap-1.5 text-xs text-zinc-400 font-medium">
             <ArrowUpDown className="size-3.5 text-blue-400 shrink-0" />
             <span className="shrink-0">{t("Sorteer op")}:</span>
             <select
               value={`${sortBy}-${sortOrder}`}
+              aria-label={t("Sorteer op")}
               onChange={e => {
                 const [newBy, newOrder] = e.target.value.split("-") as [SortField, SortOrder];
                 handleSortChange(newBy, newOrder);
               }}
-              className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
+              className="bg-zinc-950 border border-zinc-800 rounded-lg min-h-11 sm:min-h-8 max-w-full px-2.5 py-1.5 text-xs leading-none text-white focus:outline-none focus:border-blue-500 transition-colors"
             >
               <option value="date-desc">{t("Aanmaakdatum (nieuwste eerst)")}</option>
               <option value="date-asc">{t("Aanmaakdatum (oudste eerst)")}</option>
@@ -320,8 +323,9 @@ export function InvoicesClient({
           {statusPills.map(sp => (
             <button
               key={sp.value}
+              aria-pressed={filterStatus === sp.value}
               onClick={() => handleStatusChange(sp.value)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+              className={`min-h-11 px-3 py-1 rounded-full text-xs sm:min-h-0 font-semibold border transition-all cursor-pointer ${
                 filterStatus === sp.value
                   ? sp.color
                   : "bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700"
@@ -351,7 +355,7 @@ export function InvoicesClient({
           handleDelete={handleDelete}
         />
       )}
-    </div>
+    </ActionErrorScope>
   );
 }
 

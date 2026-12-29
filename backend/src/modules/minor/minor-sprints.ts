@@ -142,12 +142,11 @@ export class MinorSprints {
     let showAndGrowDate = data.showAndGrowDate ?? existing.showAndGrowDate;
     const startDate = data.startDate ?? existing.startDate;
 
-    if (data.startDate && data.startDate !== existing.startDate && !data.endDate) {
-      const calc = this.schedule.calculateSprintDates(
-        userId,
-        data.startDate,
-        data.durationDays ?? existing.durationDays,
-      );
+    const durationDays = data.durationDays ?? existing.durationDays;
+
+    const rescheduled = startDate !== existing.startDate || durationDays !== existing.durationDays;
+    if (rescheduled && !data.endDate) {
+      const calc = this.schedule.calculateSprintDates(userId, startDate, durationDays);
       endDate = calc.endDate;
       showAndGrowDate = calc.showAndGrowDate;
       extendedDays = calc.extendedDays;
@@ -163,7 +162,7 @@ export class MinorSprints {
         name: data.name?.trim() ?? existing.name,
         startDate,
         endDate,
-        durationDays: data.durationDays ?? existing.durationDays,
+        durationDays,
         showAndGrowDate,
         extendedDays,
         extensionReason,

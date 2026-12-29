@@ -5,10 +5,11 @@ type OnlineOnly = <T>(ids: number[], send: () => Promise<T>) => Promise<T>;
 export function onlineOnlyTransport(
   api: TodoTransport,
   onlineOnly: OnlineOnly,
+  realId: (taskId: number) => number,
 ): Pick<TodoTransport, "subtasks" | "categories" | "projects"> {
   return {
     subtasks: {
-      create: (taskId, input) => onlineOnly([taskId], () => api.subtasks.create(taskId, input)),
+      create: (taskId, input) => onlineOnly([realId(taskId)], () => api.subtasks.create(realId(taskId), input)),
       update: (id, patch) => onlineOnly([], () => api.subtasks.update(id, patch)),
       move: (id, move) => onlineOnly([], () => api.subtasks.move(id, move)),
       remove: (id) => onlineOnly([], () => api.subtasks.remove(id)),

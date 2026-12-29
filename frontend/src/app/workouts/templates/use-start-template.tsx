@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { SessionConflictDialog } from "@/app/workouts/session/session-conflict-dialog";
-import { parseSessionConflict, type ActiveSessionInfo } from "@/app/workouts/session/session-conflict";
+import { parseSessionConflict, sessionPath, type ActiveSessionInfo } from "@/app/workouts/session/session-conflict";
 
 export function useStartTemplate() {
   const router = useRouter();
@@ -41,7 +41,7 @@ export function useStartTemplate() {
       key={conflict.session.sessionId}
       session={conflict.session}
       busy={startingId !== null}
-      onResume={() => router.push(`/workouts/session/${conflict.session.sessionId}`)}
+      onResume={(options) => router.push(sessionPath(conflict.session.sessionId, options?.finish))}
       onStartNew={async () => {
         setConflict(null);
         await start(conflict.templateId);

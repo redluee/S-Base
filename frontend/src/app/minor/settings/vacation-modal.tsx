@@ -3,7 +3,7 @@
 import { Calendar, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import type { MinorVacation } from "@/lib/api";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 
 interface VacationModalProps {
   editingVac: MinorVacation | null;
@@ -33,7 +33,7 @@ export function VacationModal({
   onDelete,
 }: VacationModalProps) {
   return (
-  <ModalOverlay
+  <FormOverlay
     open
     onClose={() => onClose()}
     label={editingVac ? t("Vakantie bewerken") : t("Vakantie toevoegen")}
@@ -48,7 +48,7 @@ export function VacationModal({
         <button
           type="button"
           onClick={() => onClose()}
-          className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+          className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
           title={t("Sluiten")}
           aria-label={t("Sluiten")}
         >
@@ -57,39 +57,39 @@ export function VacationModal({
       </div>
 
       <form onSubmit={onSubmit} className="space-y-3.5 text-xs">
-        <div>
-          <label className="block text-zinc-400 mb-1">{t("Vakantienaam")}</label>
+        <label className="block">
+          <span className="block text-zinc-400 mb-1">{t("Vakantienaam")}</span>
           <input
             type="text"
             placeholder={t("bijv. Herfstvakantie / Kerstvakantie")}
             value={vacName}
             onChange={(e) => setVacName(e.target.value)}
-            className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+            className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
             required
           />
-        </div>
+        </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-zinc-400 mb-1">{t("Startdatum")}</label>
+          <label className="block">
+            <span className="block text-zinc-400 mb-1">{t("Startdatum")}</span>
             <input
               type="date"
               value={vacStart}
               onChange={(e) => setVacStart(e.target.value)}
-              className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+              className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
-          </div>
-          <div>
-            <label className="block text-zinc-400 mb-1">{t("Einddatum")}</label>
+          </label>
+          <label className="block">
+            <span className="block text-zinc-400 mb-1">{t("Einddatum")}</span>
             <input
               type="date"
               value={vacEnd}
               onChange={(e) => setVacEnd(e.target.value)}
-              className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
+              className="max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
-          </div>
+          </label>
         </div>
 
         <div className="pt-3 border-t border-white/10 flex items-center justify-between">
@@ -97,7 +97,7 @@ export function VacationModal({
             <button
               type="button"
               onClick={() => onDelete(editingVac.id)}
-              className="text-red-400 hover:underline cursor-pointer"
+              className="max-sm:min-h-11 text-red-400 hover:underline cursor-pointer"
             >
               {t("Verwijderen")}
             </button>
@@ -108,14 +108,14 @@ export function VacationModal({
             <button
               type="button"
               onClick={() => onClose()}
-              className="px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white cursor-pointer"
+              className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white cursor-pointer"
             >
               {t("Annuleren")}
             </button>
             <button
               type="submit"
               disabled={savingVac}
-              className="px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+              className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-brand text-zinc-950 font-semibold hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
             >
               {savingVac ? t("Opslaan...") : t("Opslaan")}
             </button>
@@ -123,6 +123,6 @@ export function VacationModal({
         </div>
       </form>
     </div>
-  </ModalOverlay>
+  </FormOverlay>
   );
 }

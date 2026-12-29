@@ -20,7 +20,7 @@ interface PresentationEditorState {
   images: PresentationImage[];
 }
 
-export function buildInitialWebsites(initialData: MinorStoryPresentationData): MinorStoryPresentationLink[] {
+function buildInitialWebsites(initialData: MinorStoryPresentationData): MinorStoryPresentationLink[] {
   const list: MinorStoryPresentationLink[] = [];
   const seen = new Set<string>();
 
@@ -45,7 +45,7 @@ export function buildInitialWebsites(initialData: MinorStoryPresentationData): M
   return list;
 }
 
-export function buildInitialDocuments(initialData: MinorStoryPresentationData): MinorStoryPresentationDocument[] {
+function buildInitialDocuments(initialData: MinorStoryPresentationData): MinorStoryPresentationDocument[] {
   const docs: MinorStoryPresentationDocument[] = [];
   if (initialData.documents && initialData.documents.length > 0) {
     for (const d of initialData.documents) {
@@ -62,11 +62,15 @@ export function buildInitialDocuments(initialData: MinorStoryPresentationData): 
   return docs;
 }
 
-export function buildInitialImages(initialData: MinorStoryPresentationData): PresentationImage[] {
+function buildInitialImages(initialData: MinorStoryPresentationData): PresentationImage[] {
   return (initialData.images || []).filter((img) => isImageUrl(img.url));
 }
 
-export function buildPresentationPayload(state: PresentationEditorState): MinorStoryPresentationData {
+/** Fields the editor does not show (notes, summary) are taken over from `initialData`. */
+export function buildPresentationPayload(
+  initialData: MinorStoryPresentationData,
+  state: PresentationEditorState
+): MinorStoryPresentationData {
   const { enabled, layout, listStyle, bullets, websites, documents, images } = state;
   const cleanWebsites: MinorStoryPresentationLink[] = [
     ...websites
@@ -99,6 +103,7 @@ export function buildPresentationPayload(state: PresentationEditorState): MinorS
   }
 
   return {
+    ...initialData,
     enabled,
     layout,
     listStyle,
@@ -112,53 +117,22 @@ export function buildPresentationPayload(state: PresentationEditorState): MinorS
   };
 }
 
+export function initialEditorState(initialData: MinorStoryPresentationData): PresentationEditorState {
+  return {
+    enabled: initialData.enabled !== false,
+    layout: initialData.layout || "auto",
+    listStyle: initialData.listStyle || "bullets",
+    bullets: initialData.bullets?.length ? initialData.bullets : [""],
+    websites: buildInitialWebsites(initialData),
+    documents: buildInitialDocuments(initialData),
+    images: buildInitialImages(initialData),
+  };
+}
+
 export function hasPresentationChanges(
   initialData: MinorStoryPresentationData,
   state: PresentationEditorState
 ): boolean {
-  const { enabled, layout, listStyle, bullets, websites, documents, images } = state;
-  const origEnabled = initialData.enabled !== false;
-  if (enabled !== origEnabled) return true;
-
-  const origLayout = initialData.layout || "auto";
-  if (layout !== origLayout) return true;
-
-  const origListStyle = initialData.listStyle || "bullets";
-  if (listStyle !== origListStyle) return true;
-
-  const cleanBullets = bullets.map((b) => b.trim()).filter(Boolean);
-  const origBullets = (initialData.bullets || []).map((b) => b.trim()).filter(Boolean);
-  if (JSON.stringify(cleanBullets) !== JSON.stringify(origBullets)) return true;
-
-  const cleanWebsites = websites
-    .map((w) => ({ title: (w.title || w.name || "").trim(), url: w.url.trim() }))
-    .filter((w) => w.url.length > 0);
-  const origWebsites = (initialData.websites || initialData.links || [])
-    .map((w) => ({ title: (w.title || w.name || "").trim(), url: w.url.trim() }))
-    .filter((w) => w.url.length > 0);
-  if (origWebsites.length === 0 && initialData.demoUrl?.trim()) {
-    origWebsites.push({
-      title: initialData.demoTitle?.trim() || "",
-      url: initialData.demoUrl.trim(),
-    });
-  }
-  if (JSON.stringify(cleanWebsites) !== JSON.stringify(origWebsites)) return true;
-
-  const cleanDocs = documents
-    .map((d) => ({ title: d.title.trim(), url: d.url.trim() }))
-    .filter((d) => d.url.length > 0);
-  const origDocs = (initialData.documents || [])
-    .map((d) => ({ title: d.title.trim(), url: d.url.trim() }))
-    .filter((d) => d.url.length > 0);
-  if (JSON.stringify(cleanDocs) !== JSON.stringify(origDocs)) return true;
-
-  const cleanImages = images
-    .map((i) => ({ url: i.url.trim(), caption: i.caption?.trim() || "" }))
-    .filter((i) => i.url.length > 0);
-  const origImages = (initialData.images || [])
-    .map((i) => ({ url: i.url.trim(), caption: i.caption?.trim() || "" }))
-    .filter((i) => i.url.length > 0);
-  if (JSON.stringify(cleanImages) !== JSON.stringify(origImages)) return true;
-
-  return false;
+  const saved = buildPresentationPayload(initialData, initialEditorState(initialData));
+  return JSON.stringify(buildPresentationPayload(initialData, state)) !== JSON.stringify(saved);
 }

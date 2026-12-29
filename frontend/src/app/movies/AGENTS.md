@@ -30,7 +30,7 @@ There is one search UI (`movie-search.tsx`) and one log flow: the search sheet l
 |---|---|---|
 | `movies.css`, `DESIGN.md`, `layout.tsx`, `page.tsx`, `client.tsx`, `nav.tsx`, `movie-tabs.ts`, `screen-types.ts` | shell | foundation |
 | `ui.tsx` | `Action`, `RoundButton`, `Field`, `Select`, `Notice`, `ScreenTitle`, `EmptyNote`, `ScreenHeader`, `PlusDisc`, `cx`, `panel`, `inputClass`, `fieldLabelClass` | foundation |
-| `use-press.ts`, `segmented.tsx`, `sheet.tsx` | `usePress`, `mergePress`, `useReducedMotion`; `Segmented`; `Sheet` (same API as finance) | foundation |
+| `segmented.tsx`, `sheet.tsx` | `Segmented`; `Sheet` (same API as finance). `usePress`, `mergePress` and `useReducedMotion` come from `@/components/motion/` | foundation |
 | `movie-art.tsx`, `movie-image.ts`, `art-seed.ts` | `MovieArt({ movie, variant: "poster" \| "banner", size?, alt?, className })`; `movieImageUrl`; `artSeed`, `hashString` | foundation |
 | `movie/[tconst]/page.tsx`, `movie/[tconst]/detail-client.tsx` | `MovieDetailClient({ movie })` | slice A |
 | `detail-streaming.tsx` | `DetailStreaming({ streaming })`: "Te streamen op" row on the detail page (subscription services, NL, JustWatch credit) | streaming |

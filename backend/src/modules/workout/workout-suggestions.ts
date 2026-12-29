@@ -6,11 +6,11 @@ import {
   normalizeEquipment,
 } from "../../shared/workout";
 import { parseDateString } from "../../shared/dates";
-import { eq, and, or, like, desc, sql } from "drizzle-orm";
+import { eq, and, or, desc, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { workoutTemplates, templateExercises, workoutSessions, sessionExercises, sessionSets } from "../../db/schema";
 import { normalizeSearchString } from "../../shared/search";
-import { sqlNormalize } from "../../utils/search";
+import { matchesSearch } from "../../utils/search";
 import { formatDutchDate, sessionMatchesQuery } from "./workout-helpers";
 
 export class WorkoutSuggestions {
@@ -34,7 +34,7 @@ export class WorkoutSuggestions {
       .innerJoin(workoutSessions, eq(sessionExercises.sessionId, workoutSessions.sessionId))
       .where(
         and(
-          like(sqlNormalize(sessionExercises.exerciseName), `%${normalizedQ}%`),
+          matchesSearch(sessionExercises.exerciseName, q),
           eq(workoutSessions.userId, userId),
           sql`${workoutSessions.completedAt} IS NOT NULL`,
         ),
@@ -58,12 +58,7 @@ export class WorkoutSuggestions {
       })
       .from(templateExercises)
       .innerJoin(workoutTemplates, eq(templateExercises.templateId, workoutTemplates.templateId))
-      .where(
-        and(
-          like(sqlNormalize(templateExercises.exerciseName), `%${normalizedQ}%`),
-          eq(workoutTemplates.userId, userId),
-        ),
-      )
+      .where(and(matchesSearch(templateExercises.exerciseName, q), eq(workoutTemplates.userId, userId)))
       .all();
 
     const uniqueExercisesMap = new Map<
@@ -233,9 +228,9 @@ export class WorkoutSuggestions {
         and(
           eq(workoutTemplates.userId, userId),
           or(
-            like(sqlNormalize(workoutTemplates.name), `%${normalizedQ}%`),
-            like(sqlNormalize(workoutTemplates.description), `%${normalizedQ}%`),
-            like(sqlNormalize(workoutTemplates.targetMuscleGroups), `%${normalizedQ}%`),
+            matchesSearch(workoutTemplates.name, q),
+            matchesSearch(workoutTemplates.description, q),
+            matchesSearch(workoutTemplates.targetMuscleGroups, q),
           ),
         ),
       )
