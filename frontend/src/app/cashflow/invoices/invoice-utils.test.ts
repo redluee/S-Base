@@ -199,7 +199,7 @@ describe("the text of a row", () => {
     const line = (rowDate: "invoice" | "due", now: string) => invoiceLine(inv, rowDate, new Date(now));
     expect(line("invoice", "2026-12-28T09:00:00Z")).toBe("2026-022 · 20 dec");
     expect(line("invoice", "2027-01-02T09:00:00Z")).toBe("2026-022 · 20 dec 2026");
-    expect(line("due", "2026-12-28T09:00:00Z")).toBe("2026-022 · betalen op 30 dec");
+    expect(line("due", "2026-12-28T09:00:00Z")).toBe("2026-022 · uiterlijk 30 dec");
     expect(invoiceLine(invoice(24, { dateCreated: null, paymentDueDate: null }), "due")).toBe("2026-024 · zonder datum");
   });
 

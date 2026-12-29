@@ -4,10 +4,14 @@ import { OverviewClient } from "./client";
 
 export const metadata = { title: "Cashflow — S-Base" };
 
+/** Anything else in the address is a mistake. */
+const FIRST_YEAR = 2000;
+const LAST_YEAR = 2100;
+
 export default async function CashflowPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const currentYear = Number(today().slice(0, 4));
   const asked = Number((await searchParams).year);
-  const year = Number.isInteger(asked) && asked >= 2000 && asked <= currentYear + 1 ? asked : currentYear;
+  const year = Number.isInteger(asked) && asked >= FIRST_YEAR && asked <= LAST_YEAR ? asked : currentYear;
   const [stats, invoices, tradeNames, clients] = await Promise.all([
     serverApi.cashflow.dashboard(year),
     serverApi.cashflow.invoices.list(),

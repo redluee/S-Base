@@ -31,14 +31,18 @@ function ActionErrorScope({ state, className, children }: ActionErrorScopeProps)
   );
 }
 
-/** The message inside a window. A window starts without the message of an earlier action. */
-function WindowActionError({ open }: { open: boolean }) {
+/**
+ * The message inside a window. A window starts without the message of an earlier action. It lies over the lower edge,
+ * unless the window gives it a place of its own (`inFlow`), so that it does not cover the buttons there.
+ */
+function WindowActionError({ open = true, inFlow, className }: { open?: boolean; inFlow?: boolean; className?: string }) {
   const state = React.useContext(ActionErrorContext);
   const clear = state?.clear;
   React.useEffect(() => {
     if (open) clear?.();
   }, [open, clear]);
   if (!open || !state?.error) return null;
+  if (inFlow) return <InlineAlert className={className}>{state.error}</InlineAlert>;
   return (
     <div className="fixed inset-x-4 bottom-4 z-10 mx-auto w-fit max-w-md rounded-lg bg-background shadow-lg">
       <InlineAlert>{state.error}</InlineAlert>

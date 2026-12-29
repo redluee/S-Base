@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { type FormEvent, type ReactNode, type RefObject, useRef } from "react";
+import { WindowActionError } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
 import { FormOverlay, useFormDismiss } from "@/components/ui/form-overlay";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -18,6 +19,9 @@ const PANEL =
 const BODY = "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-6 sm:px-5";
 const FOOTER = "flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5";
 const BACKDROP = "bg-fin-backdrop backdrop-blur-none";
+/** With another window on top of it, this one is as dark as the page. */
+const POPUP =
+  "relative w-full after:pointer-events-none after:absolute after:inset-0 after:rounded-t-fin-sheet data-nested-dialog-open:after:bg-fin-backdrop";
 
 export function WindowTitle({ title, subtitle, onClose, children }: {
   title: string;
@@ -112,7 +116,7 @@ export function FormWindow({ wide, ...form }: FormWindowProps) {
       initialFocus={firstField}
       className={PLACE}
       backdropClassName={BACKDROP}
-      popupClassName={cn("w-full", wide ? "max-w-5xl" : "max-w-[560px]")}
+      popupClassName={cn(POPUP, wide ? "max-w-5xl" : "max-w-[560px]")}
     >
       <WindowForm {...form} body={body} />
     </FormOverlay>
@@ -140,13 +144,15 @@ export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, ch
       label={title}
       className={PLACE}
       backdropClassName={BACKDROP}
-      popupClassName={cn("w-full", wide ? "max-w-4xl" : "max-w-[560px]")}
+      popupClassName={cn(POPUP, wide ? "max-w-4xl" : "max-w-[560px]")}
+      placesActionError
     >
       <div className={PANEL}>
         <WindowTitle title={title} subtitle={subtitle} onClose={onClose}>
           {actions}
         </WindowTitle>
         <div className={BODY}>{children}</div>
+        <WindowActionError inFlow className="mx-4 mt-3 shrink-0 last:mb-[max(1rem,env(safe-area-inset-bottom))] sm:mx-5" />
         {footer && <div className={FOOTER}>{footer}</div>}
       </div>
     </ModalOverlay>

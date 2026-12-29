@@ -30,7 +30,7 @@ Use these before making something new, so every screen keeps the same edges, siz
 | `in-use-window.tsx` | Why a client or trade name that is on invoices can not be deleted |
 | `toast.tsx` | Says what was done, with an undo where one exists |
 | `use-leave-guard.ts` | Asks before a changed invoice is left by a link, the back button or closing the tab. Leave after a save with its `done()` |
-| `invoices/use-invoice-actions.tsx` | Everything that can be done with an invoice from a list or its own page: mail, PDF, paid, sent, delete |
+| `invoices/use-invoice-actions.tsx` | Everything that can be done with an invoice, on its own page and in the form: mail, PDF, paid, sent, delete |
 | `invoices/invoice-pdf.tsx`, `invoices/missing-list.tsx` | The invoice as a PDF on screen, and what is still missing with a link to where it is filled in |
 | `document-window.tsx`, `pdf-view.tsx` | Contracts, receipts and invoices on screen (`lib/pdfjs.ts`) |
 
