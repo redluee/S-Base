@@ -11,14 +11,13 @@ export function formatClock(seconds: number | null | undefined): string {
 
 export function formatClockInput(seconds: number | null | undefined): string {
   if (seconds == null) return "";
-  return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+  return seconds >= 3600 ? formatClock(seconds) : `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 }
 
 export function parseClock(value: string): number | null {
   if (!value?.trim()) return null;
   if (value.includes(":")) {
-    const [min, sec] = value.split(":");
-    return (parseInt(min, 10) || 0) * 60 + (parseInt(sec, 10) || 0);
+    return value.split(":").reduce((total, part) => total * 60 + (parseInt(part, 10) || 0), 0);
   }
   const parsed = parseInt(value, 10);
   return Number.isNaN(parsed) ? null : parsed;
@@ -32,6 +31,7 @@ export function formatMinutesSeconds(totalSeconds: number): string {
 }
 
 export function shiftClockDigits(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(-4).padStart(4, "0");
-  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+  const digits = raw.replace(/\D/g, "").replace(/^0+/, "").slice(-6).padStart(4, "0");
+  const hours = digits.slice(0, -4);
+  return `${hours ? `${hours}:` : ""}${digits.slice(-4, -2)}:${digits.slice(-2)}`;
 }

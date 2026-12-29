@@ -158,7 +158,7 @@ export function saveOfflineSession(
       pendingComplete: pendingComplete || existing?.pendingComplete || false,
       completedAt: completedAt || session.completedAt || existing?.completedAt,
       updatedAt: Date.now(),
-      revision: (existing?.revision ?? 0) + 1,
+      revision: Math.max((existing?.revision ?? 0) + 1, Date.now()),
       syncStatus: "pending",
     };
     localStorage.setItem(getStorageKey(session.sessionId), JSON.stringify(data));

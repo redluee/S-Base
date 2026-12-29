@@ -170,9 +170,9 @@ export function ExerciseEditBlock({
         <ExerciseCategorySelector
           category={ex.category}
           equipment={ex.equipment}
-          onChange={(cat, eq) => {
-            onChange({ category: cat, equipment: eq });
-          }}
+          onChange={(category, equipment, isAssisted) =>
+            onChange({ category, equipment, ...(isAssisted === undefined ? {} : { isAssisted }) })
+          }
           isAssisted={ex.isAssisted}
           onToggleAssisted={(val) => onChange({ isAssisted: val })}
         />

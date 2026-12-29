@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { cancelScheduledSound, clearActiveNotifications } from "@/app/workouts/session/sound";
 import { pauseSession, resumeSession, sessionElapsedSeconds } from "@/app/workouts/workout-time";
 import {
   getOfflineSession,
   saveOfflineSession,
-  clearOfflineSession,
   syncOfflineSession,
-  recordSyncFailure,
-  sendSessionExercises,
+  OFFLINE_SYNC_EVENT,
 } from "@/app/workouts/session/offline-workout";
+import { stageExerciseEdit } from "@/app/workouts/session/session-edit-sync";
 import type { FullWorkoutSession, SessionExercise } from "@backend/types/shared";
 
 interface SessionSyncArgs {
@@ -40,54 +40,61 @@ export function useSessionSync({
   const syncVersionRef = useRef(0);
   const syncPromiseChain = useRef<Promise<unknown>>(Promise.resolve());
 
-  useEffect(() => {
-    if (session?.sessionId) {
-      const offlineData = getOfflineSession(session.sessionId);
-      if (offlineData?.pendingSync && navigator.onLine) {
-        syncOfflineSession(session.sessionId).then((synced) => {
-          if (synced) setSession(synced);
-        });
-      }
-    }
-  }, [session?.sessionId, setSession]);
-
   const refreshUnsynced = useCallback(() => {
     const id = sessionRef.current?.sessionId;
     setUnsynced(Boolean(id && getOfflineSession(id)?.pendingSync));
   }, [sessionRef]);
 
+  useEffect(() => {
+    window.addEventListener(OFFLINE_SYNC_EVENT, refreshUnsynced);
+    return () => window.removeEventListener(OFFLINE_SYNC_EVENT, refreshUnsynced);
+  }, [refreshUnsynced]);
+
+  // Every save replaces the exercise list on the server, so this page has to work from the
+  // newest version: send what is still waiting, or else fetch what another tab or phone saved.
+  // The answer is dropped when the user changed something in the meantime.
+  const loadedSessionId = session?.sessionId;
+  useEffect(() => {
+    if (!loadedSessionId) return;
+    const catchUp = async () => {
+      if (!navigator.onLine) return;
+      const version = syncVersionRef.current;
+      const pending = Boolean(getOfflineSession(loadedSessionId)?.pendingSync);
+      try {
+        const latest = pending
+          ? await syncOfflineSession(loadedSessionId)
+          : await api.workouts.sessions.get(loadedSessionId);
+        if (!latest || version !== syncVersionRef.current) return;
+        if (getOfflineSession(loadedSessionId)?.pendingSync) return;
+        setSession(latest);
+      } catch (err) {
+        console.warn("Failed to load the latest session", err);
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void catchUp();
+    };
+    void catchUp();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [loadedSessionId, setSession]);
+
   async function saveExercises(exercises: SessionExercise[]) {
     if (!session) return;
     setSaving(true);
     const currentVersion = ++syncVersionRef.current;
-
-    const updatedSession: FullWorkoutSession = {
-      ...session,
-      exercises,
-    };
-    saveOfflineSession(updatedSession, false);
-    const savedRevision = getOfflineSession(session.sessionId)?.revision;
+    const send = stageExerciseEdit({ ...session, exercises });
 
     syncPromiseChain.current = syncPromiseChain.current.then(async () => {
-      try {
-        const s = await sendSessionExercises(session.sessionId, exercises);
-
-        if (currentVersion === syncVersionRef.current) setSession(s);
-        if (getOfflineSession(session.sessionId)?.revision === savedRevision) clearOfflineSession(session.sessionId);
-        refreshUnsynced();
-      } catch (err) {
-        console.warn("Failed to sync exercises to server (saved offline)", err);
-        const outcome = recordSyncFailure(session.sessionId, err);
-        if (outcome === "dropped" && currentVersion === syncVersionRef.current) {
-          const local = getOfflineSession(session.sessionId);
-          if (local) setSession({ ...session, exercises: local.session.exercises });
-        }
-        refreshUnsynced();
-      } finally {
-        if (currentVersion === syncVersionRef.current) {
-          setSaving(false);
-        }
-      }
+      const saved = await send();
+      const isLatest = currentVersion === syncVersionRef.current;
+      if (saved && isLatest) setSession(saved);
+      refreshUnsynced();
+      if (isLatest) setSaving(false);
     });
 
     await syncPromiseChain.current;
@@ -132,6 +139,7 @@ export function useSessionSync({
     syncPromiseChain.current = syncPromiseChain.current.then(async () => {
       const synced = await syncOfflineSession(next.sessionId);
       if (synced && currentVersion === syncVersionRef.current) setSession(synced);
+      refreshUnsynced();
     });
     await syncPromiseChain.current;
   }

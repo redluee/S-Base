@@ -29,7 +29,7 @@ export default async function SessionPage({
   return (
     <div className="min-h-screen flex flex-col">
       <main id="main-content" className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-6">
-        <WorkoutSessionLive session={session} autoFinish={afronden === "1"} />
+        <WorkoutSessionLive key={session.sessionId} session={session} autoFinish={afronden === "1"} />
       </main>
     </div>
   );

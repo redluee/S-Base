@@ -40,7 +40,7 @@ export const CATEGORY_MAP = {
 interface ExerciseCategorySelectorProps {
   category: string;
   equipment: string; // Comma separated string e.g. "Plyo Box, Dumbbell"
-  onChange: (category: string, equipment: string) => void;
+  onChange: (category: string, equipment: string, isAssisted?: boolean) => void;
   readOnlyCategory?: boolean;
   isAssisted?: boolean;
   onToggleAssisted?: (val: boolean) => void;
@@ -110,10 +110,8 @@ export function ExerciseCategorySelector({
     if (!eq || selectedEquipment.includes(eq)) return;
     const newEq = [...selectedEquipment, eq].join(", ");
     // Note: We use the existing category prop so changing equipment doesn't affect category
-    onChange(category, newEq);
-    if (eq === "Assisted Machine") {
-      onToggleAssisted?.(true);
-    }
+    if (eq === "Assisted Machine") onChange(category, newEq, true);
+    else onChange(category, newEq);
     setIsOpen(false);
     setActiveTab(null);
     matTriggerRef.current?.focus();

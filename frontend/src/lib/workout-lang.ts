@@ -304,6 +304,8 @@ export const workoutNl: Record<string, string> = {
   "Resume workout": "Workout hervatten",
   "You already have an active workout: {name}. Resume it, or close it to start a new one.": "Je hebt al een actieve workout: {name}. Hervat die, of sluit hem af om een nieuwe te starten.",
   "Finish old and start new": "Oude afronden en nieuwe starten",
+  "Finish old workout": "Oude afronden",
+  "The running workout has been open for hours. Check its duration first, then start the new one.": "De lopende workout staat al uren open. Controleer eerst de duur, daarna kun je de nieuwe starten.",
   "Delete old and start new": "Oude verwijderen en nieuwe starten",
   "The running workout will be finished and saved to your history.": "De lopende workout wordt afgerond en opgeslagen in je geschiedenis.",
   "The running workout has no completed sets and will be permanently deleted.": "Let op: de lopende workout heeft geen voltooide sets en wordt definitief verwijderd.",

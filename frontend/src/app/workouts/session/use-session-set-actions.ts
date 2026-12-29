@@ -93,7 +93,6 @@ export function useSessionSetActions({
     ex.sets = sets;
     exercises[exerciseIndex] = ex;
     setSession({ ...session, exercises });
-    await saveExercises(exercises);
 
     const hasNextIncompleteSet = setIndex < sets.length - 1 && sets.slice(setIndex + 1).some((s) => s.completed === 0);
     const restTime = getExerciseRestTime(ex);
@@ -105,6 +104,7 @@ export function useSessionSetActions({
 
     setLastCompletedSet({ exIdx: exerciseIndex, setIdx: setIndex });
     setTimeout(() => setLastCompletedSet(null), 800);
+    await saveExercises(exercises);
   }
 
   async function toggleSetCompleted(exerciseIndex: number, setIndex: number) {

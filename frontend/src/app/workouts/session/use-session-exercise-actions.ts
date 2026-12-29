@@ -1,5 +1,7 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { applyExerciseDraft, setsFromDraft } from "@/app/workouts/session/edit-exercise";
 import { createTempExerciseId, setExerciseAssisted } from "@/app/workouts/session/offline-workout";
+import { resolveTempExerciseId } from "@/app/workouts/session/offline-sync-coordination";
 import type { ExerciseRowData } from "@/app/workouts/(main)/exercises/exercise-edit-block";
 import {
   buildEditDraft,
@@ -17,43 +19,52 @@ import { parseClock } from "@/app/workouts/duration";
 
 interface ExerciseActionsArgs {
   session: FullWorkoutSession | null;
+  sessionRef: MutableRefObject<FullWorkoutSession | null>;
   setSession: Dispatch<SetStateAction<FullWorkoutSession | null>>;
   saveExercises: (exercises: SessionExercise[]) => Promise<void>;
   setPreviousSetsMap: Dispatch<SetStateAction<Record<string, SessionSet[]>>>;
 }
 
-export function useSessionExerciseActions({ session, setSession, saveExercises, setPreviousSetsMap }: ExerciseActionsArgs) {
+interface EditingExercise {
+  id: number;
+  mode: "edit" | "replace";
+}
+
+export interface ExerciseChanges {
+  category?: string;
+  equipment?: string;
+  isAssisted?: boolean;
+}
+
+export function useSessionExerciseActions({ session, sessionRef, setSession, saveExercises, setPreviousSetsMap }: ExerciseActionsArgs) {
   const [newExerciseName, setNewExerciseName] = useState("");
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [unknownExerciseDraft, setUnknownExerciseDraft] = useState<ExerciseRowData | null>(null);
   const [replacingExerciseId, setReplacingExerciseId] = useState<number | null>(null);
   const [replaceName, setReplaceName] = useState("");
-  const [editingExerciseIdx, setEditingExerciseIdx] = useState<number | null>(null);
+  const [editing, setEditing] = useState<EditingExercise | null>(null);
   const [editingExerciseDraft, setEditingExerciseDraft] = useState<ExerciseRowData | null>(null);
 
-  async function updateCategory(exerciseIndex: number, category: string) {
-    if (!session) return;
-    const exercises = [...(session.exercises ?? [])];
-    const targetEx = exercises[exerciseIndex];
-    if (!targetEx) return;
+  const editingId = editing && session ? resolveTempExerciseId(session.sessionId, editing.id) : null;
+  const editingPosition = (session?.exercises ?? []).findIndex((ex) => ex.sessionExerciseId === editingId);
+  const editingExerciseIdx = editing && editingPosition >= 0 ? editingPosition : null;
 
-    exercises[exerciseIndex] = { ...targetEx, category };
-    setSession({ ...session, exercises });
-    await saveExercises(exercises);
+  function stopEditing() {
+    setEditing(null);
+    setEditingExerciseDraft(null);
   }
 
-  async function updateEquipment(exerciseIndex: number, equipment: string) {
+  async function updateExercise(exerciseIndex: number, { category, equipment, isAssisted }: ExerciseChanges) {
     if (!session) return;
     const exercises = [...(session.exercises ?? [])];
-    exercises[exerciseIndex] = { ...exercises[exerciseIndex], equipment };
-    setSession({ ...session, exercises });
-    await saveExercises(exercises);
-  }
-
-  async function updateIsAssisted(exerciseIndex: number, isAssisted: boolean) {
-    if (!session) return;
-    const exercises = [...(session.exercises ?? [])];
-    exercises[exerciseIndex] = setExerciseAssisted(exercises[exerciseIndex], isAssisted);
+    const target = exercises[exerciseIndex];
+    if (!target) return;
+    const updated = {
+      ...target,
+      category: category ?? target.category,
+      equipment: equipment ?? target.equipment,
+    };
+    exercises[exerciseIndex] = isAssisted === undefined ? updated : setExerciseAssisted(updated, isAssisted);
     setSession({ ...session, exercises });
     await saveExercises(exercises);
   }
@@ -74,7 +85,6 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
   ) {
     const name = nameOverride || newExerciseName.trim();
     if (!session || !name) return;
-    const exercises = [...(session.exercises ?? [])];
     const cat = categoryOverride || DEFAULT_CATEGORY;
     const eq = equipmentOverride || (!categoryOverride || categoryOverride === "resistance" ? "dumbbell" : "none");
 
@@ -101,6 +111,8 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
         ? setsFromHistory(historySessionSets)
         : defaultSetList(defaultSets || 3, defaultReps ?? 10, defaultWeight, defaultDistance, defaultDuration);
 
+    const current = sessionRef.current ?? session;
+    const exercises = [...(current.exercises ?? [])];
     exercises.push({
       sessionExerciseId: createTempExerciseId(),
       exerciseName: name,
@@ -115,29 +127,14 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
 
     setNewExerciseName("");
     setShowAddExercise(false);
-    setSession({ ...session, exercises });
+    setSession({ ...current, exercises });
     await saveExercises(exercises);
   }
 
   async function addExerciseFromDraft(draft: ExerciseRowData) {
     if (!session || !draft.name.trim()) return;
     const exercises = [...(session.exercises ?? [])];
-    const { cat, eq, numSets, numReps, durationSecs, weightVal, distVal } = parseDraftValues(draft);
-
-    const initialSets = [];
-    for (let i = 1; i <= numSets; i++) {
-      initialSets.push({
-        setNumber: i,
-        reps: numReps,
-        weight: weightVal,
-        editedFields: "reps,weight,distance,duration",
-        distance: distVal,
-        duration: durationSecs,
-        rpe: null,
-        heartRate: null,
-        completed: 0,
-      });
-    }
+    const { cat, eq } = parseDraftValues(draft);
 
     exercises.push({
       sessionExerciseId: createTempExerciseId(),
@@ -148,7 +145,7 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
       perSide: draft.perSide ? 1 : 0,
       isAssisted: draft.isAssisted ? 1 : 0,
       restTime: parseClock(draft.defaultRestTime) ?? DEFAULT_REST_SECONDS,
-      sets: initialSets,
+      sets: setsFromDraft(draft),
     });
 
     setUnknownExerciseDraft(null);
@@ -180,9 +177,6 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
     lastSets?: HistorySetInput[]
   ) {
     if (!session || !name.trim()) return;
-    const exercises = [...(session.exercises ?? [])];
-    const idx = exercises.findIndex((ex) => ex.sessionExerciseId === exerciseId);
-    if (idx === -1) return;
 
     const trimmedName = name.trim();
 
@@ -233,7 +227,7 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
           isAssisted
         )
       );
-      setEditingExerciseIdx(idx);
+      setEditing({ id: exerciseId, mode: "replace" });
       return;
     }
 
@@ -247,6 +241,11 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
         ? setsFromHistory(historySessionSets)
         : defaultSetList(3, 10, defaultWeight, defaultDistance, defaultDuration);
 
+    const current = sessionRef.current ?? session;
+    const currentId = resolveTempExerciseId(current.sessionId, exerciseId);
+    const exercises = [...(current.exercises ?? [])];
+    const idx = exercises.findIndex((ex) => ex.sessionExerciseId === currentId);
+    if (idx === -1) return;
     exercises[idx] = {
       ...exercises[idx],
       exerciseName: trimmedName,
@@ -261,81 +260,22 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
 
     setReplacingExerciseId(null);
     setReplaceName("");
-    setSession({ ...session, exercises });
+    setSession({ ...current, exercises });
     await saveExercises(exercises);
   }
 
   function startEditingExercise(exIdx: number) {
-    if (!session?.exercises?.[exIdx]) return;
-    setEditingExerciseDraft(buildEditDraft(session.exercises[exIdx]));
-    setEditingExerciseIdx(exIdx);
+    const exercise = session?.exercises?.[exIdx];
+    if (exercise?.sessionExerciseId == null) return;
+    setEditingExerciseDraft(buildEditDraft(exercise));
+    setEditing({ id: exercise.sessionExerciseId, mode: "edit" });
   }
 
-  async function saveEditedExercise(exIdx: number, draft: ExerciseRowData) {
-    if (!session || !draft.name.trim()) return;
+  async function saveEditedExercise(draft: ExerciseRowData) {
+    if (!session || !editing || editingExerciseIdx === null || !draft.name.trim()) return;
     const exercises = [...(session.exercises ?? [])];
-    const targetEx = exercises[exIdx];
-    if (!targetEx) return;
-
-    const { cat, eq, numSets, numReps, durationSecs, hasWeightInput, weightVal, distVal } = parseDraftValues(draft);
-
-    const isSameExercise = targetEx.exerciseName === draft.name.trim();
-    const existingSets = isSameExercise ? (targetEx.sets ?? []) : [];
-    const updatedSets: SessionSet[] = [];
-
-    for (let i = 0; i < numSets; i++) {
-      const setNum = i + 1;
-      const existing = existingSets[i];
-      if (existing) {
-        updatedSets.push({
-          ...existing,
-          setNumber: setNum,
-          editedFields: "reps,weight,distance,duration",
-          reps: draft.trackingFields.reps ? (existing.reps ?? numReps) : null,
-          weight: draft.trackingFields.weight ? (hasWeightInput ? weightVal : (draft.weight?.trim() === "" ? 0 : existing.weight)) : null,
-          duration: draft.trackingFields.time ? (existing.duration ?? durationSecs) : null,
-          distance: draft.trackingFields.distance ? (existing.distance ?? distVal) : null,
-        });
-      } else {
-        updatedSets.push({
-          setNumber: setNum,
-          editedFields: "reps,weight,distance,duration",
-          reps: draft.trackingFields.reps ? (numReps ?? 10) : null,
-          weight: draft.trackingFields.weight ? weightVal : null,
-          distance: draft.trackingFields.distance ? distVal : null,
-          duration: draft.trackingFields.time ? durationSecs : null,
-          rpe: null,
-          heartRate: null,
-          completed: 0,
-        });
-      }
-    }
-
-    const defaultRestTimeSecs = parseClock(draft.defaultRestTime) ?? DEFAULT_REST_SECONDS;
-
-    exercises[exIdx] = {
-      ...targetEx,
-      exerciseName: draft.name.trim(),
-      category: cat,
-      equipment: eq,
-      perSide: draft.perSide ? 1 : 0,
-      isAssisted: draft.isAssisted ? 1 : 0,
-      restTime: defaultRestTimeSecs,
-      sets: updatedSets,
-      templateExercise: {
-        ...(targetEx.templateExercise ?? {}),
-        defaultReps: draft.trackingFields.reps ? (numReps ?? 10) : null,
-        defaultDuration: draft.trackingFields.time ? durationSecs : null,
-        defaultWeight: draft.trackingFields.weight ? weightVal : null,
-        defaultDistance: draft.trackingFields.distance ? distVal : null,
-        defaultRestTime: defaultRestTimeSecs,
-        perSide: draft.perSide ? 1 : 0,
-        isAssisted: draft.isAssisted ? 1 : 0,
-      },
-    };
-
-    setEditingExerciseIdx(null);
-    setEditingExerciseDraft(null);
+    exercises[editingExerciseIdx] = applyExerciseDraft(exercises[editingExerciseIdx], draft, editing.mode);
+    stopEditing();
     setSession({ ...session, exercises });
     await saveExercises(exercises);
   }
@@ -377,12 +317,10 @@ export function useSessionExerciseActions({ session, setSession, saveExercises, 
     replaceName,
     setReplaceName,
     editingExerciseIdx,
-    setEditingExerciseIdx,
+    stopEditing,
     editingExerciseDraft,
     setEditingExerciseDraft,
-    updateCategory,
-    updateEquipment,
-    updateIsAssisted,
+    updateExercise,
     addExercise,
     addExerciseFromDraft,
     removeExercise,

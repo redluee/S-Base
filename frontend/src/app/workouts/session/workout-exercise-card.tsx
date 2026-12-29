@@ -13,6 +13,7 @@ import { SetsTable } from "@/app/workouts/session/workout-sets-table";
 import type { SessionExercise, SessionSet } from "@backend/types/shared";
 import { DEFAULT_CATEGORY } from "@backend/shared/workout";
 import { isExerciseFinished, resolveExpanded } from "@/app/workouts/session/workout-exercise-card-utils";
+import type { ExerciseChanges } from "@/app/workouts/session/use-session-exercise-actions";
 import { scrollToSessionExercise } from "@/app/workouts/session/workout-session-helpers";
 
 export { isTimedExercise, isSetZero, describeTarget } from "@/app/workouts/session/workout-exercise-card-utils";
@@ -48,9 +49,7 @@ export interface WorkoutExerciseCardProps {
       heartRate?: number | null;
     }>
   ) => void;
-  updateCategory: (idx: number, category: string) => Promise<void>;
-  updateEquipment: (idx: number, equipment: string) => Promise<void>;
-  updateIsAssisted: (idx: number, isAssisted: boolean) => Promise<void>;
+  updateExercise: (idx: number, changes: ExerciseChanges) => Promise<void>;
   removeExercise: (id: number) => void;
   moveExerciseUpDirect: (idx: number) => void;
   moveExerciseDownDirect: (idx: number) => void;
@@ -80,9 +79,7 @@ export function WorkoutExerciseCard({
   replaceName,
   setReplaceName,
   replaceExercise,
-  updateCategory,
-  updateEquipment,
-  updateIsAssisted,
+  updateExercise,
   removeExercise,
   moveExerciseUpDirect,
   moveExerciseDownDirect,
@@ -207,13 +204,8 @@ export function WorkoutExerciseCard({
         category={ex.category ?? DEFAULT_CATEGORY}
         equipment={ex.equipment ?? ""}
         isAssisted={Boolean(ex.isAssisted)}
-        onChange={(cat, eq) => {
-          if (cat !== ex.category) {
-            updateCategory(exIdx, cat);
-          }
-          updateEquipment(exIdx, eq);
-        }}
-        onToggleAssisted={(val) => updateIsAssisted(exIdx, val)}
+        onChange={(category, equipment, isAssisted) => updateExercise(exIdx, { category, equipment, isAssisted })}
+        onToggleAssisted={(isAssisted) => updateExercise(exIdx, { isAssisted })}
         onClose={() => {
           setTagsOpen(false);
           tagChipRef.current?.focus();
