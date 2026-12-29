@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { t } from "@/lib/lang";
-import { bottomGap } from "./lib/finance-viewport";
 import { financeTabs, type FinanceTab } from "./lib/finance-tabs";
 import { cx } from "./ui";
+import { useBottomGap } from "@/components/motion/use-bottom-gap";
 import { mergePress, usePress } from "@/components/motion/use-press";
 
 const icons: Record<FinanceTab, string> = {
@@ -15,34 +15,6 @@ const icons: Record<FinanceTab, string> = {
   accounts: "M3 6h18v13H3ZM3 10.5h18",
   settings: "M4 7h9M17 7h3M15 4.5v5M4 17h3M11 17h9M9 14.5v5",
 };
-
-/**
- * Lift that keeps a bottom-fixed element inside the visible viewport. Mobile browsers can leave fixed
- * elements against a stale, taller viewport after a tab change scrolls to the top, until the next scroll.
- */
-function useBottomGap(current: FinanceTab): number {
-  const [gap, setGap] = useState(0);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const measure = () => setGap(bottomGap(window.innerHeight, viewport.height, viewport.offsetTop, viewport.scale));
-    let frames = 0;
-    let frame = requestAnimationFrame(function settle() {
-      measure();
-      if (++frames < 30) frame = requestAnimationFrame(settle);
-    });
-    viewport.addEventListener("resize", measure);
-    viewport.addEventListener("scroll", measure);
-    window.addEventListener("scroll", measure, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      viewport.removeEventListener("resize", measure);
-      viewport.removeEventListener("scroll", measure);
-      window.removeEventListener("scroll", measure);
-    };
-  }, [current]);
-  return gap;
-}
 
 /** Floating pill navigation with a sliding green indicator. Fixed to the bottom on every width, portalled to the body. */
 export function BottomNav({ current, onSelect }: { current: FinanceTab; onSelect: (tab: FinanceTab) => void }) {

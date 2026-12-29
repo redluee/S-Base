@@ -56,11 +56,11 @@ export function UploadField({ label, kind, file, onChange, onBusy }: {
 
   return (
     <div role="group" aria-labelledby={id} className="space-y-1.5">
-      <p id={id} className="text-[0.8125rem] font-medium text-muted-foreground">
+      <p id={id} className="text-fin-meta font-medium text-fin-muted">
         {label} <span className="font-normal">({t("optioneel")})</span>
       </p>
       {file && !uploading ? (
-        <div className="flex flex-wrap items-center gap-x-1 rounded-lg border border-input bg-input/30 py-0.5 pr-0.5 pl-1">
+        <div className="flex flex-wrap items-center gap-x-1 rounded-fin-field bg-fin-raised px-0.5 py-0.5">
           <a href={file.path} target="_blank" rel="noopener noreferrer" className={cn(TEXT_BUTTON, "min-w-0 flex-1 text-foreground")}>
             <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="wrap-anywhere">{file.name}</span>
@@ -83,7 +83,7 @@ export function UploadField({ label, kind, file, onChange, onBusy }: {
           disabled={uploading}
           onClick={() => input.current?.click()}
           className={cn(
-            "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg border border-dashed border-input px-3 py-2 text-left transition-colors hover:bg-input/30 disabled:cursor-wait",
+            "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-fin-field border-2 border-dashed border-fin-line px-3.5 py-2 text-left transition-colors hover:bg-fin-raised disabled:cursor-wait",
             FOCUS,
           )}
         >
@@ -92,12 +92,12 @@ export function UploadField({ label, kind, file, onChange, onBusy }: {
             <span className="block text-sm font-medium text-foreground" aria-live="polite">
               {t(uploading ? "cashflow.uploading" : "cashflow.chooseFile")}
             </span>
-            <span className="block text-[0.8125rem] text-muted-foreground">{t(KINDS[kind].hint)}</span>
+            <span className="block text-fin-meta text-fin-muted">{t(KINDS[kind].hint)}</span>
           </span>
         </button>
       )}
       {error && (
-        <p role="alert" className="text-[0.8125rem] font-medium text-destructive">
+        <p role="alert" className="text-fin-meta font-medium text-fin-danger">
           {error}
         </p>
       )}

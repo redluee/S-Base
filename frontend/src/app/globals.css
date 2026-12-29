@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./shadcn.css";
 @import "./finance/finance.css";
+@import "./cashflow/cashflow.css";
 @import "./movies/movies.css";
 @import "./dashboard/dashboard.css";
 

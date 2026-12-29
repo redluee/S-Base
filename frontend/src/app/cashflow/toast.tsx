@@ -46,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     () => (
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4"
       >
         {toast && (
           <div
@@ -55,9 +55,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onPointerLeave={() => hideAfter(TOAST_MS)}
             onFocus={stop}
             onBlur={() => hideAfter(TOAST_MS)}
-            className="pointer-events-auto flex max-w-md items-center gap-2.5 rounded-xl bg-popover py-1.5 pr-2 pl-3.5 text-sm text-foreground ring-1 ring-foreground/20 animate-in fade-in slide-in-from-bottom-2"
+            className="pointer-events-auto flex max-w-md items-center gap-2.5 rounded-fin-sheet bg-fin-fg py-1 pr-2 pl-4 text-sm font-medium text-fin-bg shadow-fin-float animate-in fade-in slide-in-from-bottom-2"
           >
-            <Check className="size-4 text-brand" aria-hidden="true" />
+            <Check className="size-4 shrink-0 text-fin-accent-ink" strokeWidth={2.5} aria-hidden="true" />
             <span className="min-w-0 py-2 pr-1.5 wrap-anywhere">{toast.text}</span>
             {toast.action && (
               <button
@@ -66,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   toast.action?.run();
                   setToast(null);
                 }}
-                className={cn("min-h-11 shrink-0 cursor-pointer rounded-lg px-3 font-semibold text-foreground hover:bg-secondary", FOCUS)}
+                className={cn("min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-bold text-fin-bg underline underline-offset-4 hover:bg-fin-bg/10", FOCUS)}
               >
                 {toast.action.label}
               </button>

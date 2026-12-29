@@ -83,8 +83,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
       <PageHeader
         back={{ href: "/cashflow/invoices", label: t("Facturen") }}
         title={t("cashflow.invoiceTitle", { number: invoice.invoiceNumber })}
-        badge={<InvoiceStatusLabel status={status} className="text-sm" />}
-        subtitle={[invoice.clientName, invoice.projectName || invoice.name].filter(Boolean).join(" · ")}
+        subtitle={<InvoiceStatusLabel status={status} />}
       >
         {isOpenInvoice(status) && (
           <Button onClick={() => actions.askPaid(invoice)} className={PRIMARY_BUTTON}>

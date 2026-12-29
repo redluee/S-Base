@@ -17,7 +17,7 @@ export function SearchField({ value, onChange, label, className }: {
   const input = useRef<HTMLInputElement>(null);
   return (
     <div role="search" className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       <Input
         ref={input}
         type="text"
@@ -32,7 +32,7 @@ export function SearchField({ value, onChange, label, className }: {
           event.stopPropagation();
           onChange("");
         }}
-        className={cn(CONTROL, "pr-11 pl-9")}
+        className={cn(CONTROL, "h-11 rounded-full bg-fin-surface pr-11 pl-10 leading-[44px] dark:bg-fin-surface")}
       />
       {value && (
         <button
@@ -43,7 +43,7 @@ export function SearchField({ value, onChange, label, className }: {
             input.current?.focus();
           }}
           className={cn(
-            "absolute top-1/2 right-0 flex h-full w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground",
+            "absolute top-1/2 right-0 flex h-full w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-fin-muted hover:text-fin-fg",
             FOCUS,
           )}
         >

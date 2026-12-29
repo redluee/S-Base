@@ -21,7 +21,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
     else router.push(address);
   }
   return (
-    <Link href={href} onClick={goBack} className={cn(TEXT_BUTTON, "-ml-2")}>
+    <Link href={href} onClick={goBack} className={cn(TEXT_BUTTON, "-ml-3 self-start")}>
       <ArrowLeft className="size-4" aria-hidden="true" />
       {label}
     </Link>

@@ -97,8 +97,8 @@ export function ClientAutocomplete({ clients, selectedClientId, onSelectClient, 
     onClick: () => choose(index),
     onMouseEnter: () => setActive(index),
     className: cn(
-      "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground sm:min-h-9 pointer-coarse:min-h-11",
-      index === active && "bg-secondary",
+      "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-fin-fg",
+      index === active && "bg-fin-line",
     ),
   });
 
@@ -126,7 +126,7 @@ export function ClientAutocomplete({ clients, selectedClientId, onSelectClient, 
         onKeyDown={onKeyDown}
       />
       <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-fin-muted"
         aria-hidden="true"
       />
       {open &&
@@ -138,7 +138,7 @@ export function ClientAutocomplete({ clients, selectedClientId, onSelectClient, 
             style={place}
             // Keeps the focus in the field, so a press on an option is not taken for leaving it.
             onMouseDown={(event) => event.preventDefault()}
-            className="z-[60] overflow-y-auto overscroll-contain rounded-xl bg-popover p-1 ring-1 ring-foreground/15"
+            className="z-[60] overflow-y-auto overscroll-contain rounded-fin-tile bg-fin-raised p-1 font-fin-sans shadow-fin-float"
           >
             {found.map((client, index) => (
               <div key={client.id} {...option(index)}>

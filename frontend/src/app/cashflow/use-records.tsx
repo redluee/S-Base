@@ -10,8 +10,8 @@ import { useToast } from "./toast";
 import { useWindowFromAddress } from "./use-window-from-address";
 
 /**
- * The state of a page that lists records and edits them in a window. `?new=1` opens the window for a new one, `?edit=12`
- * the one of number 12.
+ * The state of a page that lists records. A press on one opens it to read (`opened`); from there it is changed in a form.
+ * `?new=1` opens the form for a new one, `?edit=12` the one of number 12.
  */
 export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: (item: T) => string) {
   const router = useRouter();
@@ -20,6 +20,9 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
   const { confirm, dialog } = useConfirm();
   const [items, setItems] = useServerState(initialItems);
   const [form, setForm] = useState<{ item?: T } | null>(null);
+  const [openedId, setOpenedId] = useState<number | null>(null);
+  // Not under the form that was opened from it; it comes back when that is left without saving.
+  const opened = form ? undefined : items.find((known) => known.id === openedId);
   useWindowFromAddress((id) => {
     const item = items.find((known) => known.id === id);
     if (item || id === null) setForm({ item });
@@ -29,6 +32,7 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
     const isNew = !items.some((known) => known.id === item.id);
     setItems((current) => (isNew ? [...current, item] : current.map((known) => (known.id === item.id ? item : known))));
     setForm(null);
+    setOpenedId(null);
     // Counts and totals on this page and the others come from the server.
     router.refresh();
     toast(t(isNew ? "cashflow.toast.added" : "cashflow.toast.saved", { name: nameOf(item) }));
@@ -49,5 +53,18 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
     if (await confirm(question.title, { description: question.description, confirmLabel: t("Verwijderen") })) await remove(item, run);
   }
 
-  return { items, form, edit: (item?: T) => setForm({ item }), close: () => setForm(null), saved, remove, askRemove, dialog, actionError };
+  return {
+    items,
+    opened,
+    open: (item: T) => setOpenedId(item.id),
+    closeOpened: () => setOpenedId(null),
+    form,
+    edit: (item?: T) => setForm({ item }),
+    close: () => setForm(null),
+    saved,
+    remove,
+    askRemove,
+    dialog,
+    actionError,
+  };
 }

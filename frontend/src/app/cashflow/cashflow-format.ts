@@ -21,8 +21,8 @@ export function formatWhole(amount: number): string {
 }
 
 /** "1 factuur" or "2 facturen": a text key, with its singular under the same key ending in "One". */
-export function formatCount(key: string, count: number): string {
-  return t(count === 1 ? `${key}One` : key, { count: String(count) });
+export function formatCount(key: string, count: number, values: Record<string, string> = {}): string {
+  return t(count === 1 ? `${key}One` : key, { ...values, count: String(count) });
 }
 
 const DATE_STYLES = {

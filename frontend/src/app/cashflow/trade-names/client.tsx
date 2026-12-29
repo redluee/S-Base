@@ -1,17 +1,17 @@
 "use client";
 
-import { Building2, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { Building2, FileText, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ActionErrorScope } from "@/components/ui/action-error";
-import { Button } from "@/components/ui/button";
 import { api, type CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { formatCount } from "../cashflow-format";
 import { EmptyState } from "../empty-state";
 import { InUseWindow } from "../in-use-window";
-import { PageHeader } from "../page-header";
-import { RecordList, RecordRow } from "../record-row";
-import { PAGE, PRIMARY_BUTTON } from "../styles";
+import { ListRow, RowGroup } from "../list-row";
+import { AddButton, PageHeader } from "../page-header";
+import { EditButton, RecordWindow } from "../record-window";
+import { PAGE } from "../styles";
 import { useRecords } from "../use-records";
 import { TradeNameWindow } from "./trade-name-window";
 
@@ -20,7 +20,7 @@ const invoicesOf = (tradeName: CashflowTradeName) => `/cashflow/invoices?q=${enc
 export function TradeNamesClient({ initialTradeNames }: { initialTradeNames: CashflowTradeName[] }) {
   const records = useRecords(initialTradeNames, (tradeName) => tradeName.displayName);
   const [kept, setKept] = useState<CashflowTradeName | null>(null);
-  const { form } = records;
+  const { form, opened } = records;
   const tradeNames = [...records.items].sort((a, b) => a.displayName.localeCompare(b.displayName, "nl"));
 
   function askRemove(tradeName: CashflowTradeName) {
@@ -35,47 +35,48 @@ export function TradeNamesClient({ initialTradeNames }: { initialTradeNames: Cas
   return (
     <ActionErrorScope state={records.actionError} className={PAGE}>
       {records.dialog}
-      <PageHeader title={t("Handelsnamen")} subtitle={t("cashflow.tradeNamesText")}>
-        <Button onClick={() => records.edit()} className={PRIMARY_BUTTON}>
-          <Plus aria-hidden="true" />
-          {t("Nieuwe handelsnaam")}
-        </Button>
+      <PageHeader title={t("Handelsnamen")}>
+        <AddButton label={t("Nieuwe handelsnaam")} onClick={() => records.edit()} />
       </PageHeader>
 
       {tradeNames.length === 0 ? (
         <EmptyState icon={Building2} title={t("cashflow.noTradeNamesTitle")} text={t("cashflow.noTradeNamesText")} />
       ) : (
-        <RecordList label={t("Handelsnamen")}>
+        <RowGroup label={t("Handelsnamen")} hideLabel>
           {tradeNames.map((tradeName) => (
-            <RecordRow
+            <ListRow
               key={tradeName.id}
               title={tradeName.displayName}
-              details={[
-                [tradeName.address],
-                [tradeName.iban || t("cashflow.noIban")],
-                [tradeName.kvkNumber && `KVK ${tradeName.kvkNumber}`, tradeName.vatNumber && `BTW ${tradeName.vatNumber}`],
-                [formatCount("cashflow.invoiceCount", tradeName.invoiceCount)],
-              ]}
-              shortcut={
-                tradeName.invoiceCount > 0
-                  ? {
-                      icon: FileText,
-                      label: t("cashflow.showInvoicesOf", { name: tradeName.displayName }),
-                      href: invoicesOf(tradeName),
-                    }
-                  : null
-              }
-              onOpen={() => records.edit(tradeName)}
-              menu={[
-                tradeName.invoiceCount > 0 && { icon: FileText, label: t("cashflow.showInvoices"), href: invoicesOf(tradeName) },
-                { icon: Pencil, label: t("Bewerken"), onSelect: () => records.edit(tradeName) },
-                { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => askRemove(tradeName) },
-              ]}
+              meta={tradeName.iban ? formatCount("cashflow.invoiceCount", tradeName.invoiceCount) : t("cashflow.noIban")}
+              metaTone={tradeName.iban ? "quiet" : "danger"}
+              onOpen={() => records.open(tradeName)}
             />
           ))}
-        </RecordList>
+        </RowGroup>
       )}
 
+      {opened && (
+        <RecordWindow
+          title={opened.displayName}
+          onClose={records.closeOpened}
+          facts={[
+            { label: t("IBAN"), value: opened.iban || t("cashflow.noIban"), danger: !opened.iban },
+            { label: t("Adres"), value: opened.address },
+            { label: t("KVK-nummer"), value: opened.kvkNumber },
+            { label: t("BTW-nummer"), value: opened.vatNumber },
+          ]}
+          actions={[
+            opened.invoiceCount > 0 && {
+              icon: FileText,
+              label: t("Facturen"),
+              detail: String(opened.invoiceCount),
+              href: invoicesOf(opened),
+            },
+            { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => askRemove(opened) },
+          ]}
+          footer={<EditButton onClick={() => records.edit(opened)} />}
+        />
+      )}
       {form && <TradeNameWindow tradeName={form.item} onClose={records.close} onSaved={records.saved} />}
       {kept && (
         <InUseWindow

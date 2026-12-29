@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { ComponentType } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { FOCUS } from "./styles";
+import { ROUND_BUTTON } from "./styles";
 
 export interface RowMenuItem {
   icon: ComponentType<{ className?: string }>;
@@ -18,9 +18,9 @@ export interface RowMenuItem {
 }
 
 const ITEM =
-  "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm text-foreground outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-secondary pointer-coarse:min-h-11";
+  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-fin-fg outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-fin-line";
 
-/** Everything that can be done with one record. `subject` tells the menus of a list apart. */
+/** What is done now and then on the page of one record. Not for the rows of a list: those open, and show it there. */
 export function RowMenu({ subject, items, className }: {
   subject: string;
   items: (RowMenuItem | false | "" | null | undefined)[];
@@ -31,8 +31,8 @@ export function RowMenu({ subject, items, className }: {
       <Menu.Trigger
         aria-label={t("cashflow.actionsFor", { subject })}
         className={cn(
-          "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground data-popup-open:bg-secondary data-popup-open:text-foreground sm:size-9 pointer-coarse:size-11",
-          FOCUS,
+          ROUND_BUTTON,
+          "data-popup-open:bg-fin-raised",
           className,
         )}
       >
@@ -40,13 +40,13 @@ export function RowMenu({ subject, items, className }: {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner align="end" sideOffset={4} collisionPadding={12} className="z-50">
-          <Menu.Popup className="min-w-52 rounded-xl bg-popover p-1 ring-1 ring-foreground/15 outline-none duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95">
+          <Menu.Popup className="min-w-56 rounded-fin-group bg-fin-raised p-1.5 shadow-fin-float outline-none duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95">
             {items.map((item) => {
               if (!item) return null;
               const { icon: Icon, label, href, onSelect, danger, disabled } = item;
               const content = (
                 <>
-                  <Icon className={cn("size-4", !danger && "text-muted-foreground")} aria-hidden="true" />
+                  <Icon className={cn("size-4", !danger && "text-fin-muted")} aria-hidden="true" />
                   {label}
                 </>
               );
@@ -58,7 +58,7 @@ export function RowMenu({ subject, items, className }: {
                 );
               }
               return (
-                <Menu.Item key={label} disabled={disabled} onClick={onSelect} className={cn(ITEM, danger && "text-destructive")}>
+                <Menu.Item key={label} disabled={disabled} onClick={onSelect} className={cn(ITEM, danger && "text-fin-danger")}>
                   {content}
                 </Menu.Item>
               );

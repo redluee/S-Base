@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { amountText, parseAmount } from "./cashflow-format";
+import { useReportWrong } from "./disclosure";
 
 const FieldContext = createContext<{
   invalid: boolean;
@@ -36,13 +37,14 @@ export function Field({
   const id = useId();
   const [wrongNumber, setWrongNumber] = useState<string>();
   const error = wrongNumber ?? givenError;
+  useReportWrong(id, Boolean(error));
   const describedBy = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cn("min-w-0 space-y-1.5", className)}>
       <label className="block space-y-1.5">
         <span
           className={cn(
-            "block text-[0.8125rem] leading-snug font-medium text-muted-foreground",
+            "block text-fin-meta font-medium text-fin-muted",
             hideLabel === true && "sr-only",
             hideLabel === "lg" && "lg:sr-only",
           )}
@@ -53,12 +55,12 @@ export function Field({
         <FieldContext value={{ invalid: Boolean(error), describedBy, onWrong: setWrongNumber }}>{children}</FieldContext>
       </label>
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-[0.8125rem] font-medium text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-fin-meta font-medium text-fin-danger">
           {error}
         </p>
       )}
       {hint && (
-        <p id={`${id}-hint`} className="text-[0.8125rem] text-muted-foreground">
+        <p id={`${id}-hint`} className="text-fin-meta text-fin-muted">
           {hint}
         </p>
       )}
@@ -73,14 +75,14 @@ function useFieldProps(invalid = false) {
 
 /** 16px text on touch screens: with less, a phone zooms in on the field. A line as high as the field keeps the tail of a "g". */
 export const CONTROL =
-  "h-9 px-3 py-0 leading-9 placeholder:overflow-visible pointer-coarse:h-11 pointer-coarse:text-base pointer-coarse:leading-11";
+  "h-12 rounded-fin-field border-0 bg-fin-raised px-3.5 py-0 text-base leading-[48px] font-medium text-fin-fg placeholder:overflow-visible placeholder:font-normal placeholder:text-fin-muted focus-visible:ring-2 focus-visible:ring-fin-accent aria-invalid:ring-2 aria-invalid:ring-fin-danger md:text-fin-body dark:bg-fin-raised dark:aria-invalid:ring-fin-danger";
 
 export function TextInput({ className, ...props }: ComponentProps<typeof Input>) {
   return <Input {...useFieldProps()} {...props} className={cn(CONTROL, className)} />;
 }
 
 export function TextArea({ className, ...props }: ComponentProps<typeof Textarea>) {
-  return <Textarea {...useFieldProps()} {...props} className={cn("px-3 pointer-coarse:text-base", className)} />;
+  return <Textarea {...useFieldProps()} {...props} className={cn(CONTROL, "h-auto min-h-24 py-3 leading-normal", className)} />;
 }
 
 /** The phone's own list to choose from, styled like the other fields. */
@@ -92,7 +94,7 @@ export function SelectInput({ className, children, ...props }: ComponentProps<"s
         {...props}
         className={cn(
           CONTROL,
-          "w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border border-input bg-input/30 pr-9 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive md:text-sm [&>option]:bg-popover [&>option]:text-popover-foreground",
+          "w-full min-w-0 cursor-pointer appearance-none truncate pr-9 transition-colors outline-none disabled:opacity-50 [&>option]:bg-fin-sheet [&>option]:text-fin-fg",
         )}
       >
         {children}
@@ -142,7 +144,7 @@ export function AmountInput({
   return (
     <span className="relative flex items-center">
       {kind === "money" && (
-        <span className="pointer-events-none absolute left-3 text-sm text-muted-foreground" aria-hidden="true">
+        <span className="pointer-events-none absolute left-3.5 text-sm text-fin-muted" aria-hidden="true">
           €
         </span>
       )}
@@ -163,7 +165,7 @@ export function AmountInput({
         className={cn(CONTROL, "tabular-nums", kind === "money" && "pl-8", className)}
       />
       {unit && (
-        <span className="pointer-events-none absolute right-3 text-[0.8125rem] text-muted-foreground" aria-hidden="true">
+        <span className="pointer-events-none absolute right-3.5 text-fin-meta text-fin-muted" aria-hidden="true">
           {unit}
         </span>
       )}

@@ -8,7 +8,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
-import { formatDate, formatEuro } from "../../cashflow-format";
+import { formatEuro } from "../../cashflow-format";
 import { focusFirstInvalid, hasWrongNumber } from "../../form-window";
 import { PageHeader } from "../../page-header";
 import { RowMenu } from "../../row-menu";
@@ -128,10 +128,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
       <PageHeader
         back={detailHref ? { href: detailHref, label: t("cashflow.backToInvoice") } : { href: LIST, label: t("Facturen") }}
         title={savedInvoice ? t("cashflow.editInvoiceTitle", { number: savedInvoice.invoiceNumber }) : t("Nieuwe factuur")}
-        badge={savedInvoice && <InvoiceStatusLabel status={savedInvoice.status} className="text-sm" />}
-        subtitle={
-          savedInvoice?.mailedAt && t("cashflow.alreadyMailed", { date: formatDate(savedInvoice.mailedAt, "long") })
-        }
+        subtitle={savedInvoice && <InvoiceStatusLabel status={savedInvoice.status} />}
       >
         <Button type="button" variant="outline" onClick={showPreview} className={SECONDARY_BUTTON}>
           <Eye aria-hidden="true" />

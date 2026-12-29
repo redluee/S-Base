@@ -1,0 +1,25 @@
+/* Cashflow wears the tokens of finance (../finance/finance.css). Rules: ./DESIGN.md.
+   The names that the shared controls in components/ui use get finance's values here, so a button, a field or a question
+   looks the same as the rest of the module, also in a window that is drawn outside the page. */
+body:has([data-cashflow]) :is([data-cashflow], [data-base-ui-portal]) {
+  --sb-background: var(--color-fin-bg);
+  --sb-foreground: var(--color-fin-fg);
+  --sb-border: var(--color-fin-hairline);
+  --foreground: var(--color-fin-fg);
+  --card: var(--color-fin-surface);
+  --card-foreground: var(--color-fin-fg);
+  --popover: var(--color-fin-sheet);
+  --popover-foreground: var(--color-fin-fg);
+  --secondary: var(--color-fin-raised);
+  --secondary-foreground: var(--color-fin-fg);
+  --muted: var(--color-fin-raised);
+  --muted-foreground: var(--color-fin-muted);
+  --accent: var(--color-fin-raised);
+  --accent-foreground: var(--color-fin-fg);
+  --destructive: var(--color-fin-danger);
+  --border: var(--color-fin-hairline);
+  --input: var(--color-fin-line);
+  --ring: var(--color-fin-accent);
+  --radius: 14px;
+  font-family: var(--font-fin-sans);
+}

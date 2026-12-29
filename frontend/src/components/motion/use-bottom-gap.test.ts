@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { bottomGap } from "./finance-viewport";
+import { bottomGap } from "./use-bottom-gap";
 
 describe("bottomGap", () => {
   it("is 0 when the visible viewport fills the layout viewport", () => {

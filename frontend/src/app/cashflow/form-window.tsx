@@ -8,16 +8,16 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { FOCUS, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
+import { PRIMARY_BUTTON, ROUND_BUTTON, SECONDARY_BUTTON } from "./styles";
 import { useBackButton } from "./use-back-button";
 
-const PLACE = "items-end p-0 sm:items-center sm:p-6";
+/** A sheet from the bottom edge on every width, as in finance. */
+const PLACE = "items-end p-0";
 const PANEL =
-  "flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-t-2xl bg-popover text-popover-foreground ring-1 ring-foreground/10 sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl";
-const BODY = "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-1 pb-4 sm:px-5";
-const FOOTER =
-  "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5";
-const BACKDROP = "bg-black/70 backdrop-blur-none";
+  "flex max-h-[calc(100dvh-3rem)] w-full flex-col overflow-hidden rounded-t-fin-sheet bg-fin-sheet text-fin-fg animate-in slide-in-from-bottom-16 duration-300 ease-fin-out";
+const BODY = "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-6 sm:px-5";
+const FOOTER = "flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5";
+const BACKDROP = "bg-fin-backdrop backdrop-blur-none";
 
 export function WindowTitle({ title, subtitle, onClose, children }: {
   title: string;
@@ -26,21 +26,19 @@ export function WindowTitle({ title, subtitle, onClose, children }: {
   children?: ReactNode;
 }) {
   return (
-    <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-3 pb-2 sm:px-5 sm:pt-4">
-      <div className="min-w-0 pt-2.5">
-        <h2 className="text-base leading-tight font-semibold wrap-anywhere">{title}</h2>
-        {subtitle && <p className="mt-1 text-[0.8125rem] text-muted-foreground wrap-anywhere">{subtitle}</p>}
-      </div>
-      <div className="-mr-2 flex shrink-0 items-center">
-        {children}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("Sluiten")}
-          className={cn("flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground", FOCUS)}
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
+    <div className="shrink-0 px-4 pt-3 pb-2 sm:px-5">
+      <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-fin-line" />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 pt-1.5">
+          <h2 className="font-fin-display text-fin-amount text-fin-strong wrap-anywhere">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-sm font-medium text-fin-muted wrap-anywhere">{subtitle}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {children}
+          <button type="button" onClick={onClose} aria-label={t("Sluiten")} className={cn(ROUND_BUTTON, "bg-fin-raised hover:bg-fin-line")}>
+            <X className="size-4" strokeWidth={2.5} aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -89,7 +87,7 @@ function WindowForm({ title, subtitle, onClose, onSubmit, submitLabel, busyLabel
         <Button type="button" variant="outline" onClick={onClose} className={SECONDARY_BUTTON}>
           {t("Annuleren")}
         </Button>
-        <Button type="submit" disabled={busy || submitDisabled} className={PRIMARY_BUTTON}>
+        <Button type="submit" disabled={busy || submitDisabled} className={cn(PRIMARY_BUTTON, "flex-1")}>
           {busy ? (busyLabel ?? t("Bezig met opslaan...")) : submitLabel}
         </Button>
       </div>
@@ -97,7 +95,7 @@ function WindowForm({ title, subtitle, onClose, onSubmit, submitLabel, busyLabel
   );
 }
 
-/** A form in a window: from the bottom edge on a phone, in the middle on a wide screen. Its buttons are always in view. */
+/** A form in a sheet. Its buttons are always in view. */
 export function FormWindow({ wide, ...form }: FormWindowProps) {
   const body = useRef<HTMLDivElement>(null);
 
@@ -114,7 +112,7 @@ export function FormWindow({ wide, ...form }: FormWindowProps) {
       initialFocus={firstField}
       className={PLACE}
       backdropClassName={BACKDROP}
-      popupClassName={cn("w-full", wide ? "max-w-5xl" : "max-w-xl")}
+      popupClassName={cn("w-full", wide ? "max-w-5xl" : "max-w-[560px]")}
     >
       <WindowForm {...form} body={body} />
     </FormOverlay>
@@ -142,7 +140,7 @@ export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, ch
       label={title}
       className={PLACE}
       backdropClassName={BACKDROP}
-      popupClassName={cn("w-full", wide ? "max-w-4xl" : "max-w-md")}
+      popupClassName={cn("w-full", wide ? "max-w-4xl" : "max-w-[560px]")}
     >
       <div className={PANEL}>
         <WindowTitle title={title} subtitle={subtitle} onClose={onClose}>
