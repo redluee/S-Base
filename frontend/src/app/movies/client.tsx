@@ -7,7 +7,7 @@ import { apiErrorMessage } from "@/lib/api/core";
 import { moviesApi } from "@/lib/api/movies";
 import { t } from "@/lib/lang";
 import { movieTabDirection, movieTabHref, parseMovieTab, type MovieTab } from "./movie-tabs";
-import { clearScroll, markScroll, pendingScroll } from "./screen-memory";
+import { clearScroll, loadSavedScreen, loadedByBack, markScroll, pendingScroll } from "./screen-memory";
 import type { MoviesScreenProps } from "./screen-types";
 import { BottomNav, Sidebar } from "./nav";
 import { Favorieten } from "./favourites";
@@ -72,7 +72,13 @@ function MoviesShell({ initialStatus }: { initialStatus: MovieStatus | null }) {
   const openSearch = useCallback(() => setLog({ open: true, movie: null, intent: "search" }), []);
   const closeLog = useCallback(() => setLog((value) => ({ ...value, open: false })), []);
 
-  useRestoreScroll(tab, Boolean(status?.catalog));
+  // The server does not know the saved lists, so after a page load the screen is made again once they are read.
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    if (loadedByBack() && loadSavedScreen()) void Promise.resolve().then(() => setRestored(true));
+  }, []);
+
+  useRestoreScroll(tab, Boolean(status?.catalog), restored);
   const rememberScroll = (event: MouseEvent) => {
     if (event.target instanceof Element && event.target.closest('a[href^="/movies/movie/"]')) markScroll(tab, window.scrollY);
   };
@@ -95,7 +101,7 @@ function MoviesShell({ initialStatus }: { initialStatus: MovieStatus | null }) {
         ) : !status.catalog ? (
           <CatalogMissing onRetry={() => void refreshStatus()} />
         ) : (
-          <div key={tab} style={{ "--mov-dir": direction } as CSSProperties} className="animate-mov-screen">
+          <div key={`${tab}-${restored}`} style={{ "--mov-dir": direction } as CSSProperties} className="animate-mov-screen">
             <Screen tab={tab} props={{ status, revision, onChanged, openLog, openSearch, goTo }} />
           </div>
         )}
@@ -117,7 +123,7 @@ function MoviesShell({ initialStatus }: { initialStatus: MovieStatus | null }) {
  * After Back from a detail page, scrolls to where the list was. Screens paint their remembered data on the first frame,
  * but images and late pages can still grow the page, so it retries for a moment and gives up as soon as the user scrolls.
  */
-function useRestoreScroll(tab: MovieTab, ready: boolean) {
+function useRestoreScroll(tab: MovieTab, ready: boolean, restored: boolean) {
   useEffect(() => {
     if (!ready) return;
     const target = pendingScroll(tab);
@@ -145,7 +151,7 @@ function useRestoreScroll(tab: MovieTab, ready: boolean) {
     window.addEventListener("keydown", stop);
     frame = requestAnimationFrame(step);
     return detach;
-  }, [tab, ready]);
+  }, [tab, ready, restored]);
 }
 
 function Screen({ tab, props }: { tab: MovieTab; props: MoviesScreenProps }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MovieDetail, MovieEntryState } from "@backend/types/movies";
 import { apiErrorMessage } from "@/lib/api/core";
@@ -14,6 +14,7 @@ import { DetailStreaming } from "../../detail-streaming";
 import { HeartIcon } from "../../heart-icon";
 import { LogSheet } from "../../log-sheet";
 import { MovieArt } from "../../movie-art";
+import { loadSavedScreen } from "../../screen-memory";
 import { Action, Notice, cx } from "../../ui";
 import { usePress } from "@/components/motion/use-press";
 import { useServerState } from "@/lib/use-server-state";
@@ -32,6 +33,12 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
   const [error, setError] = useState("");
   const [logOpen, setLogOpen] = useState(false);
   const entry = movie.entry;
+
+  // When this page was loaded again, Back would otherwise find no list and start at its top.
+  useEffect(() => {
+    loadSavedScreen();
+  }, []);
+
   const watched = (entry?.watches.length ?? 0) > 0;
   const onWatchlist = entry?.onWatchlist ?? false;
   const dismissed = entry?.dismissed ?? false;

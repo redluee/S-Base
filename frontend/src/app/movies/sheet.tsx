@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cycleFocus } from "@/components/motion/use-focus-trap";
 import { useScrollLock } from "@/components/motion/scroll-lock";
+import { useVisibleArea } from "@/components/motion/use-visible-area";
 import { t } from "@/lib/lang";
 import { RoundButton, cx } from "./ui";
 
@@ -84,6 +85,7 @@ export function Sheet({
   }, [open, mounted, initialFocus, focusKey]);
 
   useScrollLock(mounted);
+  const area = useVisibleArea(mounted);
 
   if (!mounted) return null;
   const shown = open && entered;
@@ -98,11 +100,15 @@ export function Sheet({
   }
 
   return createPortal(
-    <div data-mov="" className="stick-bottom fixed inset-0 z-50 flex items-end justify-center overflow-hidden font-mov-sans text-mov-fg">
+    <div
+      data-mov=""
+      style={area ? { top: area.top, height: area.height, bottom: "auto" } : undefined}
+      className="stick-bottom fixed inset-0 z-50 flex items-end justify-center overflow-hidden font-mov-sans text-mov-fg"
+    >
       <div
         aria-hidden="true"
         onClick={() => closeRef.current()}
-        className={cx("absolute inset-0 bg-mov-backdrop transition-opacity duration-320", shown ? "opacity-100" : "opacity-0")}
+        className={cx("fixed inset-0 bg-mov-backdrop transition-opacity duration-320", shown ? "opacity-100" : "opacity-0")}
       />
       <div
         ref={dialog}
@@ -113,7 +119,7 @@ export function Sheet({
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className={cx(
-          "relative -mb-12 flex max-h-[88vh] w-full max-w-[560px] flex-col gap-[22px] overflow-y-auto overscroll-contain rounded-t-mov-sheet bg-mov-sheet px-5 pt-3.5 pb-[calc(80px+env(safe-area-inset-bottom))] outline-none",
+          "relative -mb-12 flex max-h-[min(88vh,calc(100%+2.5rem))] w-full max-w-[560px] flex-col gap-[22px] overflow-y-auto overscroll-contain rounded-t-mov-sheet bg-mov-sheet px-5 pt-3.5 pb-[calc(80px+env(safe-area-inset-bottom))] outline-none",
           shown
             ? "translate-y-0 transition-transform duration-640 ease-mov-bounce"
             : "translate-y-full transition-transform duration-300 ease-mov-exit",
