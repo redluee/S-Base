@@ -102,6 +102,11 @@ describe("vatGroups", () => {
     expect(vatTotal(lines)).toBe(9.06);
   });
 
+  it("names no rate that nothing was charged at", () => {
+    expect(vatGroups([line(0, 21), line(100, 9)])).toEqual([{ rate: 9, net: 100, vat: 9 }]);
+    expect(vatGroups([line(0, 21)])).toEqual([]);
+  });
+
   it("leaves lines without btw out", () => {
     expect(vatGroups([line(1000, null), line(210, null)])).toEqual([]);
     expect(vatTotal([line(1000, null)])).toBe(0);
@@ -128,8 +133,9 @@ describe("vatGroups", () => {
     expect(vatGroups([line(-100, null, "discount")])).toEqual([]);
   });
 
-  it("gives btw back on a credit invoice", () => {
-    expect(vatTotal([line(-50, 21)])).toBe(-10.5);
+  it("gives back on a credit invoice exactly what was charged", () => {
+    expect(vatTotal([line(112.5, 21)])).toBe(23.63);
+    expect(vatTotal([line(-112.5, 21)])).toBe(-23.63);
   });
 });
 

@@ -1,6 +1,6 @@
 import { KOR_LIMIT, korLevel, sumAmounts } from "@backend/shared/cashflow";
 import { today } from "@backend/shared/dates";
-import type { CashflowInvoiceFull, CashflowKorStatus } from "@/lib/api";
+import type { CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { formatEuro } from "./cashflow-format";
 
@@ -17,22 +17,4 @@ export function korHint(invoice: KorInvoice): string {
   const left = sumAmounts([KOR_LIMIT, -turnoverWith(invoice)]);
   const year = today(new Date(invoice.dateCreated ?? Date.now())).slice(0, 4);
   return t(left < 0 ? "cashflow.kor.hintOver" : "cashflow.kor.hintLeft", { amount: formatEuro(Math.abs(left)), limit: formatEuro(KOR_LIMIT), year });
-}
-
-export interface KorNotice {
-  level: "near" | "over";
-  year: number;
-  turnover: number;
-  /** What is left until the limit, or how far over it. */
-  distance: number;
-  crossedBy: CashflowKorStatus["years"][number]["crossedBy"];
-}
-
-/** What there is to say about the KOR this year; nothing while the limit is far away or the KOR does not apply. */
-export function korNotice({ isActive, years }: CashflowKorStatus, now = new Date()): KorNotice | null {
-  const year = Number(today(now).slice(0, 4));
-  const { turnover = 0, crossedBy = null } = years.find((entry) => entry.year === year) ?? {};
-  const level = korLevel(turnover);
-  if (!isActive || level === "ok") return null;
-  return { level, year, turnover, distance: Math.abs(sumAmounts([KOR_LIMIT, -turnover])), crossedBy };
 }

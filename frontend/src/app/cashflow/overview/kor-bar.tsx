@@ -1,6 +1,6 @@
 "use client";
 
-import { KOR_LIMIT } from "@backend/shared/cashflow";
+import { KOR_LIMIT, sumAmounts } from "@backend/shared/cashflow";
 import { ChevronRight, FileText } from "lucide-react";
 import { useState } from "react";
 import type { CashflowKorStatus } from "@/lib/api";
@@ -8,19 +8,17 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { Attention } from "../attention";
 import { formatEuro } from "../cashflow-format";
-import { korNotice } from "../kor-text";
 import { RecordWindow } from "../record-window";
 import { FOCUS } from "../styles";
 
-/** One line while the limit of the KOR is near, in red once it is passed. What that means is behind it. */
-export function KorBar({ kor }: { kor: CashflowKorStatus }) {
+/** One line while the limit of the KOR is near, in red while invoices over it have no btw. What that means is behind it. */
+export function KorBar({ notice }: { notice: CashflowKorStatus["notice"] }) {
   const [open, setOpen] = useState(false);
-  const notice = korNotice(kor);
   if (!notice) return null;
-  const { level, year, turnover, crossedBy } = notice;
+  const { level, year, turnover, withoutVat } = notice;
   const isOver = level === "over";
-  const distance = formatEuro(notice.distance);
-  const text = t(isOver ? "cashflow.kor.over" : "cashflow.kor.near", { amount: distance });
+  const distance = formatEuro(Math.abs(sumAmounts([KOR_LIMIT, -turnover])));
+  const text = isOver ? t("cashflow.kor.over", { count: String(withoutVat.length) }) : t("cashflow.kor.near", { amount: distance });
   return (
     <>
       {isOver ? (
@@ -48,8 +46,13 @@ export function KorBar({ kor }: { kor: CashflowKorStatus }) {
             { label: t(isOver ? "cashflow.kor.above" : "cashflow.kor.left"), value: distance, danger: isOver },
           ]}
           actions={[
-            crossedBy
-              ? { icon: FileText, label: t("cashflow.kor.crossedBy", { number: crossedBy.invoiceNumber }), href: `/cashflow/invoices/${crossedBy.id}` }
+            isOver
+              ? {
+                  icon: FileText,
+                  label: t("cashflow.kor.firstWithoutVat"),
+                  detail: withoutVat[0].invoiceNumber,
+                  href: `/cashflow/invoices/${withoutVat[0].id}`,
+                }
               : { icon: FileText, label: t("cashflow.kor.invoices", { year: String(year) }), href: `/cashflow/invoices?year=${year}` },
           ]}
         >

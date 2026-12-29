@@ -80,7 +80,8 @@ export function effectiveUnitPrice(line: PricedLine): number {
 }
 
 export function roundToCents(amount: number): number {
-  return Math.round(Number((amount * 100).toPrecision(12))) / 100 + 0;
+  const cents = Math.round(Number((Math.abs(amount) * 100).toPrecision(12)));
+  return (Math.sign(amount) * cents) / 100 + 0;
 }
 
 export function sumAmounts(amounts: number[]): number {
@@ -138,7 +139,7 @@ export function vatGroups(lines: TaxedLine[]): VatGroup[] {
   const perRate = netPerRate(lines);
   return VAT_RATES.flatMap((rate) => {
     const net = perRate.get(rate);
-    return net === undefined ? [] : [{ rate, net, vat: roundToCents((net * rate) / 100) }];
+    return !net ? [] : [{ rate, net, vat: roundToCents((net * rate) / 100) }];
   });
 }
 

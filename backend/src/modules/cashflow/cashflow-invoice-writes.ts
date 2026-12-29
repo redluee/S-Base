@@ -10,6 +10,11 @@ import type { CashflowProjects } from "./cashflow-projects";
 import type { CashflowTradeNames } from "./cashflow-trade-names";
 import type { InvoiceInput, InvoiceLineInput } from "./cashflow-types";
 
+function assertRates(lines: InvoiceLineInput[] | undefined, isKor: boolean) {
+  const lacksRate = lines?.some((line) => line.type !== "discount" && line.vatRate === undefined);
+  if (!isKor && lacksRate) throw new ValidationError("cashflow.vatRateRequired");
+}
+
 function replaceLines(invoiceId: number, lines: InvoiceLineInput[]) {
   db.delete(cashflowInvoiceLines).where(eq(cashflowInvoiceLines.invoiceId, invoiceId)).run();
   const totals = lineTotals(lines);
@@ -84,6 +89,7 @@ export class CashflowInvoiceWrites {
     const invoiceNumber = data.invoiceNumber?.trim();
     if (!invoiceNumber) throw new ValidationError("cashflow.invoiceNumberRequired");
     this.assertNumberFree(userId, invoiceNumber);
+    assertRates(data.lines, data.isKor ?? true);
 
     const project = data.projectId ? this.projects.getById(userId, data.projectId) : null;
     const clientId = data.clientId ?? project?.clientId;
@@ -136,6 +142,7 @@ export class CashflowInvoiceWrites {
     const keepDueDate = datesUntouched || keepsPaymentDueDate(existing, { clientId: client.id, dateCreated });
 
     const isKor = patch(data.isKor, existing.isKor);
+    assertRates(data.lines, isKor);
     db.update(cashflowInvoices)
       .set({
         clientId: client.id,

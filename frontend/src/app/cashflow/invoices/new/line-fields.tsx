@@ -97,7 +97,7 @@ export function LineFields({ line, isKor, rate, error, onChange }: {
             />
           </Field>
           {!isKor && (
-            <Field label={t("cashflow.vat")} hint={line.vatRate === null ? t("cashflow.noVatHint") : undefined} className="max-[22.5rem]:col-span-2">
+            <Field label={t("cashflow.vat")} className="max-[22.5rem]:col-span-2">
               <SelectInput
                 value={line.vatRate ?? ""}
                 onChange={(event) => set({ vatRate: VAT_RATES.find((value) => String(value) === event.target.value) ?? null })}

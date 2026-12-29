@@ -13,7 +13,7 @@ describe("btw and the KOR", () => {
   let clientId: number;
   let count = 0;
 
-  const service = (unitPrice: number, vatRate?: InvoiceLineInput["vatRate"]): InvoiceLineInput => ({
+  const service = (unitPrice: number, vatRate: InvoiceLineInput["vatRate"] = null): InvoiceLineInput => ({
     taskDescription: "Werk",
     type: "service",
     unitPrice,
@@ -61,6 +61,23 @@ describe("btw and the KOR", () => {
     expect(cashflow.invoiceWrites.update(userId, invoice.id, { isKor: true }).total).toBe(100);
   });
 
+  it("refuses a line that does not say which btw it has, once the KOR does not apply", () => {
+    const unknown = { taskDescription: "Werk", type: "service" as const, unitPrice: 100 };
+    expect(() => create({ isKor: false, lines: [unknown] })).toThrow("cashflow.vatRateRequired");
+    const invoice = create({ isKor: false, lines: [service(100, 21)] });
+    expect(() => cashflow.invoiceWrites.update(userId, invoice.id, { lines: [unknown] })).toThrow(
+      "cashflow.vatRateRequired",
+    );
+    expect(cashflow.invoices.getById(userId, invoice.id).total).toBe(121);
+    expect(create({ isKor: true, lines: [unknown] }).total).toBe(100);
+  });
+
+  it("leaves nothing open after a credit invoice", () => {
+    create({ isKor: false, lines: [service(112.5, 21)] });
+    create({ isKor: false, lines: [service(-112.5, 21)] });
+    expect(cashflow.clients.getById(userId, clientId).totalOpen).toBe(0);
+  });
+
   it("counts a changed rate as a change of what was mailed", () => {
     const invoice = create({ isKor: false, lines: [service(100, 21)] });
     expect(cashflow.invoiceWrites.update(userId, invoice.id, { lines: [service(100, 21)] }).changedAt).toBeNull();
@@ -94,36 +111,62 @@ describe("btw and the KOR", () => {
       create({ lines: [service(700)], status: "draft" });
       create({ lines: [service(800, 21)], isKor: false });
       expect(cashflow.kor.status(userId).years).toEqual([
-        { year: 2025, turnover: 500, crossedBy: null },
-        { year: 2026, turnover: 10_800, crossedBy: null },
+        { year: 2025, turnover: 500 },
+        { year: 2026, turnover: 10_800 },
       ]);
     });
 
-    it("names the invoice that went over it, by date and not by when it was made", () => {
-      create({ lines: [service(3000)], dateCreated: Date.UTC(2026, 8, 1) });
-      const crossing = create({ lines: [service(2000)], dateCreated: Date.UTC(2026, 7, 1) });
-      create({ lines: [service(19_000)], dateCreated: Date.UTC(2026, 1, 1) });
-      expect(cashflow.kor.status(userId).years).toEqual([
-        { year: 2026, turnover: 24_000, crossedBy: { id: crossing.id, invoiceNumber: crossing.invoiceNumber } },
-      ]);
-    });
+    const kor = (moment: number) => cashflow.kor.status(userId, new Date(moment));
 
     it("applies until an invoice is made without it", () => {
-      expect(cashflow.kor.status(userId).isActive).toBe(true);
+      expect(kor(DAY_IN_2026)).toMatchObject({ isActive: true, notice: null });
+      create({ lines: [service(17_000)] });
+      expect(kor(DAY_IN_2026)).toMatchObject({ isActive: true, notice: { level: "near" } });
       create({ isKor: false, lines: [service(1, 21)] });
-      expect(cashflow.kor.status(userId).isActive).toBe(false);
-      expect(cashflow.kor.level(userId, new Date(DAY_IN_2026))).toBe("ok");
+      expect(kor(DAY_IN_2026)).toMatchObject({ isActive: false, notice: null });
     });
 
-    it("says how close the limit of this year is", () => {
-      const level = () => cashflow.kor.level(userId, new Date(DAY_IN_2026));
-      create({ lines: [service(15_000)] });
-      expect(level()).toBe("ok");
-      create({ lines: [service(2000)] });
-      expect(level()).toBe("near");
-      create({ lines: [service(4000)] });
-      expect(level()).toBe("over");
-      expect(cashflow.kor.level(userId, new Date(Date.UTC(2027, 5, 1)))).toBe("ok");
+    it("warns from four fifths of the limit, also when a draft is made without the KOR", () => {
+      create({ lines: [service(15_999)] });
+      expect(kor(DAY_IN_2026).notice).toBeNull();
+      create({ lines: [service(1)] });
+      create({ status: "draft", isKor: false, lines: [service(1, 21)] });
+      expect(kor(DAY_IN_2026).notice).toEqual({ level: "near", year: 2026, turnover: 16_000, withoutVat: [] });
+      expect(cashflow.kor.level(userId, new Date(DAY_IN_2026))).toBe("near");
+    });
+
+    it("names the invoices without btw from the one that went over it, by date and not by when they were made", () => {
+      const last = create({ lines: [service(3000)], dateCreated: Date.UTC(2026, 8, 1) });
+      const crossing = create({ lines: [service(2000)], dateCreated: Date.UTC(2026, 7, 1) });
+      create({ lines: [service(19_000)], dateCreated: Date.UTC(2026, 1, 1) });
+      expect(kor(DAY_IN_2026)).toMatchObject({
+        isActive: false,
+        notice: {
+          level: "over",
+          turnover: 24_000,
+          withoutVat: [crossing, last].map(({ id, invoiceNumber }) => ({ id, invoiceNumber })),
+        },
+      });
+    });
+
+    it("keeps saying so until those invoices have btw, also in the next year", () => {
+      create({ lines: [service(19_000)] });
+      const crossing = create({ lines: [service(2000)] });
+      create({ status: "draft", isKor: false, lines: [service(1, 21)] });
+      const nextYear = Date.UTC(2027, 0, 5);
+      expect(kor(DAY_IN_2026).notice?.level).toBe("over");
+      expect(kor(nextYear)).toMatchObject({ isActive: false, notice: { level: "over", year: 2026 } });
+      expect(kor(Date.UTC(2028, 0, 5)).notice).toBeNull();
+      cashflow.invoiceWrites.update(userId, crossing.id, { isKor: false, lines: [service(2000, 21)] });
+      expect(kor(DAY_IN_2026).notice).toBeNull();
+      expect(kor(nextYear).notice).toBeNull();
+    });
+
+    it("is not passed when an invoice was credited in the same year", () => {
+      create({ lines: [service(19_000)] });
+      create({ lines: [service(5000)] });
+      create({ lines: [service(-5000)] });
+      expect(kor(DAY_IN_2026).notice).toMatchObject({ level: "near", turnover: 19_000 });
     });
 
     it("gives with an invoice what was charged before it in that year", () => {

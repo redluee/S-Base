@@ -70,7 +70,12 @@ function MonthTable({ months }: { months: MonthFigures[] }) {
 }
 
 /** Money in and out per month. Pointing at, tapping or focusing a month puts its amounts above the chart. */
-export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; currentMonth: string }) {
+export function MonthChart({ months, currentMonth, isNet }: {
+  months: MonthFigures[];
+  currentMonth: string;
+  /** Btw was charged this year, and what was charged is shown without it. */
+  isNet: boolean;
+}) {
   const start = monthToShow(months, currentMonth);
   const [chosen, setChosen] = useState(start);
   const [asTable, setAsTable] = useState(false);
@@ -204,6 +209,7 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
           </div>
         </>
       )}
+      {isNet && <p className="text-fin-meta font-medium text-fin-muted">{t("cashflow.chartIsNet")}</p>}
     </section>
   );
 }

@@ -61,9 +61,17 @@ export function LinesSection({ form }: { form: InvoiceForm }) {
         {t("Regel toevoegen")}
       </button>
       <VatLines groups={vat} net={sumAmounts(amounts)} />
-      <p role="status" className="px-4 text-sm font-medium text-fin-danger empty:hidden">
+      <div role="status" className="flex flex-col items-start px-4 text-sm font-medium text-fin-danger empty:hidden">
         {gaps.has("cashflow.missing.vat") && t("cashflow.missing.vat")}
-      </p>
+        {gaps.has("cashflow.missing.kor") && (
+          <>
+            {t("cashflow.missing.kor")}
+            <button type="button" onClick={() => form.set({ isKor: false })} className={cn(TEXT_BUTTON, "-ml-3")}>
+              {t("cashflow.kor.turnOff")}
+            </button>
+          </>
+        )}
+      </div>
     </section>
   );
 }

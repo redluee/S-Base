@@ -19,13 +19,13 @@ import { YearStepper } from "./overview/year-stepper";
 import { AddButton, PageHeader } from "./page-header";
 import { PAGE, SECONDARY_BUTTON, SECTION_TITLE } from "./styles";
 
-export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient, kor }: {
+export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient, korNotice }: {
   year: number;
   stats: CashflowDashboardStats;
   invoices: CashflowInvoiceSummary[];
   hasTradeName: boolean;
   hasClient: boolean;
-  kor: CashflowKorStatus;
+  korNotice: CashflowKorStatus["notice"];
 }) {
   const router = useRouter();
   // Keeps the figures of the year before in view until the new ones are there.
@@ -64,7 +64,7 @@ export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient,
         <FirstSteps hasTradeName={hasTradeName} hasClient={hasClient} />
       ) : (
         <>
-          <KorBar kor={kor} />
+          <KorBar notice={korNotice} />
           <ToReceive invoices={invoices} />
           <section aria-label={t("cashflow.yearFigures", { year: String(year) })} className="mt-3 flex flex-col">
             <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
@@ -73,7 +73,7 @@ export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient,
             </div>
             <div aria-busy={loading} className={cn("flex flex-col gap-3 transition-opacity", loading && "opacity-50")}>
               <YearFigures year={year} stats={stats} />
-              <MonthChart key={year} months={monthFigures(year, stats)} currentMonth={currentMonth} />
+              <MonthChart key={year} isNet={stats.hasVat} months={monthFigures(year, stats)} currentMonth={currentMonth} />
             </div>
           </section>
         </>

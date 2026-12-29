@@ -26,7 +26,7 @@ export default async function CashflowPage({ searchParams }: { searchParams: Pro
       invoices={invoices}
       hasTradeName={tradeNames.length > 0}
       hasClient={clients.length > 0}
-      kor={kor}
+      korNotice={kor.notice}
     />
   );
 }

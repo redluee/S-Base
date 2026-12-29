@@ -53,8 +53,8 @@ Use these before making something new, so every screen keeps the same edges, siz
 - `vatGroups` in the shared rules calculates the btw: per rate over the sum of its lines, with a discount spread over the rates. The backend keeps the result in `vatTotal` on the invoice. Never add it up again elsewhere.
 - `total` of an invoice is what has to be paid, so with btw; so is everything that is open. Turnover (year figures, month chart, the limit of the KOR) is without btw.
 - Invoices from before btw was calculated have no rates and `vatTotal` 0. Some have a line "21% btw" of their own; their amounts must never change.
-- The limit is € 20.000 per calendar year (`KOR_LIMIT`), over all invoices that were sent, by invoice date. From 80% the overview and the start page say so, and the invoice that goes over it is marked (`exceedsKor`): that one and the ones after it need btw.
-- Whether the KOR applies is kept per invoice. A new invoice takes it from the invoice that was made last.
+- The limit is € 20.000 per calendar year (`KOR_LIMIT`), over all invoices that were sent, by invoice date. From 80% the overview and the start page say so. The invoice that goes over it and the ones after it need btw: as long as one of them still has the KOR on, the notice stays, also in the next year (`cashflow-kor.ts`). In the form and on its page such an invoice is marked (`exceedsKor`).
+- Whether the KOR applies is kept per invoice. A new invoice takes it from the invoice that was made last, and has it off while there is a notice that the limit was passed.
 
 ## Fixed checks
 Do these after every change to a screen or window, next to `bun run test:all` and the build. The screens were once too full; that comes back one small addition at a time.
