@@ -3,7 +3,7 @@
 import { Calendar, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import type { MinorVacation } from "@/lib/api";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 
 interface VacationModalProps {
   editingVac: MinorVacation | null;
@@ -33,7 +33,7 @@ export function VacationModal({
   onDelete,
 }: VacationModalProps) {
   return (
-  <ModalOverlay
+  <FormOverlay
     open
     onClose={() => onClose()}
     label={editingVac ? t("Vakantie bewerken") : t("Vakantie toevoegen")}
@@ -123,6 +123,6 @@ export function VacationModal({
         </div>
       </form>
     </div>
-  </ModalOverlay>
+  </FormOverlay>
   );
 }

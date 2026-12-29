@@ -1,4 +1,8 @@
 export const commonNl: Record<string, string> = {
+  "common.discardTitle": "Wijzigingen niet opgeslagen",
+  "common.discardHint": "Als je nu sluit, gaan je wijzigingen verloren.",
+  "common.discardConfirm": "Sluiten zonder opslaan",
+  "common.discardCancel": "Verder bewerken",
   "common.notFound": "Niet gevonden.",
   "common.invalidRequest": "Ongeldige invoer.",
   "common.unauthorized": "Je bent niet ingelogd.",

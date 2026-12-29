@@ -3,7 +3,7 @@
 import { Tag, X, Plus, CornerDownRight, CheckSquare } from "lucide-react";
 import { t } from "@/lib/lang";
 import type { MinorStoryType } from "@/lib/api";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 
 interface StoryTypeModalProps {
   editingType: MinorStoryType | null;
@@ -45,7 +45,7 @@ export function StoryTypeModal({
   onSubmit,
 }: StoryTypeModalProps) {
   return (
-  <ModalOverlay
+  <FormOverlay
     open
     onClose={() => onClose()}
     label={editingType ? t("Story Type bewerken") : t("Story Type toevoegen")}
@@ -237,6 +237,6 @@ export function StoryTypeModal({
         </div>
       </form>
     </div>
-  </ModalOverlay>
+  </FormOverlay>
   );
 }

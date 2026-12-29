@@ -20,7 +20,7 @@ import {
   type PresentationListStyle,
 } from "./presentation-editor-utils";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useDiscardConfirm } from "@/components/ui/form-overlay";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { Switch } from "@/components/ui/switch";
 import { useActionError } from "@/lib/use-action-error";
@@ -51,7 +51,7 @@ export function PresentationStoryEditor({ story, onSave, onClose, onStage }: Pre
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const { error, report, clear } = useActionError();
-  const { confirm, dialog } = useConfirm();
+  const { confirmDiscard, dialog } = useDiscardConfirm();
 
   const [expandedBlocks, setExpandedBlocks] = useState<Record<EditorBlockKey, boolean>>(() => {
     const hasBullets = Boolean(
@@ -132,16 +132,7 @@ export function PresentationStoryEditor({ story, onSave, onClose, onStage }: Pre
     const changed = hasPresentationChanges(initialData, {
       enabled, layout, listStyle, bullets, websites, documents, images,
     });
-    if (
-      changed &&
-      !(await confirm(t("minor.discardTitle"), {
-        description: t("minor.discardHint"),
-        confirmLabel: t("minor.discardConfirm"),
-        cancelLabel: t("minor.discardCancel"),
-      }))
-    ) {
-      return;
-    }
+    if (changed && !(await confirmDiscard())) return;
     onClose();
   }
 

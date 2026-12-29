@@ -3,7 +3,7 @@
 import type { StoryStatus } from "@backend/shared/minor";
 import { Sparkles, Plus, Check, X } from "lucide-react";
 import { t } from "@/lib/lang";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 import type { MinorSprint, MinorStoryType } from "@/lib/api";
 import { LEARNING_OUTCOMES, learningOutcomeShort } from "@/app/minor/learning-outcomes";
 import { StoryTypeOptions } from "@/app/minor/story-type-badge";
@@ -40,7 +40,7 @@ interface StoryCreateModalProps {
 
 export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteriaForType, newSprintId, setNewSprintId, newStoryTypeCode, setNewStoryTypeCode, newStoryNumber, setNewStoryNumber, newStoryTitle, setNewStoryTitle, newAsA, setNewAsA, newIWant, setNewIWant, newSoThat, setNewSoThat, newSelectedLUs, setNewSelectedLUs, newStatus, setNewStatus, newAcceptanceCriteria, setNewAcceptanceCriteria, setNewQualityCriteria, savingNewStory, onClose, onSubmit }: StoryCreateModalProps) {
   return (
-      <ModalOverlay
+      <FormOverlay
         open
         onClose={() => onClose()}
         label={t("Nieuwe Story Aanmaken")}
@@ -250,6 +250,6 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
             </div>
           </form>
         </div>
-      </ModalOverlay>
+      </FormOverlay>
   );
 }

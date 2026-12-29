@@ -5,7 +5,7 @@ import { Mail, X, Send, Loader2 } from "lucide-react";
 import { t } from "@/lib/lang";
 import { api, apiErrorMessage } from "@/lib/api";
 import type { CashflowInvoiceFull } from "@/lib/api";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 import { buildInvoicePDFBlob } from "./cashflow-pdf";
 import { formatEuro, formatDate } from "./cashflow-format";
 import { textToHtml } from "@backend/shared/mail-html";
@@ -109,7 +109,7 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
   }, [to, subject, message, invoice, onClose, onSent]);
 
   return (
-    <ModalOverlay open onClose={onClose} label={t("Factuur e-mailen")} backdropClassName="bg-black/70">
+    <FormOverlay open onClose={onClose} label={t("Factuur e-mailen")} backdropClassName="bg-black/70">
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl w-[92vw] max-w-5xl h-[88dvh] shadow-xl flex flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-zinc-800 shrink-0">
           <div className="flex items-center gap-2">
@@ -200,7 +200,7 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
           </button>
         </div>
       </div>
-    </ModalOverlay>
+    </FormOverlay>
   );
 }
 

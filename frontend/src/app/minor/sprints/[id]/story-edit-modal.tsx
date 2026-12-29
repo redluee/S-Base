@@ -4,7 +4,7 @@ import type { MinorStoryType } from "@/lib/api";
 
 import { Trash2, CheckSquare, Square, Sparkles, Unlink, Copy, Check, X } from "lucide-react";
 import { t } from "@/lib/lang";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 import type { useStoryEditor } from "./use-story-editor";
 import type { useStoryLinking } from "./use-story-linking";
 
@@ -23,7 +23,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
   const { setIsStoryModalOpen, editingStory, storyTypeCode, setStoryTypeCode, storyNumber, setStoryNumber, storyTitle, setStoryTitle, asA, setAsA, iWant, setIWant, soThat, setSoThat, selectedLUs, setSelectedLUs, storyStatus, setStoryStatus, qualityCriteria, setQualityCriteria, savingStory, copiedExport, getDefaultQualityCriteriaForType, handleSaveStory, handleDeleteStory, handleExportStoryJson } = editor;
   const { openUnlinkStoryModal } = linking;
   return (
-    <ModalOverlay
+    <FormOverlay
       open
       onClose={() => setIsStoryModalOpen(false)}
       label={editingStory ? t("Story Bewerken") : t("Nieuwe Story Aanmaken")}
@@ -255,6 +255,6 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
           </div>
         </form>
       </div>
-    </ModalOverlay>
+    </FormOverlay>
   );
 }

@@ -7,7 +7,7 @@ import { t } from "@/lib/lang";
 import { api, apiErrorMessage } from "@/lib/api";
 import { MAX_DESCRIPTION_LENGTH } from "@backend/shared/resume";
 import { formatPeriod, MONTH_OPTIONS } from "./resume";
-import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { FormOverlay } from "@/components/ui/form-overlay";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useServerState } from "@/lib/use-server-state";
 
@@ -185,7 +185,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
       )}
 
       {open && (
-        <ModalOverlay
+        <FormOverlay
           open
           onClose={() => setOpen(false)}
           label={editing ? t("Bewerken") : t("Toevoegen")}
@@ -261,7 +261,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
               </div>
             </form>
           </div>
-        </ModalOverlay>
+        </FormOverlay>
       )}
     </div>
   );
