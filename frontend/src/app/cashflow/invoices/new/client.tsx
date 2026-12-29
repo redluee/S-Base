@@ -49,12 +49,15 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
   const [preview, setPreview] = useState<CashflowInvoiceFull | null>(null);
   const hasChanges = () => form.dirty || (formElement.current !== null && hasWrongNumber(formElement.current));
   const guard = useLeaveGuard(hasChanges);
+  /** What is filled in from a window over the form, so the form does not go on with the old details. */
+  const filledInWindow = { onClientSaved: form.clientSaved, onTradeNameSaved: form.tradeNameSaved };
   const { actions, windows } = useInvoiceActions({
     report: actionError.report,
     // Marked as sent from here: its own page shows what comes next. An undo afterwards stays where the user is by then.
     onChange: (after) => after.status !== "draft" && guard.done(`${LIST}/${after.id}`),
     onEdit: () => {},
     onRemoved: () => guard.done(LIST),
+    ...filledInWindow,
   });
   const detailHref = savedInvoice && savedInvoice.status !== "draft" ? `${LIST}/${savedInvoice.id}` : null;
 
@@ -160,6 +163,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
 
       {mailing && (
         <EmailWindow
+          {...filledInWindow}
           invoice={mailing}
           onClose={() => stopMailing(mailing)}
           onEdit={() => stopMailing(mailing)}
