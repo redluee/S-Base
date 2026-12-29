@@ -41,7 +41,7 @@ Use these before making something new, so every screen keeps the same edges, siz
 - Amounts are typed with a comma or a point through `parseAmount`; what cannot be read is an error at the field, never another number.
 - Status, late and payment terms come from `backend/src/shared/cashflow.ts`; do not derive them again here.
 - After a failed save the first wrong field gets the focus.
-- Chart colours are checked for colour blindness on `#171717`. The chart works by touch, mouse and arrow keys and has a table view.
+- Chart colours are checked for colour blindness on `#161c1b`. The chart works by touch, mouse and arrow keys and has a table view.
 - `cashflow-pdf-builder.tsx` makes the PDF for both the preview and the mail.
 - The backend keeps when an invoice and its last reminder were mailed (`mailedAt`, `remindedAt`). Which text a mail gets is in `invoices/email-text.ts`; whether it is a reminder is `isReminder` in the shared rules.
 - One word for one thing: "Versturen" for sending, "uiterste betaaldatum" for the due date, "Openstaand" for sent and not paid.
