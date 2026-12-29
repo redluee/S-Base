@@ -64,7 +64,7 @@ export function UploadField({ label, hideLabel = false, kind, file, onChange, on
         {label} <span className="font-normal">({t("optioneel")})</span>
       </p>
       {file && !uploading ? (
-        <div className="flex flex-wrap items-center gap-x-1 rounded-fin-field bg-fin-raised px-0.5 py-0.5">
+        <div className="flex flex-wrap items-center gap-x-1 rounded-fin-field bg-fin-raised px-0.5 in-[[role=dialog]_[data-section]]:bg-fin-line py-0.5">
           <a href={file.path} target="_blank" rel="noopener noreferrer" className={cn(TEXT_BUTTON, "min-w-0 flex-1 text-foreground")}>
             <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="wrap-anywhere">{file.name}</span>

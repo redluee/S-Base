@@ -105,7 +105,7 @@ export function Disclosure({ label, value, attention, header, open: chosen, onTo
         )}
         <ChevronDown className={cn("size-4 shrink-0 text-fin-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
       </button>
-      <div id={id} hidden={!open} className="px-4 pt-1 pb-4">
+      <div id={id} data-section hidden={!open} className="px-4 pt-1 pb-4">
         <ReportContext value={provided}>{children}</ReportContext>
       </div>
     </div>
