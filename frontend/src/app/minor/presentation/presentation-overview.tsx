@@ -62,11 +62,11 @@ export function PresentationOverview({
               : "bg-zinc-950 border-white/10 hover:border-white/30 text-zinc-400"
           }`}
         >
-          <span className="text-[10px] font-mono block opacity-60">01. {t("Intro")}</span>
+          <span className="text-[10px] font-mono block opacity-80">01. {t("Intro")}</span>
           <span className="text-xs font-bold block truncate text-white mt-1">
             {sprint.name}
           </span>
-          <span className="text-[11px] text-zinc-500 font-mono block mt-0.5">
+          <span className="text-[11px] text-zinc-400 font-mono block mt-0.5">
             {sprint.sprintNumber}
           </span>
         </button>
@@ -91,7 +91,7 @@ export function PresentationOverview({
               }}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-mono opacity-60">
+                <span className="text-[10px] font-mono opacity-80">
                   {String(slideNum + 1).padStart(2, "0")}.
                 </span>
                 <span
@@ -125,13 +125,13 @@ export function PresentationOverview({
               : "bg-zinc-950 border-white/10 hover:border-white/30 text-zinc-400"
           }`}
         >
-          <span className="text-[10px] font-mono block opacity-60">
+          <span className="text-[10px] font-mono block opacity-80">
             {String(totalSlides).padStart(2, "0")}. {t("Afsluiting")}
           </span>
           <span className="text-xs font-bold block truncate text-white mt-1">
             {t("Vragen & Feedback")}
           </span>
-          <span className="text-[11px] text-zinc-500 font-mono block mt-0.5">
+          <span className="text-[11px] text-zinc-400 font-mono block mt-0.5">
             {t("Q&A")}
           </span>
         </button>

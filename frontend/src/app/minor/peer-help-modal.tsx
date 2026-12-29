@@ -8,7 +8,7 @@ import { t } from "@/lib/lang";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 
-const FIELD = "w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand";
+const FIELD = "max-sm:min-h-11 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand";
 
 export function PeerHelpModal({
   entry,

@@ -114,7 +114,7 @@ export function StoryTypeModal({
               type="color"
               value={typeColor}
               onChange={(e) => setTypeColor(e.target.value)}
-              className="size-8 rounded-lg bg-zinc-950 border border-white/10 cursor-pointer p-0.5"
+              className="size-11 sm:size-8 rounded-lg bg-zinc-950 border border-white/10 cursor-pointer p-0.5"
             />
             <span className="font-mono text-zinc-400 text-xs">{typeColor}</span>
           </div>
@@ -207,7 +207,7 @@ export function StoryTypeModal({
                     <button
                       type="button"
                       onClick={() => setTypeQualityCriteria((prev) => prev.filter((_, i) => i !== idx))}
-                      className="max-sm:min-h-11 text-zinc-500 hover:text-red-400 p-1.5 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                      className="max-sm:min-h-11 max-sm:min-w-11 text-zinc-500 hover:text-red-400 p-1.5 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                       aria-label={t("Verwijderen")}
                     >
                       ✕

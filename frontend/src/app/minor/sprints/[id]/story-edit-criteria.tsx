@@ -95,7 +95,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                       <button
                         type="button"
                         onClick={() => setAcceptanceCriteria((prev) => prev.filter((_, i) => i !== idx))}
-                        className="max-sm:min-h-11 text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                        className="max-sm:min-h-11 max-sm:min-w-11 text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                         aria-label={t("Verwijderen")}
                       >
                         ✕
@@ -198,7 +198,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                       <button
                         type="button"
                         onClick={() => setQualityCriteria((prev) => prev.filter((_, i) => i !== idx))}
-                        className="max-sm:min-h-11 text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                        className="max-sm:min-h-11 max-sm:min-w-11 text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                         aria-label={t("Verwijderen")}
                       >
                         ✕

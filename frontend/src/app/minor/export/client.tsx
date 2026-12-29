@@ -319,7 +319,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
               {t("Bij één of meerdere geselecteerde sprints zijn onderdelen nog niet volledig afgerond volgens de specificaties:")}
             </p>
 
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+            <div tabIndex={0} role="group" aria-label={t("Aandachtspunten voor Excel export")} className="flex-1 overflow-y-auto space-y-3 rounded-xl pr-1 focus-visible:outline-2 focus-visible:outline-brand">
               {exportIssues.map((item, idx) => (
                 <div key={idx} className="p-3 rounded-xl bg-zinc-950 border border-white/5 space-y-1.5 text-xs">
                   <div className="font-bold text-zinc-200 flex items-center gap-2">
