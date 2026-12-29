@@ -3,7 +3,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/lang";
-import { loadPdfjs } from "@/lib/pdfjs";
+import { openPdf } from "@/lib/pdfjs";
 import { cn } from "@/lib/utils";
 
 /** Draws a PDF as pages under each other. A frame shows only the first page on an iPhone and nothing on Android. */
@@ -26,9 +26,7 @@ export function PdfView({ source, label, className }: { source: string | Blob | 
     let current = true;
     let opened: PDFDocumentProxy | null = null;
     async function open(from: string | Blob) {
-      const pdfjs = await loadPdfjs();
-      const data = typeof from === "string" ? { url: from } : { data: new Uint8Array(await from.arrayBuffer()) };
-      opened = await pdfjs.getDocument(data).promise;
+      opened = await openPdf(from);
       if (current) setPdf(opened);
       else void opened.loadingTask.destroy();
     }
