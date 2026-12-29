@@ -197,6 +197,10 @@ input[type="number"] {
     @apply font-sans;
     color-scheme: dark;
   }
+  /* An icon next to a long text keeps its shape. */
+  .lucide {
+    flex-shrink: 0;
+  }
   /* Tap targets on phones. In the base layer, so a component's own min-height wins. */
   @media (width < 40rem) {
     [data-slot="input"]:not([type="checkbox"], [type="radio"]),
