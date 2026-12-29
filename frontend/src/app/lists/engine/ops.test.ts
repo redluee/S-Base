@@ -27,11 +27,10 @@ describe("enqueueOp", () => {
     expect(next[2]).toEqual(put("items", "a", { groupId: "g" }));
   });
 
-  it("merges when the in-between ops are unrelated", () => {
-    const queue = [put("items", "a", { listId: "L", title: "x" }), put("items", "b", { listId: "L", title: "b" })];
-    const next = enqueueOp(queue, put("items", "a", { note: "n" }));
-    expect(next).toHaveLength(2);
-    expect(next[0]).toEqual(put("items", "a", { listId: "L", title: "x", note: "n" }));
+  it("keeps the order when the server clears a sibling: choosing A, B and A again ends with A", () => {
+    const choose = (id: string) => put("options", id, { verdict: "chosen" });
+    const queue = ["a", "b", "a"].reduce<QueuedOp[]>((ops, id) => enqueueOp(ops, choose(id)), []);
+    expect(queue.map((op) => op.id)).toEqual(["a", "b", "a"]);
   });
 
   it("never merges checks", () => {

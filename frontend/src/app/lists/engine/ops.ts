@@ -34,15 +34,6 @@ export function classifyError(err: unknown): FailureKind {
   return err.status >= 400 ? "permanent" : "transient";
 }
 
-const REFERENCES = ["listId", "groupId", "itemId"] as const;
-
-function referencesOf(body: PutBody): string[] {
-  return REFERENCES.flatMap((key) => {
-    const value = body[key];
-    return typeof value === "string" ? [value] : [];
-  });
-}
-
 function defined<T extends object>(body: T): T {
   const entries = Object.entries(body).filter(([, value]) => value !== undefined);
   return Object.fromEntries(entries) as T;
@@ -52,18 +43,10 @@ export function mergePuts(older: PutBody, newer: PutBody): PutBody {
   return { ...defined(older), ...defined(newer) };
 }
 
+// Changes to one row only merge when nothing else happened in between: the server reacts to
+// some changes by changing other rows, so replaying them in another order ends differently.
 export function enqueueOp(queue: QueuedOp[], op: QueuedOp): QueuedOp[] {
-  if (op.kind !== "put") return [...queue, op];
-  for (let i = queue.length - 1; i >= 0; i -= 1) {
-    const earlier = queue[i];
-    if (earlier.entity === op.entity && earlier.id === op.id) {
-      if (earlier.kind !== "put") break;
-      const between = queue.slice(i + 1);
-      const touched = new Set(between.map((other) => other.id));
-      if (referencesOf(op.body).some((ref) => touched.has(ref))) break;
-      const merged: QueuedOp = { ...earlier, body: mergePuts(earlier.body, op.body) };
-      return [...queue.slice(0, i), merged, ...between];
-    }
-  }
-  return [...queue, op];
+  const last = queue.at(-1);
+  if (op.kind !== "put" || last?.kind !== "put" || last.entity !== op.entity || last.id !== op.id) return [...queue, op];
+  return [...queue.slice(0, -1), { ...last, body: mergePuts(last.body, op.body) }];
 }
