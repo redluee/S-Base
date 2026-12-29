@@ -5,11 +5,14 @@ import { today } from "@backend/shared/dates";
 import { useState } from "react";
 import { api, type CashflowExpense, type CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
+import { cn } from "@/lib/utils";
+import { Disclosure } from "../disclosure";
 import { AmountInput, Field, SelectInput, TextInput } from "../field";
 import { FormWindow } from "../form-window";
+import { GROUP } from "../styles";
 import { UploadField, type UploadedFile } from "../upload-field";
 import { useSaving } from "../use-saving";
-import { DEFAULT_CATEGORIES } from "./expense-utils";
+import { DEFAULT_CATEGORIES, expenseDay } from "./expense-utils";
 
 const OWN_CATEGORY = "__own__";
 
@@ -24,7 +27,7 @@ export function ExpenseWindow({ expense, categories, tradeNames, onClose, onSave
   const [values, setValues] = useState({
     description: expense?.description ?? "",
     amount: expense?.amount ?? ("" as number | ""),
-    date: today(expense?.date ? new Date(expense.date) : undefined),
+    date: expense ? expenseDay(expense) : today(),
     category: expense?.category || DEFAULT_EXPENSE_CATEGORY,
     ownCategory: "",
     tradeNameId: expense ? (expense.tradeNameId ?? "") : tradeNames.length === 1 ? tradeNames[0].id : ("" as number | ""),
@@ -39,17 +42,20 @@ export function ExpenseWindow({ expense, categories, tradeNames, onClose, onSave
   const change = (part: Partial<typeof values>) => setValues((typed) => ({ ...typed, ...part }));
 
   const options = [...new Set([...DEFAULT_CATEGORIES, ...categories, ...(expense?.category ? [expense.category] : [])])];
+  const ownCategory = values.category === OWN_CATEGORY;
   const wrongDescription = !values.description.trim();
   const wrongAmount = values.amount === "" || values.amount <= 0;
+  const wrongCategory = ownCategory && !values.ownCategory.trim();
+  const tradeName = tradeNames.find(({ id }) => id === values.tradeNameId);
 
   function save() {
     setChecked(true);
-    if (wrongDescription || values.amount === "" || wrongAmount) return;
+    if (wrongDescription || values.amount === "" || wrongAmount || !values.date || wrongCategory) return;
     const input = {
       description: values.description.trim(),
       amount: values.amount,
-      category: (values.category === OWN_CATEGORY ? values.ownCategory.trim() : values.category) || DEFAULT_EXPENSE_CATEGORY,
-      date: new Date(values.date || today()).getTime(),
+      category: ownCategory ? values.ownCategory.trim() : values.category,
+      date: new Date(values.date).getTime(),
       tradeNameId: values.tradeNameId || null,
       receiptPdfPath: receipt?.path ?? null,
       receiptPdfName: receipt?.name ?? null,
@@ -70,10 +76,10 @@ export function ExpenseWindow({ expense, categories, tradeNames, onClose, onSave
       submitDisabled={uploading}
       error={error}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4">
         <Field
           label={t("Omschrijving")}
-          className="sm:col-span-2"
+          className="col-span-2"
           error={checked && wrongDescription ? t("Omschrijving van de uitgave is verplicht.") : undefined}
         >
           <TextInput
@@ -83,49 +89,68 @@ export function ExpenseWindow({ expense, categories, tradeNames, onClose, onSave
             onChange={(event) => change({ description: event.target.value })}
           />
         </Field>
-        <Field label={t("cashflow.amount")} error={checked && wrongAmount ? t("Bedrag is verplicht en moet groter zijn dan 0.") : undefined}>
+        <Field
+          label={t("cashflow.amount")}
+          className="max-[359px]:col-span-2"
+          error={checked && wrongAmount ? t("Bedrag is verplicht en moet groter zijn dan 0.") : undefined}
+        >
           <AmountInput value={values.amount} onValue={(amount) => change({ amount })} />
         </Field>
-        <Field label={t("Datum")}>
+        <Field
+          label={t("Datum")}
+          className="max-[359px]:col-span-2"
+          hint={values.date > today() ? t("cashflow.dateInFuture") : undefined}
+          error={checked && !values.date ? t("cashflow.expenseDateRequired") : undefined}
+        >
           <TextInput type="date" value={values.date} onChange={(event) => change({ date: event.target.value })} />
         </Field>
-        <Field label={t("Categorie")} className={values.category === OWN_CATEGORY ? undefined : "sm:col-span-2"}>
+        <Field label={t("Categorie")} className="col-span-2">
           <SelectInput value={values.category} onChange={(event) => change({ category: event.target.value })}>
             {options.map((category) => (
               <option key={category} value={category}>
                 {category}
               </option>
             ))}
-            <option value={OWN_CATEGORY}>{t("Aangepaste categorie...")}</option>
+            <option value={OWN_CATEGORY}>{t("cashflow.ownCategoryOption")}</option>
           </SelectInput>
         </Field>
-        {values.category === OWN_CATEGORY && (
-          <Field label={t("cashflow.ownCategory")}>
+        {ownCategory && (
+          <Field
+            label={t("cashflow.ownCategory")}
+            className="col-span-2"
+            error={checked && wrongCategory ? t("cashflow.ownCategoryRequired") : undefined}
+          >
             <TextInput autoFocus value={values.ownCategory} onChange={(event) => change({ ownCategory: event.target.value })} />
           </Field>
         )}
-        {tradeNames.length > 0 && (
-          <Field label={t("Handelsnaam")} optional className="sm:col-span-2">
-            <SelectInput value={values.tradeNameId} onChange={(event) => change({ tradeNameId: Number(event.target.value) || "" })}>
-              <option value="">{t("cashflow.noTradeName")}</option>
-              {tradeNames.map((tradeName) => (
-                <option key={tradeName.id} value={tradeName.id}>
-                  {tradeName.displayName}
-                </option>
-              ))}
-            </SelectInput>
-          </Field>
-        )}
-        <Field label={t("cashflow.notes")} optional className="sm:col-span-2">
-          <TextInput
-            placeholder={t("cashflow.notesExample")}
-            value={values.notes}
-            onChange={(event) => change({ notes: event.target.value })}
-          />
-        </Field>
-        <div className="sm:col-span-2">
+        <div className="col-span-2">
           <UploadField label={t("Bon / Factuur")} kind="receipt" file={receipt} onChange={setReceipt} onBusy={setUploading} />
         </div>
+      </div>
+      <div className={cn(GROUP, "mt-5")}>
+        {tradeNames.length > 0 && (
+          <Disclosure label={t("Handelsnaam")} value={tradeName?.displayName ?? t("cashflow.noTradeName")}>
+            <Field label={t("Handelsnaam")} hideLabel>
+              <SelectInput value={values.tradeNameId} onChange={(event) => change({ tradeNameId: Number(event.target.value) || "" })}>
+                <option value="">{t("cashflow.noTradeName")}</option>
+                {tradeNames.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.displayName}
+                  </option>
+                ))}
+              </SelectInput>
+            </Field>
+          </Disclosure>
+        )}
+        <Disclosure label={t("cashflow.notes")} value={values.notes.trim()}>
+          <Field label={t("cashflow.notes")} hideLabel>
+            <TextInput
+              placeholder={t("cashflow.notesExample")}
+              value={values.notes}
+              onChange={(event) => change({ notes: event.target.value })}
+            />
+          </Field>
+        </Disclosure>
       </div>
     </FormWindow>
   );
