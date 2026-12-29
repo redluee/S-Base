@@ -127,7 +127,7 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
         </div>
       </div>
 
-      <div className="relative -mt-14 grid gap-5 px-5 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10 lg:px-0">
+      <div className="relative -mt-14 grid grid-cols-1 gap-5 px-5 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10 lg:px-0">
         <div className="flex min-w-0 flex-col gap-5">
           <header className="animate-mov-rise flex flex-col gap-3">
             {movie.year !== null && <span className="mov-eyebrow-sm text-mov-soft tabular-nums lg:text-mov-muted">{movie.year}</span>}

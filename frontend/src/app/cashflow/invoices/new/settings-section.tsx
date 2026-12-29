@@ -46,7 +46,7 @@ function NumberFields({ form }: { form: InvoiceForm }) {
   const { values, set, errors, paymentDueDate } = form;
   const dateField = useRef<HTMLInputElement>(null);
   return (
-    <div className="grid items-start gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
       <Field label={t("Factuurnummer")} error={errors.invoiceNumber}>
         <TextInput autoComplete="off" value={values.invoiceNumber} onChange={(event) => set({ invoiceNumber: event.target.value })} />
       </Field>
@@ -81,7 +81,7 @@ function NumberFields({ form }: { form: InvoiceForm }) {
 function PeriodFields({ form }: { form: InvoiceForm }) {
   const { values, set } = form;
   return (
-    <div className="grid items-start gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
       <Field
         label={t("Dienstverlening")}
         hint={values.automaticPeriod && t("Vul bij elke factuurregel een datum in. Kortingsregels tellen niet mee.")}
@@ -106,7 +106,7 @@ function PeriodFields({ form }: { form: InvoiceForm }) {
 function StatusFields({ form }: { form: InvoiceForm }) {
   const { values, set, errors, savedInvoice } = form;
   return (
-    <div className="grid items-start gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
       <Field label={t("Status")}>
         <SelectInput
           value={values.status}

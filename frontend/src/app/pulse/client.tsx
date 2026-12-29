@@ -264,7 +264,7 @@ export function PulseClient({
                 <h3 className="text-base font-semibold text-foreground">{t("Create user")}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{t("No invitation email is sent. Add this email to Cloudflare Zero Trust and assign module access after creation.")}</p>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <label htmlFor="pulse-new-username" className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
                   {t("Username")}
                   <Input

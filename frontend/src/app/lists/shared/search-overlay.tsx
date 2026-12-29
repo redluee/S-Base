@@ -65,7 +65,7 @@ function Overlay({ onClose, onPick }: Omit<Props, "open">) {
           aria-controls="lists-search-results"
           aria-activedescendant={hits[active] ? `search-${hits[active].kind}-${hits[active].id}` : undefined}
           autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 bg-transparent text-lg text-foreground outline-none placeholder:text-muted-foreground"
+          className="min-h-12 min-w-0 flex-1 bg-transparent large-field text-lg text-foreground outline-none placeholder:text-muted-foreground"
         />
         <button type="button" onClick={onClose} aria-label={t("lists.search.close")} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand">
           <X className="size-5" aria-hidden="true" />

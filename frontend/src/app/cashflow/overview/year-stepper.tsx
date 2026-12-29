@@ -42,7 +42,7 @@ export function YearStepper({ year, first, last, onChange }: {
         value={year}
         onChange={(event) => onChange(Number(event.target.value))}
         className={cn(
-          "h-11 animate-fin-swipe cursor-pointer appearance-none rounded-full bg-transparent px-1 text-center font-fin-display text-fin-step text-fin-fg tabular-nums [&>option]:bg-fin-raised",
+          "large-field h-11 animate-fin-swipe cursor-pointer appearance-none rounded-full bg-transparent px-1 text-center font-fin-display text-fin-step text-fin-fg tabular-nums [&>option]:bg-fin-raised",
           FOCUS,
         )}
       >

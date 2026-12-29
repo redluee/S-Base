@@ -62,7 +62,7 @@ export function TitleField({ value, onSave, label = t("lists.card.title"), class
       }}
       className={
         className ??
-        "min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2 text-lg leading-7 font-medium text-pretty text-foreground outline-none field-sizing-content"
+        "large-field min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2 text-lg leading-7 font-medium text-pretty text-foreground outline-none field-sizing-content"
       }
     />
   );

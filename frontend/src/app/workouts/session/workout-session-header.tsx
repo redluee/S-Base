@@ -143,7 +143,7 @@ export function WorkoutSessionHeader({
                 }
               }}
               autoFocus
-              className="bg-white/5 border-brand/40 text-xl font-semibold h-11"
+              className="bg-white/5 border-brand/40 large-field text-xl font-semibold h-11"
             />
             <Button
               onMouseDown={(e) => e.preventDefault()}

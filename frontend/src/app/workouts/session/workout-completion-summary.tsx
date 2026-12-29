@@ -112,7 +112,7 @@ export function WorkoutCompletionSummary({
                 value={field.value}
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => field.set(sanitizeIntegerInput(e.target.value, 3))}
-                className="bg-white/5 border-transparent rounded-2xl text-center text-lg h-11 tabular-nums"
+                className="bg-white/5 border-transparent rounded-2xl text-center large-field text-lg h-11 tabular-nums"
               />
             </div>
           ))}

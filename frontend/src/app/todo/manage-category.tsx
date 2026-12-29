@@ -151,7 +151,7 @@ export function CategoryEditor({ category, projects, onDelete, onDeleteProject }
             value={category.name}
             label={t("todo.manage.categoryName")}
             onCommit={(next) => void actions.update(category.id, { name: next })}
-            className="bg-foreground/[0.06] px-3 text-lg font-medium"
+            className="large-field bg-foreground/[0.06] px-3 text-lg font-medium"
           />
         )}
       </div>
@@ -209,7 +209,7 @@ export function CategoryCreator({ initialColor, onCreated }: { initialColor: Tod
           aria-label={t("todo.manage.categoryName")}
           placeholder={t("todo.manage.namePlaceholder")}
           onChange={(e) => setName(e.target.value)}
-          className="min-h-11 min-w-0 flex-1 rounded-lg bg-foreground/[0.06] px-3 text-lg font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground focus:ring-1 focus:ring-foreground/20"
+          className="large-field min-h-11 min-w-0 flex-1 rounded-lg bg-foreground/[0.06] px-3 text-lg font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground focus:ring-1 focus:ring-foreground/20"
         />
       </div>
       <Appearance color={color} icon={icon} onColor={setColor} onIcon={setIcon} />

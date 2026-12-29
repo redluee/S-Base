@@ -149,7 +149,7 @@ export function BudgetSetting({
               void save(text);
             }
           }}
-          className="fin-focus fin-num h-14 w-full min-w-0 flex-1 rounded-fin-tile border-0 bg-fin-bg px-3 text-center text-[26px] text-fin-strong [color-scheme:dark] placeholder:font-fin-sans placeholder:text-fin-body placeholder:font-semibold placeholder:text-fin-muted"
+          className="fin-focus fin-num h-14 w-full min-w-0 flex-1 rounded-fin-tile border-0 bg-fin-bg px-3 text-center large-field text-[26px] text-fin-strong [color-scheme:dark] placeholder:font-fin-sans placeholder:text-fin-body placeholder:font-semibold placeholder:text-fin-muted"
         />
         <RoundButton label={t("finance.settings.budget.raise")} size="lg" tone="raised" onClick={() => step(1)}>
           <Plus className="size-[18px]" strokeWidth={3} aria-hidden="true" />

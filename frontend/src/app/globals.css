@@ -255,6 +255,14 @@ input[type="number"] {
   animation: particle-4 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
+/* iOS zooms in on a field with text under 16px and stays zoomed in. Outside the layers, so it wins from the text size
+   of a component. A field with larger text keeps its own size with the class `large-field`. */
+@media (pointer: coarse) {
+  :is(input, textarea, select):not(.large-field) {
+    font-size: 16px;
+  }
+}
+
 /* For everything fixed to the bottom or over the whole screen: see components/viewport-guard.tsx. */
 @utility stick-bottom {
   margin-bottom: calc(-1 * var(--viewport-shift, 0px));
