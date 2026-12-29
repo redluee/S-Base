@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import db from "../../db/client";
+import { cashflowExpenses, cashflowInvoices } from "../../db/schema";
 import { expectError, setupTestDb } from "../../test-utils";
 import { NotFoundError, ValidationError } from "../../utils/errors";
 import { CashflowService } from "./index";
@@ -13,6 +15,8 @@ describe("cashflow dashboard", () => {
     adminId = ids.adminId;
     testerId = ids.testerId;
     cashflow = new CashflowService();
+    db.delete(cashflowInvoices).run();
+    db.delete(cashflowExpenses).run();
   });
 
   it("keeps draft status when dateCreated is filled and calculates expected income in dashboard stats", () => {

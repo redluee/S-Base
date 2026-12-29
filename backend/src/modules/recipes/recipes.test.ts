@@ -1,4 +1,6 @@
 import { describe, expect, it, beforeEach } from "bun:test";
+import db from "../../db/client";
+import { ingredients, recipes } from "../../db/schema";
 import { setupTestDb } from "../../test-utils";
 import { NotFoundError, ValidationError } from "../../utils/errors";
 import { RecipesService } from "./index";
@@ -10,6 +12,8 @@ describe("RecipeCatalog", () => {
 
   beforeEach(async () => {
     await setupTestDb();
+    db.delete(recipes).run();
+    db.delete(ingredients).run();
     service = new RecipesService();
     recipeService = service.catalog;
   });
@@ -60,7 +64,12 @@ describe("RecipeCatalog", () => {
   });
 
   it("filters and searches recipes", () => {
-    recipeService.create({ name: "Kippensoep", kitchen: "Nederlands", status: "to try" });
+    recipeService.create({
+      name: "Kippensoep",
+      kitchen: "Nederlands",
+      status: "to try",
+      ingredients: [{ name: "Spaghetti", quantity: 100, unit: "g" }],
+    });
 
     const listToTry = recipeService.list({ status: "to try" });
     expect(listToTry.some((r) => r.name === "Kippensoep")).toBe(true);
@@ -164,7 +173,6 @@ describe("RecipeCatalog", () => {
   });
 
   it("sorts names like a person would and puts recipes without a value last", () => {
-    for (const { recipeId } of recipeService.list({})) recipeService.remove(recipeId);
     recipeService.create({ name: "Zuurkool", cookingTime: 40 });
     recipeService.create({ name: "appeltaart" });
     recipeService.create({ name: "Éclairs", cookingTime: 20 });

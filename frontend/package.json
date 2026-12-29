@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
-    "test": "bun test",
+    "test": "bun test --parallel",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint --max-warnings 0",
