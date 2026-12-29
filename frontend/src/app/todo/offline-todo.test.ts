@@ -68,6 +68,17 @@ describe("enqueueOp coalescing", () => {
     ]);
   });
 
+  test("an edit joins the last edit of the task, so no older text is sent after it", () => {
+    const queue: QueuedOp[] = [
+      { kind: "update", id: 5, patch: { flagged: true } },
+      { kind: "update", id: 5, patch: { notes: "older" } },
+    ];
+    expect(enqueueOp(queue, { kind: "update", id: 5, patch: { notes: "newer" } })).toEqual([
+      { kind: "update", id: 5, patch: { flagged: true } },
+      { kind: "update", id: 5, patch: { notes: "newer" } },
+    ]);
+  });
+
   test("moves in a row for one task merge, a move in between keeps the order", () => {
     let ops: QueuedOp[] = [];
     ops = enqueueOp(ops, { kind: "move", id: 1, move: { afterId: 2, beforeId: null } });

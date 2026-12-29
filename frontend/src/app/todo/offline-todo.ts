@@ -73,7 +73,7 @@ export function opTargetId(op: QueuedOp): number {
 
 export function enqueueOp(ops: QueuedOp[], op: QueuedOp): QueuedOp[] {
   if (op.kind === "update") {
-    const index = ops.findIndex((o) => o.kind === "update" && o.id === op.id);
+    const index = ops.findLastIndex((o) => o.kind === "update" && o.id === op.id);
     const existing = ops[index];
     if (existing?.kind !== "update") return [...ops, op];
     const merged: QueuedOp = { kind: "update", key: op.key, id: op.id, patch: { ...existing.patch, ...op.patch } };
