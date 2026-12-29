@@ -9,8 +9,8 @@ import {
   OPTION_VERDICTS,
 } from "../shared/lists";
 import { TODO_COLORS, TODO_ICONS } from "../shared/todo";
+import { literals } from "../utils/schema";
 
-const literals = <T extends string>(values: readonly T[]) => t.Union(values.map((value) => t.Literal(value)));
 const strict = { additionalProperties: false } as const;
 const text = t.String({ maxLength: 100_000 });
 const line = t.String({ maxLength: 10_000 });

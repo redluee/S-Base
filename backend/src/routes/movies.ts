@@ -12,6 +12,7 @@ import {
   WATCHED_PAGE_SIZE_MAX,
   WATCHLIST_SORTS,
 } from "../shared/movies";
+import { literals } from "../utils/schema";
 
 const tconstParams = t.Object({ tconst: t.String({ pattern: "^tt\\d{7,9}$" }) });
 const watchParams = t.Object({ id: t.Numeric({ minimum: 1 }) });
@@ -55,7 +56,7 @@ export const movieRoutes = new Elysia().group("/api/movies", (app) =>
       query: t.Object({ limit: t.Optional(t.Numeric({ minimum: 1, maximum: ONBOARDING_LIMIT_MAX })) }),
     })
     .get("/watchlist", ({ userId, query }) => movies.library.watchlist(userId, query.sort ?? "added"), {
-      query: t.Object({ sort: t.Optional(t.UnionEnum(WATCHLIST_SORTS)) }),
+      query: t.Object({ sort: t.Optional(literals(WATCHLIST_SORTS)) }),
     })
     .get("/watched", ({ userId, query }) => movies.library.watched(userId, query), {
       query: t.Object({
@@ -64,7 +65,7 @@ export const movieRoutes = new Elysia().group("/api/movies", (app) =>
       }),
     })
     .get("/stats", ({ userId, query }) => movies.library.stats(userId, query.period ?? "all"), {
-      query: t.Object({ period: t.Optional(t.UnionEnum(STATS_PERIODS)) }),
+      query: t.Object({ period: t.Optional(literals(STATS_PERIODS)) }),
     })
     .get("/hidden", ({ userId }) => movies.library.hidden(userId))
     .get("/favourites", ({ userId }) => movies.library.favourites(userId))
