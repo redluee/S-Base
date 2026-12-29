@@ -110,7 +110,7 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
 
   return (
     <ModalOverlay open onClose={onClose} label={t("Factuur e-mailen")} backdropClassName="bg-black/70">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl w-[92vw] max-w-5xl h-[88vh] shadow-xl flex flex-col overflow-hidden">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-xl w-[92vw] max-w-5xl h-[88dvh] shadow-xl flex flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-zinc-800 shrink-0">
           <div className="flex items-center gap-2">
             <Mail className="size-4 text-brand" />
@@ -125,8 +125,8 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
-          <div className="lg:w-[380px] shrink-0 p-5 space-y-4 overflow-y-auto border-b lg:border-b-0 lg:border-r border-zinc-800">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+          <div className="lg:w-[380px] shrink-0 p-5 space-y-4 border-b lg:overflow-y-auto lg:border-b-0 lg:border-r border-zinc-800">
             <Field label={t("Aan")}>
               <input
                 type="email"
@@ -167,11 +167,9 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
             <p className="text-xs text-zinc-500">
               {t("De factuur wordt als PDF-bijlage meegestuurd.")}
             </p>
-
-            {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
           </div>
 
-          <div className="flex-1 min-h-0 bg-zinc-950/40 p-3 sm:p-4">
+          <div className="h-[60vh] shrink-0 bg-zinc-950/40 p-3 sm:p-4 lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink">
             {previewUrl ? (
               <iframe title={t("PDF-voorbeeld")} src={previewUrl} className="w-full h-full rounded-lg bg-white border border-zinc-800" />
             ) : previewError ? (
@@ -184,7 +182,8 @@ export function CashflowEmailInvoiceModal({ invoice, onClose, onSent }: Cashflow
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 px-5 py-4 border-t border-zinc-800 shrink-0">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 border-t border-zinc-800 shrink-0">
+          {error && <p role="alert" className="w-full text-xs text-rose-400 sm:mr-auto sm:w-auto">{error}</p>}
           <button
             onClick={onClose}
             className="min-h-11 px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer"
