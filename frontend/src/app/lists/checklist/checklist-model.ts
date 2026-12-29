@@ -1,4 +1,4 @@
-import { checkDay, isDueOn, runProgress, weekdayOf, WEEKDAY_SCHEDULES, type Progress } from "@backend/shared/lists";
+import { byPosition, checkDay, isDueOn, runProgress, weekdayOf, WEEKDAY_SCHEDULES, type Progress } from "@backend/shared/lists";
 import { today } from "@backend/shared/dates";
 import type { ListCheck, ListGroup, ListItem } from "@backend/types/lists";
 
@@ -32,8 +32,6 @@ interface Input {
 }
 
 export const UNGROUPED_ID = "ungrouped";
-
-const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
 
 function section(group: ListGroup | null, items: ListItem[], checked: Set<string>, now: Date): SectionModel {
   const schedule = group?.schedule ?? "always";
