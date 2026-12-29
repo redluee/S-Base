@@ -11,11 +11,12 @@ import { FolderOpen, Plus, Pencil, Trash2, FileText, Euro, AlertTriangle, X } fr
 import { formatEuro } from "../cashflow-format";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { useServerState } from "@/lib/use-server-state";
 
 
 export function ProjectsClient({ initialProjects, initialClients }: { initialProjects: CashflowProject[]; initialClients: CashflowClient[] }) {
   const { error: actionError, report } = useActionError();
-  const [projects, setProjects] = useState<CashflowProject[]>(initialProjects);
+  const [projects, setProjects] = useServerState<CashflowProject[]>(initialProjects);
   const clients = initialClients;
   const [filterClient, setFilterClient] = useState("");
   const [deleting, setDeleting] = useState<number | null>(null);

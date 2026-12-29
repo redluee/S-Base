@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MinorSprintFull, MinorStoryType, MinorStory } from "@/lib/api";
 import { SprintPresentation } from "@/app/minor/presentation/sprint-presentation";
+import { useServerState } from "@/lib/use-server-state";
 
 interface SprintPresentClientProps {
   initialSprint: MinorSprintFull;
@@ -12,7 +12,7 @@ interface SprintPresentClientProps {
 
 export function SprintPresentClient({ initialSprint, initialStoryTypes }: SprintPresentClientProps) {
   const router = useRouter();
-  const [sprint, setSprint] = useState<MinorSprintFull>(initialSprint);
+  const [sprint, setSprint] = useServerState<MinorSprintFull>(initialSprint);
   const storyTypes = initialStoryTypes ?? [];
 
   function handleStoryUpdated(updatedStory: MinorStory) {

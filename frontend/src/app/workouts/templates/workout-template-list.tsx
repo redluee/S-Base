@@ -12,6 +12,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { WorkoutIcon } from "@/app/workouts/templates/workout-icon";
 import { splitMuscleGroups, templateIcon } from "@/app/workouts/templates/template-meta";
 import { useStartTemplate } from "@/app/workouts/templates/use-start-template";
+import { useServerState } from "@/lib/use-server-state";
 
 const iconButton =
   "size-11 shrink-0 inline-flex items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground hover:text-brand disabled:opacity-30 disabled:pointer-events-none transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -35,7 +36,7 @@ export function WorkoutTemplateList({
   actions: ReactNode;
 }) {
   const router = useRouter();
-  const [templates, setTemplates] = useState(initialTemplates);
+  const [templates, setTemplates] = useServerState(initialTemplates);
   const [reordering, setReordering] = useState(false);
   const [savingOrder, setSavingOrder] = useState(false);
   const { start, startingId, error, dialog } = useStartTemplate();

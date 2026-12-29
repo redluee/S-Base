@@ -27,6 +27,7 @@ import {
   AlertDialogActions,
   AlertDialogClose,
 } from "@/components/ui/alert-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 
 const POLL_INTERVAL_MS = 1500;
@@ -54,13 +55,13 @@ export function SystemPanel({
   initialSystemUpdate?: SystemUpdateState;
   notify: Notify;
 }) {
-  const [shutdownSchedule, setShutdownSchedule] = useState<ShutdownSchedule | null>(initialShutdownSchedule ?? null);
+  const [shutdownSchedule, setShutdownSchedule] = useServerState<ShutdownSchedule | null>(initialShutdownSchedule ?? null);
   const [shutdownTimeInput, setShutdownTimeInput] = useState<string>(initialShutdownSchedule?.time ?? "01:00");
   const [isSavingShutdown, setIsSavingShutdown] = useState(false);
   const [isShutdownNowOpen, setIsShutdownNowOpen] = useState(false);
   const [isShuttingDownNow, setIsShuttingDownNow] = useState(false);
 
-  const [update, setUpdate] = useState<SystemUpdateState | null>(initialSystemUpdate ?? null);
+  const [update, setUpdate] = useServerState<SystemUpdateState | null>(initialSystemUpdate ?? null);
   const [isUpdateOpen, setIsUpdateOpen] = useState(false);
   const [isStartingUpdate, setIsStartingUpdate] = useState(false);
   const [showLog, setShowLog] = useState(false);
@@ -87,7 +88,7 @@ export function SystemPanel({
       cancelled = true;
       clearInterval(id);
     };
-  }, [updateRunning]);
+  }, [updateRunning, setUpdate]);
 
   const logLength = update?.log.length ?? 0;
   useEffect(() => {

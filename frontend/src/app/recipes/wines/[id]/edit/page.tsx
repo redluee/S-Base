@@ -3,6 +3,8 @@ import { notFoundOn404, serverApi } from "@/lib/server-api";
 import Link from "next/link";
 import { t } from "@/lib/lang";
 import { WineForm } from "../../wine-form";
+import { pageId } from "@/lib/page-id";
+import { dataKey } from "@/lib/data-key";
 
 export default async function EditWinePage({
   params,
@@ -10,7 +12,7 @@ export default async function EditWinePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const wine = await notFoundOn404(serverApi.wines.get(Number(id)));
+  const wine = await notFoundOn404(serverApi.wines.get(pageId(id)));
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
@@ -32,7 +34,7 @@ export default async function EditWinePage({
           </div>
         </div>
 
-        <WineForm wine={wine} />
+        <WineForm key={dataKey(wine)} wine={wine} />
       </div>
   );
 }

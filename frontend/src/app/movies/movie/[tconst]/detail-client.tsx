@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MovieDetail, MovieEntryState } from "@backend/types/movies";
 import { apiErrorMessage } from "@/lib/api/core";
@@ -16,6 +16,7 @@ import { LogSheet } from "../../log-sheet";
 import { MovieArt } from "../../movie-art";
 import { Action, Notice, cx } from "../../ui";
 import { usePress } from "../../use-press";
+import { useServerState } from "@/lib/use-server-state";
 
 export interface MovieDetailClientProps {
   /** Server-fetched detail; the client refetches `/movies/movie/:tconst` after its own mutations. */
@@ -26,7 +27,7 @@ type Busy = "watchlist" | "dismiss" | "rating" | "favourite" | null;
 
 export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
   const router = useRouter();
-  const [movie, setMovie] = useState(initial);
+  const [movie, setMovie] = useServerState(initial);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState("");
   const [logOpen, setLogOpen] = useState(false);
@@ -42,20 +43,15 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
     } catch {
       return;
     }
-  }, [movie.tconst]);
+  }, [movie.tconst, setMovie]);
 
   const applyEntry = useCallback(
     (next: MovieEntryState | null) => {
       setMovie((current) => ({ ...current, entry: next }));
       void refresh();
     },
-    [refresh],
+    [refresh, setMovie],
   );
-
-  // A Back/Forward navigation can restore a cached payload: refresh once on mount so earlier mutations show.
-  useEffect(() => {
-    void Promise.resolve().then(refresh);
-  }, [refresh]);
 
   const mutate = async (kind: Exclude<Busy, null>, action: () => Promise<MovieEntryState | null>) => {
     setBusy(kind);

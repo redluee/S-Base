@@ -27,6 +27,7 @@ import { arrangeTiles, moveTile, neighbour, reopenTile, resetTiles, resizeTile, 
 import { useCover } from "./use-cover";
 import { useTileLayout } from "./use-tile-layout";
 import { useTileMotion } from "./use-tile-motion";
+import { useServerState } from "@/lib/use-server-state";
 
 /** Keeps the shown tasks (so a checked one can be undone) while everything around them updates. */
 function keepTasks(current: DashboardGlances, next: DashboardGlances): DashboardGlances {
@@ -42,7 +43,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   initialLayout: DashboardLayout;
 }) {
   const { username, modules: userModules, isImpersonated, impersonatedBy } = user;
-  const [glances, setGlances] = useState(initialGlances);
+  const [glances, setGlances] = useServerState(initialGlances);
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -69,7 +70,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
     } catch (error) {
       console.error("Could not refresh the dashboard", error);
     }
-  }, []);
+  }, [setGlances]);
 
   const closeAdd = useCallback(() => setAddOrigin(null), []);
   const showAdded = useCallback(() => void refresh((_, next) => next), [refresh]);

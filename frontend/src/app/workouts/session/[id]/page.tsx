@@ -1,5 +1,6 @@
 import { notFoundOn404, requireModuleUser, serverApi } from "@/lib/server-api";
 import { WorkoutSessionLive } from "@/app/workouts/session/workout-session-live";
+import { pageId } from "@/lib/page-id";
 
 export default async function SessionPage({
   params,
@@ -23,7 +24,7 @@ export default async function SessionPage({
     );
   }
 
-  const session = await notFoundOn404(serverApi.workouts.sessions.get(Number(id)));
+  const session = await notFoundOn404(serverApi.workouts.sessions.get(pageId(id)));
 
   return (
     <div className="min-h-screen flex flex-col">

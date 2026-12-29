@@ -26,6 +26,7 @@ import { OPEN_INVOICE_STATUSES } from "@backend/shared/cashflow";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 
 export function InvoicesClient({
@@ -49,7 +50,7 @@ export function InvoicesClient({
   const sortBy = (searchParams.get("sortBy") as SortField) || "date";
   const sortOrder = (searchParams.get("sortOrder") as SortOrder) || "desc";
 
-  const [invoices, setInvoices] = useState<CashflowInvoiceSummary[]>(initialInvoices);
+  const [invoices, setInvoices] = useServerState<CashflowInvoiceSummary[]>(initialInvoices);
   const [markingPaid, setMarkingPaid] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [now] = useState(() => Date.now());

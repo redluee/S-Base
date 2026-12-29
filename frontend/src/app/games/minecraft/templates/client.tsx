@@ -14,10 +14,11 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { useServerState } from "@/lib/use-server-state";
 
 export default function TemplatesPage({ initialTemplates }: { initialTemplates: McTemplate[] }) {
   const router = useRouter();
-  const [templates, setTemplates] = useState<McTemplate[]>(initialTemplates);
+  const [templates, setTemplates] = useServerState<McTemplate[]>(initialTemplates);
   const [loading, setLoading] = useState(false);
   const { error, report, clear } = useActionError();
   const { confirm, dialog } = useConfirm();

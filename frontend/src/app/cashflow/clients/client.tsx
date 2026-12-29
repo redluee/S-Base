@@ -31,6 +31,7 @@ import {
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 function ClientContractModal({
   client,
@@ -313,7 +314,7 @@ function ClientForm({
 export function ClientsClient({ initialItems }: { initialItems: CashflowClient[] }) {
   const { error: actionError, report } = useActionError();
   const { confirm, dialog } = useConfirm();
-  const [items, setItems] = useState<CashflowClient[]>(initialItems);
+  const [items, setItems] = useServerState<CashflowClient[]>(initialItems);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<CashflowClient | null>(null);

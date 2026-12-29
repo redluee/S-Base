@@ -16,6 +16,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { today } from "@backend/shared/dates";
 import { DEFAULT_SPRINT_DAYS, formatDate } from "@backend/shared/minor";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 interface MinorSprintsClientProps {
   initialSprints: MinorSprint[];
@@ -25,7 +26,7 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
   const { confirm, dialog } = useConfirm();
   const { error: actionError, report } = useActionError();
   const router = useRouter();
-  const [sprints, setSprints] = useState<MinorSprint[]>(initialSprints);
+  const [sprints, setSprints] = useServerState<MinorSprint[]>(initialSprints);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);

@@ -25,6 +25,7 @@ import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DEFAULT_EXPENSE_CATEGORY } from "@backend/shared/cashflow";
+import { useServerState } from "@/lib/use-server-state";
 
 export function ExpensesClient({
   initialItems,
@@ -37,7 +38,7 @@ export function ExpensesClient({
 }) {
   const { error: actionError, report } = useActionError();
   const { confirm, dialog } = useConfirm();
-  const [items, setItems] = useState<CashflowExpense[]>(initialItems);
+  const [items, setItems] = useServerState<CashflowExpense[]>(initialItems);
   const [loading, setLoading] = useState(false);
   const skipInitialFetch = useRef(true);
   const [saving, setSaving] = useState(false);
@@ -72,7 +73,7 @@ export function ExpensesClient({
     return () => {
       active = false;
     };
-  }, [selectedYear, report]);
+  }, [selectedYear, setItems, report]);
 
   async function handleSave(
     data: Omit<CashflowExpense, "id" | "userId" | "tradeNameDisplay" | "createdAt">

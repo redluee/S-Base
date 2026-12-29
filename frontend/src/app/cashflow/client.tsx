@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { t } from "@/lib/lang";
 import { api } from "@/lib/api";
@@ -19,6 +19,7 @@ import { YearSelector } from "./year-selector";
 import { formatEuro } from "./cashflow-format";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { useServerState } from "@/lib/use-server-state";
 
 
 function getMonthsForYear(year: number): string[] {
@@ -41,7 +42,9 @@ function MonthLabel({ month, isCurrentMonth }: { month: string; isCurrentMonth?:
 
 export function CashflowDashboardClient({ initialYear, initialStats }: { initialYear: number; initialStats: CashflowDashboardStats }) {
   const [selectedYear, setSelectedYear] = useState(initialYear);
-  const [statsByYear, setStatsByYear] = useState<Record<number, CashflowDashboardStats>>({ [initialYear]: initialStats });
+  const [statsByYear, setStatsByYear] = useServerState<Record<number, CashflowDashboardStats>>(
+    useMemo(() => ({ [initialYear]: initialStats }), [initialYear, initialStats])
+  );
   const { error: loadError, report } = useActionError();
   const [activeMonthTooltip, setActiveMonthTooltip] = useState<string | null>(null);
 
@@ -62,7 +65,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
       .dashboard(activeYear)
       .then((res) => setStatsByYear((prev) => ({ ...prev, [activeYear]: res })))
       .catch((err) => report(err, "cashflow.actionFailed"));
-  }, [activeYear, statsByYear, report]);
+  }, [activeYear, statsByYear, setStatsByYear, report]);
 
   useEffect(() => {
     function handleTouchOutside(e: TouchEvent) {

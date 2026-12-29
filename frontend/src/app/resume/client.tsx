@@ -8,11 +8,12 @@ import type { Resume } from "@backend/types/shared";
 import { t } from "@/lib/lang";
 import { api, apiErrorMessage } from "@/lib/api";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 export function ResumeListClient({ initialResumes, libraryCount }: { initialResumes: Resume[]; libraryCount: number }) {
   const { confirm, dialog } = useConfirm();
   const router = useRouter();
-  const [resumes, setResumes] = useState(initialResumes);
+  const [resumes, setResumes] = useServerState(initialResumes);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

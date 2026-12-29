@@ -9,6 +9,7 @@ import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { PeerHelpModal } from "@/app/minor/peer-help-modal";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 interface MinorPeerHelpClientProps {
   initialPeerHelp: MinorPeerHelp[];
@@ -18,7 +19,7 @@ interface MinorPeerHelpClientProps {
 export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }: MinorPeerHelpClientProps) {
   const { error: actionError, report } = useActionError();
   const { confirm, dialog } = useConfirm();
-  const [peerHelpList, setPeerHelpList] = useState<MinorPeerHelp[]>(initialPeerHelp);
+  const [peerHelpList, setPeerHelpList] = useServerState<MinorPeerHelp[]>(initialPeerHelp);
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<MinorPeerHelp | null>(null);

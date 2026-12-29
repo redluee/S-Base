@@ -1,5 +1,7 @@
 import { notFoundOn404, serverApi } from "@/lib/server-api";
 import { NewInvoiceClient } from "./client";
+import { pageId } from "@/lib/page-id";
+import { dataKey } from "@/lib/data-key";
 
 export const metadata = { title: "Nieuwe factuur — Cashflow" };
 
@@ -15,11 +17,11 @@ export default async function NewInvoicePage({
     serverApi.cashflow.projects.list(),
     serverApi.cashflow.tradeNames.list(),
     serverApi.cashflow.invoices.nextNumber(),
-    editId ? notFoundOn404(serverApi.cashflow.invoices.get(Number(editId))) : Promise.resolve(null),
+    editId ? notFoundOn404(serverApi.cashflow.invoices.get(pageId(editId))) : Promise.resolve(null),
   ]);
   return (
     <NewInvoiceClient
-      key={editId ?? "new"}
+      key={dataKey(invoice ?? nextNumber)}
       editId={editId}
       initialInvoice={invoice}
       initialClients={clients}

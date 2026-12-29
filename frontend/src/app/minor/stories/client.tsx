@@ -17,6 +17,7 @@ import { StoryViewModal } from "./story-view-modal";
 import { StoryCreateModal } from "./story-create-modal";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { useServerState } from "@/lib/use-server-state";
 
 interface MinorStoriesClientProps {
   storyTypes: MinorStoryType[];
@@ -26,7 +27,7 @@ interface MinorStoriesClientProps {
 
 export function MinorStoriesClient({ initialStories, sprints, storyTypes }: MinorStoriesClientProps) {
   const { error: actionError, report } = useActionError();
-  const [stories, setStories] = useState<MinorStoryWithSprint[]>(initialStories);
+  const [stories, setStories] = useServerState<MinorStoryWithSprint[]>(initialStories);
   const [viewingStoryId, setViewingStoryId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSprintId, setSelectedSprintId] = useState<string>("all");

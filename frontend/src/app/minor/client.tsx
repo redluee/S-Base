@@ -20,6 +20,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { TOTAL_REQUIRED_PASSES } from "@/app/minor/learning-outcomes";
 import { today } from "@backend/shared/dates";
 import { DEFAULT_SPRINT_DAYS, passProgress } from "@backend/shared/minor";
+import { useServerState } from "@/lib/use-server-state";
 
 interface MinorDashboardClientProps {
   initialStats: MinorDashboardStats;
@@ -28,8 +29,8 @@ interface MinorDashboardClientProps {
 
 export function MinorDashboardClient({ initialStats, initialSprints }: MinorDashboardClientProps) {
   const { error: actionError, report } = useActionError();
-  const [stats, setStats] = useState<MinorDashboardStats>(initialStats);
-  const [sprints, setSprints] = useState<MinorSprint[]>(initialSprints);
+  const [stats, setStats] = useServerState<MinorDashboardStats>(initialStats);
+  const [sprints, setSprints] = useServerState<MinorSprint[]>(initialSprints);
   const [isPeerModalOpen, setIsPeerModalOpen] = useState(false);
 
   const [isSprintModalOpen, setIsSprintModalOpen] = useState(false);

@@ -16,6 +16,7 @@ import { statusConfig } from "../invoice-utils";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useServerState } from "@/lib/use-server-state";
 
 
 function paidDateOf(invoice: CashflowInvoiceFull): string {
@@ -26,7 +27,7 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
   const { error: actionError, report } = useActionError();
   const { confirm, dialog } = useConfirm();
   const router = useRouter();
-  const [invoice, setInvoice] = useState<CashflowInvoiceFull>(initialInvoice);
+  const [invoice, setInvoice] = useServerState<CashflowInvoiceFull>(initialInvoice);
   const [markingPaid, setMarkingPaid] = useState(false);
   const [editingPaidDate, setEditingPaidDate] = useState(false);
   const [paidDateInput, setPaidDateInput] = useState(() => paidDateOf(initialInvoice));

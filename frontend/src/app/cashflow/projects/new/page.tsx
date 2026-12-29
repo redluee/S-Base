@@ -1,5 +1,7 @@
 import { notFoundOn404, serverApi } from "@/lib/server-api";
 import { NewProjectClient } from "./client";
+import { pageId } from "@/lib/page-id";
+import { dataKey } from "@/lib/data-key";
 
 export default async function NewProjectPage({
   searchParams,
@@ -7,7 +9,7 @@ export default async function NewProjectPage({
   searchParams: Promise<{ edit?: string }>;
 }) {
   const { edit } = await searchParams;
-  const editId = edit ? Number(edit) : null;
+  const editId = edit ? pageId(edit) : null;
   const [clients, tradeNames, project] = await Promise.all([
     serverApi.cashflow.clients.list(),
     serverApi.cashflow.tradeNames.list(),
@@ -15,7 +17,7 @@ export default async function NewProjectPage({
   ]);
   return (
     <NewProjectClient
-      key={editId ?? "new"}
+      key={dataKey(project)}
       editId={editId}
       initialProject={project}
       initialClients={clients}

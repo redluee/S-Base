@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Building2, Plus, Pencil, Trash2, X, Check, CreditCard, Hash } from "lucide-react";
 import { useActionError } from "@/lib/use-action-error";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { useServerState } from "@/lib/use-server-state";
 
 function TradeNameForm({
   initial,
@@ -76,7 +77,7 @@ function TradeNameForm({
 
 export function TradeNamesClient({ initialItems }: { initialItems: CashflowTradeName[] }) {
   const { error: actionError, report } = useActionError();
-  const [items, setItems] = useState<CashflowTradeName[]>(initialItems);
+  const [items, setItems] = useServerState<CashflowTradeName[]>(initialItems);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<CashflowTradeName | null>(null);
