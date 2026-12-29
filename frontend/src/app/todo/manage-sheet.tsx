@@ -60,12 +60,12 @@ function CategoryList({ onOpen, onNew }: { onOpen: (id: number) => void; onNew: 
                 <button
                   type="button"
                   onClick={() => onOpen(category.id)}
-                  aria-label={t("todo.manage.edit", { name })}
                   className="flex min-h-16 w-full items-center gap-3 px-3 text-left transition-colors hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                 >
                   <CategoryTile icon={category.icon} color={todoColorHex(category.color)} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[15px] text-foreground">{name}</span>
+                    <span className="sr-only">{t("todo.manage.edit", { name })}</span>
+                    <span className="truncate text-[15px] text-foreground" aria-hidden="true">{name}</span>
                     <span className="truncate text-xs text-muted-foreground">
                       {categorySummary(category, openTaskCount(store.tasks, category.id), projects)}
                     </span>
