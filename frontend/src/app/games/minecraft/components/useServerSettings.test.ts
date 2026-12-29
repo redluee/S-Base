@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { propertiesToSettings, settingsToProperties } from "./useServerSettings";
+import { propertiesToSettings, settingsToProperties, templateSettings } from "./useServerSettings";
 
 const base = {
   motd: "",
@@ -67,5 +67,18 @@ describe("propertiesToSettings", () => {
       difficulty: "hard",
       doFireTick: false,
     });
+  });
+});
+
+describe("templateSettings", () => {
+  const template = settingsToProperties({ ...base, serverPort: "25570" }, "Survival basis", { includeSeed: false });
+
+  it("does not give the server a message with the name of the template", () => {
+    expect(templateSettings("Survival basis", template)).toMatchObject({ motd: "", serverPort: "25570" });
+    expect(templateSettings("Survival basis", { ...template, motd: "Welkom!" }).motd).toBe("Welkom!");
+  });
+
+  it("starts from the defaults for what the template does not set", () => {
+    expect(templateSettings("Leeg", {})).toEqual(templateSettings("Leeg", { "max-players": "20" }));
   });
 });

@@ -39,6 +39,7 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
   const handleTemplateSelect = (val: string) => {
     if (val === "none") {
       setTemplateId(null);
+      settings.reset();
     } else {
       const id = parseInt(val, 10);
       setTemplateId(id);
@@ -49,9 +50,7 @@ export default function NewServerPage({ initialTemplates: templates }: { initial
         if (tmpl.javaArgs) {
           setJavaArgs(tmpl.javaArgs);
         }
-        if (tmpl.propertiesJson) {
-          settings.applyProperties(JSON.parse(tmpl.propertiesJson));
-        }
+        settings.startFromTemplate(tmpl.name, tmpl.propertiesJson ? JSON.parse(tmpl.propertiesJson) : {});
       }
     }
   };

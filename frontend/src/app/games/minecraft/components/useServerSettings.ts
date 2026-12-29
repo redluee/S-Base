@@ -98,6 +98,12 @@ export function propertiesToSettings(props: Record<string, string>): Partial<Set
   ]);
 }
 
+/** The form for a server made from a template. A message that only names the template is left out: the server has its own name. */
+export function templateSettings(templateName: string, props: Record<string, string>): SettingsValues {
+  const settings = { ...DEFAULT_SETTINGS, ...propertiesToSettings(props) };
+  return settings.motd === defaultMotd(templateName) ? { ...settings, motd: "" } : settings;
+}
+
 export function useServerSettings() {
   const [activeSettingsTab, setActiveSettingsTab] = useState<"general" | "gameplay" | "world" | "performance">("general");
   const [values, setValues] = useState(DEFAULT_SETTINGS);
@@ -110,8 +116,9 @@ export function useServerSettings() {
     ...values,
     activeSettingsTab,
     setActiveSettingsTab,
-    applyProperties: (props: Record<string, string>) =>
-      setValues((prev) => ({ ...prev, ...propertiesToSettings(props) })),
+    startFromTemplate: (templateName: string, props: Record<string, string>) =>
+      setValues(templateSettings(templateName, props)),
+    reset: () => setValues(DEFAULT_SETTINGS),
     setMotd: setter("motd"),
     setServerPort: setter("serverPort"),
     setMaxPlayers: setter("maxPlayers"),
