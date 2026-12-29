@@ -137,6 +137,14 @@ export function openInvoices<T extends Pick<CashflowInvoiceSummary, "status" | "
     .sort((a, b) => (a.paymentDueDate ?? Infinity) - (b.paymentDueDate ?? Infinity) || a.id - b.id);
 }
 
+const TYPE_NAMES = { hours: "", service: "", travel_costs: "Reiskosten", discount: "Korting" };
+
+/** What a line is called. Travel costs and a discount need no description of their own. */
+export function lineTitle(line: Pick<CashflowInvoiceFull["lines"][number], "type" | "taskDescription">): string {
+  const type = TYPE_NAMES[line.type];
+  return line.taskDescription.trim() || (type && t(type));
+}
+
 /** How the amount of a line came about: "8 uur × € 75,00" or "Korting 10%". */
 export function describeLine(
   line: Pick<CashflowInvoiceFull["lines"][number], "type" | "quantity" | "unitPrice" | "discountType" | "discountValue">,
