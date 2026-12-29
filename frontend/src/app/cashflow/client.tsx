@@ -153,7 +153,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
             </div>
             <ArrowRight className="size-3.5 text-zinc-600 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all" />
           </div>
-          <p className="text-2xl font-bold text-white">{formatEuro(stats?.totalPaid12m ?? 0)}</p>
+          <p className="text-lg sm:text-2xl font-bold text-white">{formatEuro(stats?.totalPaid12m ?? 0)}</p>
           <p className="text-xs text-zinc-500">{t("{count} betaalde facturen", { count: String(paid?.count ?? 0) })}</p>
         </Link>
 
@@ -168,7 +168,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
             </div>
             <ArrowRight className="size-3.5 text-zinc-600 group-hover:text-rose-400 group-hover:translate-x-0.5 transition-all" />
           </div>
-          <p className="text-2xl font-bold text-white">{formatEuro(totalExpenses)}</p>
+          <p className="text-lg sm:text-2xl font-bold text-white">{formatEuro(totalExpenses)}</p>
           <p className="text-xs text-zinc-500">{t("Bedrijfskosten in {year}", { year: String(activeYear) })}</p>
         </Link>
 
@@ -179,7 +179,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
               <span className="text-xs font-semibold uppercase tracking-wide">{t("Netto resultaat")}</span>
             </div>
           </div>
-          <p className={`text-2xl font-bold ${netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+          <p className={`text-lg sm:text-2xl font-bold ${netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
             {formatEuro(netProfit)}
           </p>
           <p className="text-xs text-zinc-500">{t("Omzet minus uitgaven")}</p>
@@ -196,7 +196,7 @@ export function CashflowDashboardClient({ initialYear, initialStats }: { initial
             </div>
             <ArrowRight className="size-3.5 text-zinc-600 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all" />
           </div>
-          <p className="text-xl font-bold text-white">{formatEuro(outstanding)}</p>
+          <p className="text-lg sm:text-2xl font-bold text-white">{formatEuro(outstanding)}</p>
           <p className="text-xs text-zinc-500">{t("{count} facturen", { count: String(outstandingCount) })}</p>
         </Link>
       </div>

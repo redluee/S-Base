@@ -212,12 +212,12 @@ export function ExpensesClient({
             className="pl-8 bg-zinc-850 border-zinc-750 text-xs h-11 sm:h-8"
           />
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex min-w-0 items-center gap-2 flex-wrap">
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label={t("Categorie")}
-            className="max-w-full rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
+            className="max-w-full sm:max-w-56 rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
           >
             <option value="all">{t("Alle categorieën")}</option>
             {categoriesList.map((cat) => (
@@ -232,7 +232,7 @@ export function ExpensesClient({
               value={tradeNameFilter}
               onChange={(e) => setTradeNameFilter(e.target.value)}
               aria-label={t("Handelsnaam")}
-              className="max-w-full rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
+              className="max-w-full sm:max-w-56 rounded-lg border border-zinc-750 bg-zinc-850 px-2.5 py-1 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-blue-500 h-11 sm:h-8"
             >
               <option value="all">{t("Alle handelsnamen")}</option>
               <option value="none">{t("Geen handelsnaam")}</option>
