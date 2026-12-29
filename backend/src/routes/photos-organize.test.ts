@@ -6,10 +6,11 @@ import { photoAssets, photoEvents, photoFaces, photoPeople } from "../db/schema"
 import { addAsset, addSeries, encodeVector } from "../modules/photos/photos-organize-fixtures";
 import { json, resetPhotos } from "../modules/photos/photos-test-helpers";
 import { call, login } from "../test-http";
+import { REVIEW_BATCH } from "../modules/photos/photos-people";
 import { setupTestDb } from "../test-utils";
 import type {
   PhotoEvent,
-  PhotoFaceReview,
+  PhotoFaceReviews,
   PhotoFlashback,
   PhotoMapPlace,
   PhotoPerson,
@@ -212,15 +213,27 @@ describe("faces", () => {
 
     const between = see([0.89, 0.45, 0, 0], 3);
     expect(current(between.id)).toMatchObject({ personId: null, assignment: "none" });
-    const question = await get<PhotoFaceReview>("/people/review");
-    expect(question).toMatchObject({ face: { id: between.id }, remaining: 1 });
-    expect(await get<PhotoFaceReview | null>(`/people/review?skip=${between.id}`)).toBeNull();
+    const { questions, remaining } = await get<PhotoFaceReviews>("/people/review");
+    const [question] = questions;
+    expect(remaining).toBe(1);
+    expect(question).toMatchObject({ face: { id: between.id, takenAt: "2024-05-03T10:00:00" } });
+    expect(await get<PhotoFaceReviews>(`/people/review?skip=${between.id}`)).toEqual({ questions: [], remaining: 0 });
 
     await send("POST", `/faces/${between.id}/answer`, { personId: question.person.id, same: false });
     expect(current(between.id)?.personId).not.toBe(question.person.id);
 
     const clear = see([0.99, -0.1, 0, 0], 4);
     expect(current(clear.id)).toMatchObject({ assignment: "auto" });
+  });
+
+  it("hands out the next questions together and counts all of them", async () => {
+    const total = REVIEW_BATCH + 2;
+    const anna = see([1, 0, 0, 0], 1);
+    await send("PUT", `/faces/${anna.id}/person`, { name: "Anna" });
+    for (let i = 0; i < total; i++) see([0.4, 0.92, 0, 0], i + 2);
+    const { questions, remaining } = await get<PhotoFaceReviews>("/people/review");
+    expect(remaining).toBe(total);
+    expect(new Set(questions.map((question) => question.face.id)).size).toBe(REVIEW_BATCH);
   });
 
   it("never puts one person twice in a photo and keeps confirmed faces on a new run", async () => {

@@ -4,7 +4,7 @@ import type {
   PhotoDetail,
   PhotoDevice,
   PhotoEvent,
-  PhotoFaceReview,
+  PhotoFaceReviews,
   PhotoFlashback,
   PhotoGuestEvent,
   PhotoMapPlace,
@@ -120,7 +120,7 @@ export const createPhotosApi = (request: Fetcher, transfer: Fetcher = request) =
     request<PhotoPerson>(`/photos/people/${id}`, json("PATCH", body)),
   mergePeople: (id: string, otherId: string) =>
     request<PhotoPerson>(`/photos/people/${id}/merge`, json("POST", { otherId })),
-  faceReview: (skip: string[]) => request<PhotoFaceReview | null>(`/photos/people/review${query({ skip: skip.join(",") })}`),
+  faceReview: (skip: string[]) => request<PhotoFaceReviews>(`/photos/people/review${query({ skip: skip.join(",") })}`),
   answerFace: (faceId: string, personId: string, same: boolean) =>
     request<Success>(`/photos/faces/${faceId}/answer`, json("POST", { personId, same })),
   setFacePerson: (faceId: string, body: { personId: string | null } | { name: string }) =>
