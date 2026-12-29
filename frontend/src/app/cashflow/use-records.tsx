@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/lang";
+import { keepPlace } from "@/lib/keep-place";
 import { useActionError } from "@/lib/use-action-error";
 import { useServerState } from "@/lib/use-server-state";
 import { focusPageTitle } from "./page-header";
@@ -36,6 +37,7 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
     setForm(null);
     setOpenedId(null);
     // Counts and totals on this page and the others come from the server.
+    keepPlace();
     router.refresh();
     toast(t(isNew ? "cashflow.toast.added" : "cashflow.toast.saved", { name: nameOf(item) }));
   }
@@ -45,6 +47,7 @@ export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: 
       await run();
       setItems((current) => current.filter((known) => known.id !== item.id));
       focusPageTitle();
+      keepPlace();
       router.refresh();
       toast(t("cashflow.toast.deleted", { name: nameOf(item) }));
     } catch (err) {

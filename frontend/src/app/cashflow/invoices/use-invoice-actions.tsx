@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api, type CashflowInvoiceFull, type CashflowInvoiceSummary } from "@/lib/api";
 import { downloadBlob } from "@/lib/download";
+import { keepPlace } from "@/lib/keep-place";
 import { t } from "@/lib/lang";
 import { buildInvoicePDFBlob } from "../cashflow-pdf-builder";
 import { InfoWindow } from "../form-window";
@@ -60,6 +61,7 @@ export function useInvoiceActions({ report, onChange, onRemoved }: {
   function changed(invoice: CashflowInvoiceFull) {
     onChange(invoice);
     // Totals, counts and the year an invoice belongs to come from the server.
+    keepPlace();
     router.refresh();
   }
 
@@ -128,6 +130,7 @@ export function useInvoiceActions({ report, onChange, onRemoved }: {
         if (!sure) return;
         await api.cashflow.invoices.delete(invoice.id);
         onRemoved(invoice.id);
+        keepPlace();
         router.refresh();
         toast(t("cashflow.toast.invoiceDeleted", { number: invoice.invoiceNumber }));
       }),

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { keepPlace } from "@/lib/keep-place";
 import { beginPageRefresh, endPageRefresh } from "@/lib/page-refresh";
 
 const AGAIN_MS = 300;
@@ -21,6 +22,7 @@ export function RefreshOnBack() {
 
   const refresh = useCallback(() => {
     beginPageRefresh();
+    keepPlace();
     startRefresh(() => router.refresh());
   }, [router]);
 
