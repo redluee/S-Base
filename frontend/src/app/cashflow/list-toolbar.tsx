@@ -1,7 +1,7 @@
 "use client";
 
 import { SlidersHorizontal, X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,8 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const filterButton = useRef<HTMLButtonElement>(null);
+  const showButton = useRef<HTMLButtonElement>(null);
   const active = chips.filter((chip) => chip !== false && chip != null);
   const searchable = count >= WORTH_SEARCHING || query !== "";
   if (!searchable && !children) return null;
@@ -39,6 +41,7 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
         {searchable && <SearchField value={query} onChange={onQuery} label={searchLabel} className="min-w-0 flex-1" />}
         {children && (
           <button
+            ref={filterButton}
             type="button"
             aria-label={active.length > 0 ? t("cashflow.filtersActive", { count: String(active.length) }) : t("cashflow.filterAndSort")}
             onClick={() => setOpen(true)}
@@ -53,12 +56,15 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
       </div>
       {active.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {active.map((chip) => (
+          {active.map((chip, index) => (
             <button
-              key={chip.label}
+              key={`${index}-${chip.label}`}
               type="button"
               aria-label={t("cashflow.removeFilter", { name: chip.label })}
-              onClick={chip.onRemove}
+              onClick={() => {
+                chip.onRemove();
+                filterButton.current?.focus();
+              }}
               className={cn(
                 "flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full bg-fin-raised pr-3 pl-4 text-sm font-semibold text-fin-fg transition-colors hover:bg-fin-line",
                 FOCUS,
@@ -80,11 +86,18 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
           footer={
             <>
               {active.length > 0 && (
-                <Button variant="outline" onClick={onClear} className={SECONDARY_BUTTON}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    onClear();
+                    showButton.current?.focus();
+                  }}
+                  className={SECONDARY_BUTTON}
+                >
                   {t("Wis filters")}
                 </Button>
               )}
-              <Button onClick={() => setOpen(false)} className={cn(PRIMARY_BUTTON, "min-w-0 flex-1")}>
+              <Button ref={showButton} onClick={() => setOpen(false)} className={cn(PRIMARY_BUTTON, "min-w-0 flex-1")}>
                 <span className="truncate">{t("cashflow.showResult", { result })}</span>
               </Button>
             </>

@@ -28,6 +28,7 @@ export function formatCount(key: string, count: number, values: Record<string, s
 const DATE_STYLES = {
   long: { day: "numeric", month: "long", year: "numeric" },
   short: { day: "numeric", month: "short", year: "numeric" },
+  day: { day: "numeric", month: "short" },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export function formatDate(
