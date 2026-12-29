@@ -27,7 +27,7 @@ In restricted agent sandboxes, Git writes to `.git`, SSH pushes, and Next.js Tur
 ## Architecture
 
 - **Backend** (`backend/src/index.ts`, routes in `backend/src/routes/`): Elysia.js on port `:3001`, Drizzle ORM + `bun:sqlite` (WAL mode). Session-based auth via `session_id` cookie (7-day expiry). Module-level permissions checked via `AuthService.moduleAccessCheck()`.
-- **Frontend** (`frontend/src/`): Next.js 16.2.7 App Router (React 19, Tailwind CSS v4). Proxies `/api/*` → `localhost:3001/api/*` via `next.config.ts` rewrites.
+- **Frontend** (`frontend/src/`): Next.js 16.5.3 App Router (React 19, Tailwind CSS v4). Proxies `/api/*` → `localhost:3001/api/*` via `next.config.ts` rewrites.
 - **API clients**:
   - `src/lib/api.ts` for client components (uses `/api/*` proxy rewrite, forwards credentials).
   - `src/lib/server-api.ts` for server components (direct fetch to `http://localhost:3001`, forwards incoming request cookies/headers).
@@ -119,7 +119,7 @@ Apply these to new code and to code you touch. Do not rewrite untouched modules.
 
 ## Next.js version caveats
 
-**Next.js 16.2.7 is a pre-stable release** — APIs, conventions, and file structure may differ from documented defaults. Before writing frontend code, check:
+**Next.js 16.5.3 is newer than most documentation and training data** — APIs, conventions, and file structure may differ from documented defaults. Before writing frontend code, check:
 - `node_modules/next/dist/docs/` for authoritative guides
 - Heed deprecation notices in the build output
 

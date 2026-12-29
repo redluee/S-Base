@@ -4,7 +4,7 @@ Next.js App Router frontend for the S-Base monorepo platform.
 
 ## Features & Stack
 
-- **Framework**: Next.js 16.2.7 (App Router)
+- **Framework**: Next.js 16.5.3 (App Router)
 - **UI & Styling**: Tailwind CSS v4, Lucide icons, custom Design System tokens
 - **Internationalization**: Dutch UI (`@/lib/lang`)
 - **API Proxy**: Rewrites `/api/*` requests to the Elysia backend (`http://localhost:3001/api/*`) via `next.config.ts`
