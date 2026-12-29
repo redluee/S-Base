@@ -90,6 +90,10 @@ export function useRowReorder<T extends { id: string }>(rows: T[], setRows: Disp
   };
 
   const dropZone = {
+    // Rows slide under a pointer that stands still; without this the browser refuses the drop there.
+    onDragEnter: (event: DragEvent) => {
+      if (drag.current) event.preventDefault();
+    },
     onDragOver: (event: DragEvent) => {
       const current = drag.current;
       if (!current || !container.current) return;
