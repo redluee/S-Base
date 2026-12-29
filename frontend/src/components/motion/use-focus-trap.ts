@@ -8,7 +8,9 @@ type TabEvent = Pick<KeyboardEvent, "key" | "shiftKey" | "preventDefault">;
 // Keeps Tab inside an open sheet or card: past the last control comes the first, and back.
 export function cycleFocus(event: TabEvent, container: HTMLElement | null): void {
   if (event.key !== "Tab" || !container) return;
-  const items = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((item) => item.offsetParent !== null);
+  const items = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (item) => item.offsetParent !== null && !item.closest("[inert]"),
+  );
   if (items.length === 0) return;
   const first = items[0];
   const last = items[items.length - 1];
