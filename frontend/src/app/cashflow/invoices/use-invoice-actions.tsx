@@ -39,16 +39,24 @@ const inFull = (invoice: Invoice) =>
   "lines" in invoice ? Promise.resolve(invoice) : api.cashflow.invoices.get(invoice.id);
 
 /** Everything that can be done with an invoice, from the overview, the list and its own page. Render `windows` once. */
-export function useInvoiceActions({ report, onChange, onRemoved }: {
+export function useInvoiceActions({ report, onChange, onRemoved, onEdit }: {
   report: (err: unknown, fallbackKey: string) => void;
   onChange: (invoice: CashflowInvoiceFull) => void;
   onRemoved: (id: number) => void;
+  /** For the invoice form, which is already under these windows. */
+  onEdit?: () => void;
 }) {
   const router = useRouter();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
   const [open, setOpen] = useState<OpenWindow | null>(null);
   const close = () => setOpen(null);
+  const editHere =
+    onEdit &&
+    (() => {
+      close();
+      onEdit();
+    });
 
   async function attempt(action: () => Promise<void>, failure = "cashflow.actionFailed") {
     try {
@@ -152,6 +160,7 @@ export function useInvoiceActions({ report, onChange, onRemoved }: {
         <EmailWindow
           invoice={open.invoice}
           onClose={close}
+          onEdit={editHere}
           onSent={(invoice, message) => {
             close();
             changed(invoice);
@@ -175,7 +184,7 @@ export function useInvoiceActions({ report, onChange, onRemoved }: {
             </>
           }
         >
-          <MissingList warnings={invoiceWarnings(open.invoice)} invoice={open.invoice} />
+          <MissingList warnings={invoiceWarnings(open.invoice)} invoice={open.invoice} onEdit={editHere} />
         </InfoWindow>
       )}
     </>

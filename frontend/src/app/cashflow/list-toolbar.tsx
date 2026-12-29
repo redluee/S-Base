@@ -36,7 +36,7 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
   const searchable = count >= WORTH_SEARCHING || query !== "";
   if (!searchable && !children) return null;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center justify-end gap-2">
         {searchable && <SearchField value={query} onChange={onQuery} label={searchLabel} className="min-w-0 flex-1" />}
         {children && (
@@ -76,7 +76,7 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
           ))}
         </div>
       )}
-      <p role="status" className={active.length > 0 || query ? "px-1 text-fin-meta font-medium text-fin-muted tabular-nums" : "sr-only"}>
+      <p role="status" className={active.length > 0 || query ? "-mb-1 px-1 text-fin-meta font-medium text-fin-muted tabular-nums" : "sr-only"}>
         {result}
       </p>
       {open && (
