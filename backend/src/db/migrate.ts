@@ -38,6 +38,38 @@ function isAlreadyAppliedError(err: unknown): boolean {
   return !!message && (message.includes("already exists") || message.includes("duplicate column name"));
 }
 
+export function splitStatements(sql: string): string[] {
+  return sql
+    .replaceAll("--> statement-breakpoint", "\n")
+    .split(/;[^\S\n]*(?=\n|$)/)
+    .map((statement) => statement.trim())
+    .filter((statement) => statement.replace(/^\s*--.*$/gm, "").trim());
+}
+
+function applyMigration(sqlite: Database, file: string, sql: string): "applied" | "skipped" {
+  const record = () => sqlite.run("INSERT INTO _migrations (name) VALUES (?)", [file]);
+  try {
+    sqlite.transaction(() => {
+      sqlite.exec(sql);
+      record();
+    })();
+    return "applied";
+  } catch (err) {
+    if (!isAlreadyAppliedError(err)) throw err;
+  }
+  sqlite.transaction(() => {
+    for (const statement of splitStatements(sql)) {
+      try {
+        sqlite.exec(statement);
+      } catch (err) {
+        if (!isAlreadyAppliedError(err)) throw err;
+      }
+    }
+    record();
+  })();
+  return "skipped";
+}
+
 export async function runMigrations(sqlite: Database, migrationsDir = MIGRATIONS_DIR): Promise<MigrationResult> {
   sqlite.run(`
     CREATE TABLE IF NOT EXISTS _migrations (
@@ -58,16 +90,15 @@ export async function runMigrations(sqlite: Database, migrationsDir = MIGRATIONS
 
   const applied: string[] = [];
   const skipped: string[] = [];
-  for (const file of sqlFiles.filter((f) => !appliedSet.has(f))) {
-    try {
-      sqlite.exec(await Bun.file(join(migrationsDir, file)).text());
-      sqlite.run("INSERT INTO _migrations (name) VALUES (?)", [file]);
-      applied.push(file);
-    } catch (err) {
-      if (!isAlreadyAppliedError(err)) throw err;
-      sqlite.run("INSERT OR IGNORE INTO _migrations (name) VALUES (?)", [file]);
-      skipped.push(file);
+  const foreignKeys = sqlite.query<{ foreign_keys: number }, []>("PRAGMA foreign_keys").get()?.foreign_keys ?? 0;
+  sqlite.run("PRAGMA foreign_keys = OFF");
+  try {
+    for (const file of sqlFiles.filter((f) => !appliedSet.has(f))) {
+      const sql = await Bun.file(join(migrationsDir, file)).text();
+      (applyMigration(sqlite, file, sql) === "applied" ? applied : skipped).push(file);
     }
+  } finally {
+    sqlite.run(`PRAGMA foreign_keys = ${foreignKeys}`);
   }
 
   return { total: sqlFiles.length, applied, skipped, baselined };
