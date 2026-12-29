@@ -105,7 +105,7 @@ Apply these to new code and to code you touch. Do not rewrite untouched modules.
     - A page that cannot be made shows `app/error.tsx`, which tries again by itself once the backend answers (`lib/use-retry-when-back.ts`); an unknown address or `notFound()` shows `app/not-found.tsx`.
     - A link that looks like a button is a `ButtonLink` (`components/ui/button-link.tsx`), never a `Button` that renders a link.
     - Every field has a label and every icon button a name (`aria-label`); check it with the keyboard.
-    - Offline data goes through `lib/offline-storage.ts` and `lib/offline-queue.ts`, never straight to `localStorage`.
+    - Offline data goes through `lib/offline-storage.ts` and `lib/offline-queue.ts`, never straight to `localStorage`. Send a queue inside `oneTabAtATime()` (`lib/one-tab.ts`), so two tabs do not send the same change.
 11. One lang file per domain, all strings via `t()`.
 12. Style with Tailwind and `DESIGN.md` tokens. No inline `style={{}}` except for dynamic values.
 
