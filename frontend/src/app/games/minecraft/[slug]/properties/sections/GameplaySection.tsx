@@ -56,8 +56,8 @@ export function GameplaySection({ activeTab, props, isRunning, handleChange, han
                     {renderStatusBadge("difficulty")}
                   </div>
                   <Select
-                    value={props["difficulty"] || "normal"}
-                    onValueChange={(v) => handleChange("difficulty", v ?? "normal")}
+                    value={props["difficulty"] || "easy"}
+                    onValueChange={(v) => handleChange("difficulty", v ?? "easy")}
                   >
                     <SelectTrigger id="prop-difficulty" className="bg-black/40 border-white/10">
                       <SelectValue placeholder={t("Select difficulty")} />
