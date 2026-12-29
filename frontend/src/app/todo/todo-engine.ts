@@ -23,6 +23,7 @@ import {
   renameOp,
   replayQueue,
   sendOp,
+  tasksOf,
 } from "./offline-todo";
 import { loadView, saveView, TODO_CACHE_KEY, TODO_QUEUE_KEY } from "./todo-offline-storage";
 import { onlineOnlyTransport } from "./todo-engine-online";
@@ -50,6 +51,8 @@ export interface TodoEngineStatus {
 type Result<T> = (v: OfflineView, id: number) => T | null;
 type WriteThrough<T> = (v: OfflineView, value: T, op: QueuedOp) => OfflineView;
 
+const withRealIds = ({ ops, idMap }: QueueState): QueueState => ({ ops: ops.map((op) => renameOp(op, idMap)), idMap });
+
 const REFRESH_DELAY_MS = 800;
 const RETRY_DELAY_MS = 15_000;
 
@@ -57,7 +60,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   const { api, storage } = deps;
   const now = deps.now ?? (() => new Date().toISOString());
   const stored = createOfflineQueue<QueuedOp>(storage, TODO_QUEUE_KEY);
-  let queue: QueueState = stored.load();
+  let queue = withRealIds(stored.load());
   let view = firstView();
   let frozen = 0;
   let flushing: Promise<void> | null = null;
@@ -75,7 +78,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   function firstView(): OfflineView | null {
     const cached = loadView(storage);
     if (deps.initial && deps.isOnline()) {
-      return applyQueue({ snapshot: deps.initial, trash: cached?.trash ?? [] }, queue.ops, now());
+      return applyQueue({ snapshot: deps.initial, trash: cached ? tasksOf(cached) : [] }, queue.ops, now());
     }
     return cached && applyStoredQueue(cached, cached.changes, queue.ops, now());
   }

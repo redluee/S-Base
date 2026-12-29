@@ -117,6 +117,11 @@ function toOpenTask(done: TodoHistoryTask): TodoTask {
   return { ...task, completedAt: null };
 }
 
+/** Every task the view knows, the deleted ones first: any of them can still be brought back by an unsent change. */
+export function tasksOf({ snapshot, trash }: OfflineView): TodoTask[] {
+  return [...trash, ...snapshot.tasks, ...snapshot.recentCompleted.map(toOpenTask)];
+}
+
 export function applyOp(view: OfflineView, op: QueuedOp, now: string): OfflineView {
   const { snapshot, trash } = view;
   const { tasks } = snapshot;
@@ -172,7 +177,7 @@ export function applyOp(view: OfflineView, op: QueuedOp, now: string): OfflineVi
     return withSnapshot({ tasks: removeTask(tasks, op.id) }, [open, ...trash.filter((t) => t.id !== op.id)].slice(0, KEPT_ITEMS));
   }
   const deleted = trash.find((t) => t.id === op.id);
-  if (!deleted) return view;
+  if (!deleted || open) return view;
   return withSnapshot(
     { tasks: upsertTask(tasks, deleted) },
     trash.filter((t) => t.id !== op.id),
