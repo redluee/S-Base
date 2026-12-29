@@ -1,42 +1,35 @@
 "use client";
 
-import { FilePlus, FileText, FolderOpen, Mail, Pencil, Plus, ScrollText, SearchX, Trash2, Users } from "lucide-react";
-import { useState } from "react";
+import { SearchX, Users } from "lucide-react";
 import { ActionErrorScope } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
 import { api, type CashflowClient } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { formatCount, formatEuro } from "../cashflow-format";
-import { DocumentWindow } from "../document-window";
+import { formatCount } from "../cashflow-format";
 import { EmptyState } from "../empty-state";
-import { InUseWindow } from "../in-use-window";
-import { PageHeader } from "../page-header";
-import { RecordList, RecordRow } from "../record-row";
+import { ListRow, RowGroup } from "../list-row";
+import { ListToolbar } from "../list-toolbar";
+import { AddButton, PageHeader } from "../page-header";
 import { matchesSearch } from "../search";
-import { SearchField } from "../search-field";
-import { PAGE, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
+import { PAGE, SECONDARY_BUTTON } from "../styles";
 import { useRecords } from "../use-records";
 import { useUrlFilters } from "../use-url-filters";
+import { ClientRecord } from "./client-record";
+import { clientSummary } from "./client-summary";
 import { ClientWindow } from "./client-window";
 
 const FILTERS = { q: "" };
 
-function rateText({ standardRate }: CashflowClient): string {
-  return standardRate === null ? t("cashflow.noRate") : `${formatEuro(standardRate)} ${t("per uur")}`;
-}
-
 export function ClientsClient({ initialClients }: { initialClients: CashflowClient[] }) {
   const records = useRecords(initialClients, (client) => client.name);
   const { filters, set } = useUrlFilters(FILTERS);
-  const [contract, setContract] = useState<CashflowClient | null>(null);
-  const [kept, setKept] = useState<CashflowClient | null>(null);
-  const { items: clients, form } = records;
+  const { items: clients, form, opened } = records;
   const found = clients
     .filter((client) => matchesSearch(filters.q, [client.name, client.email, client.address, client.kvkNumber]))
     .sort((a, b) => a.name.localeCompare(b.name, "nl"));
+  const clearSearch = () => set(FILTERS);
 
   function askRemove(client: CashflowClient) {
-    if (client.invoiceCount > 0) return setKept(client);
     void records.askRemove(
       client,
       {
@@ -54,106 +47,41 @@ export function ClientsClient({ initialClients }: { initialClients: CashflowClie
     <ActionErrorScope state={records.actionError} className={PAGE}>
       {records.dialog}
       <PageHeader title={t("Klanten")}>
-        <Button onClick={() => records.edit()} className={PRIMARY_BUTTON}>
-          <Plus aria-hidden="true" />
-          {t("Nieuwe klant")}
-        </Button>
+        <AddButton label={t("Nieuwe klant")} onClick={() => records.edit()} />
       </PageHeader>
 
       {clients.length === 0 ? (
         <EmptyState icon={Users} title={t("cashflow.noClientsTitle")} text={t("cashflow.noClientsText")} />
       ) : (
         <>
-          <SearchField value={filters.q} onChange={(q) => set({ q }, { typing: true })} label={t("cashflow.searchClients")} />
-          <section className="space-y-2">
-            <p role="status" className="text-sm text-muted-foreground">
-              {formatCount("cashflow.clientCount", found.length)}
-            </p>
-            {found.length === 0 ? (
-              <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
-                <Button variant="outline" onClick={() => set(FILTERS)} className={SECONDARY_BUTTON}>
-                  {t("cashflow.clearSearch")}
-                </Button>
-              </EmptyState>
-            ) : (
-              <RecordList label={t("Klanten")}>
-                {found.map((client) => (
-                  <RecordRow
-                    key={client.id}
-                    title={client.name}
-                    details={[
-                      [client.email, client.address],
-                      [
-                        rateText(client),
-                        t("cashflow.paysWithin", { days: formatCount("cashflow.dayCount", client.paymentTermDays) }),
-                        client.kvkNumber && `KVK ${client.kvkNumber}`,
-                      ],
-                      [
-                        formatCount("cashflow.invoiceCount", client.invoiceCount),
-                        client.projectCount > 0 && formatCount("cashflow.projectCount", client.projectCount),
-                        client.contractPdfPath && t("Contract"),
-                      ],
-                    ]}
-                    shortcut={
-                      client.invoiceCount > 0
-                        ? {
-                            icon: FileText,
-                            label: t("cashflow.showInvoicesOf", { name: client.name }),
-                            href: `/cashflow/invoices?clientId=${client.id}`,
-                          }
-                        : null
-                    }
-                    onOpen={() => records.edit(client)}
-                    menu={[
-                      { icon: FilePlus, label: t("Nieuwe factuur"), href: `/cashflow/invoices/new?clientId=${client.id}` },
-                      client.invoiceCount > 0 && {
-                        icon: FileText,
-                        label: t("cashflow.showInvoices"),
-                        href: `/cashflow/invoices?clientId=${client.id}`,
-                      },
-                      client.projectCount > 0 && {
-                        icon: FolderOpen,
-                        label: t("cashflow.showProjects"),
-                        href: `/cashflow/projects?clientId=${client.id}`,
-                      },
-                      client.contractPdfPath && {
-                        icon: ScrollText,
-                        label: t("Contract bekijken"),
-                        onSelect: () => setContract(client),
-                      },
-                      client.email && {
-                        icon: Mail,
-                        label: t("cashflow.writeMail"),
-                        onSelect: () => window.location.assign(`mailto:${client.email}`),
-                      },
-                      { icon: Pencil, label: t("Bewerken"), onSelect: () => records.edit(client) },
-                      { icon: Trash2, label: t("Verwijderen"), danger: true, onSelect: () => askRemove(client) },
-                    ]}
-                  />
-                ))}
-              </RecordList>
-            )}
-          </section>
+          <ListToolbar
+            query={filters.q}
+            onQuery={(q) => set({ q }, { typing: true })}
+            searchLabel={t("cashflow.searchClients")}
+            count={clients.length}
+            onClear={clearSearch}
+            result={formatCount("cashflow.clientCount", found.length)}
+          />
+          {found.length === 0 ? (
+            <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
+              <Button variant="outline" onClick={clearSearch} className={SECONDARY_BUTTON}>
+                {t("cashflow.clearSearch")}
+              </Button>
+            </EmptyState>
+          ) : (
+            <RowGroup label={t("Klanten")} hideLabel>
+              {found.map((client) => (
+                <ListRow key={client.id} title={client.name} {...clientSummary(client)} onOpen={() => records.open(client)} />
+              ))}
+            </RowGroup>
+          )}
         </>
       )}
 
+      {opened && (
+        <ClientRecord client={opened} onClose={records.closeOpened} onEdit={() => records.edit(opened)} onRemove={() => askRemove(opened)} />
+      )}
       {form && <ClientWindow client={form.item} onClose={records.close} onSaved={records.saved} />}
-      {contract?.contractPdfPath && (
-        <DocumentWindow
-          title={contract.name}
-          path={contract.contractPdfPath}
-          fileName={contract.contractPdfName || t("Contract.pdf")}
-          onClose={() => setContract(null)}
-        />
-      )}
-      {kept && (
-        <InUseWindow
-          title={t("cashflow.clientStaysTitle", { name: kept.name })}
-          text={t("cashflow.clientStaysText", { invoices: formatCount("cashflow.invoiceCount", kept.invoiceCount) })}
-          invoicesHref={`/cashflow/invoices?clientId=${kept.id}`}
-          onClose={() => setKept(null)}
-        />
-      )}
     </ActionErrorScope>
   );
 }
