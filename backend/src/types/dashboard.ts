@@ -1,3 +1,4 @@
+import type { Sport } from "../shared/workout";
 import type { ListKind } from "../shared/lists";
 import type { TodoColor, TodoIcon } from "../shared/todo";
 import type { MovieSummary } from "./movies";
@@ -16,6 +17,9 @@ export interface DashboardTodo {
 export interface DashboardWorkout {
   active: WorkoutSession | null;
   week: { date: string; count: number }[];
+  /** Sports logged from the Monday of this week or the last seven days, whichever starts earlier. */
+  sports: { date: string; sport: Sport }[];
+  lastSport: Sport | null;
   templates: Pick<WorkoutTemplate, "templateId" | "name" | "icon" | "targetMuscleGroups">[];
 }
 

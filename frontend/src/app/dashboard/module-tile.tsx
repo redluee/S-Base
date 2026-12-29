@@ -100,7 +100,7 @@ export function ModuleTile({ tile, index, glances, layout, editing, dragging, ac
         ) : tile.id === "todo" && glances.todo ? (
           <TodoTile todo={glances.todo} size={tile.size} header={<TileHeader module={appModule} size={tile.size} />} action={add} onChanged={actions.onChanged} />
         ) : tile.id === "workout" && glances.workout ? (
-          <WorkoutTile workout={glances.workout} size={tile.size} header={(extra) => <TileHeader module={appModule} size={tile.size}>{extra}</TileHeader>} />
+          <WorkoutTile workout={glances.workout} size={tile.size} header={(extra) => <TileHeader module={appModule} size={tile.size}>{extra}</TileHeader>} onChanged={actions.onChanged} />
         ) : (
           <TileBody module={appModule} size={tile.size} glances={glances} chartOnly={visibility === "chart"}>
             {button}

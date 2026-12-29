@@ -11,7 +11,7 @@ import type {
   WorkoutStatsSummary,
   WorkoutTemplate,
 } from "@backend/types/workout";
-import type { SessionStatusFilter } from "@backend/shared/workout";
+import type { SessionStatusFilter, Sport } from "@backend/shared/workout";
 
 export const createWorkoutsApi = (request: Fetcher) => ({
   templates: {
@@ -33,6 +33,14 @@ export const createWorkoutsApi = (request: Fetcher) => ({
         method: "PATCH",
         body: JSON.stringify({ templateIds }),
       }),
+  },
+
+  sports: {
+    log: (date: string, sport: Sport) =>
+      request<{ date: string; sport: Sport }>(`/workouts/sports/${date}/${sport}`, { method: "PUT" }),
+
+    remove: (date: string, sport: Sport) =>
+      request<{ date: string; sport: Sport }>(`/workouts/sports/${date}/${sport}`, { method: "DELETE" }),
   },
 
   sessions: {
