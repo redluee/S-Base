@@ -6,7 +6,7 @@ from PIL import Image
 
 from photos_worker.errors import CorruptFile
 from photos_worker.media.motion import find_video
-from photos_worker.media.probe import local_time
+from photos_worker.media.probe import local_time, parse_probe
 from photos_worker.media.video import target_size
 
 from .samples import CONTENT_ID, two_tone, with_xmp
@@ -105,6 +105,34 @@ def test_small_h264_is_copied(tmp_path, handlers, ffmpeg):
         return subprocess.check_output(args)
 
     assert packets(source) == packets(tmp_path / "out/video.mp4")
+
+
+def test_reserved_color_tags_are_reset_before_decoding(tmp_path, handlers):
+    stream = {
+        "index": 1, "codec_type": "video", "codec_name": "h264", "width": 478, "height": 850,
+        "color_space": "reserved", "color_transfer": "smpte170m", "color_primaries": "reserved",
+    }
+    info = parse_probe({"streams": [stream]}, "Europe/Amsterdam")
+    command = handlers.transcoder.command(tmp_path / "a.mp4", tmp_path / "b.mp4", info, "copy")
+    filters = command.index("-bsf:1")
+    assert command[filters + 1] == "h264_metadata=matrix_coefficients=2:colour_primaries=2"
+    assert filters < command.index("-i")
+    normal = parse_probe({"streams": [{**stream, "color_space": "bt709", "color_primaries": "bt709"}]}, "UTC")
+    assert "-bsf:1" not in handlers.transcoder.command(tmp_path / "a.mp4", tmp_path / "b.mp4", normal, "copy")
+
+
+@pytest.mark.parametrize(("codec", "size"), [("libx264", "640x360"), ("libx264", "2048x1152"), ("libx265", "640x360")])
+def test_reserved_color_tags(tmp_path, handlers, ffmpeg, codec, size):
+    plain = clip(ffmpeg, tmp_path / "plain.mp4", "-c:v", codec, size=size)
+    source = tmp_path / "reserved.mp4"
+    name = "h264" if codec == "libx264" else "hevc"
+    tags = f"{name}_metadata=matrix_coefficients=3:colour_primaries=3:transfer_characteristics=6"
+    ffmpeg("-i", str(plain), "-c", "copy", "-bsf:v", tags, str(source))
+    handlers.deriver.derive(source, "video", tmp_path / "out")
+    stream = video_stream(tmp_path / "out/video.mp4")
+    assert "reserved" not in (stream.get("color_space"), stream.get("color_primaries"))
+    assert stream.get("color_transfer") == "smpte170m"
+    assert (tmp_path / "out/thumb.webp").is_file()
 
 
 def test_hardware_failure_falls_back(tmp_path, handlers, ffmpeg, monkeypatch):

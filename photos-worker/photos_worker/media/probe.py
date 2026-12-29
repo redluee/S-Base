@@ -8,6 +8,11 @@ from .exif import Metadata, camera_name, valid_position, wall_clock
 
 ISO6709 = re.compile(r"^([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)")
 HDR_TRANSFERS = ("smpte2084", "arib-std-b67")
+COLOR_TAGS = {
+    "color_space": "matrix_coefficients",
+    "color_primaries": "colour_primaries",
+    "color_transfer": "transfer_characteristics",
+}
 
 
 @dataclass
@@ -20,6 +25,7 @@ class VideoInfo:
     pix_fmt: str
     bit_rate: int
     hdr: bool
+    reserved_colors: tuple[str, ...]
     audio_codec: str | None
     audio_index: int | None
     meta: Metadata
@@ -90,6 +96,7 @@ def parse_probe(data: dict, zone: str) -> VideoInfo:
         pix_fmt=video.get("pix_fmt", ""),
         bit_rate=int(video.get("bit_rate") or container.get("bit_rate") or 0),
         hdr=video.get("color_transfer") in HDR_TRANSFERS,
+        reserved_colors=tuple(option for tag, option in COLOR_TAGS.items() if video.get(tag) == "reserved"),
         audio_codec=audio.get("codec_name") if audio else None,
         audio_index=int(audio["index"]) if audio else None,
         meta=meta,

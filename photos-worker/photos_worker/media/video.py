@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 MAX_LONG, MAX_SHORT = 1920, 1080
 MAX_COPY_BITRATE = 12_000_000
 TRANSCODE_TIMEOUT = 5.5 * 3600
+UNSPECIFIED_COLOR = 2
 TONEMAP = (
     "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
     "zscale=t=bt709:m=bt709:r=tv"
@@ -24,6 +25,13 @@ TONEMAP = (
 def target_size(width: int, height: int) -> tuple[int, int]:
     scale = min(1.0, MAX_LONG / max(width, height), MAX_SHORT / min(width, height))
     return max(2, int(width * scale / 2) * 2), max(2, int(height * scale / 2) * 2)
+
+
+def input_options(info: VideoInfo) -> list[str]:
+    if not info.reserved_colors or info.codec not in ("h264", "hevc"):
+        return []
+    values = ":".join(f"{option}={UNSPECIFIED_COLOR}" for option in info.reserved_colors)
+    return [f"-bsf:{info.index}", f"{info.codec}_metadata={values}"]
 
 
 class Transcoder:
@@ -70,7 +78,7 @@ class Transcoder:
         command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
         if encoder == "h264_vaapi":
             command += ["-vaapi_device", self.config.vaapi_device]
-        command += ["-i", str(source), "-map", f"0:{info.index}"]
+        command += [*input_options(info), "-i", str(source), "-map", f"0:{info.index}"]
         if info.audio_index is not None:
             command += ["-map", f"0:{info.audio_index}"]
         if encoder == "copy":
@@ -118,7 +126,8 @@ class Transcoder:
         scale = min(1.0, 2048 / max(info.width, info.height))
         size = max(2, round(info.width * scale)), max(2, round(info.height * scale))
         filters = ",".join([*self._filters(info, size), "format=rgb24"])
-        command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", f"{at:.3f}", "-i", str(source)]
+        command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", f"{at:.3f}"]
+        command += [*input_options(info), "-i", str(source)]
         command += ["-map", f"0:{info.index}", "-frames:v", "1", "-vf", filters]
         command += ["-f", "image2pipe", "-c:v", "png", "-"]
         data = self.runner.run(command, 300)
