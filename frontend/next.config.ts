@@ -39,6 +39,10 @@ const nextConfig: NextConfig = {
         source: "/api/minecraft/servers/:slug/map/:path*",
         headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
+      {
+        source: "/api/uploads/:file(.+\\.pdf)",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
     ];
   },
   async rewrites() {

@@ -19,7 +19,7 @@ export const securityHeaders: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
 
-const FRAMEABLE_PATH = /^\/api\/minecraft\/servers\/[^/]+\/map(?:\/(?!status$).*)?$/;
+const FRAMEABLE_PATH = /^\/api\/(?:minecraft\/servers\/[^/]+\/map(?:\/(?!status$).*)?|uploads\/[^/]+\.pdf)$/i;
 
 export const securityHeadersFor = (pathname: string): Record<string, string> =>
   FRAMEABLE_PATH.test(pathname) ? { ...securityHeaders, "X-Frame-Options": "SAMEORIGIN" } : securityHeaders;
