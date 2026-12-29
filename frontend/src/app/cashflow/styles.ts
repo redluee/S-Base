@@ -7,7 +7,7 @@ export const GROUP = "flex flex-col gap-0.5 overflow-hidden rounded-fin-group";
 
 export const FOCUS = "fin-focus outline-none";
 /** Inside a block that cuts off what falls outside it. */
-export const INSET_FOCUS = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fin-accent";
+export const INSET_FOCUS = "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-fin-accent";
 
 const PRESS = "transition-[scale,color,background-color,opacity] duration-200 active:scale-[0.96]";
 const BUTTON = `h-11 cursor-pointer rounded-full border-0 px-5 text-sm active:not-aria-[haspopup]:translate-y-0 ${PRESS} ${FOCUS}`;
