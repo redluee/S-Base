@@ -154,6 +154,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
         {cover && cover.image !== NO_COVER_IMAGE && <CoverPhoto cover={cover} />}
         <div className="absolute inset-0 bg-linear-to-r from-black/55 to-transparent to-70%" />
         <div className="absolute inset-0 bg-linear-to-b from-black/45 via-black/35 via-40% to-black to-95%" />
+        <div className="dash-grain absolute inset-0" />
       </div>
 
       <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing ? "pb-28" : "pb-12")}>

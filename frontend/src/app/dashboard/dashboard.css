@@ -1,13 +1,24 @@
 /* Dashboard: module badges, tiles that light up around the pointer, and chart entrances.
    Every tile and badge sets --module-color; see "Module identity" in /DESIGN.md. */
 
+/* Film grain that dithers the gradients, so their colour steps do not show as bands. */
+:root {
+  --dash-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='2 0 0 0 -.5 2 0 0 0 -.5 2 0 0 0 -.5 0 0 0 0 .045'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.dash-grain {
+  background: var(--dash-grain);
+  mask-image: linear-gradient(#000 55%, transparent 95%);
+}
+
 .module-badge {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--module-color) 86%, white),
-    var(--module-color) 45%,
-    color-mix(in oklab, var(--module-color) 88%, black)
-  );
+  background:
+    var(--dash-grain),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--module-color) 86%, white),
+      var(--module-color) 45%,
+      color-mix(in oklab, var(--module-color) 88%, black)
+    );
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
 }
 @supports (corner-shape: squircle) {
@@ -38,6 +49,7 @@
   isolation: isolate;
   overflow: hidden;
   background:
+    var(--dash-grain),
     radial-gradient(90% 120% at 100% 100%, color-mix(in oklab, var(--module-color) 11%, transparent), transparent 70%),
     var(--card);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 7%);
