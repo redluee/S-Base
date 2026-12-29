@@ -183,32 +183,39 @@ export class MinecraftTemplates {
     return { ok: true };
   }
 
-  async speedrun(id: number, newSlug: string, displayName: string) {
-    validateSlug(newSlug);
-    const t = this.get(id);
-    const tDir = join(TEMPLATES_DIR, id.toString());
-    const missing = [];
-    for (const f of t.files) {
-      if (!(await Bun.file(join(tDir, f.fileType, f.filename)).exists())) missing.push(`${f.fileType}/${f.filename}`);
+  async requireFiles(id: number) {
+    const { files } = this.get(id);
+    const missing: string[] = [];
+    for (const { fileType, filename } of files) {
+      if (!(await Bun.file(join(TEMPLATES_DIR, id.toString(), fileType, filename)).exists())) {
+        missing.push(`${fileType}/${filename}`);
+      }
     }
     if (missing.length) throw new NotFoundError("minecraft.templateFileMissing", { files: missing });
-    const seed = Math.floor(Math.random() * 2 ** 48).toString();
-    const server = await this.parts.servers.create({
+  }
+
+  async applyTo(id: number, slug: string, serverDir: string) {
+    const template = this.get(id);
+    await this.parts.properties.write(slug, JSON.parse(template.propertiesJson || "{}"), serverDir);
+    for (const { fileType, filename } of template.files) {
+      const destDir = await this.parts.dirs.subdir(serverDir, fileType);
+      await copyFile(join(TEMPLATES_DIR, id.toString(), fileType, filename), join(destDir, filename));
+    }
+  }
+
+  async speedrun(id: number, newSlug: string, displayName: string) {
+    validateSlug(newSlug);
+    const template = this.get(id);
+    await this.parts.servers.create({
       slug: newSlug,
       displayName,
-      engine: t.engine,
-      mcVersion: t.mcVersion,
-      javaArgs: t.javaArgs,
+      engine: template.engine,
+      mcVersion: template.mcVersion,
+      javaArgs: template.javaArgs,
       templateId: id,
     });
-    const props = JSON.parse(t.propertiesJson || "{}");
-    props["level-seed"] = seed;
-    await this.parts.properties.write(newSlug, props);
-
-    for (const f of t.files) {
-      const destDir = await this.parts.dirs.subdir(server.serverDir, f.fileType);
-      await copyFile(join(tDir, f.fileType, f.filename), join(destDir, f.filename));
-    }
+    const seed = Math.floor(Math.random() * 2 ** 48).toString();
+    await this.parts.properties.write(newSlug, { "level-seed": seed });
     return this.parts.servers.get(newSlug);
   }
 }
