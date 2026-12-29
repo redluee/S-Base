@@ -196,9 +196,21 @@ export function statusNote(inv: Pick<CashflowInvoiceSummary, "status" | "payment
   return formatCount("cashflow.daysOverdue", daysBetween(today(new Date(inv.paymentDueDate)), today(now)));
 }
 
+/** Which date a row shows: the one under the heading of its month, the one of the invoice, or when it has to be paid. */
+export type RowDate = "inMonth" | "invoice" | "due";
+
 /** The one short line of an invoice in a list: "2026-022 · 20 dec". */
-export function invoiceLine(inv: Pick<CashflowInvoiceSummary, "invoiceNumber" | "dateCreated">): string {
-  return `${inv.invoiceNumber} · ${inv.dateCreated ? formatDate(inv.dateCreated, "day") : t("cashflow.withoutDate")}`;
+export function invoiceLine(
+  inv: Pick<CashflowInvoiceSummary, "invoiceNumber" | "dateCreated" | "paymentDueDate">,
+  rowDate: RowDate = "invoice",
+  now = new Date(),
+): string {
+  const isDue = rowDate === "due" && inv.paymentDueDate !== null;
+  const date = isDue ? inv.paymentDueDate : inv.dateCreated;
+  if (!date) return `${inv.invoiceNumber} · ${t("cashflow.withoutDate")}`;
+  const sayYear = rowDate !== "inMonth" && yearOf(date) !== yearOf(now.getTime());
+  const text = formatDate(date, sayYear ? "short" : "day");
+  return `${inv.invoiceNumber} · ${isDue ? t("cashflow.payBefore", { date: text }) : text}`;
 }
 
 /** What the status leaves out: how late, how long still, or when it was paid. */

@@ -22,6 +22,7 @@ import {
   invoiceMonths,
   matchesStatus,
   PAGE_SIZE,
+  type RowDate,
   rowsInView,
   sortInvoices,
   sortOf,
@@ -29,7 +30,8 @@ import {
 } from "./invoice-utils";
 
 const totalOf = (invoices: CashflowInvoiceSummary[]) => formatEuro(sumAmounts(invoices.map((inv) => inv.total)));
-const rowsOf = (invoices: CashflowInvoiceSummary[]) => invoices.map((inv) => <InvoiceRow key={inv.id} invoice={inv} />);
+const rowsOf = (invoices: CashflowInvoiceSummary[], rowDate: RowDate) =>
+  invoices.map((inv) => <InvoiceRow key={inv.id} invoice={inv} rowDate={rowDate} />);
 
 export function InvoicesClient({ initialInvoices: invoices, clients, projects }: {
   initialInvoices: CashflowInvoiceSummary[];
@@ -101,12 +103,12 @@ export function InvoicesClient({ initialInvoices: invoices, clients, projects }:
               {sort.by === "date" ? (
                 invoiceMonths(found, shown).map(({ month, total, invoices: inMonth }) => (
                   <RowGroup key={month} label={formatMonth(month)} total={formatEuro(total)}>
-                    {rowsOf(inMonth)}
+                    {rowsOf(inMonth, "inMonth")}
                   </RowGroup>
                 ))
               ) : (
                 <RowGroup label={t("Facturen")} hideLabel>
-                  {rowsOf(found.slice(0, shown))}
+                  {rowsOf(found.slice(0, shown), sort.by === "dueDate" ? "due" : "invoice")}
                 </RowGroup>
               )}
             </div>
