@@ -11,7 +11,6 @@ export const dashboardNl: Record<string, string> = {
   "dashboard.signal.tasksToday.many": "{count} taken voor vandaag",
   "dashboard.signal.invoicesOverdue.one": "1 factuur te laat",
   "dashboard.signal.invoicesOverdue.many": "{count} facturen te laat",
-  "dashboard.signal.overBudget": "Maandbudget overschreden",
   "dashboard.signal.showAndGrowToday": "Show & Grow is vandaag",
   "dashboard.signal.showAndGrow.one": "Show & Grow is morgen",
   "dashboard.signal.showAndGrow.many": "Show & Grow over {count} dagen",

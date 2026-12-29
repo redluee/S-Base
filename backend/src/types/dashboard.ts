@@ -27,7 +27,6 @@ export interface DashboardFinance {
   totalCents: number | null;
   changeCents: number | null;
   history: number[];
-  budget: { limitCents: number; spendingCents: number; remainingCents: number } | null;
 }
 
 export interface DashboardCashflow {

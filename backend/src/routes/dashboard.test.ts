@@ -70,7 +70,7 @@ describe("dashboard", () => {
       "pulse",
     ]);
     expect(Object.keys(result)).toHaveLength(11);
-    expect(result.finance).toEqual({ totalCents: null, changeCents: null, history: [], budget: null });
+    expect(result.finance).toEqual({ totalCents: null, changeCents: null, history: [] });
     expect(result.workout).toMatchObject({ active: null, templates: [] });
     expect(result.minor).toEqual({ sprint: null, progress: 0, daysUntilShowAndGrow: null });
     expect(result.resume).toEqual({ count: 0, latest: null });
