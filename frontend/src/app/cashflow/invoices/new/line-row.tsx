@@ -5,6 +5,8 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatEuro } from "../../cashflow-format";
 import { Disclosure } from "../../disclosure";
+import { LINE_LOOKS } from "../../hues";
+import { RowIcon } from "../../icon-tile";
 import { ONE_LINE, TEXT_BUTTON } from "../../styles";
 import { lineSummary } from "./form-summaries";
 import { type InvoiceLine, isBlankLine } from "./invoice-form-utils";
@@ -28,12 +30,13 @@ export function LineRow({ line, isKor, position, amount, rate, error, open, onTo
 }) {
   const { title, meta, missing } = lineSummary(line, isKor);
   return (
-    <li id={`line-${line.localId}`} aria-label={t("cashflow.linePosition", { position: String(position) })} className="scroll-mt-22 scroll-mb-20">
+    <li id={`line-${line.localId}`} aria-label={t("cashflow.linePosition", { position: String(position) })} className="animate-cf-row scroll-mt-22 scroll-mb-20">
       <Disclosure
         open={open}
         onToggle={onToggle}
         header={(isOpen) => (
           <>
+            <RowIcon {...LINE_LOOKS[line.type]} />
             <span className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 max-[19rem]:basis-full">
               <span className={cn(ONE_LINE, "text-fin-body font-semibold", missing && !isOpen ? "text-fin-danger" : "text-fin-fg")}>
                 {missing && isOpen ? t("cashflow.linePosition", { position: String(position) }) : title}

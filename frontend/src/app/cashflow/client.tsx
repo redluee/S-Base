@@ -5,27 +5,50 @@ import { Plus, ReceiptEuro } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import { ButtonLink } from "@/components/ui/button-link";
-import type { CashflowDashboardStats, CashflowInvoiceSummary, CashflowKorStatus } from "@/lib/api";
+import type { CashflowClient, CashflowDashboardStats, CashflowInvoiceSummary, CashflowKorStatus } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
+import { Attention } from "./attention";
+import { KOR_PLACE, KorTile } from "./business/kor-card";
+import { korMeter } from "./business/kor-meter";
+import { formatCount, formatEuro } from "./cashflow-format";
+import { SECTIONS } from "./hues";
 import { FirstSteps } from "./overview/first-steps";
-import { KorBar } from "./overview/kor-bar";
 import { MonthChart } from "./overview/month-chart";
 import { monthFigures } from "./overview/month-figures";
-import { ToReceive } from "./overview/to-receive";
-import { YearFigures } from "./overview/year-figures";
+import { PlannedInvoices, ToReceive } from "./overview/to-receive";
+import { TopClients } from "./overview/top-clients";
+import { YearPanel } from "./overview/year-panel";
 import { yearRange } from "./overview/year-range";
 import { YearStepper } from "./overview/year-stepper";
 import { AddButton, PageHeader } from "./page-header";
-import { PAGE, SECONDARY_BUTTON, SECTION_TITLE } from "./styles";
+import { COLUMNS, PAGE, SECONDARY_BUTTON } from "./styles";
 
-export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient, korNotice }: {
+/** The limit of the KOR above everything else once it is near, and in red while invoices over it have no btw. */
+function KorAttention({ kor, currentYear }: { kor: CashflowKorStatus; currentYear: number }) {
+  if (!kor.notice) return null;
+  const { level, withoutVat } = kor.notice;
+  return (
+    // Next to the chart the card about the KOR says the same.
+    <div className="xl:hidden">
+      {level === "over" ? (
+        <Attention href={KOR_PLACE}>{formatCount("cashflow.kor.over", withoutVat.length)}</Attention>
+      ) : (
+        <Attention level="soon" href={KOR_PLACE}>
+          {t("cashflow.kor.near", { amount: formatEuro(korMeter(kor, currentYear).distance) })}
+        </Attention>
+      )}
+    </div>
+  );
+}
+
+export function OverviewClient({ year, stats, invoices, hasTradeName, clients, kor }: {
   year: number;
   stats: CashflowDashboardStats;
   invoices: CashflowInvoiceSummary[];
   hasTradeName: boolean;
-  hasClient: boolean;
-  korNotice: CashflowKorStatus["notice"];
+  clients: CashflowClient[];
+  kor: CashflowKorStatus;
 }) {
   const router = useRouter();
   // Keeps the figures of the year before in view until the new ones are there.
@@ -34,6 +57,7 @@ export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient,
 
   const currentMonth = today().slice(0, 7);
   const currentYear = Number(currentMonth.slice(0, 4));
+  const isFuture = year > currentYear;
   const nothingYet =
     year === currentYear &&
     invoices.length === 0 &&
@@ -50,7 +74,11 @@ export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient,
 
   return (
     <div className={PAGE}>
-      <PageHeader title={t("Cashflow")}>
+      <PageHeader
+        title={t("Cashflow")}
+        look={SECTIONS.overview}
+        middle={!nothingYet && <YearStepper year={chosenYear} {...yearRange(stats, chosenYear, currentYear)} onChange={showYear} />}
+      >
         <ButtonLink href="/cashflow/expenses?new=1" variant="outline" className={cn(SECONDARY_BUTTON, "relative max-sm:size-11 max-sm:px-0")}>
           <ReceiptEuro className="size-[18px]" aria-hidden="true" />
           {/* The receipt alone looks like the way to the expenses. */}
@@ -61,21 +89,27 @@ export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient,
       </PageHeader>
 
       {nothingYet ? (
-        <FirstSteps hasTradeName={hasTradeName} hasClient={hasClient} />
+        <FirstSteps hasTradeName={hasTradeName} hasClient={clients.length > 0} hasKor={kor.isChosen} />
       ) : (
         <>
-          <KorBar notice={korNotice} />
-          <ToReceive invoices={invoices} />
-          <section aria-label={t("cashflow.yearFigures", { year: String(year) })} className="mt-3 flex flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
-              <h2 className={SECTION_TITLE}>{t("cashflow.result")}</h2>
-              <YearStepper year={chosenYear} {...yearRange(stats, chosenYear, currentYear)} onChange={showYear} />
-            </div>
-            <div aria-busy={loading} className={cn("flex flex-col gap-3 transition-opacity", loading && "opacity-50")}>
-              <YearFigures year={year} stats={stats} />
-              <MonthChart key={year} isNet={stats.hasVat} months={monthFigures(year, stats)} currentMonth={currentMonth} />
-            </div>
+          {!isFuture && <KorAttention kor={kor} currentYear={currentYear} />}
+          <section aria-label={t("cashflow.yearFigures", { year: String(year) })} aria-busy={loading} className={cn("transition-opacity", loading && "opacity-50")}>
+            <YearPanel year={year} currentYear={currentYear} stats={stats} />
           </section>
+          <div className={cn(COLUMNS, "xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]")}>
+            <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+              <div className={cn("transition-opacity", loading && "opacity-50")}>
+                <MonthChart key={year} isNet={stats.hasVat} months={monthFigures(year, stats)} currentMonth={currentMonth} />
+              </div>
+              {isFuture && <PlannedInvoices invoices={invoices} year={year} />}
+              <ToReceive invoices={invoices} hidesDrafts={isFuture} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+              {/* Its limit is of this year. */}
+              {!isFuture && <KorTile kor={kor} />}
+              <TopClients key={year} clients={clients} year={year} />
+            </div>
+          </div>
         </>
       )}
     </div>

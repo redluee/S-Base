@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { CalendarDays, Check, Copy, Landmark, UserRound } from "lucide-react";
 import { useCopy } from "@/components/motion/use-copy";
 import type { CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "../../cashflow-format";
 import { Disclosure } from "../../disclosure";
 import { type Fact, Facts } from "../../facts";
+import { type Look, SECTIONS } from "../../hues";
 import { FOCUS, GROUP } from "../../styles";
 import { isDueDateInView, periodText } from "./invoice-view";
 
@@ -28,7 +29,7 @@ function CopyValue({ label, value }: { label: string; value: string }) {
           FOCUS,
         )}
       >
-        <Icon className={cn("size-4", copied && "text-fin-accent")} aria-hidden="true" />
+        <Icon key={state} className={cn("size-4", copied && "animate-cf-pop text-fin-accent")} aria-hidden="true" />
       </button>
       <span role="status" className="sr-only">
         {copied ? t("common.copy.copied") : state === "failed" ? t("common.copy.failed") : ""}
@@ -42,9 +43,9 @@ const MAIL_LINK = cn(
   FOCUS,
 );
 
-function Section({ label, value, facts }: { label: string; value: string | null; facts: (Fact | false | null)[] }) {
+function Section({ label, look, value, facts }: { label: string; look: Look; value: string | null; facts: (Fact | false | null)[] }) {
   return (
-    <Disclosure label={label} value={value}>
+    <Disclosure label={label} look={look} value={value}>
       <Facts facts={facts} className="-mx-4 -my-1 rounded-none" />
     </Disclosure>
   );
@@ -64,6 +65,7 @@ export function InvoiceFacts({ invoice }: { invoice: CashflowInvoiceFull }) {
     <section aria-label={t("Factuurdetails")} className={GROUP}>
       <Section
         label={t("cashflow.payment")}
+        look={{ icon: Landmark, hue: "green" }}
         value={tradeNameIban || invoice.invoiceNumber}
         facts={[
           tradeNameIban !== null && tradeNameIban !== "" && {
@@ -78,6 +80,7 @@ export function InvoiceFacts({ invoice }: { invoice: CashflowInvoiceFull }) {
       />
       <Section
         label={t("Klant")}
+        look={{ icon: UserRound, hue: "pink" }}
         value={clientEmail || invoice.clientAddress || invoice.clientName}
         facts={[
           missingAddress(invoice.clientAddress),
@@ -95,6 +98,7 @@ export function InvoiceFacts({ invoice }: { invoice: CashflowInvoiceFull }) {
       {tradeNameDisplay && (
         <Section
           label={t("cashflow.sender")}
+          look={SECTIONS.business}
           value={tradeNameDisplay}
           facts={[
             { label: t("cashflow.name"), value: tradeNameDisplay },
@@ -106,6 +110,7 @@ export function InvoiceFacts({ invoice }: { invoice: CashflowInvoiceFull }) {
       )}
       <Section
         label={t("Factuurdetails")}
+        look={{ icon: CalendarDays, hue: "cyan" }}
         value={invoice.dateCreated ? formatDate(invoice.dateCreated) : t("cashflow.withoutDate")}
         facts={[
           // Without a project it is at the top, next to the client.

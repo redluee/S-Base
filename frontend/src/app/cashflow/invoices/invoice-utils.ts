@@ -56,14 +56,18 @@ export function invoiceHref(inv: { id: number; status: InvoiceStatus }): string 
   return inv.status === "draft" ? `/cashflow/invoices/new?edit=${inv.id}` : `/cashflow/invoices/${inv.id}`;
 }
 
-/** The invoice date, or for a draft without one the moment it was made. */
-export function invoiceMoment(inv: Pick<CashflowInvoiceSummary, "dateCreated" | "createdAt">): number {
-  return inv.dateCreated ?? parseDateString(inv.createdAt).getTime();
+/** The invoice date. A draft without one is of the day of the work, or else of the moment it was made. */
+export function invoiceMoment({
+  dateCreated,
+  dateService,
+  createdAt,
+}: Pick<CashflowInvoiceSummary, "dateCreated" | "dateService" | "createdAt">): number {
+  return dateCreated ?? dateService ?? parseDateString(createdAt).getTime();
 }
 
 /** "2026-12" */
 const monthOf = (timestamp: number) => today(new Date(timestamp)).slice(0, 7);
-const yearOf = (timestamp: number) => Number(monthOf(timestamp).slice(0, 4));
+export const yearOf = (timestamp: number) => Number(monthOf(timestamp).slice(0, 4));
 
 /** The value of the year filter for "paid in this year", next to a plain year for the date on the invoice. */
 export const paidIn = (year: number) => `paid-${year}`;
@@ -201,8 +205,8 @@ export function statusNote(inv: Pick<CashflowInvoiceSummary, "status" | "payment
   return formatCount("cashflow.daysOverdue", daysBetween(today(new Date(inv.paymentDueDate)), today(now)));
 }
 
-/** Which date a row shows: the one under the heading of its month, the one of the invoice, or when it has to be paid. */
-export type RowDate = "inMonth" | "invoice" | "due";
+/** Which date a row shows: the one under the heading of its month, the one of the invoice or of a draft among drafts, or when it has to be paid. */
+export type RowDate = "inMonth" | "invoice" | "draft" | "due";
 
 /** The one short line of an invoice in a list: "2026-022 · 20 dec". */
 export function invoiceLine(
@@ -216,6 +220,17 @@ export function invoiceLine(
   const sayYear = rowDate !== "inMonth" && yearOf(date) !== yearOf(now.getTime());
   const text = formatDate(date, sayYear ? "short" : "day");
   return `${inv.invoiceNumber} · ${isDue ? t("cashflow.payBefore", { date: text }) : text}`;
+}
+
+/** What the work was: the project, the subject or both. */
+export function invoiceWork({ projectName, name }: Pick<CashflowInvoiceSummary, "projectName" | "name">): string {
+  return [...new Set([text(projectName), text(name)])].filter(Boolean).join(" · ");
+}
+
+/** When it has to be paid or was paid, for a column of its own. A draft has nothing to pay yet. */
+export function paymentNote({ status, paymentDueDate, datePaid }: Pick<CashflowInvoiceSummary, "status" | "paymentDueDate" | "datePaid">): string {
+  if (status === "paid") return datePaid ? t("cashflow.paidAt", { date: formatDate(datePaid, "day") }) : "";
+  return isOpenInvoice(status) && paymentDueDate ? t("cashflow.payBefore", { date: formatDate(paymentDueDate, "day") }) : "";
 }
 
 /** What the status leaves out: how late, how long still, or when it was paid. */

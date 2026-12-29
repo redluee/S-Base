@@ -20,7 +20,7 @@ export default async function InvoiceFormPage({ searchParams }: { searchParams: 
     serverApi.cashflow.projects.list(),
     serverApi.cashflow.tradeNames.list(),
     serverApi.cashflow.invoices.nextNumber(),
-    serverApi.cashflow.kor(),
+    serverApi.cashflow.kor.status(),
     edit ? notFoundOn404(serverApi.cashflow.invoices.get(pageId(edit))) : Promise.resolve(null),
   ]);
   return (

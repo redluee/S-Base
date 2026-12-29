@@ -14,16 +14,22 @@ import { useWindowFromAddress } from "./use-window-from-address";
 
 /**
  * The state of a page that lists records. A press on one opens it to read (`opened`); from there it is changed in a form.
- * `?new=1` opens the form for a new one, `?edit=12` the one of number 12.
+ * `?new=1` opens the form for a new one, `?edit=12` the one of number 12. Which one is open is kept here, or by the page
+ * itself when that gives `place`.
  */
-export function useRecords<T extends { id: number }>(initialItems: T[], nameOf: (item: T) => string) {
+export function useRecords<T extends { id: number }>(
+  initialItems: T[],
+  nameOf: (item: T) => string,
+  place?: [number | null, (id: number | null) => void],
+) {
   const router = useRouter();
   const toast = useToast();
   const actionError = useActionError();
   const { confirm, dialog } = useConfirm();
   const [items, setItems] = useServerState(initialItems);
   const [form, setForm] = useState<{ item?: T } | null>(null);
-  const [openedId, setOpenedId] = useState<number | null>(null);
+  const ownPlace = useState<number | null>(null);
+  const [openedId, setOpenedId] = place ?? ownPlace;
   const asking = useRef(false);
   // Not under the form that was opened from it; it comes back when that is left without saving.
   const opened = form ? undefined : items.find((known) => known.id === openedId);

@@ -1,7 +1,14 @@
 /** What gets the focus stays clear of the header and of what floats at the bottom. */
 const CLEAR_FOCUS = "[&_:is(a,button,input,select)]:scroll-mt-22 [&_:is(a,button,input,select)]:scroll-mb-28";
-/** The outer element of every cashflow page. The room at the bottom is for the floating navigation. */
-export const PAGE = `mx-auto flex w-full max-w-[720px] flex-col gap-5 px-4 pt-6 pb-32 sm:px-6 ${CLEAR_FOCUS}`;
+/**
+ * The outer element of every cashflow page. One column up to a tablet, with room at the bottom for the floating
+ * navigation; from `lg` on all of the width next to the sidebar, which the page divides with `COLUMNS`.
+ */
+export const PAGE = `cf-page mx-auto flex w-full max-w-[720px] flex-col gap-5 px-4 pt-6 pb-32 sm:px-6 lg:max-w-none lg:gap-6 lg:px-0 lg:pt-0 lg:pb-16 ${CLEAR_FOCUS}`;
+/** Two parts next to each other, from `xl` on: next to the sidebar there is no room for them before that. Give the widths with `xl:grid-cols-[…]`. */
+export const COLUMNS = "flex flex-col gap-5 lg:gap-6 xl:grid xl:items-start";
+/** A part that stays in view while the other one scrolls. */
+export const STICKY = "xl:sticky xl:top-25";
 
 export const CARD = "rounded-fin-card bg-fin-surface";
 /** Rows that belong together: one rounded block with a thin gap between the rows. */
@@ -14,7 +21,8 @@ export const INSET_FOCUS = "outline-none focus-visible:outline-2 focus-visible:o
 /** Cut off at the edge, except when the text of the browser is so large that little would be left of it. */
 export const ONE_LINE = "truncate max-[19rem]:overflow-visible max-[19rem]:text-wrap max-[19rem]:wrap-anywhere";
 
-const PRESS = "transition-[scale,color,background-color,opacity] duration-200 active:scale-[0.96]";
+/** Gives way under a finger and springs back. */
+export const PRESS = "cf-press";
 const BUTTON = `h-11 cursor-pointer rounded-full border-0 px-5 text-sm active:not-aria-[haspopup]:translate-y-0 ${PRESS} ${FOCUS}`;
 
 /** The one action a page is about. */

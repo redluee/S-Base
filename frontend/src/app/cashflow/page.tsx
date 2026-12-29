@@ -17,7 +17,7 @@ export default async function CashflowPage({ searchParams }: { searchParams: Pro
     serverApi.cashflow.invoices.list(),
     serverApi.cashflow.tradeNames.list(),
     serverApi.cashflow.clients.list(),
-    serverApi.cashflow.kor(),
+    serverApi.cashflow.kor.status(),
   ]);
   return (
     <OverviewClient
@@ -25,8 +25,8 @@ export default async function CashflowPage({ searchParams }: { searchParams: Pro
       stats={stats}
       invoices={invoices}
       hasTradeName={tradeNames.length > 0}
-      hasClient={clients.length > 0}
-      korNotice={kor.notice}
+      clients={clients}
+      kor={kor}
     />
   );
 }

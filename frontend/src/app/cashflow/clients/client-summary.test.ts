@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { clientSummary, owedBy, rateText } from "./client-summary";
+import type { CashflowClient } from "@/lib/api";
+import { clientIncome, clientSince, clientSummary, owedBy, rateText } from "./client-summary";
 
 const client = { totalOpen: 0, totalOverdue: 0, invoiceCount: 0, address: "Marktplein 5" as string | null, email: "a@voorbeeld.example" as string | null };
 const plain = (text: string | null) => text?.replace(/\s/g, " ") ?? null;
@@ -50,4 +51,27 @@ describe("what an opened client still has to pay", () => {
 test("a rate shows every decimal it has", () => {
   expect(plain(rateText(75))).toBe("€ 75,00 per uur");
   expect(plain(rateText(82.505))).toBe("€ 82,505 per uur");
+});
+
+test("a client is one since the first invoice, also when it was added later", () => {
+  const stats = (...years: number[]) => ({ years: years.map((year) => ({ year, paid: 1, open: 0, planned: 0 })) }) as CashflowClient["stats"];
+  expect(clientSince({ createdAt: "2026-05-01 10:00:00", stats: stats(2024, 2026) })).toBe("2024");
+  expect(clientSince({ createdAt: "2026-05-01 10:00:00", stats: stats(2027) })).toBe("2026");
+  expect(clientSince({ createdAt: "2026-05-01 10:00:00", stats: stats() })).toBe("2026");
+});
+
+describe("what the row of a client has on the right", () => {
+  const now = new Date(2026, 11, 20);
+  const income = (stats: Partial<CashflowClient["stats"]>) => {
+    const { value, note } = clientIncome({ stats: { income: 0, lastInvoiceAt: null, years: [], ...stats } as CashflowClient["stats"] }, now);
+    return [plain(value ?? null), note ?? null];
+  };
+  test("is what came in, with the date of the last invoice", () => {
+    expect(income({ income: 500, lastInvoiceAt: new Date(2026, 4, 3, 12).getTime() })).toEqual(["€ 500,00", "laatst 3 mei"]);
+    expect(income({ income: 500, lastInvoiceAt: new Date(2024, 4, 3, 12).getTime() })).toEqual(["€ 500,00", "laatst 3 mei 2024"]);
+  });
+  test("is what is planned while nothing came in", () => {
+    expect(income({ years: [{ year: 2027, paid: 0, open: 0, planned: 400 }] })).toEqual(["€ 400,00", "gepland"]);
+    expect(income({})).toEqual([null, null]);
+  });
 });

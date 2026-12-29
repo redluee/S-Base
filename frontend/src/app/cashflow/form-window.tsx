@@ -12,28 +12,31 @@ import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, ROUND_BUTTON, SECONDARY_BUTTON } from "./styles";
 import { useBackButton } from "./use-back-button";
 
-/** A sheet from the bottom edge on every width, as in finance. */
-const PLACE = "items-end p-0";
+/** A sheet from the bottom edge, as in finance; in the middle of the screen on a desktop. */
+const PLACE = "items-end p-0 lg:items-center lg:p-6";
 const PANEL =
-  "flex max-h-[calc(100dvh-3rem)] w-full flex-col overflow-hidden rounded-t-fin-sheet bg-fin-sheet text-fin-fg animate-in slide-in-from-bottom-16 duration-300 ease-fin-out";
+  "flex max-h-[calc(100dvh-3rem)] w-full flex-col overflow-hidden rounded-t-fin-sheet bg-fin-sheet text-fin-fg animate-in slide-in-from-bottom-16 duration-450 ease-fin-bounce lg:rounded-fin-sheet lg:zoom-in-95 lg:slide-in-from-bottom-4";
 const BODY = "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-6 sm:px-5";
 const FOOTER = "flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5";
 const BACKDROP = "bg-fin-backdrop backdrop-blur-none";
 /** With another window on top of it, this one is as dark as the page. */
 const POPUP =
-  "relative w-full after:pointer-events-none after:absolute after:inset-0 after:rounded-t-fin-sheet data-nested-dialog-open:after:bg-fin-backdrop";
+  "relative w-full after:pointer-events-none after:absolute after:inset-0 after:rounded-t-fin-sheet lg:after:rounded-fin-sheet data-nested-dialog-open:after:bg-fin-backdrop";
 
-export function WindowTitle({ title, subtitle, onClose, children }: {
+export function WindowTitle({ title, lead, subtitle, onClose, children }: {
   title: string;
+  /** An `IconTile` or a `ClientAvatar`. */
+  lead?: ReactNode;
   subtitle?: ReactNode;
   onClose: () => void;
   children?: ReactNode;
 }) {
   return (
     <div className="shrink-0 px-4 pt-3 pb-2 sm:px-5">
-      <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-fin-line" />
+      <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-fin-line lg:hidden" />
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 pt-1.5">
+        {lead}
+        <div className={cn("min-w-0 flex-1", lead ? "self-center" : "pt-1.5")}>
           <h2 className="font-fin-display text-fin-amount text-fin-strong wrap-anywhere">{title}</h2>
           {subtitle && <p className="mt-0.5 text-sm font-medium text-fin-muted wrap-anywhere">{subtitle}</p>}
         </div>
@@ -50,6 +53,7 @@ export function WindowTitle({ title, subtitle, onClose, children }: {
 
 interface FormWindowProps {
   title: string;
+  lead?: ReactNode;
   subtitle?: ReactNode;
   onClose: () => void;
   /** Give the fields that are wrong an error; the first of them then gets the focus. */
@@ -65,7 +69,7 @@ interface FormWindowProps {
 }
 
 /** The form itself. Its cross and the back button ask first when something was typed; "Annuleren" says it all. */
-function WindowForm({ title, subtitle, onClose, onSubmit, submitLabel, busyLabel, busy, submitDisabled, error, body, children }: Omit<
+function WindowForm({ title, lead, subtitle, onClose, onSubmit, submitLabel, busyLabel, busy, submitDisabled, error, body, children }: Omit<
   FormWindowProps,
   "wide"
 > & { body: RefObject<HTMLDivElement | null> }) {
@@ -84,7 +88,7 @@ function WindowForm({ title, subtitle, onClose, onSubmit, submitLabel, busyLabel
   }
   return (
     <form onSubmit={submit} noValidate className={PANEL}>
-      <WindowTitle title={title} subtitle={subtitle} onClose={dismiss} />
+      <WindowTitle title={title} lead={lead} subtitle={subtitle} onClose={dismiss} />
       <div ref={body} className={BODY}>{children}</div>
       <div className={FOOTER}>
         <InlineAlert className="w-full">{error}</InlineAlert>
@@ -130,8 +134,9 @@ export function FormWindow({ wide, ...form }: FormWindowProps) {
 }
 
 /** A window to read or to choose in. Give the buttons in `footer`. */
-export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, children }: {
+export function InfoWindow({ title, lead, subtitle, onClose, actions, footer, wide, children }: {
   title: string;
+  lead?: ReactNode;
   subtitle?: ReactNode;
   onClose: () => void;
   actions?: ReactNode;
@@ -154,7 +159,7 @@ export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, ch
       placesActionError
     >
       <div className={PANEL}>
-        <WindowTitle title={title} subtitle={subtitle} onClose={onClose}>
+        <WindowTitle title={title} lead={lead} subtitle={subtitle} onClose={onClose}>
           {actions}
         </WindowTitle>
         <div className={BODY}>{children}</div>

@@ -1,59 +1,69 @@
 "use client";
 
 import { SlidersHorizontal, X } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
+import { type FilterChoice, FilterField, FilterPill } from "./filter-select";
 import { InfoWindow } from "./form-window";
 import { SearchField } from "./search-field";
-import { FOCUS, PRIMARY_BUTTON, ROUND_BUTTON, SECONDARY_BUTTON } from "./styles";
+import { FOCUS, PRESS, PRIMARY_BUTTON, ROUND_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from "./styles";
 
 /** Below this a list is read faster than it is searched. */
 const WORTH_SEARCHING = 8;
 
-const RESULT = "px-1 text-fin-meta font-medium text-fin-muted tabular-nums";
-
 /**
- * Finding something in a list: a search field and one round button. That button opens a sheet with every filter and the
- * order of the list. What is set shows as a chip under the field, and a press on a chip takes it away.
+ * Finding something in a list. On a desktop every filter is a pill next to the search field. On a phone they are behind
+ * one round button, in a sheet; what is set there shows as a chip under the field, and a press on a chip takes it away.
  */
-export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], onClear, result, children }: {
+export function ListToolbar({ query, onQuery, searchLabel, count, choices = [], sort, onClear, result, isResultShown = true }: {
   query: string;
   onQuery: (query: string) => void;
   searchLabel: string;
   /** How many records there are without a filter; a short list gets no search field. */
   count: number;
-  chips?: ({ label: string; onRemove: () => void } | false | null | undefined)[];
+  choices?: (FilterChoice | false)[];
+  /** For a list whose order matters most: always in view, also on a phone. */
+  sort?: FilterChoice | false;
   onClear: () => void;
   /** What the list shows now, such as "4 facturen · € 1.200,00". Read out when it changes. */
   result: string;
-  /** The filters, each a `Field` or `ChoiceChips`. Without them there is no button. */
-  children?: ReactNode;
+  /** Not where the page has it in view already. */
+  isResultShown?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const filterButton = useRef<HTMLButtonElement>(null);
   const showButton = useRef<HTMLButtonElement>(null);
-  const active = chips.filter((chip) => chip !== false && chip != null);
+  const filters = choices.filter((choice) => choice !== false);
+  const active = filters.filter((choice) => choice.chip);
   const searchable = count >= WORTH_SEARCHING || query !== "";
-  if (!searchable && !children) return null;
-  const status = (className: string) => (
-    <p role="status" className={className}>
-      {result}
-    </p>
-  );
+  const isFiltered = active.length > 0 || query !== "";
+  if (!searchable && filters.length === 0 && !sort) return null;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-end gap-2">
-        {!searchable && status(cn(RESULT, "min-w-0 flex-1"))}
-        {searchable && <SearchField value={query} onChange={onQuery} label={searchLabel} className="min-w-0 flex-1" />}
-        {children && (
+      <div className="flex items-center justify-end gap-2 lg:flex-wrap">
+        {searchable && <SearchField value={query} onChange={onQuery} label={searchLabel} className="min-w-0 flex-1 lg:min-w-44" />}
+        {!searchable && <span className="flex-1" />}
+        {filters.map((choice) => (
+          <span key={choice.label} className="contents max-lg:hidden">
+            <FilterPill choice={choice} />
+          </span>
+        ))}
+        {sort && <FilterPill choice={{ ...sort, chip: undefined }} />}
+        {active.length > 0 && (
+          <button type="button" onClick={onClear} className={cn(TEXT_BUTTON, "animate-cf-pop px-2 max-lg:hidden")}>
+            <X className="size-4" aria-hidden="true" />
+            {t("Wis filters")}
+          </button>
+        )}
+        {filters.length > 0 && (
           <button
             ref={filterButton}
             type="button"
             aria-label={active.length > 0 ? t("cashflow.filtersActive", { count: String(active.length) }) : t("cashflow.filterAndSort")}
             onClick={() => setOpen(true)}
-            className={ROUND_BUTTON}
+            className={cn(ROUND_BUTTON, "lg:hidden")}
           >
             <SlidersHorizontal className="size-[18px]" aria-hidden="true" />
             {active.length > 0 && (
@@ -63,28 +73,31 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
         )}
       </div>
       {active.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {active.map((chip, index) => (
+        <div className="flex flex-wrap gap-2 lg:hidden">
+          {active.map(({ label, chip, onClear: clear }) => (
             <button
-              key={`${index}-${chip.label}`}
+              key={label}
               type="button"
-              aria-label={t("cashflow.removeFilter", { name: chip.label })}
+              aria-label={t("cashflow.removeFilter", { name: chip ?? label })}
               onClick={() => {
-                chip.onRemove();
+                clear();
                 filterButton.current?.focus();
               }}
               className={cn(
-                "flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full bg-fin-raised pr-3 pl-4 text-sm font-semibold text-fin-fg transition-colors hover:bg-fin-line",
+                "flex min-h-11 max-w-full animate-cf-pop cursor-pointer items-center gap-2 rounded-full bg-fin-raised pr-3 pl-4 text-sm font-semibold text-fin-fg hover:bg-fin-line",
+                PRESS,
                 FOCUS,
               )}
             >
-              <span className="truncate">{chip.label}</span>
+              <span className="truncate">{chip}</span>
               <X className="size-4 shrink-0 text-fin-muted" aria-hidden="true" />
             </button>
           ))}
         </div>
       )}
-      {searchable && status(active.length > 0 || query ? cn(RESULT, "-mb-1") : "sr-only")}
+      <p role="status" className={isFiltered && isResultShown ? "-mb-1 px-1 text-fin-meta font-medium text-fin-muted tabular-nums" : "sr-only"}>
+        {result}
+      </p>
       {open && (
         <InfoWindow
           title={t("cashflow.filterAndSort")}
@@ -109,46 +122,13 @@ export function ListToolbar({ query, onQuery, searchLabel, count, chips = [], on
             </>
           }
         >
-          <div className="flex flex-col gap-5">{children}</div>
+          <div className="flex flex-col gap-5">
+            {filters.map((choice) => (
+              <FilterField key={choice.label} choice={choice} />
+            ))}
+          </div>
         </InfoWindow>
       )}
-    </div>
-  );
-}
-
-/** One choice out of a few, all in view. */
-export function ChoiceChips({ label, value, options, onChange }: {
-  label: string;
-  value: string;
-  options: { value: string; label: string; count?: number }[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-col gap-2">
-      <p className="text-fin-meta font-medium text-fin-muted">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {options.map((option) => {
-          const active = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                "flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
-                FOCUS,
-                active ? "bg-fin-fg text-fin-bg" : "bg-fin-raised text-fin-fg hover:bg-fin-line",
-              )}
-            >
-              {option.label}
-              {option.count !== undefined && (
-                <span className={cn("font-medium tabular-nums", active ? "text-fin-bg/70" : "text-fin-muted")}>{option.count}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

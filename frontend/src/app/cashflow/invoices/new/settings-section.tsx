@@ -1,16 +1,19 @@
 "use client";
 
 import { today } from "@backend/shared/dates";
+import { CalendarRange, Hash } from "lucide-react";
 import { useRef } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatDate } from "../../cashflow-format";
 import { Disclosure } from "../../disclosure";
 import { Field, SelectInput, TextInput } from "../../field";
+import { SECTIONS, STATUS_LOOKS } from "../../hues";
 import { GROUP, TEXT_BUTTON } from "../../styles";
 import { earlyPaymentHint } from "../invoice-utils";
 import { isTermPassed, numberSummary, periodSummary, STATUS_NAMES, statusSummary } from "./form-summaries";
 import { type InvoiceValues, toTs } from "./invoice-form-utils";
+import { KorFields } from "./kor-fields";
 import { SenderFields } from "./sender-fields";
 import type { InvoiceForm } from "./use-invoice-form";
 
@@ -143,18 +146,19 @@ export function SettingsSection({ form }: { form: InvoiceForm }) {
   const { values, project, gaps } = form;
   return (
     <section aria-label={t("Factuurdetails")} className={GROUP}>
-      <Disclosure label={t("cashflow.projectAndSubject")} value={project?.name || values.name.trim()}>
+      <Disclosure label={t("cashflow.projectAndSubject")} look={SECTIONS.projects} value={project?.name || values.name.trim()}>
         <ProjectFields form={form} />
       </Disclosure>
-      <Disclosure label={t("cashflow.numberAndDate")} {...numberSummary(values, form.paymentDueDate, gaps)}>
+      <Disclosure label={t("cashflow.numberAndDate")} look={{ icon: Hash, hue: "green" }} {...numberSummary(values, form.paymentDueDate, gaps)}>
         <NumberFields form={form} />
       </Disclosure>
-      <Disclosure label={t("cashflow.period")} {...periodSummary(values, form.lines, form.openLine)}>
+      <Disclosure label={t("cashflow.period")} look={{ icon: CalendarRange, hue: "violet" }} {...periodSummary(values, form.lines, form.openLine)}>
         <PeriodFields form={form} />
       </Disclosure>
-      <Disclosure label={t("Status")} {...statusSummary(values, form.savedInvoice)}>
+      <Disclosure label={t("Status")} look={STATUS_LOOKS[values.status]} {...statusSummary(values, form.savedInvoice)}>
         <StatusFields form={form} />
       </Disclosure>
+      <KorFields form={form} />
       <SenderFields form={form} />
     </section>
   );
