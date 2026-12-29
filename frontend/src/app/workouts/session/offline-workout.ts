@@ -254,7 +254,7 @@ export function recordSyncFailure(sessionId: number, err: unknown): SyncFailureO
   const unknownId = getUnknownExerciseId(err);
   if (unknownId !== null) {
     const exercises = (data.session.exercises ?? [])
-      .filter((ex) => ex.sessionExerciseId !== unknownId)
+      .filter((ex) => resolveTempExerciseId(sessionId, ex.sessionExerciseId) !== unknownId)
       .map((ex, i) => ({ ...ex, sortOrder: i }));
     try {
       localStorage.setItem(
@@ -269,6 +269,7 @@ export function recordSyncFailure(sessionId: number, err: unknown): SyncFailureO
       );
     } catch (e) {
       console.error("Failed to drop unknown exercise from offline session", e);
+      return "retry";
     }
     addSyncWarning(sessionId, UNKNOWN_EXERCISE_WARNING);
     return "dropped";
@@ -360,6 +361,19 @@ export function sendSessionExercises(
   fields: Omit<SessionUpdatePayload, "exercises"> = {}
 ): Promise<FullWorkoutSession> {
   return withSessionSyncLock(sessionId, () => sendUpdate(sessionId, exercises, fields));
+}
+
+/** Sends an edit, unless its turn comes when the stored copy is already newer or already sent: then this list is old. */
+export function sendStagedExercises(
+  sessionId: number,
+  exercises: SessionExercise[],
+  revision: number | undefined
+): Promise<FullWorkoutSession | null> {
+  return withSessionSyncLock(sessionId, () =>
+    getOfflineSession(sessionId)?.revision === revision
+      ? sendUpdate(sessionId, exercises)
+      : syncOfflineSnapshot(sessionId, false)
+  );
 }
 
 let isSyncing = false;

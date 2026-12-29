@@ -12,6 +12,7 @@ import {
   syncOfflineSession,
 } from "./offline-workout";
 import { resetSessionSyncCoordination } from "./offline-sync-coordination";
+import { stageExerciseEdit } from "./session-edit-sync";
 
 class MockLocalStorage {
   private store: Record<string, string> = {};
@@ -160,6 +161,41 @@ describe("Adding an exercise while a background sync runs", () => {
     expect(payloads[1].exercises?.[1].sessionExerciseId).toBe(squatId);
     expect(server.rows().map((r) => r.sessionExerciseId)).toEqual([50, squatId!]);
     expect(getOfflineSession(7)).toBeNull();
+  });
+
+  it("takes out an exercise that was removed elsewhere, also when it is stored under its temporary id", async () => {
+    const server = fakeServer();
+    let calls = 0;
+    api.workouts.sessions.update = (async (id: number, payload: Payload) => {
+      calls++;
+      if (calls > 5) throw new TypeError("Failed to fetch");
+      return server.handle(id, payload);
+    }) as typeof original;
+
+    const tempId = createTempExerciseId();
+    await sendSessionExercises(7, [exercise(50, "Bench", 0), exercise(tempId, "Squat", 1)]);
+    await server.handle(7, { exercises: [{ sessionExerciseId: 50, exerciseName: "Bench", sortOrder: 0 }] });
+    saveOfflineSession(session([exercise(50, "Bench", 0), exercise(tempId, "Squat", 1, 12)]));
+    await syncOfflineSession(7);
+
+    expect(calls).toBe(3);
+    expect(server.rows().map((r) => r.exerciseName)).toEqual(["Bench"]);
+    expect(readSyncWarnings()).toHaveLength(1);
+    expect(getOfflineSession(7)).toBeNull();
+  });
+
+  it("does not send an edit anymore when a newer one already reached the server", async () => {
+    const server = fakeServer();
+    api.workouts.sessions.update = server.handle as typeof original;
+
+    const sendFirst = stageExerciseEdit(session([exercise(50, "Bench", 0)]));
+    const sendSecond = stageExerciseEdit(session([exercise(50, "Bench", 0), exercise(createTempExerciseId(), "Squat", 1)]));
+    const background = syncOfflineSession(7);
+    await sendFirst();
+    await sendSecond();
+    await background;
+
+    expect(server.rows().map((r) => r.exerciseName)).toEqual(["Bench", "Squat"]);
   });
 
   it("does not clear local edits made while a sync was in flight", async () => {

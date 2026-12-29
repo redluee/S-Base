@@ -4,7 +4,7 @@ import {
   getOfflineSession,
   recordSyncFailure,
   saveOfflineSession,
-  sendSessionExercises,
+  sendStagedExercises,
   syncOfflineSession,
 } from "@/app/workouts/session/offline-workout";
 
@@ -20,7 +20,7 @@ export function stageExerciseEdit(session: FullWorkoutSession): () => Promise<Fu
   return async () => {
     if (hadPending) return syncOfflineSession(id);
     try {
-      const saved = await sendSessionExercises(id, session.exercises);
+      const saved = await sendStagedExercises(id, session.exercises, revision);
       if (getOfflineSession(id)?.revision === revision) clearOfflineSession(id);
       return saved;
     } catch (err) {

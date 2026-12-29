@@ -92,11 +92,11 @@ describe("saving an edited workout", () => {
   });
 
   it("does not clear a newer edit when an older request finishes", async () => {
-    const first = stageExerciseEdit(session({ name: "first" }));
-    localStorage.removeItem("sbase_offline_session_7");
-    await Bun.sleep(2);
-    saveOfflineSession(session({ name: "second" }));
-    await first();
+    respond = () => {
+      saveOfflineSession(session({ name: "second" }));
+      return session();
+    };
+    await stageExerciseEdit(session({ name: "first" }))();
     expect(getOfflineSession(7)?.session.name).toBe("second");
   });
 
