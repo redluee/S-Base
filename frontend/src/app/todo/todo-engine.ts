@@ -34,6 +34,8 @@ export interface TodoEngineDeps {
   storage: OfflineStorage | null;
   isOnline: () => boolean;
   events: () => TodoTransportEvents;
+  /** The tasks that the page was made with. */
+  initial?: TodoSnapshot | null;
   now?: () => string;
   retryDelayMs?: number;
 }
@@ -43,6 +45,9 @@ export interface TodoEngineStatus {
   pending: boolean;
 }
 
+type Result<T> = (v: OfflineView, id: number) => T | null;
+type WriteThrough<T> = (v: OfflineView, value: T, op: QueuedOp) => OfflineView;
+
 const REFRESH_DELAY_MS = 800;
 const RETRY_DELAY_MS = 15_000;
 
@@ -51,8 +56,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   const now = deps.now ?? (() => new Date().toISOString());
   const stored = createOfflineQueue<QueuedOp>(storage, TODO_QUEUE_KEY);
   let queue: QueueState = stored.load();
-  const cached = loadView(storage);
-  let view: OfflineView | null = cached && applyStoredQueue(cached, cached.changes, queue.ops, now());
+  let view = firstView();
   let frozen = 0;
   let flushing: Promise<void> | null = null;
   let networkDown = false;
@@ -60,9 +64,19 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let changes = 0;
   const running = new Set<Promise<unknown>>();
+  // On their way to the server. They are stored as well: the app may be closed before the answer is there.
+  let unanswered: QueuedOp[] = [];
   const inTurn = createTurns();
   let status: TodoEngineStatus = { offline: false, pending: queue.ops.length > 0 };
   const listeners = new Set<() => void>();
+
+  function firstView(): OfflineView | null {
+    const cached = loadView(storage);
+    if (deps.initial && deps.isOnline()) {
+      return applyQueue({ snapshot: deps.initial, trash: cached?.trash ?? [] }, queue.ops, now());
+    }
+    return cached && applyStoredQueue(cached, cached.changes, queue.ops, now());
+  }
 
   const computeStatus = (): TodoEngineStatus => ({
     offline: !deps.isOnline() || networkDown,
@@ -85,9 +99,10 @@ export function createTodoEngine(deps: TodoEngineDeps) {
       : null;
     emit();
   };
+  const store = () => stored.save([...queue.ops, ...unanswered], queue.idMap);
   const setQueue = (next: QueueState) => {
     queue = next;
-    stored.save(queue.ops, queue.idMap);
+    store();
     emit();
   };
   const setView = (next: OfflineView) => {
@@ -178,7 +193,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   async function sync(): Promise<void> {
     await flush();
     if (queue.ops.length > 0) await flush();
-    if (deps.isOnline() && queue.ops.length === 0) {
+    if (deps.isOnline() && (queue.ops.length === 0 || view)) {
       try {
         deps.events().onSnapshot?.(await fetchSnapshot());
       } catch (err) {
@@ -212,25 +227,29 @@ export function createTodoEngine(deps: TodoEngineDeps) {
     return value;
   }
 
-  function mutate<T>(
-    asked: QueuedOp,
-    result: (v: OfflineView, id: number) => T | null,
-    writeThrough: (v: OfflineView, value: T, op: QueuedOp) => OfflineView,
-  ): Promise<T> {
-    return inTurn(opTaskIds(asked), async () => {
-      const op = renameOp(asked, queue.idMap);
-      const later = () => queueOp(op, (v) => result(v, opTargetId(op)));
-      if (queue.ops.length > 0 || !deps.isOnline() || opTaskIds(op).some(isTempTaskId)) return later();
-      try {
-        const value = (await track(() => sendOp(api.tasks, op))) as T;
-        setNetworkDown(false);
-        if (view) setView(writeThrough(view, value, op));
-        return value;
-      } catch (err) {
-        if (failure(err) === "permanent") throw err;
-        return later();
-      }
-    });
+  function mutate<T>(asked: QueuedOp, result: Result<T>, writeThrough: WriteThrough<T>): Promise<T> {
+    const change = withKey(asked);
+    unanswered = [...unanswered, change];
+    store();
+    const settle = () => {
+      unanswered = unanswered.filter((other) => other !== change);
+      store();
+    };
+    return track(() => inTurn(opTaskIds(asked), () => perform(renameOp(change, queue.idMap), result, writeThrough).finally(settle)));
+  }
+
+  async function perform<T>(op: QueuedOp, result: Result<T>, writeThrough: WriteThrough<T>): Promise<T> {
+    const later = () => queueOp(op, (v) => result(v, opTargetId(op)));
+    if (queue.ops.length > 0 || !deps.isOnline() || opTaskIds(op).some(isTempTaskId)) return later();
+    try {
+      const value = (await sendOp(api.tasks, op)) as T;
+      setNetworkDown(false);
+      if (view) setView(writeThrough(view, value, op));
+      return value;
+    } catch (err) {
+      if (failure(err) === "permanent") throw err;
+      return later();
+    }
   }
 
   async function onlineOnly<T>(ids: number[], send: () => Promise<T>): Promise<T> {

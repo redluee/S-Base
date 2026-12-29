@@ -110,8 +110,9 @@ function setup(snapshot: TodoSnapshot, online = true) {
   const storage = memoryStorage();
   const remaps: [number, number][] = [];
   let synced = 0;
-  const again = () =>
+  const again = (initial?: TodoSnapshot) =>
     createTodoEngine({
+      initial,
       api,
       storage,
       isOnline: () => state.online,
@@ -228,6 +229,39 @@ describe("todo engine", () => {
     state.online = true;
     await engine.sync();
     expect(state.calls.slice(1)).toEqual(['update:501:{"notes":"typed"}', "complete:501"]);
+  });
+
+  test("a change survives closing the app before the server answered", async () => {
+    const { engine, again, state } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.slowRemove = new Promise(() => {});
+    void engine.transport.tasks.remove(2);
+    void engine.transport.tasks.undelete(2);
+    engine.dispose();
+    state.slowRemove = null;
+    await again().sync();
+    expect(state.calls).toEqual(["remove:2", "remove:2", "undelete:2"]);
+  });
+
+  test("the tasks of the page can be changed before the first refresh succeeded", async () => {
+    const { again, state } = setup(SNAPSHOT);
+    state.down = true;
+    const engine = again(SNAPSHOT);
+    expect((await engine.transport.tasks.complete(1)).completedCount).toBe(6);
+    state.down = false;
+    await engine.sync();
+    expect(state.calls).toEqual(["complete:1"]);
+  });
+
+  test("unsent changes from an earlier visit are shown on top of the tasks of the page", async () => {
+    const { engine, again, state } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.online = false;
+    await engine.transport.tasks.complete(1);
+    state.online = true;
+    state.down = true;
+    const next = again({ ...SNAPSHOT, tasks: [...SNAPSHOT.tasks, task(3, 2)] });
+    expect((await next.transport.snapshot()).tasks.map((t) => t.id)).toEqual([2, 3]);
   });
 
   test("changes to one task are sent one after the other, also when the first one fails", async () => {
