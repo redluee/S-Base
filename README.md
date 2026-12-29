@@ -46,7 +46,7 @@ Seeded users (development only): `admin` / `admin` and `tester` / `tester`.
 | Command | What |
 |---------|------|
 | `bun run test` | Backend and frontend tests (backend uses in-memory SQLite) |
-| `bun run test:all` | Tests + frontend ESLint |
+| `bun run test:all` | Tests, typechecks (backend and frontend), Biome and ESLint |
 | `bun run pre-push` | `test:all` + production build |
 | `bun run db:user` | User management CLI (create, pause, edit permissions) |
 | `bun run --cwd backend db:generate` | Generate a Drizzle migration after a schema change |
@@ -69,7 +69,7 @@ Create a `.env` (see `.env.example` for every option) or set the variables in yo
 
 | Variable | Purpose |
 |----------|---------|
-| `INTERNAL_AUTH_SECRET` | Shared secret for backend **and** Next.js server (used by `/api/auth/cf-login`). Generate with `openssl rand -hex 32`. The backend refuses to start without it. |
+| `INTERNAL_AUTH_SECRET` | Shared secret for backend **and** Next.js server (used by `/api/auth/cf-login`). Generate with `openssl rand -hex 32`. Without it the backend refuses every Cloudflare login. |
 | `ALLOWED_ORIGINS` | Comma-separated origins allowed for cross-origin API requests, e.g. `https://base.example.com`. Empty means same-origin only. |
 
 Optional: `DB_PATH`, `PORT` (default `3001`), `HOST` (default `127.0.0.1`), `BACKUP_DIR`, `BACKUP_KEEP` (default `14`), `API_URL`, `MC_SERVERS_DIR`, `DISCORD_BOT_TOKEN`, `N8N_INVOICE_EMAIL_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`.
@@ -82,15 +82,13 @@ bun run db:migrate
 
 Migrations are non-destructive; run them on every deploy. **Do not run `db:seed` in production** (it refuses unless `ALLOW_PROD_SEED=1`).
 
-The backend also refuses to start in production while `admin/admin` or `tester/tester` still work. Create a real user and remove or change the defaults:
+The backend logs a warning at startup in production while `admin/admin` or `tester/tester` still work. Create a real user and remove or change the defaults:
 
 ```bash
 bun run db:user create <username> <password> [email] [modules]
 bun run db:user change-password <username> <new-password>
 bun run db:user --help
 ```
-
-`ALLOW_DEFAULT_USERS=1` overrides the check. Only use it temporarily.
 
 ### 4. Start
 
