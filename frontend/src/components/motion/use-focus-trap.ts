@@ -23,18 +23,30 @@ export function cycleFocus(event: TabEvent, container: HTMLElement | null): void
 }
 
 // For a card or overlay that exists only while it is open: takes the focus, holds it, and
-// gives it back to what opened it. The container needs tabIndex={-1}.
+// gives it back to what opened it. The container needs tabIndex={-1}. After closing with a finger
+// or the mouse the opener gets no focus ring, also when something was typed in the card before.
 export function useFocusTrap(container: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const el = container.current;
     if (!el) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKeyDown = (event: KeyboardEvent) => cycleFocus(event, el);
+    let byPointer = false;
+    const onPointerDown = () => {
+      byPointer = true;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      byPointer = false;
+      cycleFocus(event, el);
+    };
     if (!el.contains(opener)) el.focus({ preventScroll: true });
     el.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown, true);
     return () => {
       el.removeEventListener("keydown", onKeyDown);
-      if (opener?.isConnected && !el.contains(opener)) opener.focus({ preventScroll: true });
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      const options: FocusOptions & { focusVisible?: boolean } = { preventScroll: true };
+      if (byPointer) options.focusVisible = false;
+      if (opener?.isConnected && !el.contains(opener)) opener.focus(options);
     };
   }, [container]);
 }
