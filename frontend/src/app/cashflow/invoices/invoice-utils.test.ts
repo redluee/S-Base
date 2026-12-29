@@ -8,7 +8,6 @@ import {
   invoiceHref,
   invoiceLine,
   invoiceMonths,
-  mailLabel,
   matchesStatus,
   openInvoices,
   paidIn,
@@ -222,19 +221,6 @@ describe("matchesStatus", () => {
     expect(matchesStatus("sent", "overdue")).toBe(false);
     expect(matchesStatus("paid", "open")).toBe(false);
     expect(matchesStatus("draft", "")).toBe(true);
-  });
-});
-
-describe("mailLabel", () => {
-  it("tells a first mail, another one and a reminder apart", () => {
-    const labels = [
-      invoice(1, { status: "draft" }),
-      invoice(1),
-      invoice(1, { mailedAt: day(1, 1) }),
-      invoice(1, { status: "overdue", mailedAt: day(1, 1) }),
-    ].map(mailLabel);
-    expect(new Set(labels).size).toBe(4);
-    expect(mailLabel(invoice(1, { status: "overdue", total: -10 }))).toBe(labels[1]);
   });
 });
 

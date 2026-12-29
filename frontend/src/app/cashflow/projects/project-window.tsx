@@ -57,7 +57,7 @@ export function ProjectWindow({ project, clientId, clients, tradeNames, onClose,
       title={t(project ? "Project bewerken" : "Nieuw project")}
       onClose={onClose}
       onSubmit={save}
-      submitLabel={t(project ? "Opslaan" : "Project aanmaken")}
+      submitLabel={t(project ? "Opslaan" : "Project toevoegen")}
       busy={saving}
       error={error}
     >

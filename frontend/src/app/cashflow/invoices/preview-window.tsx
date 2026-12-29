@@ -8,11 +8,11 @@ import type { CashflowInvoiceFull } from "@/lib/api";
 import { downloadBlob } from "@/lib/download";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { InfoWindow } from "../../form-window";
-import { SECONDARY_BUTTON } from "../../styles";
-import { InvoicePdf } from "../invoice-pdf";
-import { invoiceWarnings } from "../invoice-warnings";
-import { MissingList } from "../missing-list";
+import { InfoWindow } from "../form-window";
+import { SECONDARY_BUTTON } from "../styles";
+import { InvoicePdf } from "./invoice-pdf";
+import { invoiceWarnings } from "./invoice-warnings";
+import { MissingList } from "./missing-list";
 
 /** What the client will get, also before anything was saved, and that same PDF as a file. */
 export function PreviewWindow({ invoice, onClose }: { invoice: CashflowInvoiceFull; onClose: () => void }) {

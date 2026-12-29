@@ -44,7 +44,7 @@ export function TradeNameWindow({ tradeName, onClose, onSaved }: {
       title={t(tradeName ? "Handelsnaam bewerken" : "Nieuwe handelsnaam")}
       onClose={onClose}
       onSubmit={save}
-      submitLabel={t(tradeName ? "Opslaan" : "Handelsnaam aanmaken")}
+      submitLabel={t(tradeName ? "Opslaan" : "Handelsnaam toevoegen")}
       busy={saving}
       error={error}
     >

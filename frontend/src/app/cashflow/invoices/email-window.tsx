@@ -2,7 +2,9 @@
 
 import { invoicePdfFilename } from "@backend/shared/cashflow";
 import { Paperclip } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { useDiscardConfirm } from "@/components/ui/form-overlay";
 import { api, ApiError, type CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
@@ -17,7 +19,7 @@ import { emailText } from "./email-text";
 import { InvoicePdf } from "./invoice-pdf";
 import { invoiceWarnings } from "./invoice-warnings";
 import { type FilledElsewhere, MissingList } from "./missing-list";
-import { PreviewWindow } from "./new/preview-window";
+import { PreviewWindow } from "./preview-window";
 import { useWideScreen } from "./use-wide-screen";
 
 interface Mail {
@@ -69,6 +71,8 @@ export function EmailWindow({ invoice: opened, reminder = false, onClose, onEdit
   const [previewing, setPreviewing] = useState(false);
   const isWide = useWideScreen();
   const { saving, error, run } = useSaving();
+  const router = useRouter();
+  const { confirmDiscard, dialog } = useDiscardConfirm();
   const warnings = useMemo(() => invoiceWarnings(invoice), [invoice]);
   const earlier = earlierMail(invoice);
 
@@ -81,6 +85,13 @@ export function EmailWindow({ invoice: opened, reminder = false, onClose, onEdit
     setInvoice(next);
     setErrors({});
     onFilled?.(next);
+  }
+
+  /** The rest of the invoice is filled in on its form, where this mail is gone. */
+  async function editInvoice() {
+    if (Object.keys(typed).length > 0 && !(await confirmDiscard())) return;
+    if (onEdit) onEdit();
+    else router.push(`/cashflow/invoices/new?edit=${invoice.id}`);
   }
 
   function send() {
@@ -119,7 +130,7 @@ export function EmailWindow({ invoice: opened, reminder = false, onClose, onEdit
     >
       <div className={cn("grid gap-6", isWide && "grid-cols-[minmax(0,26rem)_minmax(0,1fr)]")}>
         <div className="flex min-w-0 flex-col gap-4">
-          <MissingList warnings={warnings} invoice={invoice} onEdit={onEdit} onFilled={filled} {...elsewhere} />
+          <MissingList warnings={warnings} invoice={invoice} onEdit={() => void editInvoice()} onFilled={filled} {...elsewhere} />
           {earlier && <p className="text-fin-meta font-medium text-fin-muted">{earlier}</p>}
           <Field label={t("Aan")} error={errors.to}>
             <TextInput
@@ -158,6 +169,7 @@ export function EmailWindow({ invoice: opened, reminder = false, onClose, onEdit
           </section>
         )}
       </div>
+      {dialog}
       {previewing && <PreviewWindow invoice={invoice} onClose={() => setPreviewing(false)} />}
     </FormWindow>
   );

@@ -1,4 +1,4 @@
-import { type InvoiceStatus, isOpenInvoice, isReminder, sumAmounts } from "@backend/shared/cashflow";
+import { type InvoiceStatus, isOpenInvoice, sumAmounts } from "@backend/shared/cashflow";
 import { daysBetween, parseDateString, today } from "@backend/shared/dates";
 import type { CashflowInvoiceFull, CashflowInvoiceSummary } from "@/lib/api";
 import { t } from "@/lib/lang";
@@ -230,13 +230,6 @@ export function statusDetail(
 export function earlyPaymentHint(datePaid: string, dateCreated: number | null): string {
   const isEarly = datePaid !== "" && dateCreated !== null && datePaid < today(new Date(dateCreated));
   return isEarly ? t("cashflow.paidBeforeInvoice", { date: formatDate(dateCreated, "long") }) : "";
-}
-
-/** What mailing this invoice amounts to now. */
-export function mailLabel(inv: Pick<CashflowInvoiceSummary, "status" | "total" | "mailedAt">): string {
-  if (isReminder(inv)) return t("cashflow.sendReminder");
-  if (inv.status === "draft") return t("Versturen");
-  return t(inv.mailedAt ? "cashflow.sendAgain" : "cashflow.sendByMail");
 }
 
 /** The invoices that need an answer: longest overdue first, then the ones that are due soonest. */
