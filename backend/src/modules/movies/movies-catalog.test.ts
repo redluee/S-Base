@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeAll, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { movies } from "../../context";
+import { setupTestDb } from "../../test-utils";
 import { CatalogConnection } from "./catalog-db";
 import { ftsPrefixQuery, MoviesCatalog } from "./movies-catalog";
 import { MoviesProviders } from "./movies-providers";
@@ -11,6 +12,10 @@ import { createTestCatalog } from "./test-catalog";
 
 const dirs: string[] = [];
 const connections: CatalogConnection[] = [];
+
+beforeAll(async () => {
+  await setupTestDb();
+});
 
 afterEach(() => {
   for (const connection of connections.splice(0)) connection.close();
