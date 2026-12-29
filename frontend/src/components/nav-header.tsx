@@ -42,7 +42,7 @@ export function NavHeader({ user, search }: { user: AuthUser; search?: ReactNode
               className="flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-(--module-color) transition-colors hover:bg-(--module-color)/15 [&_svg]:size-3.5"
             >
               <ModuleIcon id={current.id} />
-              <span className="hidden xs:inline">{t(current.title)}</span>
+              <span className="hidden sm:inline">{t(current.title)}</span>
             </Link>
           )}
         </div>
