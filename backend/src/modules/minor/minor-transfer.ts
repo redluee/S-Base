@@ -3,10 +3,10 @@ import db from "../../db/client";
 import { requireOwnedSprint } from "./minor-ownership";
 import { minorFeedbackEntries, minorSprints, minorStories } from "../../db/schema";
 import type { MinorSprint, MinorSprintExportData, MinorSprintExportStory, MinorSprintFull } from "../../types/shared";
-import { NotFoundError } from "../../utils/errors";
+import { NotFoundError, ValidationError } from "../../utils/errors";
 import type { MinorEvaluations } from "./minor-evaluations";
 import type { MinorFeedback } from "./minor-feedback";
-import { today } from "../../shared/dates";
+import { isCalendarDate, today } from "../../shared/dates";
 import { calculateSprintStatus, DEFAULT_SPRINT_DAYS } from "../../shared/minor";
 import {
   isRecord,
@@ -24,6 +24,20 @@ import type { MinorStories } from "./minor-stories";
 function pickText(...values: unknown[]): string | undefined {
   const found = values.find((v) => v !== undefined && v !== null);
   return found === undefined ? undefined : String(found).trim();
+}
+
+function dateOr(value: unknown, fallback: string): string {
+  if (!value) return fallback;
+  const date = String(value).trim();
+  if (!isCalendarDate(date)) throw new ValidationError("minor.invalidDate");
+  return date;
+}
+
+const SPRINT_CONTENT_KEYS = ["stories", "feedback", "selfEvaluations", "teacherAssessments", "reflection"];
+
+function requireSprintData(data: JsonRecord) {
+  if (data.sprintNumber == null && !SPRINT_CONTENT_KEYS.some((key) => data[key] != null))
+    throw new ValidationError("minor.importNoSprint");
 }
 
 export class MinorTransfer {
@@ -106,16 +120,15 @@ export class MinorTransfer {
     const customNumber = pickText(rawData.customSprintNumber, data.customSprintNumber, data.sprintNumber) ?? "";
     const resolvedTargetId = Number(targetSprintId ?? rawData.targetSprintId ?? data.targetSprintId);
 
-    let sprintId: number;
-    if (resolvedTargetId > 0) {
-      const existing = this.requireTarget(resolvedTargetId, userId);
-      sprintId = existing.id;
-      if (shouldOverwrite) this.overwriteSprint(userId, existing, data, customName, customNumber);
-    } else {
-      sprintId = this.createImportedSprint(userId, data, customName, customNumber).id;
-    }
+    const existing = resolvedTargetId > 0 ? this.requireTarget(resolvedTargetId, userId) : null;
+    requireSprintData(data);
 
-    this.importChildren(userId, sprintId, data);
+    const sprintId = db.transaction(() => {
+      if (existing && shouldOverwrite) this.overwriteSprint(userId, existing, data, customName, customNumber);
+      const id = existing?.id ?? this.createImportedSprint(userId, data, customName, customNumber).id;
+      this.importChildren(userId, id, data);
+      return id;
+    });
     return this.sprints.getById(sprintId, userId);
   }
 
@@ -129,16 +142,16 @@ export class MinorTransfer {
   }
 
   private resolveDates(userId: number, data: JsonRecord, fallbackStart: string, fallbackDuration: number) {
-    const startDate = data.startDate ? String(data.startDate).trim() : fallbackStart;
+    const startDate = dateOr(data.startDate, fallbackStart);
     const durationDays =
       typeof data.durationDays === "number" && data.durationDays > 0 ? data.durationDays : fallbackDuration;
     const calc = this.schedule.calculateSprintDates(userId, startDate, durationDays);
-    const endDate = data.endDate ? String(data.endDate).trim() : calc.endDate;
+    const endDate = dateOr(data.endDate, calc.endDate);
     return {
       startDate,
       durationDays,
       endDate,
-      showAndGrowDate: data.showAndGrowDate ? String(data.showAndGrowDate).trim() : calc.showAndGrowDate,
+      showAndGrowDate: dateOr(data.showAndGrowDate, calc.showAndGrowDate),
       extendedDays: typeof data.extendedDays === "number" ? data.extendedDays : calc.extendedDays,
       extensionReason:
         data.extensionReason !== undefined ? (data.extensionReason as string | null) : calc.extensionReason,
@@ -202,7 +215,7 @@ export class MinorTransfer {
     if (Array.isArray(data.feedback)) {
       data.feedback.forEach((raw, index) => {
         const entry = parseFeedback(raw, index);
-        if (entry) this.feedback.add(sprintId, userId, entry);
+        if (entry) this.feedback.insert(sprintId, entry);
       });
     }
 

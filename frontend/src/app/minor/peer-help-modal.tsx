@@ -42,7 +42,7 @@ export function PeerHelpModal({
       sprintId,
       peerName: peerName.trim(),
       description: description.trim(),
-      links: links.trim() || undefined,
+      links: links.trim() || null,
     };
     try {
       onSaved(entry ? await api.minor.peerHelp.update(entry.id, data) : await api.minor.peerHelp.create(data));

@@ -5,6 +5,7 @@ import { Download, Copy, Upload, AlertTriangle, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import { api, apiErrorMessage, type MinorSprint, type MinorSprintFull } from "@/lib/api";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
+import { readImportFile, type ImportedSprint } from "./sprint-import-data";
 
 interface MinorSprintImportModalProps {
   isOpen: boolean;
@@ -14,6 +15,8 @@ interface MinorSprintImportModalProps {
   currentSprintName?: string;
   sprints?: MinorSprint[];
 }
+
+class ArchiveError extends Error {}
 
 export function MinorSprintImportModal({
   isOpen,
@@ -44,36 +47,17 @@ export function MinorSprintImportModal({
     }
   }, [isOpen, sprints]);
 
-  const detectedSprint = useMemo(() => {
-    if (!jsonText.trim()) return null;
-    try {
-      const parsed = JSON.parse(jsonText);
-      const data =
-        parsed && typeof parsed === "object" && (parsed as { sprint?: unknown }).sprint && typeof (parsed as { sprint?: unknown }).sprint === "object"
-          ? (parsed as { sprint: Record<string, unknown> }).sprint
-          : (parsed as Record<string, unknown>);
-      if (!data || typeof data !== "object") return null;
+  const file = useMemo(() => readImportFile(jsonText), [jsonText]);
+  const sprintsInFile = file.kind === "sprints" ? file.sprints : [];
+  const single = sprintsInFile.length === 1 ? sprintsInFile[0] : null;
 
-      const sprintNumber = typeof data.sprintNumber === "string" ? data.sprintNumber.trim() : "";
-      const storiesCount = Array.isArray(data.stories) ? data.stories.length : 0;
-      const isStoryPayload = Boolean(data.storyTypeCode && !data.stories && !data.sprintNumber);
-
-      return { data, sprintNumber, storiesCount, isStoryPayload };
-    } catch {
-      return null;
-    }
-  }, [jsonText]);
-
-  const overlappingSprint = useMemo(() => {
-    if (!detectedSprint || !detectedSprint.sprintNumber) return null;
-    const numberLower = detectedSprint.sprintNumber.toLowerCase();
-    return (
-      existingSprints.find((s) => {
-        if (currentSprintId && s.id === currentSprintId) return false;
-        return s.sprintNumber.trim().toLowerCase() === numberLower;
-      }) || null
-    );
-  }, [detectedSprint, existingSprints, currentSprintId]);
+  const overlappingSprint =
+    (single?.sprintNumber &&
+      existingSprints.find(
+        (s) =>
+          s.id !== currentSprintId && s.sprintNumber.trim().toLowerCase() === single.sprintNumber.toLowerCase()
+      )) ||
+    null;
 
   if (!isOpen) return null;
 
@@ -118,6 +102,43 @@ export function MinorSprintImportModal({
     }
   }
 
+  async function importSingle({ data }: ImportedSprint): Promise<MinorSprintFull> {
+    if (overlappingSprint && conflictAction === "overwrite") {
+      return api.minor.sprints.import(data, overlappingSprint.id, { overwrite: true });
+    }
+    if (overlappingSprint) return importAsNew(data);
+    return api.minor.sprints.import(data, importTarget === "current" ? currentSprintId : undefined);
+  }
+
+  async function importAsNew(data: Record<string, unknown>): Promise<MinorSprintFull> {
+    const { nextNumber } = await api.minor.sprints.nextNumber();
+    return api.minor.sprints.import(data, undefined, {
+      customSprintNumber: nextNumber,
+      customName: `Sprint ${nextNumber}`,
+    });
+  }
+
+  async function importArchive(sprints: ImportedSprint[]): Promise<MinorSprintFull> {
+    const taken = new Set(existingSprints.map((s) => s.sprintNumber.trim().toLowerCase()));
+    let last: MinorSprintFull | undefined;
+    for (const [index, { data, name, sprintNumber }] of sprints.entries()) {
+      try {
+        last = await (taken.has(sprintNumber.toLowerCase()) ? importAsNew(data) : api.minor.sprints.import(data));
+        taken.add(last.sprintNumber.trim().toLowerCase());
+      } catch (err) {
+        throw new ArchiveError(
+          t("minor.importStopped", {
+            done: String(index),
+            count: String(sprints.length),
+            name,
+            error: apiErrorMessage(err, "minor.actionFailed"),
+          })
+        );
+      }
+    }
+    return last!;
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!jsonText.trim()) {
@@ -125,7 +146,7 @@ export function MinorSprintImportModal({
       return;
     }
 
-    if (detectedSprint?.isStoryPayload) {
+    if (file.kind === "story") {
       setError(
         t(
           "Dit bestand bevat een losse user story in plaats van een sprint. Gebruik de story importknop op een sprintpagina."
@@ -133,17 +154,8 @@ export function MinorSprintImportModal({
       );
       return;
     }
-
-    let parsedData: unknown;
-    try {
-      parsedData = JSON.parse(jsonText);
-    } catch {
+    if (file.kind === "invalid") {
       setError(t("Ongeldig JSON-formaat. Controleer de syntax."));
-      return;
-    }
-
-    if (!parsedData || typeof parsedData !== "object") {
-      setError(t("Ongeldige JSON structuur."));
       return;
     }
 
@@ -151,31 +163,12 @@ export function MinorSprintImportModal({
     setError(null);
 
     try {
-      let result: MinorSprintFull;
-
-      if (overlappingSprint) {
-        if (conflictAction === "overwrite") {
-          result = await api.minor.sprints.import(parsedData, overlappingSprint.id, {
-            overwrite: true,
-          });
-        } else {
-          const { nextNumber } = await api.minor.sprints.nextNumber();
-          result = await api.minor.sprints.import(parsedData, undefined, {
-            customSprintNumber: nextNumber,
-            customName: `Sprint ${nextNumber}`,
-          });
-        }
-      } else {
-        const targetId = importTarget === "current" && currentSprintId ? currentSprintId : undefined;
-        result = await api.minor.sprints.import(parsedData, targetId);
-      }
-
+      const result = single ? await importSingle(single) : await importArchive(sprintsInFile);
       setJsonText("");
       onSuccess(result);
       onClose();
     } catch (err: unknown) {
-      setError(apiErrorMessage(err, "minor.actionFailed"));
-      setError(apiErrorMessage(err, "Fout bij importeren van sprint."));
+      setError(err instanceof ArchiveError ? err.message : apiErrorMessage(err, "Fout bij importeren van sprint."));
     } finally {
       setIsImporting(false);
     }
@@ -297,6 +290,12 @@ export function MinorSprintImportModal({
               />
             </div>
           </div>
+
+          {sprintsInFile.length > 1 && (
+            <p className="rounded-xl border border-white/5 bg-zinc-950 p-3 text-xs text-zinc-300">
+              {t("minor.importCount", { count: String(sprintsInFile.length) })}
+            </p>
+          )}
 
           {overlappingSprint && (
             <div className="p-3.5 rounded-xl bg-zinc-950 border border-amber-500/30 space-y-3 animate-in fade-in duration-150">

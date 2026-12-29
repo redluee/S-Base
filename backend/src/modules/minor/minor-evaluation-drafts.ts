@@ -14,8 +14,10 @@ export class MinorEvaluationDrafts {
 
     for (const lu of LEARNING_OUTCOMES) {
       const draft = draftArgumentation(lu, sprint.stories);
-      const defaultLevel = draft ? "V" : "-";
-      const argumentation = draft ?? noStoriesArgumentation(lu);
+      const placeholder = noStoriesArgumentation(lu);
+      const realized = sprint.stories.some((s) => s.status === "done" && s.learningOutcomes.includes(lu));
+      const defaultLevel = realized ? "V" : "-";
+      const argumentation = draft ?? placeholder;
 
       const existing = db
         .select()
@@ -23,11 +25,12 @@ export class MinorEvaluationDrafts {
         .where(and(eq(minorSelfEvaluations.sprintId, sprintId), eq(minorSelfEvaluations.learningOutcome, lu)))
         .get();
       if (existing) {
+        const written = existing.argumentation?.trim();
         const updated = db
           .update(minorSelfEvaluations)
           .set({
-            level: defaultLevel,
-            argumentation,
+            level: existing.level === "-" ? defaultLevel : existing.level,
+            argumentation: written && written !== placeholder ? existing.argumentation : argumentation,
             updatedAt: sql`CURRENT_TIMESTAMP`,
           })
           .where(eq(minorSelfEvaluations.id, existing.id))

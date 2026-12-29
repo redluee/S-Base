@@ -21,6 +21,8 @@ import {
   type PresentationLayout,
   type PresentationListStyle,
 } from "./presentation-editor-utils";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { useActionError } from "@/lib/use-action-error";
 import { BulletsBlock, DocumentsBlock, ImagesBlock, WebsitesBlock } from "./presentation-editor-blocks";
 
 interface PresentationStoryEditorProps {
@@ -53,6 +55,7 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
   const [uploadingPdf, setUploadingPdf] = useState<boolean>(false);
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const { error, report, clear } = useActionError();
 
   const [expandedBlocks, setExpandedBlocks] = useState<Record<EditorBlockKey, boolean>>(() => {
     const hasBullets = Boolean(
@@ -88,7 +91,7 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
       ]);
       setExpandedBlocks((prev) => ({ ...prev, documents: true }));
     } catch (err) {
-      console.error("PDF upload failed:", err);
+      report(err, "minor.uploadFailed");
     } finally {
       setUploadingPdf(false);
     }
@@ -107,7 +110,7 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
       ]);
       setExpandedBlocks((prev) => ({ ...prev, images: true }));
     } catch (err) {
-      console.error("Image upload failed:", err);
+      report(err, "minor.uploadFailed");
     } finally {
       setUploadingImage(false);
     }
@@ -115,14 +118,15 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    clear();
     setIsSaving(true);
     try {
       await onSave(
-        buildPresentationPayload({ enabled, layout, listStyle, bullets, websites, documents, images })
+        buildPresentationPayload(initialData, { enabled, layout, listStyle, bullets, websites, documents, images })
       );
       onClose();
     } catch (err) {
-      console.error("Failed to save presentation data:", err);
+      report(err, "minor.slideSaveFailed");
     } finally {
       setIsSaving(false);
     }
@@ -269,6 +273,7 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
             onImageUpload={handleImageUpload}
           />
 
+          <InlineAlert>{error}</InlineAlert>
 
           <div className="pt-3 border-t border-white/10 flex items-center justify-end gap-2">
             <button

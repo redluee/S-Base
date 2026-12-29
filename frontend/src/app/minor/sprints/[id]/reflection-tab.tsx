@@ -10,7 +10,7 @@ interface ReflectionTabProps {
 }
 
 export function ReflectionTab({ data }: ReflectionTabProps) {
-  const { teacherAssessments, setTeacherAssessments, refDate, setRefDate, whatLearned, setWhatLearned, whatRetained, setWhatRetained, whatChange, setWhatChange, savingReflection, refSaveSuccess, handleSaveReflection } = data;
+  const { teacherAssessments, setTeacherAssessments, reflection, setReflection, savingReflection, refSaveSuccess, handleSaveReflection } = data;
   return (
     <>
       <form onSubmit={handleSaveReflection} className="p-6 rounded-2xl bg-zinc-900/80 border border-white/10 space-y-5">
@@ -41,8 +41,8 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
             <label className="block text-zinc-400 mb-1">{t("Datum van reflectie")}</label>
             <input
               type="date"
-              value={refDate}
-              onChange={(e) => setRefDate(e.target.value)}
+              value={reflection.date}
+              onChange={(e) => setReflection({ date: e.target.value })}
               className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
@@ -54,8 +54,8 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
             </label>
             <textarea
               rows={3}
-              value={whatLearned}
-              onChange={(e) => setWhatLearned(e.target.value)}
+              value={reflection.whatLearned}
+              onChange={(e) => setReflection({ whatLearned: e.target.value })}
               placeholder={t("Nieuwe technieken, methodieken, inzichten of feedback...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />
@@ -67,8 +67,8 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
             </label>
             <textarea
               rows={3}
-              value={whatRetained}
-              onChange={(e) => setWhatRetained(e.target.value)}
+              value={reflection.whatRetained}
+              onChange={(e) => setReflection({ whatRetained: e.target.value })}
               placeholder={t("Werkwijzen, structuur of routines die goed werkten...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />
@@ -80,8 +80,8 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
             </label>
             <textarea
               rows={3}
-              value={whatChange}
-              onChange={(e) => setWhatChange(e.target.value)}
+              value={reflection.whatChange}
+              onChange={(e) => setReflection({ whatChange: e.target.value })}
               placeholder={t("Aanpassingen in planning, communicatie of voorbereiding voor de volgende sprint...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />

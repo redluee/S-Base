@@ -264,16 +264,7 @@ export function SprintPresentation({
 
   async function handleSaveStoryPresentation(data: MinorStoryPresentationData) {
     if (!editingStory) return;
-    try {
-      const updated = await api.minor.stories.update(editingStory.id, {
-        presentationData: data,
-      });
-      if (updated && onStoryUpdated) {
-        onStoryUpdated(updated);
-      }
-    } catch (err) {
-      console.error("Failed to update story presentation:", err);
-    }
+    onStoryUpdated?.(await api.minor.stories.update(editingStory.id, { presentationData: data }));
   }
 
 

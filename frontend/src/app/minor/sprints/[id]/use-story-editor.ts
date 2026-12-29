@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import type { MinorSprintFull, MinorStory, MinorStoryType } from "@/lib/api";
 
-export function useStoryEditor(sprint: MinorSprintFull, setSprint: React.Dispatch<React.SetStateAction<MinorSprintFull>>, storyTypes: MinorStoryType[], reloadSprint: (keepLocalEvals?: boolean) => Promise<void>, setViewingStoryId: (id: number | null) => void, report: (err: unknown, fallbackKey: string) => void) {
+export function useStoryEditor(sprint: MinorSprintFull, setSprint: React.Dispatch<React.SetStateAction<MinorSprintFull>>, storyTypes: MinorStoryType[], reloadSprint: () => Promise<void>, setViewingStoryId: (id: number | null) => void, report: (err: unknown, fallbackKey: string) => void) {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [isStoryModalOpen, setIsStoryModalOpen] = useState(false);
 
@@ -106,11 +106,11 @@ export function useStoryEditor(sprint: MinorSprintFull, setSprint: React.Dispatc
     try {
       const payload = {
         storyTypeCode,
-        storyNumber: storyNumber.trim() || undefined,
+        storyNumber: storyNumber.trim() || null,
         title: storyTitle.trim(),
-        asA: asA.trim() || undefined,
-        iWant: iWant.trim() || undefined,
-        soThat: soThat.trim() || undefined,
+        asA: asA.trim() || null,
+        iWant: iWant.trim() || null,
+        soThat: soThat.trim() || null,
         learningOutcomes: selectedLUs,
         status: storyStatus,
         acceptanceCriteria: acceptanceCriteria.filter((c) => c.text.trim()),

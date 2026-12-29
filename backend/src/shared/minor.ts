@@ -17,6 +17,8 @@ export const TEACHER_ASSESSMENTS = ["V", "O", "-"] as const;
 export type TeacherAssessment = (typeof TEACHER_ASSESSMENTS)[number];
 
 export const DEFAULT_SPRINT_DAYS = 14;
+export const MAX_SPRINT_DAYS = 365;
+export const MAX_VACATION_DAYS = 366;
 export const FEW_LEARNING_OUTCOMES = 3;
 
 export function isLearningOutcome(value: unknown): value is LearningOutcome {

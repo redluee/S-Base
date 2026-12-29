@@ -10,12 +10,11 @@ import { LEARNING_OUTCOME_INFO, LEARNING_OUTCOMES, SPRINT_NUMBERS } from "../lea
 export const LU_MASTER_DEFINITIONS = LEARNING_OUTCOMES.map((lu) => ({ lu, ...LEARNING_OUTCOME_INFO[lu] }));
 
 export function findSprintByNumber(sprints: MinorSprintFull[], targetNum: number): MinorSprintFull | undefined {
-  return sprints.find((s) => {
-    const rawNum = s.sprintNumber ? parseInt(s.sprintNumber.replace(/\D/g, ""), 10) : NaN;
-    if (!isNaN(rawNum) && rawNum === targetNum) return true;
-    const nameNum = s.name ? parseInt(s.name.replace(/\D/g, ""), 10) : NaN;
-    return !isNaN(nameNum) && nameNum === targetNum;
-  });
+  const numberIn = (text: string | null) => Number(text?.match(/\d+/)?.[0] ?? NaN);
+  return (
+    sprints.find((s) => numberIn(s.sprintNumber) === targetNum) ??
+    sprints.find((s) => Number.isNaN(numberIn(s.sprintNumber)) && numberIn(s.name) === targetNum)
+  );
 }
 
 export function resolveSprintLuLevel(sprint: MinorSprintFull | undefined, lu: number): LearningOutcomeLevel {

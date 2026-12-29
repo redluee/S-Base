@@ -148,4 +148,34 @@ describe("MinorTransfer", () => {
     expect(renamed.name).toBe("Sprint 1 (kopie)");
     expect(renamed.stories.length).toBe(1);
   });
+
+  it("undoes the whole import when one part is invalid", () => {
+    const sprint = minor.sprints.create(adminId, { sprintNumber: "9", startDate: "2026-09-07" });
+    minor.stories.create(adminId, sprint.id, { title: "Keep me" });
+    const broken = { sprintNumber: "9", stories: [{ title: "New" }], reflection: { date: {}, whatLearned: "x" } };
+    const saveReflection = minor.feedback.saveReflection;
+    minor.feedback.saveReflection = () => {
+      throw new Error("disk full");
+    };
+    expect(() => minor.transfer.importSprint(adminId, broken, sprint.id, true)).toThrow("disk full");
+    const count = minor.sprints.list(adminId).length;
+    expect(() => minor.transfer.importSprint(adminId, broken)).toThrow("disk full");
+    minor.feedback.saveReflection = saveReflection;
+    expect(minor.sprints.list(adminId)).toHaveLength(count);
+    expect(minor.sprints.getById(sprint.id, adminId).stories.map((s) => s.title)).toEqual(["Keep me"]);
+  });
+
+  it("imports feedback without an action and refuses data without a sprint", () => {
+    const imported = minor.transfer.importSprint(adminId, {
+      sprintNumber: "10",
+      feedback: [{ fromWhom: "Peer", feedback: "Nice" }],
+    });
+    expect(imported.feedback[0]).toMatchObject({ fromWhom: "Peer", feedback: "Nice", action: "" });
+    for (const data of [{}, { 0: { sprintNumber: "1" } }, { hello: "world" }]) {
+      expect(() => minor.transfer.importSprint(adminId, data)).toThrow("minor.importNoSprint");
+    }
+    expect(() => minor.transfer.importSprint(adminId, { sprintNumber: "11", endDate: "soon" })).toThrow(
+      "minor.invalidDate",
+    );
+  });
 });

@@ -66,7 +66,11 @@ export function buildInitialImages(initialData: MinorStoryPresentationData): Pre
   return (initialData.images || []).filter((img) => isImageUrl(img.url));
 }
 
-export function buildPresentationPayload(state: PresentationEditorState): MinorStoryPresentationData {
+/** Fields the editor does not show (notes, summary) are taken over from `initialData`. */
+export function buildPresentationPayload(
+  initialData: MinorStoryPresentationData,
+  state: PresentationEditorState
+): MinorStoryPresentationData {
   const { enabled, layout, listStyle, bullets, websites, documents, images } = state;
   const cleanWebsites: MinorStoryPresentationLink[] = [
     ...websites
@@ -99,6 +103,7 @@ export function buildPresentationPayload(state: PresentationEditorState): MinorS
   }
 
   return {
+    ...initialData,
     enabled,
     layout,
     listStyle,
