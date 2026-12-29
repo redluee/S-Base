@@ -51,8 +51,8 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
 
           <form onSubmit={onSubmit} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 gap-3">
-              <div>
-                <label className="block text-zinc-400 mb-1">{t("Sprintnummer")}</label>
+              <label className="block">
+                <span className="block text-zinc-400 mb-1">{t("Sprintnummer")}</span>
                 <input
                   type="text"
                   placeholder={t("bijv. 1 of 2b")}
@@ -61,12 +61,12 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                   className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
                   required
                 />
-              </div>
+              </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-zinc-400 mb-1">{t("Startdatum")}</label>
+              <label className="block">
+                <span className="block text-zinc-400 mb-1">{t("Startdatum")}</span>
                 <input
                   type="date"
                   value={startDate}
@@ -74,9 +74,9 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                   className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
                   required
                 />
-              </div>
-              <div>
-                <label className="block text-zinc-400 mb-1">{t("Sprintlengte (dagen)")}</label>
+              </label>
+              <label className="block">
+                <span className="block text-zinc-400 mb-1">{t("Sprintlengte (dagen)")}</span>
                 <input
                   type="number"
                   min={1}
@@ -86,7 +86,7 @@ export function SprintFormModal({ editingSprint, sprintNumber, setSprintNumber, 
                   className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-brand"
                   required
                 />
-              </div>
+              </label>
             </div>
 
             {calculatedDates && (() => {

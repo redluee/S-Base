@@ -280,6 +280,7 @@ export function MinorSprintImportModal({
             >
               <textarea
                 rows={9}
+                aria-label={t("minor.importJson")}
                 value={jsonText}
                 onChange={(e) => {
                   setJsonText(e.target.value);

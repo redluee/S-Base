@@ -48,8 +48,8 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
 
         <form onSubmit={handleSaveStory} className="space-y-5 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">{t("Story Type")}</label>
+            <label className="block">
+              <span className="block text-xs font-semibold text-zinc-300 mb-1.5">{t("Story Type")}</span>
               <select
                 value={storyTypeCode}
                 onChange={(e) => {
@@ -78,9 +78,9 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
               >
                 <StoryTypeOptions storyTypes={storyTypes} />
               </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">{t("Story nummer")}</label>
+            </label>
+            <label className="block">
+              <span className="block text-xs font-semibold text-zinc-300 mb-1.5">{t("Story nummer")}</span>
               <input
                 type="text"
                 placeholder={t("bijv. US 1.1")}
@@ -88,9 +88,9 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                 onChange={(e) => setStoryNumber(e.target.value)}
                 className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-brand"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">{t("Titel")}</label>
+            </label>
+            <label className="block">
+              <span className="block text-xs font-semibold text-zinc-300 mb-1.5">{t("Titel")}</span>
               <input
                 type="text"
                 placeholder={t("Korte omschrijving")}
@@ -99,7 +99,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                 className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
                 required
               />
-            </div>
+            </label>
           </div>
 
           {/* Template fields: Als / Wil ik / Zodat */}
@@ -109,8 +109,8 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
               <span>{t("User Story Template")}</span>
             </div>
             <div className="space-y-2.5">
-              <div>
-                <label className="block text-zinc-400 text-xs font-medium mb-1">{t("Als [rol]")}</label>
+              <label className="block">
+                <span className="block text-zinc-400 text-xs font-medium mb-1">{t("Als [rol]")}</span>
                 <input
                   type="text"
                   placeholder={t("bijv. beheerder, gebruiker...")}
@@ -118,9 +118,9 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                   onChange={(e) => setAsA(e.target.value)}
                   className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
                 />
-              </div>
-              <div>
-                <label className="block text-zinc-400 text-xs font-medium mb-1">{t("Wil ik [wens]")}</label>
+              </label>
+              <label className="block">
+                <span className="block text-zinc-400 text-xs font-medium mb-1">{t("Wil ik [wens]")}</span>
                 <input
                   type="text"
                   placeholder={t("bijv. kunnen inloggen met wachtwoord...")}
@@ -128,9 +128,9 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                   onChange={(e) => setIWant(e.target.value)}
                   className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
                 />
-              </div>
-              <div>
-                <label className="block text-zinc-400 text-xs font-medium mb-1">{t("Zodat [doel]")}</label>
+              </label>
+              <label className="block">
+                <span className="block text-zinc-400 text-xs font-medium mb-1">{t("Zodat [doel]")}</span>
                 <input
                   type="text"
                   placeholder={t("bijv. alleen geautoriseerde personen toegang hebben...")}
@@ -138,7 +138,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                   onChange={(e) => setSoThat(e.target.value)}
                   className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-brand"
                 />
-              </div>
+              </label>
             </div>
           </div>
 
@@ -180,8 +180,8 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">{t("Status")}</label>
+          <label className="block">
+            <span className="block text-xs font-semibold text-zinc-300 mb-1.5">{t("Status")}</span>
             <select
               value={storyStatus}
               onChange={(e) => setStoryStatus(e.target.value as StoryStatus)}
@@ -191,7 +191,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
               <option value="in_progress">{t("Bezig")}</option>
               <option value="done">{t("Voltooid")}</option>
             </select>
-          </div>
+          </label>
 
           <StoryEditCriteria editor={editor} />
 

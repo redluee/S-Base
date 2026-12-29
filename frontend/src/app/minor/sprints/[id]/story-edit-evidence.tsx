@@ -44,6 +44,7 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
               <div key={idx} className="p-2.5 rounded-xl bg-zinc-900/60 border border-white/5 space-y-2 sm:space-y-0 sm:grid sm:grid-cols-4 sm:gap-2 sm:items-center">
                 <div className="flex items-center gap-2">
                   <select
+                    aria-label={t("Type")}
                     value={ev.type}
                     onChange={(e) => {
                       const val = e.target.value as "link" | "github" | "document" | "app";
@@ -62,12 +63,12 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
                     type="button"
                     onClick={() => setEvidenceList((prev) => prev.filter((_, i) => i !== idx))}
                     className="sm:hidden text-zinc-400 hover:text-red-400 p-2 rounded hover:bg-white/5 cursor-pointer transition-colors"
-                    title={t("Verwijderen")}
+                    aria-label={t("Verwijderen")}
                   >
                     ✕
                   </button>
                 </div>
-                <input
+                <input aria-label={t("Titel/Omschrijving")}
                   type="text"
                   placeholder={t("Titel/Omschrijving")}
                   value={ev.title}
@@ -82,6 +83,7 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
                 <input
                   type="text"
                   placeholder="https://... of /api/uploads/..."
+                  aria-label={t("Link")}
                   value={ev.url}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -96,7 +98,7 @@ export function StoryEditEvidence({ editor }: StoryEditEvidenceProps) {
                     type="button"
                     onClick={() => setEvidenceList((prev) => prev.filter((_, i) => i !== idx))}
                     className="text-zinc-400 hover:text-red-400 p-2 rounded hover:bg-white/5 cursor-pointer transition-colors"
-                    title={t("Verwijderen")}
+                    aria-label={t("Verwijderen")}
                   >
                     ✕
                   </button>

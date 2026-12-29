@@ -51,7 +51,7 @@ export function LinkStoryModal({ storyTypes, data, editor, linking }: LinkStoryM
 
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
-          <input
+          <input aria-label={t("Zoek op titel, nummer of rol...")}
             type="text"
             value={linkSearchQuery}
             onChange={(e) => setLinkSearchQuery(e.target.value)}

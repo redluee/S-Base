@@ -20,6 +20,7 @@ export function SprintHeader({ setIsPresentationOpen, data, exporter }: SprintHe
       <div className="flex items-center gap-3">
         <Link
           href="/minor/sprints"
+            aria-label={t("minor.backToSprints")}
           className="p-2 rounded-xl bg-zinc-900 border border-white/10 hover:border-brand/40 text-zinc-400 hover:text-white transition-all cursor-pointer"
         >
           <ArrowLeft className="size-4" />

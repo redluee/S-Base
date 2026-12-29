@@ -127,8 +127,8 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                   </div>
 
                   <div className="flex items-center gap-3 sm:gap-4 text-xs flex-wrap">
-                    <div className="flex items-center gap-1.5">
-                      <label className="text-zinc-400 font-semibold">{t("Zelf (Niv.)")}:</label>
+                    <label className="flex items-center gap-1.5">
+                      <span className="text-zinc-400 font-semibold">{t("Zelf (Niv.)")}:</span>
                       <select
                         value={evalItem?.level ?? "-"}
                         onChange={(e) => {
@@ -145,11 +145,11 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                         <option value="NV">{t("NV (Niet Voldaan)")}</option>
                         <option value="-">{t("- (N.v.t.)")}</option>
                       </select>
-                    </div>
+                    </label>
 
                     {/* Official Teacher Assessment */}
-                    <div className="flex items-center gap-1.5">
-                      <label className="text-zinc-400 font-semibold">{t("Docentoordeel")}:</label>
+                    <label className="flex items-center gap-1.5">
+                      <span className="text-zinc-400 font-semibold">{t("Docentoordeel")}:</span>
                       <select
                         value={assessItem?.assessment ?? "-"}
                         onChange={(e) => {
@@ -174,7 +174,7 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                         <option value="O">{t("O (Onvoldoende)")}</option>
                         <option value="-">{t("- (Geen beoordeling)")}</option>
                       </select>
-                    </div>
+                    </label>
                   </div>
                 </div>
 
@@ -195,7 +195,8 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                     </button>
                   </div>
 
-                  <textarea
+                  <textarea aria-label={t("minor.evidenceForOutcome", { outcome: String(luNum) })}
+                   
                     rows={4}
                     value={evalItem?.argumentation || ""}
                     onChange={(e) => {
@@ -248,10 +249,10 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                 </div>
 
                 {/* Teacher notes */}
-                <div className="space-y-1 text-xs">
-                  <label className="block text-zinc-500 font-medium">
+                <label className="block space-y-1 text-xs">
+                  <span className="block text-zinc-500 font-medium">
                     {t("Notities docent (optioneel)")}:
-                  </label>
+                  </span>
                   <input
                     type="text"
                     value={assessItem?.notes || ""}
@@ -266,7 +267,7 @@ export function SelfEvalTab({ data }: SelfEvalTabProps) {
                     placeholder={t("Eventuele opmerkingen of voorwaarden van de docent...")}
                     className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-brand"
                   />
-                </div>
+                </label>
               </div>
             );
           })}

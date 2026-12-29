@@ -28,7 +28,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="lg:col-span-2 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
-          <input
+          <input aria-label={t("Zoek op titel, nummer, criterium, rol...")}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -38,6 +38,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
         </div>
 
         <select
+          aria-label={t("Sprint")}
           value={selectedSprintId}
           onChange={(e) => setSelectedSprintId(e.target.value)}
           className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand transition-colors cursor-pointer"
@@ -52,6 +53,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
         </select>
 
         <select
+          aria-label={t("Story Type")}
           value={selectedType}
           onChange={(e) => setSelectedType(e.target.value)}
           className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand transition-colors cursor-pointer"
@@ -61,6 +63,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
         </select>
 
         <select
+          aria-label={t("Status")}
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
           className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand transition-colors cursor-pointer"

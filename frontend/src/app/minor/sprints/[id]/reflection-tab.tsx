@@ -37,8 +37,8 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
         </div>
 
         <div className="space-y-4 text-xs">
-          <div className="max-w-xs">
-            <label className="block text-zinc-400 mb-1">{t("Datum van reflectie")}</label>
+          <label className="block max-w-xs">
+            <span className="block text-zinc-400 mb-1">{t("Datum van reflectie")}</span>
             <input
               type="date"
               value={reflection.date}
@@ -46,12 +46,12 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
               className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
-          </div>
+          </label>
 
-          <div className="space-y-1.5">
-            <label className="block text-zinc-300 font-bold">
+          <label className="block space-y-1.5">
+            <span className="block text-zinc-300 font-bold">
               1. {t("Wat heb je geleerd?")}
-            </label>
+            </span>
             <textarea
               rows={3}
               value={reflection.whatLearned}
@@ -59,12 +59,12 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
               placeholder={t("Nieuwe technieken, methodieken, inzichten of feedback...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />
-          </div>
+          </label>
 
-          <div className="space-y-1.5">
-            <label className="block text-zinc-300 font-bold">
+          <label className="block space-y-1.5">
+            <span className="block text-zinc-300 font-bold">
               2. {t("Wat behoud je?")}
-            </label>
+            </span>
             <textarea
               rows={3}
               value={reflection.whatRetained}
@@ -72,12 +72,12 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
               placeholder={t("Werkwijzen, structuur of routines die goed werkten...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />
-          </div>
+          </label>
 
-          <div className="space-y-1.5">
-            <label className="block text-zinc-300 font-bold">
+          <label className="block space-y-1.5">
+            <span className="block text-zinc-300 font-bold">
               3. {t("Wat ga je anders doen?")}
-            </label>
+            </span>
             <textarea
               rows={3}
               value={reflection.whatChange}
@@ -85,7 +85,7 @@ export function ReflectionTab({ data }: ReflectionTabProps) {
               placeholder={t("Aanpassingen in planning, communicatie of voorbereiding voor de volgende sprint...")}
               className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 focus:outline-none focus:border-brand"
             />
-          </div>
+          </label>
 
           <div className="pt-3 border-t border-white/10 space-y-2.5">
             <div>

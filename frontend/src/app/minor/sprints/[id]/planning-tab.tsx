@@ -146,6 +146,7 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
 
                     <div className="sm:hidden" onClick={(e) => e.stopPropagation()}>
                       <select
+                        aria-label={`${t("Status")}: ${st.title}`}
                         value={st.status}
                         onChange={async (e) => {
                           const newStatus = e.target.value as StoryStatus;
@@ -213,7 +214,8 @@ export function PlanningTab({ storyTypes, setViewingStoryId, setEditingPresentat
                     <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                       <div className="hidden sm:block">
                         <select
-                          value={st.status}
+                          aria-label={`${t("Status")}: ${st.title}`}
+                        value={st.status}
                           onChange={async (e) => {
                             const newStatus = e.target.value as StoryStatus;
                             await api.minor.stories.update(st.id, { status: newStatus });

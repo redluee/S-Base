@@ -54,6 +54,7 @@ export function StoryImportModal({ importer }: StoryImportModalProps) {
             </div>
             <textarea
               rows={10}
+              aria-label={t("minor.importJson")}
               value={importJsonText}
               onChange={(e) => {
                 setImportJsonText(e.target.value);

@@ -119,7 +119,7 @@ export function DashboardLuProgress({ stats, totalOfficial, totalProjected, offi
                     <span className="font-semibold font-mono truncate">
                       LU {luNum}
                       {learningOutcomeShort(luNum) && (
-                        <span className="hidden sm:inline text-[10px] font-sans font-normal opacity-70 ml-1">
+                        <span className="hidden sm:inline text-[10px] font-sans font-normal ml-1">
                           · {learningOutcomeShort(luNum)}
                         </span>
                       )}

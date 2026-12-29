@@ -57,8 +57,8 @@ export function VacationModal({
       </div>
 
       <form onSubmit={onSubmit} className="space-y-3.5 text-xs">
-        <div>
-          <label className="block text-zinc-400 mb-1">{t("Vakantienaam")}</label>
+        <label className="block">
+          <span className="block text-zinc-400 mb-1">{t("Vakantienaam")}</span>
           <input
             type="text"
             placeholder={t("bijv. Herfstvakantie / Kerstvakantie")}
@@ -67,11 +67,11 @@ export function VacationModal({
             className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
             required
           />
-        </div>
+        </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-zinc-400 mb-1">{t("Startdatum")}</label>
+          <label className="block">
+            <span className="block text-zinc-400 mb-1">{t("Startdatum")}</span>
             <input
               type="date"
               value={vacStart}
@@ -79,9 +79,9 @@ export function VacationModal({
               className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
-          </div>
-          <div>
-            <label className="block text-zinc-400 mb-1">{t("Einddatum")}</label>
+          </label>
+          <label className="block">
+            <span className="block text-zinc-400 mb-1">{t("Einddatum")}</span>
             <input
               type="date"
               value={vacEnd}
@@ -89,7 +89,7 @@ export function VacationModal({
               className="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-brand"
               required
             />
-          </div>
+          </label>
         </div>
 
         <div className="pt-3 border-t border-white/10 flex items-center justify-between">

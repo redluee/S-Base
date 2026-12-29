@@ -48,10 +48,10 @@ export function UnlinkStoryModal({ data, linking }: UnlinkStoryModalProps) {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="block text-xs font-semibold text-zinc-300">
+          <label className="block space-y-2">
+            <span className="block text-xs font-semibold text-zinc-300">
               {t("Koppel aan andere sprint of bewaar als concept")}:
-            </label>
+            </span>
             <select
               value={targetSprintIdForUnlink}
               onChange={(e) => setTargetSprintIdForUnlink(e.target.value)}
@@ -71,7 +71,7 @@ export function UnlinkStoryModal({ data, linking }: UnlinkStoryModalProps) {
                 ? t("De story wordt verplaatst naar de geselecteerde sprint.")
                 : t("De story wordt losgekoppeld en bewaard als concept story.")}
             </p>
-          </div>
+          </label>
         </div>
 
         <div className="pt-3 flex items-center justify-end gap-3 border-t border-white/10">

@@ -58,7 +58,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                       <span className="text-zinc-500 font-mono text-xs w-5 shrink-0 text-center">
                         {isSub ? "↳" : `${idx + 1}.`}
                       </span>
-                      <input
+                      <input aria-label={isSub ? t("Subtaak omschrijving...") : t("Criterium omschrijving...")}
                         ref={(el) => {
                           if (focusTarget?.type === "acceptance" && focusTarget.index === idx && el) {
                             el.focus();
@@ -96,7 +96,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                         type="button"
                         onClick={() => setAcceptanceCriteria((prev) => prev.filter((_, i) => i !== idx))}
                         className="text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-                        title={t("Verwijderen")}
+                        aria-label={t("Verwijderen")}
                       >
                         ✕
                       </button>
@@ -161,7 +161,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                       <span className="text-zinc-500 font-mono text-xs w-5 shrink-0 text-center">
                         {isSub ? "↳" : `${idx + 1}.`}
                       </span>
-                      <input
+                      <input aria-label={isSub ? t("Sub-kwaliteitseis...") : t("Kwaliteitseis omschrijving...")}
                         ref={(el) => {
                           if (focusTarget?.type === "quality" && focusTarget.index === idx && el) {
                             el.focus();
@@ -199,7 +199,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                         type="button"
                         onClick={() => setQualityCriteria((prev) => prev.filter((_, i) => i !== idx))}
                         className="text-zinc-500 hover:text-red-400 p-2 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-                        title={t("Verwijderen")}
+                        aria-label={t("Verwijderen")}
                       >
                         ✕
                       </button>

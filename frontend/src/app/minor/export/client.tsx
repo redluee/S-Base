@@ -153,7 +153,7 @@ export function MinorExportClient({ initialSprints: sprints }: MinorExportClient
           <FileSignature className="size-4 text-brand" />
           <h2 className="text-base font-bold text-white">{t("Bestandsnaam")}</h2>
         </div>
-        <input
+        <input aria-label={t("Bestandsnaam zonder extensie")}
           type="text"
           value={filename}
           onChange={(e) => setFilename(e.target.value)}

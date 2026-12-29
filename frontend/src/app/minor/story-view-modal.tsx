@@ -73,6 +73,7 @@ export function StoryViewModal({
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-zinc-400 text-xs font-medium">{t("Status")}:</span>
                 <select
+                  aria-label={t("Status")}
                   value={viewingStory.status}
                   onChange={(e) => handleStatusChange(viewingStory.id, e.target.value as StoryStatus)}
                   className={`text-xs font-semibold uppercase px-3 py-1.5 rounded-lg border cursor-pointer ${

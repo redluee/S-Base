@@ -89,7 +89,7 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
 
       <div className="relative max-w-md">
         <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-        <input
+        <input aria-label={t("Zoek op naam, omschrijving of link...")}
           type="text"
           placeholder={t("Zoek op naam, omschrijving of link...")}
           value={searchQuery}

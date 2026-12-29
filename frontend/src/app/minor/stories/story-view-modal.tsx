@@ -50,6 +50,7 @@ export function StoryViewModal({ sprints, viewingStory, handleLinkStoryToSprint,
             </span>
           </div>
           <select
+            aria-label={t("Sprint Koppeling")}
             value={viewingStory.sprintId ? String(viewingStory.sprintId) : ""}
             onChange={(e) => handleLinkStoryToSprint(viewingStory.id, e.target.value ? Number(e.target.value) : null)}
             className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-xs text-zinc-200 focus:outline-none focus:border-brand cursor-pointer"

@@ -5,6 +5,7 @@ import { ExternalLink, ChevronDown, ChevronUp, CheckSquare, Square } from "lucid
 import Link from "next/link";
 import { t } from "@/lib/lang";
 import { toExternalHref } from "@/lib/uri";
+import { cn } from "@/lib/utils";
 import { StoryTypeBadge, getStoryTypeDetails, STORY_TYPE_HOVER_BORDER, STORY_TYPE_HOVER_TEXT } from "@/app/minor/story-type-badge";
 import type { MinorSprint, MinorStoryWithSprint, MinorStoryType } from "@/lib/api";
 import { learningOutcomeShort } from "@/app/minor/learning-outcomes";
@@ -37,19 +38,8 @@ export function StoryCard({
 
   return (
     <div
-      onClick={onView}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.target !== e.currentTarget) return;
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onView();
-        }
-      }}
-      aria-label={story.title}
       style={{ ["--story-type-color" as string]: typeDetails.color } as React.CSSProperties}
-      className={`p-4 sm:p-6 rounded-2xl bg-zinc-900/80 border border-white/10 ${STORY_TYPE_HOVER_BORDER} hover:bg-zinc-800/40 transition-all space-y-3 sm:space-y-4 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
+      className={`p-4 sm:p-6 rounded-2xl bg-zinc-900/80 border border-white/10 ${STORY_TYPE_HOVER_BORDER} hover:bg-zinc-800/40 transition-all space-y-3 sm:space-y-4 relative group`}
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2.5">
@@ -65,9 +55,8 @@ export function StoryCard({
             {story.sprintNumber ? (
               <Link
                 href={`/minor/sprints/${story.sprintId}`}
-                className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-zinc-950 border border-white/10 text-zinc-400 hover:text-white hover:border-brand/40 transition-all flex items-center gap-1 shrink-0"
+                className="relative z-10 text-xs font-mono font-semibold px-2 py-0.5 rounded bg-zinc-950 border border-white/10 text-zinc-400 hover:text-white hover:border-brand/40 transition-all flex items-center gap-1 shrink-0"
                 title={story.sprintName || undefined}
-                onClick={(e) => e.stopPropagation()}
               >
                 <span>{story.sprintNumber}</span>
                 <ExternalLink className="size-2.5 opacity-60" />
@@ -79,10 +68,7 @@ export function StoryCard({
             )}
           </div>
 
-          <div
-            className="flex items-center gap-2 shrink-0 ml-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="relative z-10 flex items-center gap-2 shrink-0 ml-auto">
             {/* Learning Outcomes for desktop */}
             <div className="hidden sm:flex items-center gap-1">
               {story.learningOutcomes.map((lu) => (
@@ -97,6 +83,7 @@ export function StoryCard({
             </div>
 
             <select
+              aria-label={`${t("Status")}: ${story.title}`}
               value={story.status}
               onChange={(e) => onStatusChange(story.id, e.target.value as StoryStatus)}
               className={`text-xs font-semibold uppercase px-2.5 py-1 rounded-lg border cursor-pointer ${
@@ -115,7 +102,13 @@ export function StoryCard({
         </div>
 
         <h3 className={`text-base sm:text-lg font-bold text-white tracking-tight break-words ${STORY_TYPE_HOVER_TEXT} transition-colors`}>
-          {story.title}
+          <button
+            type="button"
+            onClick={onView}
+            className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
+          >
+            {story.title}
+          </button>
         </h3>
 
         {/* Mobile Learning Outcomes row */}
@@ -179,13 +172,12 @@ export function StoryCard({
         </div>
 
         {totalCriteria > 0 && (
-          <div
-            className="flex items-center gap-2 shrink-0 ml-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="relative z-10 flex items-center gap-2 shrink-0 ml-auto">
             <button
+              type="button"
               onClick={onToggleExpand}
-              className="text-xs sm:text-sm text-zinc-400 hover:text-white flex items-center gap-1 font-medium transition-colors cursor-pointer"
+              aria-expanded={isExpanded}
+              className="min-h-11 sm:min-h-0 text-xs sm:text-sm text-zinc-400 hover:text-white flex items-center gap-1 font-medium transition-colors cursor-pointer"
             >
               <span className="hidden sm:inline">{isExpanded ? t("Criteria verbergen") : t("Criteria bekijken")}</span>
               <span className="sm:hidden">{t("Criteria")}</span>
@@ -197,87 +189,14 @@ export function StoryCard({
 
       {isExpanded && (
         <div
-          className="p-4 sm:p-5 rounded-xl bg-zinc-950 border border-white/5 space-y-4 animate-in fade-in duration-150"
-          onClick={(e) => e.stopPropagation()}
+          className="relative z-10 p-4 sm:p-5 rounded-xl bg-zinc-950 border border-white/5 space-y-4 divide-y divide-white/5 *:pb-4 *:last:pb-0 animate-in fade-in duration-150"
         >
-          {criteria.some((c) => c.type === "acceptance") && (
-            <div className="space-y-2.5">
-              <div className="text-xs font-bold text-zinc-200 uppercase tracking-wider">
-                {t("Acceptatiecriteria")}
-              </div>
-              <div className="space-y-2 overflow-x-hidden">
-                {criteria
-                  .filter((c) => c.type === "acceptance")
-                  .map((c) => {
-                    const isSub = (c.indent ?? 0) > 0;
-                    return (
-                      <div
-                        key={c.id}
-                        className={`flex items-start gap-2.5 text-sm ${
-                          isSub ? "pl-4 sm:pl-6 border-l-2 border-brand/40 ml-2" : ""
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onToggleCriterion(c.id, !c.isCompleted)}
-                          className="mt-0.5 text-zinc-400 hover:text-brand cursor-pointer shrink-0"
-                        >
-                          {c.isCompleted ? (
-                            <CheckSquare className="size-4.5 text-emerald-400" />
-                          ) : (
-                            <Square className="size-4.5" />
-                          )}
-                        </button>
-                        <span className={`flex-1 min-w-0 break-words leading-relaxed ${c.isCompleted ? "line-through text-zinc-500" : "text-zinc-200"}`}>
-                          {c.text}
-                        </span>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+          <CriteriaList title={t("Acceptatiecriteria")} criteria={criteria.filter((c) => c.type === "acceptance")} onToggle={onToggleCriterion} />
 
-          {criteria.some((c) => c.type === "quality") && (
-            <div className="space-y-2.5 pt-3 border-t border-white/5">
-              <div className="text-xs font-bold text-zinc-200 uppercase tracking-wider">
-                {t("Kwaliteitscriteria")}
-              </div>
-              <div className="space-y-2 overflow-x-hidden">
-                {criteria
-                  .filter((c) => c.type === "quality")
-                  .map((c) => {
-                    const isSub = (c.indent ?? 0) > 0;
-                    return (
-                      <div
-                        key={c.id}
-                        className={`flex items-start gap-2.5 text-sm ${
-                          isSub ? "pl-4 sm:pl-6 border-l-2 border-brand/40 ml-2" : ""
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onToggleCriterion(c.id, !c.isCompleted)}
-                          className="mt-0.5 text-zinc-400 hover:text-brand cursor-pointer shrink-0"
-                        >
-                          {c.isCompleted ? (
-                            <CheckSquare className="size-4.5 text-emerald-400" />
-                          ) : (
-                            <Square className="size-4.5" />
-                          )}
-                        </button>
-                        <span className={`flex-1 min-w-0 break-words leading-relaxed ${c.isCompleted ? "line-through text-zinc-500" : "text-zinc-200"}`}>
-                          {c.text}
-                        </span>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+          <CriteriaList title={t("Kwaliteitscriteria")} criteria={criteria.filter((c) => c.type === "quality")} onToggle={onToggleCriterion} />
 
           {story.evidence && story.evidence.length > 0 && (
-            <div className="space-y-2.5 pt-3 border-t border-white/5">
+            <div className="space-y-2.5">
               <div className="text-xs font-bold text-zinc-200 uppercase tracking-wider">
                 {t("Bewijsstukken & resultaten")}
               </div>
@@ -303,3 +222,52 @@ export function StoryCard({
   );
 }
 
+function CriteriaList({
+  title,
+  criteria,
+  onToggle,
+}: {
+  title: string;
+  criteria: NonNullable<MinorStoryWithSprint["criteria"]>;
+  onToggle: (criterionId: number, isCompleted: boolean) => void;
+}) {
+  if (!criteria.length) return null;
+  return (
+    <div className="space-y-2.5">
+      <div className="text-xs font-bold tracking-wider text-zinc-200 uppercase">{title}</div>
+      <div className="overflow-x-hidden">
+        {criteria.map((criterion) => {
+          const Icon = criterion.isCompleted ? CheckSquare : Square;
+          return (
+            <button
+              key={criterion.id}
+              type="button"
+              role="checkbox"
+              aria-checked={criterion.isCompleted}
+              onClick={() => onToggle(criterion.id, !criterion.isCompleted)}
+              className={cn(
+                "group/criterion flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-lg py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset sm:min-h-0 sm:py-1",
+                (criterion.indent ?? 0) > 0 && "pl-6 sm:pl-8",
+              )}
+            >
+              <Icon
+                className={cn(
+                  "mt-0.5 size-4.5 shrink-0 transition-colors",
+                  criterion.isCompleted ? "text-emerald-400" : "text-zinc-400 group-hover/criterion:text-brand",
+                )}
+              />
+              <span
+                className={cn(
+                  "min-w-0 flex-1 leading-relaxed break-words",
+                  criterion.isCompleted ? "text-zinc-400 line-through" : "text-zinc-200",
+                )}
+              >
+                {criterion.text}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
