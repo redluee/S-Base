@@ -2,6 +2,8 @@ import { ValidationError } from "../../utils/errors";
 import { FINANCE_IMPORT_MAX_BYTES } from "../../shared/finance";
 import { requireObject } from "../../utils/validation";
 import { calendarDate, cents } from "./validation";
+import { ingMethod } from "./transaction-method";
+import type { FinanceTransactionMethod } from "../../shared/finance";
 import type { FinanceImportPreview, FinanceImportOrder } from "../../types/finance";
 
 const MAX_ROWS = 20000;
@@ -124,6 +126,7 @@ export function parseIngFile(content: unknown, orderInput: unknown, anchorsInput
     name: string;
     description: string;
     counterparty: string;
+    method: FinanceTransactionMethod | null;
   };
   const grouped = new Map<string, { account: string; savings: boolean; accountName: string; entries: Row[] }>();
   let headers: string[] = [];
@@ -163,6 +166,7 @@ export function parseIngFile(content: unknown, orderInput: unknown, anchorsInput
       name: field("naam / omschrijving") || field("naam") || field("omschrijving"),
       description: [field("mededelingen"), field("betalingskenmerk"), field("tag")].filter(Boolean).join(" · "),
       counterparty: field("tegenrekening").replace(/\s/g, "").toUpperCase(),
+      method: ingMethod(field("code"), field("mutatiesoort")),
       date: date(field("datum")),
       balanceCents: balance ? amount(balance, false, english) : null,
       delta:

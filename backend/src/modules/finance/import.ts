@@ -199,6 +199,7 @@ export class FinanceImport {
               description: entry.description,
               counterpartyKey: entry.counterparty ? accountNumberKey(userId, entry.counterparty) : null,
               counterparty: entry.counterparty || null,
+              method: entry.method,
             })
             .onConflictDoNothing()
             .returning({ id: transactions.id })
@@ -206,17 +207,18 @@ export class FinanceImport {
           if (inserted) {
             result.transactionsInserted++;
             insertedIds.add(inserted.id);
-          } else if (entry.counterparty) {
-            tx.update(transactions)
-              .set({ counterparty: entry.counterparty })
-              .where(
-                and(
-                  eq(transactions.accountId, account.id),
-                  eq(transactions.fingerprint, fingerprint),
-                  isNull(transactions.counterparty),
-                ),
-              )
-              .run();
+          } else {
+            const existing = and(eq(transactions.accountId, account.id), eq(transactions.fingerprint, fingerprint));
+            if (entry.counterparty)
+              tx.update(transactions)
+                .set({ counterparty: entry.counterparty })
+                .where(and(existing, isNull(transactions.counterparty)))
+                .run();
+            if (entry.method)
+              tx.update(transactions)
+                .set({ method: entry.method })
+                .where(and(existing, isNull(transactions.method)))
+                .run();
           }
         }
         const prior = tx.select().from(transactions).where(eq(transactions.accountId, account.id)).all();

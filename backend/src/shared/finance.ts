@@ -52,3 +52,19 @@ export function financeAccountAppearance(account: {
         : ({ icon: "card", color: "blue" } as const);
   return { icon: account.icon ?? fallback.icon, color: account.color ?? fallback.color };
 }
+
+export const financeTransactionMethods = [
+  "transferForm",
+  "terminal",
+  "misc",
+  "branchTransfer",
+  "cashMachine",
+  "ideal",
+  "wero",
+  "directDebit",
+  "onlineBanking",
+  "branchWithdrawal",
+  "transfer",
+  "deposit",
+] as const;
+export type FinanceTransactionMethod = (typeof financeTransactionMethods)[number];

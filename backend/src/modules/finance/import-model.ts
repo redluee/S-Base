@@ -1,3 +1,4 @@
+import type { FinanceTransactionMethod } from "../../shared/finance";
 import type { FinanceAccountType, FinanceImportFormat, FinanceImportPreview } from "../../types/finance";
 
 export interface ImportTransaction {
@@ -7,6 +8,7 @@ export interface ImportTransaction {
   name: string;
   description: string;
   counterparty: string;
+  method: FinanceTransactionMethod | null;
 }
 
 export interface ImportSource {
