@@ -1,13 +1,13 @@
 "use client";
 
-import { FileText, SearchX } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { CashflowClient, CashflowInvoiceSummary, CashflowProject } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Attention } from "../attention";
 import { formatCount, formatEuro, formatMonth } from "../cashflow-format";
-import { EmptyState } from "../empty-state";
+import { EmptyState, NoMatch } from "../empty-state";
 import { RowGroup } from "../list-row";
 import { AddButton, PageHeader } from "../page-header";
 import { PAGE, SECONDARY_BUTTON } from "../styles";
@@ -93,11 +93,11 @@ export function InvoicesClient({ initialInvoices: invoices, clients, projects }:
             result={[formatCount("cashflow.invoiceCount", found.length), found.length > 0 && totalOf(found)].filter(Boolean).join(" · ")}
           />
           {found.length === 0 ? (
-            <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
-              <Button variant="outline" onClick={() => showInstead(INVOICE_FILTERS)} className={SECONDARY_BUTTON}>
-                {t("Wis filters")}
-              </Button>
-            </EmptyState>
+            <NoMatch
+              onlySearched={!filters.clientId && !filters.projectId && !filters.year && !filters.status}
+              onClearSearch={() => showInstead({ ...filters, q: "" })}
+              onClear={() => showInstead(INVOICE_FILTERS)}
+            />
           ) : (
             <div ref={list} className="flex flex-col gap-6">
               {sort.by === "date" ? (

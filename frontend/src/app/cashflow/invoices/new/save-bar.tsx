@@ -26,7 +26,7 @@ export function SaveBar({ total, isDraft, saving, error, onMail }: {
       {isDraft ? (
         <>
           <span aria-hidden="true" className="sm:hidden">
-            {t("Opslaan")}
+            {t("cashflow.asDraft")}
           </span>
           <span className="max-sm:sr-only">{t("Opslaan als concept")}</span>
         </>

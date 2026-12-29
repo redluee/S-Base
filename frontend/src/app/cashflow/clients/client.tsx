@@ -1,17 +1,16 @@
 "use client";
 
-import { SearchX, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { ActionErrorScope } from "@/components/ui/action-error";
-import { Button } from "@/components/ui/button";
 import { api, type CashflowClient } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { formatCount } from "../cashflow-format";
-import { EmptyState } from "../empty-state";
+import { EmptyState, NoMatch } from "../empty-state";
 import { ListRow, RowGroup } from "../list-row";
 import { ListToolbar } from "../list-toolbar";
 import { AddButton, PageHeader } from "../page-header";
 import { matchesSearch } from "../search";
-import { PAGE, SECONDARY_BUTTON } from "../styles";
+import { PAGE } from "../styles";
 import { useRecords } from "../use-records";
 import { useUrlFilters } from "../use-url-filters";
 import { ClientRecord } from "./client-record";
@@ -63,11 +62,7 @@ export function ClientsClient({ initialClients }: { initialClients: CashflowClie
             result={formatCount("cashflow.clientCount", found.length)}
           />
           {found.length === 0 ? (
-            <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
-              <Button variant="outline" onClick={clearSearch} className={SECONDARY_BUTTON}>
-                {t("cashflow.clearSearch")}
-              </Button>
-            </EmptyState>
+            <NoMatch onlySearched onClearSearch={clearSearch} onClear={clearSearch} />
           ) : (
             <RowGroup label={t("Klanten")} hideLabel>
               {found.map((client) => (

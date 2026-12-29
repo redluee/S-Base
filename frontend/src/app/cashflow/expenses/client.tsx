@@ -1,16 +1,15 @@
 "use client";
 
 import { today } from "@backend/shared/dates";
-import { ReceiptEuro, SearchX } from "lucide-react";
+import { ReceiptEuro } from "lucide-react";
 import { ActionErrorScope } from "@/components/ui/action-error";
-import { Button } from "@/components/ui/button";
 import { api, type CashflowExpense, type CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { formatEuro, formatMonth } from "../cashflow-format";
-import { EmptyState } from "../empty-state";
+import { EmptyState, NoMatch } from "../empty-state";
 import { ListRow, RowGroup } from "../list-row";
 import { AddButton, PageHeader } from "../page-header";
-import { PAGE, SECONDARY_BUTTON } from "../styles";
+import { PAGE } from "../styles";
 import { useRecords } from "../use-records";
 import { useUrlFilters } from "../use-url-filters";
 import { ExpenseRecord } from "./expense-record";
@@ -90,11 +89,11 @@ export function ExpensesClient({ initialExpenses, tradeNames }: {
             />
           </div>
           {found.length === 0 ? (
-            <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
-              <Button variant="outline" onClick={() => set(EXPENSE_FILTERS)} className={SECONDARY_BUTTON}>
-                {t("Wis filters")}
-              </Button>
-            </EmptyState>
+            <NoMatch
+              onlySearched={!filters.year && !filters.category && !filters.tradeNameId && !filters.receipt}
+              onClearSearch={() => set({ q: "" })}
+              onClear={() => set(EXPENSE_FILTERS)}
+            />
           ) : (
             <div className="flex flex-col gap-6">
               {byMonth(found).map((month) => (

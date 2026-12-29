@@ -33,7 +33,7 @@ export function invoiceWarnings(invoice: CashflowInvoiceFull): InvoiceWarning[] 
     [!invoice.tradeNameDisplay, "invoice", "cashflow.missing.sender"],
     [!!invoice.tradeNameDisplay && !invoice.tradeNameAddress?.trim(), "sender", "cashflow.missing.senderAddress"],
     [!!invoice.tradeNameDisplay && !invoice.tradeNameIban?.trim(), "sender", "cashflow.missing.iban"],
-    [!invoice.clientAddress?.trim(), "client", "cashflow.missing.clientAddress"],
+    [!invoice.clientAddress?.trim(), "client", invoice.clientEmail ? "cashflow.missing.clientAddress" : "cashflow.missing.clientAddressAndEmail"],
     [!invoice.dateCreated, "invoice", "cashflow.missing.date"],
     [!invoice.isKor && !hasVatLine(invoice), "invoice", "cashflow.missing.vat"],
     [invoice.lines.length === 0, "invoice", "cashflow.missing.lines"],

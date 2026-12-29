@@ -144,6 +144,12 @@ describe("invoiceWarnings", () => {
     expect(warnings.map((warning) => warning.where)).toEqual(["sender", "client", "invoice"]);
   });
 
+  it("says that the e-mail address is missing too, but does not ask for it by itself", () => {
+    expect(texts({ clientAddress: null, clientEmail: null })).toEqual(["Adres en e-mailadres van de klant ontbreken"]);
+    expect(texts({ clientAddress: null, clientEmail: "a@voorbeeld.example" })).toEqual(["Adres van de klant ontbreekt"]);
+    expect(texts({ clientEmail: null })).toEqual([]);
+  });
+
   it("points at the line with a gap", () => {
     const [first, second, third] = texts({ lines: [line, { ...line, id: 2, date: null, taskDescription: " ", quantity: 0 }] });
     for (const text of [first, second, third]) expect(text).toContain("Regel 2");

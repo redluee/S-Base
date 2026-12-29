@@ -1,19 +1,18 @@
 "use client";
 
-import { FolderOpen, SearchX } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 import { ActionErrorScope } from "@/components/ui/action-error";
-import { Button } from "@/components/ui/button";
 import { api, type CashflowClient, type CashflowProject, type CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { useServerState } from "@/lib/use-server-state";
 import { formatCount } from "../cashflow-format";
-import { EmptyState } from "../empty-state";
+import { EmptyState, NoMatch } from "../empty-state";
 import { Field, SelectInput } from "../field";
 import { ListRow, RowGroup } from "../list-row";
 import { ListToolbar } from "../list-toolbar";
 import { AddButton, PageHeader } from "../page-header";
 import { matchesSearch } from "../search";
-import { PAGE, SECONDARY_BUTTON } from "../styles";
+import { PAGE } from "../styles";
 import { useRecords } from "../use-records";
 import { useUrlFilters } from "../use-url-filters";
 import { projectOwing } from "./project-owing";
@@ -78,11 +77,7 @@ export function ProjectsClient({ initialProjects, clients: initialClients, trade
             </Field>
           </ListToolbar>
           {found.length === 0 ? (
-            <EmptyState icon={SearchX} title={t("cashflow.noMatchTitle")} text={t("cashflow.noMatchText")}>
-              <Button variant="outline" onClick={clear} className={SECONDARY_BUTTON}>
-                {t("Wis filters")}
-              </Button>
-            </EmptyState>
+            <NoMatch onlySearched={!filters.clientId} onClearSearch={() => set({ q: "" })} onClear={clear} />
           ) : (
             <RowGroup label={t("Projecten")} hideLabel>
               {found.map((project) => (
