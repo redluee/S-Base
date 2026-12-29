@@ -51,6 +51,7 @@ describe("Discord commands", () => {
   });
 
   afterEach(() => {
+    minecraft.lifecycle.stopAllTracking();
     db.delete(mc_servers).where(eq(mc_servers.slug, SLUG)).run();
   });
 
