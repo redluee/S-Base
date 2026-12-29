@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia";
 import { auth, minecraft, minecraftAuth } from "../context";
 import type { MapFile, MinecraftAction } from "../modules/minecraft";
+import { wholeNumber } from "../utils/schema";
 
 const slugParams = t.Object({ slug: t.String() });
 const folderParams = t.Object({ slug: t.String(), type: t.String() });
@@ -112,7 +113,7 @@ export const minecraftRoutes = new Elysia().group(PREFIX, (app) =>
       async ({ params: { slug }, query }) => ({
         lines: await minecraft.lifecycle.getConsoleLogs(slug, query.lines ?? 100),
       }),
-      { params: slugParams, query: t.Object({ lines: t.Optional(t.Numeric({ minimum: 1, maximum: 10000 })) }) },
+      { params: slugParams, query: t.Object({ lines: t.Optional(wholeNumber(1, 10000)) }) },
     )
     .post(
       "/servers/:slug/console",

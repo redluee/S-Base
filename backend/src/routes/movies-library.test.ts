@@ -76,6 +76,12 @@ describe("movies library routes", () => {
     expect(removed).toEqual({ entry: null });
   });
 
+  it("refuses a page that is not a whole number or out of reach", async () => {
+    for (const query of ["offset=-1", "offset=1e21", "offset=0.5", "limit=1.5", "limit=0"])
+      await expectError(call(admin, "GET", `/api/movies/watched?${query}`), 400, "common.invalidRequest");
+    expect((await call(admin, "GET", "/api/movies/watched?limit=20&offset=40")).status).toBe(200);
+  });
+
   it("maps validation failures to their error keys", async () => {
     const path = "/api/movies/movie/tt0111161/watches";
     await expectError(call(admin, "POST", path, { watchedOn: null, rating: 9 }), 400, "movies.invalidRating");
