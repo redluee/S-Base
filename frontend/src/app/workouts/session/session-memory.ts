@@ -1,9 +1,9 @@
 import type { FullWorkoutSession } from "@backend/types/shared";
 import { ensureExerciseIds, getOfflineSession } from "@/app/workouts/session/offline-workout";
 
-// The browser's back button restores the page with the props it had when it was first
-// opened. The server replaces the whole exercise list on every save, so continuing from
-// those props would wipe every set logged since. The last known version wins instead.
+// The browser's back button restores the page with props it had earlier. The server replaces
+// the whole exercise list on every save, so continuing from those props would wipe every set
+// logged since. The last known version wins instead.
 // Any other visit brings new props from the server, which are newer than what this tab knew.
 const lastKnown = new Map<number, FullWorkoutSession>();
 const leftPages = new WeakSet<FullWorkoutSession>();

@@ -48,7 +48,8 @@ export function WorkoutSessionLive({ session, autoFinish }: WorkoutSessionProps)
   const hydrated = useHydrated();
   const [opened] = useState(session);
   const restored = useMemo(() => (hydrated && opened ? restoreSession(opened) : opened), [hydrated, opened]);
-  useEffect(() => () => void (opened && leavePage(opened)), [opened]);
+  // A refresh brings newer props, and the back button can return with any of them
+  useEffect(() => () => void (session && leavePage(session)), [session]);
   return <LiveSession key={restored === opened ? "page" : "device"} session={restored} autoFinish={autoFinish} />;
 }
 
