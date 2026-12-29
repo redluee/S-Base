@@ -53,7 +53,7 @@ Seeded users (development only): `admin` / `admin` and `tester` / `tester`.
 
 ## Production
 
-Production runs on a Linux server (Fedora) behind `cloudflared` (Cloudflare Access / Tunnel). The backend only listens on `127.0.0.1`; only the Next.js frontend is exposed through the tunnel.
+Production runs on a Linux server (Fedora) behind `cloudflared` (Cloudflare Access / Tunnel). Only the Next.js frontend is exposed through the tunnel. The backend listens on every interface, because n8n reads the minor snapshot from its container through the Docker host address (`172.17.0.1:3001`, see `docs/n8n/README.md`). Block port `3001` for other machines in the firewall. `HOST=127.0.0.1` closes it off completely, but also stops n8n from publishing the minor site.
 
 ### 1. Install and build
 
@@ -72,7 +72,9 @@ Create a `.env` (see `.env.example` for every option) or set the variables in yo
 | `INTERNAL_AUTH_SECRET` | Shared secret for backend **and** Next.js server (used by `/api/auth/cf-login`). Generate with `openssl rand -hex 32`. Without it the backend refuses every Cloudflare login. |
 | `ALLOWED_ORIGINS` | Comma-separated origins allowed for cross-origin API requests, e.g. `https://base.example.com`. Empty means same-origin only. |
 
-Optional: `DB_PATH`, `PORT` (default `3001`), `HOST` (default `127.0.0.1`), `BACKUP_DIR`, `BACKUP_KEEP` (default `14`), `API_URL`, `MC_SERVERS_DIR`, `DISCORD_BOT_TOKEN`, `N8N_INVOICE_EMAIL_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`.
+Optional: `DB_PATH`, `UPLOADS_DIR`, `PORT` (default `3001`), `HOST` (default `0.0.0.0`), `BACKUP_DIR`, `BACKUP_KEEP` (default `14`) and the settings of single modules (Minecraft, Discord, SMTP, Gemini, TMDB, minor publishing).
+
+`API_URL` (default `http://127.0.0.1:3001/api`) is read while the frontend is **built**: Next stores the address of the `/api/*` rewrite in the build output, so changing it needs a new build.
 
 ### 3. Prepare the database
 

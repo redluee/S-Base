@@ -3,10 +3,34 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, readdirSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { RateLimiter, verifyInternalSecret, getClientIp } from "./security";
+import { RateLimiter, resolveHost, verifyInternalSecret, getClientIp } from "./security";
 import { createBackup } from "./db/backup";
 import { app } from "./index";
 import { setupTestDb } from "./test-utils";
+
+const withEnv = (env: Record<string, string | undefined>, run: () => void) => {
+  const previous = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k];
+  try {
+    run();
+  } finally {
+    for (const [k, v] of Object.entries(previous)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+};
+
+describe("resolveHost", () => {
+  test("listens on every interface in production, where n8n calls it from a container", () => {
+    withEnv({ NODE_ENV: "production", HOST: undefined }, () => expect(resolveHost()).toBe("0.0.0.0"));
+  });
+
+  test("follows HOST", () => {
+    withEnv({ HOST: "127.0.0.1" }, () => expect(resolveHost()).toBe("127.0.0.1"));
+  });
+});
 
 describe("RateLimiter", () => {
   test("blocks after max hits and recovers after window", () => {
@@ -28,20 +52,6 @@ describe("RateLimiter", () => {
 });
 
 describe("verifyInternalSecret", () => {
-  const withEnv = (env: Record<string, string | undefined>, run: () => void) => {
-    const previous = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
-    Object.assign(process.env, env);
-    for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k];
-    try {
-      run();
-    } finally {
-      for (const [k, v] of Object.entries(previous)) {
-        if (v === undefined) delete process.env[k];
-        else process.env[k] = v;
-      }
-    }
-  };
-
   test("requires matching secret when configured", () => {
     withEnv({ INTERNAL_AUTH_SECRET: "s3cret" }, () => {
       expect(verifyInternalSecret("s3cret")).toBe(true);

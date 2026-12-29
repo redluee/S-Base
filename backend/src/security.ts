@@ -2,6 +2,8 @@ import { timingSafeEqual } from "crypto";
 
 export const isProduction = () => process.env.NODE_ENV === "production";
 
+export const resolveHost = () => process.env.HOST || "0.0.0.0";
+
 export const resolveCorsOrigin = (): boolean | string[] => {
   const configured = (process.env.ALLOWED_ORIGINS || "")
     .split(",")
