@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { createRunActions } from "./actions-runs";
 import { createWriteActions, type ActionContext } from "./actions-write";
 import { createListsEngine } from "./engine/engine";
-import { memoryStorage } from "./engine/storage";
+import { memoryStorage } from "@/lib/offline-storage";
 import { buildIndex } from "./engine/selectors";
 import type { UndoEntry } from "./store-types";
 

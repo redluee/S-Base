@@ -9,23 +9,23 @@ import type {
   TodoTaskPatch,
 } from "@backend/types/todo";
 import { ApiError, isUserChanged } from "@/lib/api/core";
+import type { QueuedChange, StoredQueue } from "@/lib/offline-queue";
 import { moveTask, patchTask, removeTask, replaceTaskId, sortByPosition, topPosition, upsertTask } from "./todo-state";
 
-export type QueuedOp =
-  | { kind: "create"; tempId: number; input: TodoTaskInput }
-  | { kind: "update"; id: number; patch: TodoTaskPatch }
-  | { kind: "move"; id: number; move: TodoMove }
-  | { kind: "complete" | "uncomplete" | "remove" | "undelete"; id: number };
+export type QueuedOp = QueuedChange &
+  (
+    | { kind: "create"; tempId: number; input: TodoTaskInput }
+    | { kind: "update"; id: number; patch: TodoTaskPatch }
+    | { kind: "move"; id: number; move: TodoMove }
+    | { kind: "complete" | "uncomplete" | "remove" | "undelete"; id: number }
+  );
 
 export interface OfflineView {
   snapshot: TodoSnapshot;
   trash: TodoTask[];
 }
 
-export interface QueueState {
-  ops: QueuedOp[];
-  idMap: Record<string, number>;
-}
+export type QueueState = StoredQueue<QueuedOp>;
 
 export type FailureKind = "transient" | "permanent" | "unauthorized";
 
@@ -83,7 +83,7 @@ export function enqueueOp(ops: QueuedOp[], op: QueuedOp): QueuedOp[] {
     const index = ops.findIndex((o) => o.kind === "update" && o.id === op.id);
     const existing = ops[index];
     if (existing?.kind !== "update") return [...ops, op];
-    const merged: QueuedOp = { kind: "update", id: op.id, patch: { ...existing.patch, ...op.patch } };
+    const merged: QueuedOp = { kind: "update", key: op.key, id: op.id, patch: { ...existing.patch, ...op.patch } };
     return ops.map((o, i) => (i === index ? merged : o));
   }
   if (op.kind === "move") {
@@ -179,6 +179,19 @@ export function applyQueue(view: OfflineView, ops: QueuedOp[], now: string): Off
   return ops.reduce((acc, op) => applyOp(acc, op, now), view);
 }
 
+// The view was saved by one tab and the queue holds the changes of every tab. Repeating a change that is already
+// in the view changes nothing, except for a new task that was completed or deleted afterwards.
+export function applyStoredQueue(view: OfflineView, ops: QueuedOp[], now: string): OfflineView {
+  const present = new Set(
+    [...view.snapshot.tasks, ...view.snapshot.recentCompleted, ...view.trash].map((task) => task.id),
+  );
+  return applyQueue(
+    view,
+    ops.filter((op) => op.kind !== "create" || !present.has(op.tempId)),
+    now,
+  );
+}
+
 export function completionResult(view: OfflineView, id: number): TodoCompletionResult | null {
   const task = view.snapshot.recentCompleted.find((t) => t.id === id) ?? view.snapshot.tasks.find((t) => t.id === id);
   return task ? { task, completedCount: view.snapshot.completedCount } : null;
@@ -203,7 +216,7 @@ export function resolveOp(op: QueuedOp, idMap: Record<string, number>): QueuedOp
   const afterId = op.move.afterId === null ? null : mapTaskId(op.move.afterId, idMap);
   const beforeId = op.move.beforeId === null ? null : mapTaskId(op.move.beforeId, idMap);
   if (afterId === null && beforeId === null && (op.move.afterId !== null || op.move.beforeId !== null)) return null;
-  return { kind: "move", id, move: { afterId, beforeId } };
+  return { ...op, id, move: { afterId, beforeId } };
 }
 
 export interface ReplayApi {
@@ -219,6 +232,7 @@ export interface ReplayApi {
 export interface ReplayHooks {
   onRemap?: (tempId: number, task: TodoTask) => void;
   onProgress?: (queue: QueueState) => void;
+  isDone?: (op: QueuedOp) => boolean;
 }
 
 export interface ReplayResult {
@@ -249,6 +263,10 @@ export async function replayQueue(start: QueueState, api: ReplayApi, hooks: Repl
   };
   while (queue.ops.length > 0) {
     const op = queue.ops[0];
+    if (hooks.isDone?.(op)) {
+      advance();
+      continue;
+    }
     const resolved = resolveOp(op, queue.idMap);
     if (!resolved) {
       dropped += 1;

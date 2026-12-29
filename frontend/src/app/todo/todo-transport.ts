@@ -3,8 +3,8 @@
 import type { TodoSnapshot, TodoTask } from "@backend/types/todo";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { todoApi, type TodoApi } from "@/lib/api/todo";
+import { browserStorage } from "@/lib/offline-storage";
 import { createTodoEngine } from "./todo-engine";
-import { browserStorage } from "./todo-offline-storage";
 
 export type TodoTransport = Omit<TodoApi, "count" | "history">;
 

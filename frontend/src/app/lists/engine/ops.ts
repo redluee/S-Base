@@ -1,6 +1,7 @@
 import type { EntityPatches, ListEntity, ListGroup, ListItem, ListOption, ListRun, SList } from "@backend/types/lists";
 import type { CheckBody } from "@/lib/api/lists";
 import { ApiError, isUserChanged } from "@/lib/api/core";
+import type { QueuedChange } from "@/lib/offline-queue";
 
 export type PutBody = Omit<ListPatchAll, "title"> & { title?: string | null };
 type ListPatchAll = EntityPatches["lists"] &
@@ -17,11 +18,13 @@ export interface Bundle {
   runs: ListRun[];
 }
 
-export type QueuedOp =
-  | { entity: ListEntity; id: string; kind: "put"; body: PutBody }
-  | { entity: ListEntity; id: string; kind: "delete"; body: null }
-  | { entity: ListEntity; id: string; kind: "restore"; body: Bundle }
-  | { entity: "runs"; id: string; kind: "check"; body: CheckBody };
+export type QueuedOp = QueuedChange &
+  (
+    | { entity: ListEntity; id: string; kind: "put"; body: PutBody }
+    | { entity: ListEntity; id: string; kind: "delete"; body: null }
+    | { entity: ListEntity; id: string; kind: "restore"; body: Bundle }
+    | { entity: "runs"; id: string; kind: "check"; body: CheckBody }
+  );
 
 export type FailureKind = "transient" | "permanent" | "unauthorized";
 
@@ -48,5 +51,5 @@ export function mergePuts(older: PutBody, newer: PutBody): PutBody {
 export function enqueueOp(queue: QueuedOp[], op: QueuedOp): QueuedOp[] {
   const last = queue.at(-1);
   if (op.kind !== "put" || last?.kind !== "put" || last.entity !== op.entity || last.id !== op.id) return [...queue, op];
-  return [...queue.slice(0, -1), { ...last, body: mergePuts(last.body, op.body) }];
+  return [...queue.slice(0, -1), { ...last, key: op.key, body: mergePuts(last.body, op.body) }];
 }

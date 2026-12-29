@@ -11,11 +11,11 @@ import { createRunActions } from "./actions-runs";
 import { createWriteActions, type ActionContext } from "./actions-write";
 import { EMPTY_DATA } from "./engine/data";
 import { createListsEngine, type EngineState } from "./engine/engine";
-import { browserStorage } from "./engine/storage";
 import { buildIndex } from "./engine/selectors";
 import { type ListsStore } from "./lists-context";
 import type { ListsActions, LoadStatus, UndoEntry } from "./store-types";
 import { t } from "@/lib/lang";
+import { browserStorage } from "@/lib/offline-storage";
 
 const undoKey = (entry: UndoEntry) => entry.key;
 

@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { TodoSnapshot, TodoTask } from "@backend/types/todo";
 import { ApiError } from "@/lib/api/core";
+import type { OfflineStorage } from "@/lib/offline-storage";
 import { createTodoEngine } from "./todo-engine";
-import { TODO_CACHE_KEY, TODO_QUEUE_KEY, type TodoStorage } from "./todo-offline-storage";
+import { TODO_CACHE_KEY, TODO_QUEUE_KEY } from "./todo-offline-storage";
 import type { TodoTransport } from "./todo-transport";
 
 function task(id: number, position: number, title = `Taak ${id}`): TodoTask {
@@ -23,7 +24,7 @@ function task(id: number, position: number, title = `Taak ${id}`): TodoTask {
   };
 }
 
-function memoryStorage(): TodoStorage & { data: Map<string, string> } {
+function memoryStorage(): OfflineStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return {
     data,
@@ -97,15 +98,17 @@ function setup(snapshot: TodoSnapshot, online = true) {
   const storage = memoryStorage();
   const remaps: [number, number][] = [];
   let synced = 0;
-  const engine = createTodoEngine({
-    api,
-    storage,
-    isOnline: () => state.online,
-    events: () => ({ onRemap: (a, t) => void remaps.push([a, t.id]), onSynced: () => void (synced += 1) }),
-    now: () => "2026-01-01T10:00:00.000Z",
-    retryDelayMs: 5,
-  });
-  return { engine, state, storage, remaps, synced: () => synced };
+  const again = () =>
+    createTodoEngine({
+      api,
+      storage,
+      isOnline: () => state.online,
+      events: () => ({ onRemap: (a, t) => void remaps.push([a, t.id]), onSynced: () => void (synced += 1) }),
+      now: () => "2026-01-01T10:00:00.000Z",
+      retryDelayMs: 5,
+    });
+  const engine = again();
+  return { engine, again, state, storage, remaps, synced: () => synced };
 }
 
 const SNAPSHOT: TodoSnapshot = {
@@ -227,8 +230,8 @@ describe("todo engine", () => {
     engine.dispose();
   });
 
-  test("a 401 clears the cache and queue", async () => {
-    const { engine, state, storage } = setup(SNAPSHOT);
+  test("a 401 clears the cache but keeps the unsent changes for the next login", async () => {
+    const { engine, state, storage, again } = setup(SNAPSHOT);
     await engine.transport.snapshot();
     state.online = false;
     await engine.transport.tasks.complete(1);
@@ -236,7 +239,45 @@ describe("todo engine", () => {
     state.online = true;
     state.error = new ApiError("common.unauthorized", 401);
     await engine.sync();
-    expect(storage.data.size).toBe(0);
-    expect(engine.getStatus().pending).toBe(false);
+    expect([...storage.data.keys()]).toEqual([TODO_QUEUE_KEY]);
+    expect(state.calls).toEqual([]);
+
+    state.error = null;
+    const next = again();
+    await next.sync();
+    expect(state.calls).toEqual(["complete:1"]);
+    expect(storage.data.has(TODO_QUEUE_KEY)).toBe(false);
+  });
+
+  test("two tabs keep each other's unsent changes", async () => {
+    const { engine, state, storage, again } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.online = false;
+    const other = again();
+    const created = await engine.transport.tasks.create({ title: "Links" });
+    await engine.transport.tasks.update(created.id, { flagged: true });
+    await other.transport.tasks.complete(2);
+
+    const next = again();
+    const shown = (await next.transport.snapshot()).tasks;
+    expect(shown.map((t) => t.title)).toEqual(["Links", "Taak 1"]);
+    expect(shown[0].flagged).toBe(true);
+    state.online = true;
+    await next.sync();
+    expect(state.calls).toEqual(["create:Links", 'update:501:{"flagged":true}', "complete:2"]);
+    expect(storage.data.has(TODO_QUEUE_KEY)).toBe(false);
+  });
+
+  test("a change taken over from another tab is sent once", async () => {
+    const { engine, state, again } = setup(SNAPSHOT);
+    await engine.transport.snapshot();
+    state.online = false;
+    await engine.transport.tasks.complete(1);
+    const other = again();
+    state.online = true;
+    await engine.sync();
+    await other.sync();
+    expect(state.calls).toEqual(["complete:1"]);
+    expect(other.getStatus().pending).toBe(false);
   });
 });

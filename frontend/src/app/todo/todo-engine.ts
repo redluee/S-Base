@@ -1,12 +1,14 @@
 import type { TodoCompletionResult, TodoSnapshot, TodoTask } from "@backend/types/todo";
 import { ApiError } from "@/lib/api/core";
 import { newId } from "@/lib/ids";
+import { createOfflineQueue, withKey } from "@/lib/offline-queue";
+import { type OfflineStorage, removeKey } from "@/lib/offline-storage";
 import {
   applyOp,
+  applyStoredQueue,
   classifyTodoError,
   completionResult,
   createTempTaskId,
-  EMPTY_QUEUE,
   EMPTY_SNAPSHOT,
   enqueueOp,
   isTempTaskId,
@@ -16,21 +18,14 @@ import {
   remapView,
   replayQueue,
 } from "./offline-todo";
-import {
-  clearTodoOffline,
-  loadQueue,
-  loadView,
-  saveQueue,
-  saveView,
-  type TodoStorage,
-} from "./todo-offline-storage";
+import { loadView, saveView, TODO_CACHE_KEY, TODO_QUEUE_KEY } from "./todo-offline-storage";
 import { onlineOnlyTransport } from "./todo-engine-online";
 import { upsertTask } from "./todo-state";
 import type { TodoTransport, TodoTransportEvents } from "./todo-transport";
 
 export interface TodoEngineDeps {
   api: TodoTransport;
-  storage: TodoStorage | null;
+  storage: OfflineStorage | null;
   isOnline: () => boolean;
   events: () => TodoTransportEvents;
   now?: () => string;
@@ -48,8 +43,10 @@ const RETRY_DELAY_MS = 15_000;
 export function createTodoEngine(deps: TodoEngineDeps) {
   const { api, storage } = deps;
   const now = deps.now ?? (() => new Date().toISOString());
-  let view: OfflineView | null = loadView(storage);
-  let queue: QueueState = loadQueue(storage);
+  const stored = createOfflineQueue<QueuedOp>(storage, TODO_QUEUE_KEY);
+  let queue: QueueState = stored.load();
+  const cached = loadView(storage);
+  let view: OfflineView | null = cached && applyStoredQueue(cached, queue.ops, now());
   let frozen = 0;
   let flushing: Promise<void> | null = null;
   let networkDown = false;
@@ -83,18 +80,18 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   };
   const setQueue = (next: QueueState) => {
     queue = next;
-    saveQueue(storage, queue);
+    stored.save(queue.ops, queue.idMap);
     emit();
   };
   const setView = (next: OfflineView) => {
     view = next;
     saveView(storage, view);
   };
-  const clearAll = () => {
+  // The unsent changes stay on the device: they go out once this user is logged in again.
+  const endSession = () => {
     view = null;
-    queue = EMPTY_QUEUE;
     frozen = 0;
-    clearTodoOffline(storage);
+    removeKey(storage, TODO_CACHE_KEY);
     emit();
   };
   const unavailable = () => new ApiError("todo.saveFailed", 503);
@@ -129,7 +126,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   function failure(err: unknown): "transient" | "permanent" {
     const kind = classifyTodoError(err);
     if (kind === "unauthorized") {
-      clearAll();
+      endSession();
       return "permanent";
     }
     if (kind === "transient") setNetworkDown(true);
@@ -142,6 +139,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
       const before = queue.ops.length;
       frozen = before;
       const result = await replayQueue(queue, api.tasks, {
+        isDone: (op) => op.kind !== "create" && stored.isSentElsewhere(op),
         onRemap: (tempId, task) => {
           if (view) setView(remapView(view, tempId, task));
           deps.events().onRemap(tempId, task);
@@ -154,7 +152,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
       });
       frozen = 0;
       flushed = flushed || before > 0;
-      if (result.stoppedBy === "unauthorized") return clearAll();
+      if (result.stoppedBy === "unauthorized") return endSession();
       if (result.stoppedBy === "transient") return setNetworkDown(true);
     } while (queue.ops.length > 0);
     setNetworkDown(false);
@@ -191,7 +189,7 @@ export function createTodoEngine(deps: TodoEngineDeps) {
   }
 
   function enqueue(op: QueuedOp) {
-    const tail = enqueueOp(queue.ops.slice(frozen), op);
+    const tail = enqueueOp(queue.ops.slice(frozen), withKey(op));
     setQueue({ ...queue, ops: [...queue.ops.slice(0, frozen), ...tail] });
   }
 
