@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import db from "../db/client";
-import { users } from "../db/schema";
+import { sessions, users } from "../db/schema";
 import { setupTestDb } from "../test-utils";
 import { RateLimiter } from "../security";
 import { AuthService } from "./index";
+import { setUserModules } from "./modules";
 
 const IP = "203.0.113.1";
 
@@ -30,7 +31,7 @@ describe("AuthService", () => {
   });
 
   afterEach(() => {
-    db.update(users).set({ isPaused: 0 }).where(eq(users.userId, testerId)).run();
+    db.update(users).set({ isPaused: 0 }).run();
   });
 
   it("logs in with valid credentials and returns the user with role and modules", async () => {
@@ -95,6 +96,36 @@ describe("AuthService", () => {
     expect(await rejection(() => auth.stopImpersonation(back.sessionId))).toMatchObject({
       key: "auth.notImpersonating",
     });
+  });
+
+  it("ends an impersonated session once the admin is paused or no longer an admin", async () => {
+    const { sessionId } = auth.impersonate(adminId, testerId);
+    db.update(users).set({ isPaused: 1 }).where(eq(users.userId, adminId)).run();
+    expect(await rejection(() => auth.currentUser(sessionId))).toMatchObject({ status: 401 });
+    db.update(users).set({ isPaused: 0 }).where(eq(users.userId, adminId)).run();
+    expect(auth.currentUser(sessionId).id).toBe(testerId);
+
+    const granted = auth.getUserModules(adminId);
+    setUserModules(
+      adminId,
+      granted.filter((name) => name !== "pulse"),
+    );
+    try {
+      expect(await rejection(() => auth.currentUser(sessionId))).toMatchObject({ status: 401 });
+    } finally {
+      setUserModules(adminId, granted);
+    }
+  });
+
+  it("refuses a session from the moment it expires and clears it on the next login", async () => {
+    const { sessionId } = await auth.login("admin", "admin", IP);
+    db.update(sessions)
+      .set({ expiresAt: new Date(Date.now() - 1000).toISOString() })
+      .where(eq(sessions.sessionId, sessionId))
+      .run();
+    expect(await rejection(() => auth.currentUser(sessionId))).toMatchObject({ status: 401 });
+    await auth.login("tester", "tester", IP);
+    expect(db.select().from(sessions).where(eq(sessions.sessionId, sessionId)).get()).toBeUndefined();
   });
 
   it("refreshes last seen at most every five minutes and never for impersonated sessions", async () => {
