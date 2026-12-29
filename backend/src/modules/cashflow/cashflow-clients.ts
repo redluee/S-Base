@@ -1,7 +1,7 @@
-import { and, eq, getTableColumns, type SQL, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, type SQL, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients } from "../../db/schema";
-import { DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm } from "../../shared/cashflow";
+import { DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm, OPEN_INVOICE_STATUSES } from "../../shared/cashflow";
 import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
 import type { ClientInput } from "./cashflow-types";
@@ -11,12 +11,19 @@ function validPaymentTerm(days: number | undefined) {
   return days;
 }
 
+const isOpen = inArray(sql`i.status`, [...OPEN_INVOICE_STATUSES]);
+const invoiceTotal = (condition: SQL | undefined) =>
+  sql<number>`(SELECT COALESCE(SUM(il.total_cost), 0) FROM cashflow_invoice_lines il INNER JOIN cashflow_invoices i ON il.invoice_id = i.id WHERE i.client_id = cashflow_clients.id AND ${condition})`;
+
 function selectClients(condition: SQL | undefined) {
+  const startOfToday = new Date().setHours(0, 0, 0, 0);
   return db
     .select({
       ...getTableColumns(cashflowClients),
       invoiceCount: sql<number>`(SELECT COUNT(*) FROM cashflow_invoices WHERE client_id = cashflow_clients.id)`,
       projectCount: sql<number>`(SELECT COUNT(*) FROM cashflow_projects WHERE client_id = cashflow_clients.id)`,
+      totalOpen: invoiceTotal(isOpen),
+      totalOverdue: invoiceTotal(and(isOpen, sql`i.payment_due_date < ${startOfToday}`)),
       lastTradeNameId: sql<
         number | null
       >`(SELECT COALESCE(i.trade_name_id, p.trade_name_id) AS sender FROM cashflow_invoices i LEFT JOIN cashflow_projects p ON i.project_id = p.id WHERE i.client_id = cashflow_clients.id AND sender IS NOT NULL ORDER BY i.id DESC LIMIT 1)`,

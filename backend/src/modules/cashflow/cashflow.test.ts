@@ -226,6 +226,30 @@ describe("CashflowService", () => {
     });
   });
 
+  it("adds up what a client still has to pay, and how much of that is late", () => {
+    const client = cashflow.clients.create(adminId, { name: "Paying Client", paymentTermDays: 14 });
+    expect(client).toMatchObject({ totalOpen: 0, totalOverdue: 0 });
+    const day = 24 * 60 * 60 * 1000;
+    const bill = (invoiceNumber: string, status: "draft" | "sent" | "paid", daysAgo: number, unitPrice: number) =>
+      cashflow.invoiceWrites.create(adminId, {
+        clientId: client.id,
+        invoiceNumber,
+        status,
+        dateCreated: Date.now() - daysAgo * day,
+        lines: [{ taskDescription: "Work", quantity: 1, unitPrice, type: "hours" }],
+      });
+    bill("P-1", "draft", 60, 1);
+    bill("P-2", "paid", 60, 10);
+    bill("P-3", "sent", 0, 100);
+    const late = bill("P-4", "sent", 60, 1000);
+    const dueToday = bill("P-5", "sent", 14, 10000);
+
+    expect(cashflow.invoices.getById(adminId, late.id).status).toBe("overdue");
+    expect(cashflow.invoices.getById(adminId, dueToday.id).status).toBe("sent");
+    const listed = cashflow.clients.list(adminId).find((c) => c.id === client.id);
+    expect(listed).toMatchObject({ totalOpen: 11100, totalOverdue: 1000 });
+  });
+
   it("lists clients by name, whatever their capitals and accents", () => {
     for (const name of ["zebra", "Émile", "Fietsen", "adam"])
       cashflow.clients.create(testerId, { name: `Order ${name}` });
