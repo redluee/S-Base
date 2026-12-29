@@ -23,11 +23,10 @@ export function isCalendarDate(value: unknown): value is string {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-const DATE_WITH_TIME_PATTERN =
-  /^(?<date>\d{4}-\d{2}-\d{2})[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?<zone>Z|[+-]\d{2}:?\d{2})?$/;
+const DATE_WITH_TIME_PATTERN = /^(\d{4}-\d{2}-\d{2})[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 
 export function calendarDateOf(value: string): string | null {
-  const { date = value, zone } = DATE_WITH_TIME_PATTERN.exec(value)?.groups ?? {};
+  const [, date = value, zone] = DATE_WITH_TIME_PATTERN.exec(value) ?? [];
   if (!isCalendarDate(date)) return null;
   const moment = new Date(value.replace(" ", "T"));
   return zone && !Number.isNaN(moment.getTime()) ? today(moment) : date;
