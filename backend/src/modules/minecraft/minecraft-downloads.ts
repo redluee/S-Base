@@ -4,6 +4,8 @@ import { replaceWithBytes } from "./replace-file";
 
 const MANIFEST_URL = "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json";
 const VERSION_CACHE_MS = 3600000;
+const JSON_TIMEOUT_MS = 15_000;
+const FILE_TIMEOUT_MS = 90_000;
 
 interface VersionManifest {
   versions?: { id: string; type: string; url: string }[];
@@ -19,21 +21,23 @@ interface FabricInstaller {
   url: string;
 }
 
-async function download(url: string): Promise<Response> {
-  const res = await fetch(url).catch((err) => {
+async function download<T>(url: string, timeoutMs: number, read: (res: Response) => Promise<T>): Promise<T> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (res.ok) return await read(res);
+    console.error(`[Minecraft] Download of ${url} answered ${res.status}`);
+  } catch (err) {
     console.error(`[Minecraft] Download of ${url} failed:`, err);
-    return null;
-  });
-  if (!res?.ok) throw new AppError(502, "minecraft.downloadFailed");
-  return res;
+  }
+  throw new AppError(502, "minecraft.downloadFailed");
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  return (await (await download(url)).json()) as T;
+function getJson<T>(url: string): Promise<T> {
+  return download(url, JSON_TIMEOUT_MS, (res) => res.json() as Promise<T>);
 }
 
 async function fetchBytes(url: string, destFile: string) {
-  await replaceWithBytes(destFile, await (await download(url)).arrayBuffer());
+  await replaceWithBytes(destFile, await download(url, FILE_TIMEOUT_MS, (res) => res.arrayBuffer()));
 }
 
 export class MinecraftDownloads {
