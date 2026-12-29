@@ -90,7 +90,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-xl mx-auto bg-card p-5 sm:p-7 rounded-2xl ring-1 ring-foreground/10">
       {error && (
-        <div className="p-3 text-sm rounded-xl bg-destructive/10 text-destructive border border-destructive/20 font-medium">
+        <div role="alert" className="p-3 text-sm rounded-xl bg-destructive/10 text-destructive border border-destructive/20 font-medium">
           {error}
         </div>
       )}

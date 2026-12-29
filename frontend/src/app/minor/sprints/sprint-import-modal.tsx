@@ -68,7 +68,9 @@ export function MinorSprintImportModal({
     setError(null);
   }
 
+  // An import that is running keeps its text and its window: closing would hide a failure
   function handleClose() {
+    if (isImporting) return;
     onClose();
     const last = imported[imported.length - 1];
     if (!last) return;
@@ -94,6 +96,7 @@ export function MinorSprintImportModal({
       setError(t("Kies een geldig .json bestand."));
       return;
     }
+    if (isImporting) return;
     const reader = new FileReader();
     reader.onload = (e) => {
       const text = e.target?.result;
@@ -207,7 +210,8 @@ export function MinorSprintImportModal({
           <button
             type="button"
             onClick={handleClose}
-            className="max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+            disabled={isImporting}
+            className="disabled:opacity-50 max-sm:size-11 size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
             title={t("Sluiten")}
             aria-label={t("Sluiten")}
           >
@@ -268,7 +272,8 @@ export function MinorSprintImportModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="max-sm:min-h-11 text-zinc-400 hover:text-zinc-200 flex items-center gap-1 font-medium cursor-pointer text-xs"
+                  disabled={isImporting}
+                  className="disabled:opacity-50 max-sm:min-h-11 text-zinc-400 hover:text-zinc-200 flex items-center gap-1 font-medium cursor-pointer text-xs"
                 >
                   <Upload className="size-3 text-zinc-400" />
                   <span>{t("Bestand kiezen (.json)")}</span>
@@ -276,7 +281,8 @@ export function MinorSprintImportModal({
                 <button
                   type="button"
                   onClick={handlePasteClipboard}
-                  className="max-sm:min-h-11 text-zinc-400 hover:text-white flex items-center gap-1 font-medium cursor-pointer text-xs"
+                  disabled={isImporting}
+                  className="disabled:opacity-50 max-sm:min-h-11 text-zinc-400 hover:text-white flex items-center gap-1 font-medium cursor-pointer text-xs"
                 >
                   <Copy className="size-3 text-zinc-400" />
                   <span>{t("Plakken vanuit klembord")}</span>
@@ -300,6 +306,7 @@ export function MinorSprintImportModal({
                 aria-label={t("minor.importJson")}
                 value={jsonText}
                 onChange={(e) => changeText(e.target.value)}
+                readOnly={isImporting}
                 placeholder={`{\n  "sprintNumber": "1",\n  "startDate": "2026-09-07",\n  "durationDays": 14,\n  "stories": [\n    {\n      "storyTypeCode": "US",\n      "title": "Voorbeeld story",\n      "learningOutcomes": [1, 2],\n      "acceptanceCriteria": [\n        { "text": "Criterium 1", "isCompleted": true }\n      ]\n    }\n  ]\n}`}
                 className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-xs font-mono text-zinc-200 focus:outline-none focus:border-brand"
               />
@@ -377,7 +384,7 @@ export function MinorSprintImportModal({
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
+            <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
               <AlertTriangle className="size-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -387,7 +394,8 @@ export function MinorSprintImportModal({
             <button
               type="button"
               onClick={handleClose}
-              className="max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer transition-colors"
+              disabled={isImporting}
+              className="disabled:opacity-50 max-sm:min-h-11 px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer transition-colors"
             >
               {t("Annuleren")}
             </button>

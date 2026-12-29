@@ -66,7 +66,7 @@ export function StoryImportModal({ importer }: StoryImportModalProps) {
           </div>
 
           {importError && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
+            <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
               <AlertTriangle className="size-4 shrink-0" />
               <span>{importError}</span>
             </div>
