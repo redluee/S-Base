@@ -24,7 +24,9 @@ function selectClients(condition: SQL | undefined) {
 
 export class CashflowClients {
   list(userId: number) {
-    return selectClients(eq(cashflowClients.userId, userId)).all();
+    return selectClients(eq(cashflowClients.userId, userId))
+      .all()
+      .sort((a, b) => a.name.localeCompare(b.name, "nl"));
   }
 
   getById(userId: number, id: number) {

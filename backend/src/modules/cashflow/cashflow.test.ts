@@ -226,6 +226,16 @@ describe("CashflowService", () => {
     });
   });
 
+  it("lists clients by name, whatever their capitals and accents", () => {
+    for (const name of ["zebra", "Émile", "Fietsen", "adam"])
+      cashflow.clients.create(testerId, { name: `Order ${name}` });
+    const names = cashflow.clients
+      .list(testerId)
+      .map((client) => client.name)
+      .filter((name) => name.startsWith("Order"));
+    expect(names).toEqual(["Order adam", "Order Émile", "Order Fietsen", "Order zebra"]);
+  });
+
   it("answers a saved project the way the list shows it", () => {
     const tradeName = cashflow.tradeNames.create(adminId, { displayName: "Studio" });
     const client = cashflow.clients.create(adminId, { name: "First Client" });
