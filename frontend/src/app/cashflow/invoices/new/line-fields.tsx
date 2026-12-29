@@ -29,7 +29,7 @@ export function LineFields({ line, rate, error, onChange }: {
   const { quantity, price } = TYPES[line.type];
   const isPercentage = line.discountType === "percentage";
   return (
-    <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:grid-cols-3">
+    <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 max-[19rem]:*:col-span-2 sm:grid-cols-3">
       <Field label={t("Type")} className="col-span-2 sm:col-span-1">
         <SelectInput
           value={line.type}

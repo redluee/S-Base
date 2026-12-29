@@ -5,7 +5,7 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatEuro } from "../../cashflow-format";
 import { Disclosure } from "../../disclosure";
-import { TEXT_BUTTON } from "../../styles";
+import { ONE_LINE, TEXT_BUTTON } from "../../styles";
 import { lineSummary } from "./form-summaries";
 import { type InvoiceLine, isBlankLine } from "./invoice-form-utils";
 import { LineFields } from "./line-fields";
@@ -33,11 +33,11 @@ export function LineRow({ line, position, amount, rate, error, open, onToggle, o
         onToggle={onToggle}
         header={(isOpen) => (
           <>
-            <span className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5">
-              <span className={cn("truncate text-fin-body font-semibold", missing && !isOpen ? "text-fin-danger" : "text-fin-fg")}>
+            <span className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 max-[19rem]:basis-full">
+              <span className={cn(ONE_LINE, "text-fin-body font-semibold", missing && !isOpen ? "text-fin-danger" : "text-fin-fg")}>
                 {missing && isOpen ? t("cashflow.linePosition", { position: String(position) }) : title}
               </span>
-              {!isOpen && meta && <span className="truncate text-fin-meta font-medium text-fin-muted">{meta}</span>}
+              {!isOpen && meta && <span className={cn(ONE_LINE, "text-fin-meta font-medium text-fin-muted")}>{meta}</span>}
             </span>
             <span className="fin-num shrink-0 text-base whitespace-nowrap text-fin-fg">{isBlankLine(line) ? "—" : formatEuro(amount)}</span>
           </>

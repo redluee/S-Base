@@ -5,7 +5,7 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatEuro } from "../cashflow-format";
 import { Disclosure } from "../disclosure";
-import { FOCUS, GROUP, ROW_TONE } from "../styles";
+import { FOCUS, GROUP, ONE_LINE, ROW_TONE } from "../styles";
 import type { ExpenseGroup } from "./expense-utils";
 
 function Total({ label, total }: { label: string; total: number }) {
@@ -45,9 +45,9 @@ export function SpentSummary({ label, total, groups, chosen, onChoose }: {
         open={open}
         onToggle={setOpen}
         header={() => (
-          <span className="flex min-w-0 flex-1 flex-col justify-between gap-x-2 min-[360px]:flex-row min-[360px]:items-end">
+          <span className="flex min-w-0 flex-1 flex-col justify-between gap-x-2 min-[22.5rem]:flex-row min-[22.5rem]:items-end">
             <Total label={label} total={total} />
-            <span className="pb-0.5 text-sm font-semibold text-fin-subtle min-[360px]:-mr-1.5">{t("cashflow.perCategory")}</span>
+            <span className="pb-0.5 text-sm font-semibold text-fin-subtle min-[22.5rem]:-mr-1.5">{t("cashflow.perCategory")}</span>
           </span>
         )}
       >
@@ -68,7 +68,7 @@ export function SpentSummary({ label, total, groups, chosen, onChoose }: {
                   )}
                 >
                   <span className={cn("flex w-full items-baseline justify-between gap-3 text-sm", quiet ? "text-fin-muted" : "text-fin-fg")}>
-                    <span className="min-w-0 truncate font-medium">{key}</span>
+                    <span className={cn(ONE_LINE, "min-w-0 font-medium")}>{key}</span>
                     <span className="shrink-0 font-semibold tabular-nums">{formatEuro(spent)}</span>
                   </span>
                   <span className="block h-1 w-full" aria-hidden="true">

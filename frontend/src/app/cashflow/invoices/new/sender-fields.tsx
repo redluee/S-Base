@@ -8,7 +8,7 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { Disclosure } from "../../disclosure";
 import { Field, SelectInput } from "../../field";
-import { TEXT_BUTTON } from "../../styles";
+import { ONE_LINE, TEXT_BUTTON } from "../../styles";
 import { TradeNameWindow } from "../../trade-names/trade-name-window";
 import { senderGap } from "./form-summaries";
 import type { InvoiceForm } from "./use-invoice-form";
@@ -26,8 +26,8 @@ export function SenderFields({ form }: { form: InvoiceForm }) {
         attention={senderGap(values, gaps)}
         value={
           // A long name is cut off, never whether the KOR applies.
-          <span className="flex justify-end gap-1">
-            <span className="truncate">{tradeName?.displayName ?? t("cashflow.noTradeName")}</span>
+          <span className="flex justify-end gap-1 max-[19rem]:flex-wrap max-[19rem]:justify-start">
+            <span className={ONE_LINE}>{tradeName?.displayName ?? t("cashflow.noTradeName")}</span>
             <span className="shrink-0">{`· ${t(values.isKor ? "cashflow.withKor" : "cashflow.withoutKor")}`}</span>
           </span>
         }

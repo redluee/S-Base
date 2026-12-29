@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { GROUP, ROW, SECTION_TITLE } from "./styles";
+import { GROUP, ONE_LINE, ROW, SECTION_TITLE } from "./styles";
 
 /** Only what needs attention gets a colour. */
 export type Tone = "quiet" | "danger";
@@ -44,12 +44,12 @@ export function ListRow({ title, meta, metaTone = "quiet", value, note, noteTone
 } & ({ href: string; onOpen?: undefined } | { href?: undefined; onOpen: () => void })) {
   const content = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-fin-body font-semibold text-fin-fg">{title}</span>
-        {meta && <span className={cn("truncate text-fin-meta font-medium", TONES[metaTone])}>{meta}</span>}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-[19rem]:basis-full">
+        <span className={cn(ONE_LINE, "text-fin-body font-semibold text-fin-fg")}>{title}</span>
+        {meta && <span className={cn(ONE_LINE, "text-fin-meta font-medium", TONES[metaTone])}>{meta}</span>}
       </span>
       {(value || note) && (
-        <span className="flex shrink-0 flex-col items-end gap-0.5">
+        <span className="flex shrink-0 flex-col items-end gap-0.5 max-[19rem]:items-start">
           {value && <span className="fin-num text-base whitespace-nowrap text-fin-fg">{value}</span>}
           {note && <span className={cn("text-fin-meta font-medium whitespace-nowrap", TONES[noteTone])}>{note}</span>}
         </span>

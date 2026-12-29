@@ -146,8 +146,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
         noValidate
         onSubmit={(event) => void saveAndLeave(event)}
         onKeyDown={keepTyping}
-        // What gets the focus stays clear of the header and of the bar at the bottom.
-        className="flex flex-1 flex-col gap-6 [&_:is(input,select,button)]:scroll-mt-22 [&_:is(input,select,button)]:scroll-mb-28"
+        className="flex flex-1 flex-col gap-6"
       >
         <ClientSection form={form} />
         <LinesSection form={form} />

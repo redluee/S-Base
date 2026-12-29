@@ -61,7 +61,7 @@ export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient 
         <>
           <ToReceive invoices={invoices} />
           <section aria-label={t("cashflow.yearFigures", { year: String(year) })} className="mt-3 flex flex-col">
-            <div className="flex items-center justify-between gap-3 px-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
               <h2 className={SECTION_TITLE}>{t("cashflow.result")}</h2>
               <YearStepper year={chosenYear} {...yearRange(stats, chosenYear, currentYear)} onChange={showYear} />
             </div>

@@ -91,14 +91,14 @@ export function ExpenseWindow({ expense, categories, tradeNames, onClose, onSave
         </Field>
         <Field
           label={t("cashflow.amount")}
-          className="max-[359px]:col-span-2"
+          className="max-[22.4375rem]:col-span-2"
           error={checked && wrongAmount ? t("Bedrag is verplicht en moet groter zijn dan 0.") : undefined}
         >
           <AmountInput value={values.amount} onValue={(amount) => change({ amount })} />
         </Field>
         <Field
           label={t("Datum")}
-          className="max-[359px]:col-span-2"
+          className="max-[22.4375rem]:col-span-2"
           hint={values.date > today() ? t("cashflow.dateInFuture") : undefined}
           error={checked && !values.date ? t("cashflow.expenseDateRequired") : undefined}
         >

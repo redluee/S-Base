@@ -6,7 +6,7 @@ import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { formatCount, formatEuro } from "../cashflow-format";
 import { InvoiceRow } from "../invoices/invoice-rows";
-import { GROUP, ROW, SECTION_TITLE } from "../styles";
+import { GROUP, ONE_LINE, ROW, SECTION_TITLE } from "../styles";
 import { receivables } from "./receivables";
 
 const SHOWN = 3;
@@ -14,8 +14,8 @@ const SHOWN = 3;
 function ListLink({ href, label, detail }: { href: string; label: string; detail?: string }) {
   return (
     <li>
-      <Link href={href} className={cn(ROW, "min-h-12 gap-3")}>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fin-fg">
+      <Link href={href} className={cn(ROW, "min-h-12 gap-3 max-[19rem]:flex-nowrap")}>
+        <span className={cn(ONE_LINE, "min-w-0 flex-1 text-sm font-semibold text-fin-fg")}>
           {label}
           {detail && <span className="font-medium text-fin-muted"> · {detail}</span>}
         </span>

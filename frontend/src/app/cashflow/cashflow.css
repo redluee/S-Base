@@ -21,5 +21,17 @@ body:has([data-cashflow]) :is([data-cashflow], [data-base-ui-portal]) {
   --input: var(--color-fin-line);
   --ring: var(--color-fin-accent);
   --radius: 14px;
+  /* The same sizes as in finance, but larger when the text of the browser is, up to where they no longer fit a phone. */
+  --text-fin-title: min(2.125rem, 12vw);
+  --text-fin-figure: min(1.875rem, 10vw);
+  --text-fin-amount: min(1.5rem, 9vw);
+  --text-fin-stat: min(1.25rem, 8vw);
+  --text-fin-step: 1.125rem;
+  --text-fin-body: 0.9375rem;
+  --text-fin-meta: 0.8125rem;
   font-family: var(--font-fin-sans);
+
+  .fin-eyebrow {
+    font-size: 0.8125rem;
+  }
 }

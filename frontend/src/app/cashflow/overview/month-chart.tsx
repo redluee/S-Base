@@ -33,16 +33,16 @@ const describeMonth = (entry: MonthFigures) =>
 
 function MonthTable({ months }: { months: MonthFigures[] }) {
   const total = (key: "income" | "open" | "expenses") => months.reduce((sum, entry) => sum + entry[key], 0);
-  const cell = "py-2 pl-2 text-right whitespace-nowrap tabular-nums sm:pl-3";
+  const cell = "py-2 pl-2 max-[22.4rem]:pl-1.5 text-right whitespace-nowrap tabular-nums sm:pl-3";
   return (
     <div role="group" aria-label={t("cashflow.chartTitle")} tabIndex={0} className={cn("overflow-x-auto rounded-md", FOCUS)}>
-      <table className="w-full text-fin-meta sm:text-sm">
+      <table className="w-full text-fin-meta max-[22.4rem]:text-xs sm:text-sm">
         <caption className="sr-only">{t("cashflow.chartTitle")}</caption>
         <thead>
           <tr className="border-b border-fin-hairline text-fin-muted">
             <th scope="col" className="py-2 text-left font-medium">{t("cashflow.month")}</th>
             {SERIES.map(({ key, label }) => (
-              <th key={key} scope="col" className="py-2 pl-2 text-right font-medium sm:pl-3">{t(label)}</th>
+              <th key={key} scope="col" className="py-2 pl-2 text-right font-medium max-[22.4rem]:pl-1.5 sm:pl-3">{t(label)}</th>
             ))}
           </tr>
         </thead>
@@ -127,7 +127,7 @@ export function MonthChart({ months, currentMonth }: { months: MonthFigures[]; c
                 ))}
               </div>
             </div>
-            <dl className="grid grid-cols-[1fr_auto_1fr] gap-x-2 min-[360px]:grid-cols-3 sm:flex sm:gap-x-8">
+            <dl className="grid grid-cols-[1fr_auto_1fr] gap-x-2 max-[19rem]:grid-cols-1 min-[22.5rem]:grid-cols-3 sm:flex sm:gap-x-8">
               {SERIES.map(({ key, label }) => (
                 <div key={key} className="min-w-0">
                   <dt className="flex items-center gap-1.5 text-fin-meta font-medium text-fin-muted">

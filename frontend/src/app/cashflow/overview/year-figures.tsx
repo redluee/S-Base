@@ -26,7 +26,7 @@ export function YearFigures({ year, stats }: { year: number; stats: CashflowDash
         <p className="fin-num text-fin-figure text-fin-strong wrap-anywhere">{formatEuro(stats.netProfit12m)}</p>
         <p className="text-sm font-medium text-fin-muted">{t("Omzet minus uitgaven")}</p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">
         <Part
           label={t("Omzet")}
           value={formatEuro(stats.totalPaid12m)}

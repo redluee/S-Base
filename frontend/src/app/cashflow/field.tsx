@@ -75,7 +75,7 @@ function useFieldProps(invalid = false) {
 
 /** 16px text on touch screens: with less, a phone zooms in on the field. A line as high as the field keeps the tail of a "g". */
 export const CONTROL =
-  "h-12 rounded-fin-field border-0 bg-fin-raised in-[[role=dialog]_[data-section]]:bg-fin-line px-3.5 py-0 text-base leading-[48px] font-medium text-fin-fg placeholder:overflow-visible placeholder:font-normal placeholder:text-fin-muted in-[[role=dialog]_[data-section]]:placeholder:text-fin-subtle focus-visible:ring-2 focus-visible:ring-fin-accent aria-invalid:ring-2 aria-invalid:ring-fin-danger md:text-fin-body dark:bg-fin-raised dark:in-[[role=dialog]_[data-section]]:bg-fin-line dark:aria-invalid:ring-fin-danger";
+  "h-12 rounded-fin-field border-0 bg-fin-raised in-[[role=dialog]_[data-section]]:bg-fin-line px-3.5 py-0 text-base leading-[48px] font-medium text-fin-fg placeholder:overflow-visible placeholder:font-normal placeholder:text-fin-muted in-[[role=dialog]_[data-section]]:placeholder:text-fin-subtle focus-visible:ring-2 focus-visible:ring-fin-accent aria-invalid:ring-2 aria-invalid:ring-fin-danger md:text-base md:pointer-fine:text-fin-body dark:bg-fin-raised dark:in-[[role=dialog]_[data-section]]:bg-fin-line dark:aria-invalid:ring-fin-danger";
 
 export function TextInput({ className, ...props }: ComponentProps<typeof Input>) {
   return <Input {...useFieldProps()} {...props} className={cn(CONTROL, className)} />;

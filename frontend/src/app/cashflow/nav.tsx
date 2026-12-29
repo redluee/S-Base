@@ -30,7 +30,7 @@ const tone = (active: boolean) => (active ? "text-fin-accent-ink" : "text-fin-su
 function Cell({ icon: Icon, label }: { icon: typeof Users; label: string }): ReactNode {
   return (
     <>
-      <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
+      <Icon className="size-[20px]" strokeWidth={2.2} aria-hidden="true" />
       <span className="text-fin-nav font-semibold whitespace-nowrap">{t(label)}</span>
     </>
   );
@@ -50,7 +50,7 @@ export function CashflowNav() {
       <nav
         aria-label={t("cashflow.nav.label")}
         style={{ "--cell": Math.min(current, MAIN.length), "--cell-wide": current, ...(gap && { translate: `0 ${-gap}px` }) } as CSSProperties}
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center px-2 min-[360px]:px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center px-2 min-[22.5rem]:px-4"
       >
         <div className="pointer-events-auto relative grid w-full max-w-[480px] grid-cols-5 rounded-full bg-fin-glass p-1.5 shadow-fin-nav backdrop-blur-[14px] sm:max-w-[600px] sm:grid-cols-6">
           <div

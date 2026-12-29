@@ -15,7 +15,7 @@ import {
 } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { INSET_FOCUS, ROW_TONE } from "./styles";
+import { INSET_FOCUS, ONE_LINE, ROW_TONE } from "./styles";
 
 const ReportContext = createContext<((field: string, wrong: boolean) => void) | null>(null);
 
@@ -91,19 +91,19 @@ export function Disclosure({ label, value, attention, header, open: chosen, onTo
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}
-        className={cn("flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-fin-raised", INSET_FOCUS)}
+        className={cn("flex min-h-14 w-full cursor-pointer items-center gap-x-3 gap-y-0.5 max-[19rem]:flex-wrap px-4 py-2.5 text-left transition-colors hover:bg-fin-raised", INSET_FOCUS)}
       >
         {header ? (
           header(open)
         ) : (
           <>
             <span className="shrink-0 text-sm font-semibold text-fin-fg">{label}</span>
-            <span className={cn("min-w-0 flex-1 truncate text-right text-sm", attention ? "font-medium text-fin-danger" : "text-fin-muted")}>
+            <span className={cn(ONE_LINE, "min-w-0 flex-1 text-right text-sm max-[19rem]:order-last max-[19rem]:basis-full max-[19rem]:text-left", attention ? "font-medium text-fin-danger" : "text-fin-muted")}>
               {attention ?? (!open && (value || t("cashflow.notFilledIn")))}
             </span>
           </>
         )}
-        <ChevronDown className={cn("size-4 shrink-0 text-fin-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
+        <ChevronDown className={cn("ml-auto size-4 shrink-0 text-fin-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
       </button>
       <div id={id} data-section hidden={!open} className="px-4 pt-1 pb-4">
         <ReportContext value={provided}>{children}</ReportContext>
