@@ -40,6 +40,8 @@ All in this folder. Use them instead of building one like it; a change to one of
 | Part | For |
 |---|---|
 | `PageHeader`, `AddButton` (`page-header.tsx`) | Title of 34 px and, on the same line, the one main action. On a phone that is a round plus. At most one `AddButton` or two round buttons |
+| `NoMatch` (`empty-state.tsx`) | A list in which nothing was found. With only a search word it does not speak of filters |
+| `catchFocus` (`catch-focus.ts`) | Where the focus goes when what had it is gone. One frame is not enough for that in the production build |
 | `ListToolbar`, `ChoiceChips` (`list-toolbar.tsx`) | Search and one round button that opens "Filteren en sorteren". Every filter and the sort order are in that sheet; what is set shows as a chip that a press removes. A list of fewer than 8 gets no search field |
 | `RowGroup`, `ListRow` (`list-row.tsx`) | Rows. What rows share (month, sum) is in the head of the group, not in each row |
 | `Attention` (`attention.tsx`) | One line above everything else for what has to be dealt with, leading to where that is done. At most one per screen |
@@ -60,6 +62,7 @@ All in this folder. Use them instead of building one like it; a change to one of
 - Amounts always in full (`€ 1.234,56`) with `fin-num`, through `cashflow-format.ts`.
 - One short line means one: two facts at most, with ` · ` between them.
 - No explanation next to a field that explains itself. A hint only where people go wrong without it.
+- A total of invoices leaves out drafts, unless there is nothing else in it (`invoiceTotal`).
 - Status words: Concept, Openstaand, Betaald in `fin-muted`; "17 dagen te laat" in `fin-danger`. No icon next to them.
 - A section title is `SECTION_TITLE` (small capitals). There is one `h1` per page.
 
