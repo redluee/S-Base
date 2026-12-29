@@ -50,5 +50,5 @@ export const api = {
   dashboard: dashboardApi,
 };
 
-export { ApiError, apiErrorMessage } from "./core";
+export { ApiError, apiErrorMessage, isUserChanged } from "./core";
 export * from "./types";

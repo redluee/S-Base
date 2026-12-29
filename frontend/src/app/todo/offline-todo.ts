@@ -8,7 +8,7 @@ import type {
   TodoTaskInput,
   TodoTaskPatch,
 } from "@backend/types/todo";
-import { ApiError } from "@/lib/api/core";
+import { ApiError, isUserChanged } from "@/lib/api/core";
 import { moveTask, patchTask, removeTask, replaceTaskId, sortByPosition, topPosition, upsertTask } from "./todo-state";
 
 export type QueuedOp =
@@ -41,7 +41,7 @@ export const EMPTY_SNAPSHOT: TodoSnapshot = {
 const KEPT_ITEMS = 50;
 
 export function classifyTodoError(err: unknown): FailureKind {
-  if (!(err instanceof ApiError)) return "transient";
+  if (!(err instanceof ApiError) || isUserChanged(err)) return "transient";
   const status = err.status;
   if (status === 401) return "unauthorized";
   if (status === 408 || status === 425 || status === 429 || status >= 500) return "transient";

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
 import db from "../db/client";
 import { users } from "../db/schema";
+import { app } from "../index";
+import { PAGE_USER_HEADER, USER_CHANGED_KEY } from "../shared/session";
 import { call, cookieOf, login } from "../test-http";
 import { setupTestDb } from "../test-utils";
 
@@ -45,6 +47,24 @@ describe("auth routes", () => {
     const res = await call("", "GET", "/api/recipes");
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "common.unauthorized" });
+  });
+
+  it("refuses a request from a page that was opened as another user", async () => {
+    const admin = await login("admin");
+    const adminId = ((await (await call(admin, "GET", "/api/auth/me")).json()) as { user: { id: number } }).user.id;
+    const asPage = (cookie: string, pageUser: string) =>
+      app.handle(
+        new Request("http://localhost/api/todo/tasks", {
+          method: "POST",
+          headers: { Cookie: cookie, "Content-Type": "application/json", [PAGE_USER_HEADER]: pageUser },
+          body: JSON.stringify({ title: "From an older tab" }),
+        }),
+      );
+    expect((await asPage(admin, String(adminId))).status).toBe(200);
+    const asTester = cookieOf(await call(admin, "POST", `/api/pulse/users/${testerId}/impersonate`));
+    const refused = await asPage(asTester, String(adminId));
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: USER_CHANGED_KEY });
   });
 
   it("impersonates a user and restores the admin session with a 7-day cookie", async () => {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, apiErrorMessage } from "@/lib/api";
+import { setPageUser } from "@/lib/api/page-user";
 import { t } from "@/lib/lang";
 import { UserCheck, ArrowRightLeft, Loader2 } from "lucide-react";
 
@@ -20,7 +21,8 @@ export function useStopImpersonation() {
     setIsStopping(true);
     setError(null);
     try {
-      await api.stopImpersonate();
+      const { user } = await api.stopImpersonate();
+      setPageUser(user.id);
       router.push("/pulse");
       router.refresh();
     } catch (err) {

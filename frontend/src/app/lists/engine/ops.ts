@@ -1,6 +1,6 @@
 import type { EntityPatches, ListEntity, ListGroup, ListItem, ListOption, ListRun, SList } from "@backend/types/lists";
 import type { CheckBody } from "@/lib/api/lists";
-import { ApiError } from "@/lib/api/core";
+import { ApiError, isUserChanged } from "@/lib/api/core";
 
 export type PutBody = Omit<ListPatchAll, "title"> & { title?: string | null };
 type ListPatchAll = EntityPatches["lists"] &
@@ -26,7 +26,7 @@ export type QueuedOp =
 export type FailureKind = "transient" | "permanent" | "unauthorized";
 
 export function classifyError(err: unknown): FailureKind {
-  if (!(err instanceof ApiError)) return "transient";
+  if (!(err instanceof ApiError) || isUserChanged(err)) return "transient";
   if (err.status === 401) return "unauthorized";
   if (err.status === 0 || err.status === 408 || err.status === 425 || err.status === 429 || err.status >= 500) {
     return "transient";

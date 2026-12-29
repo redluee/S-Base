@@ -13,8 +13,9 @@ import { MoviesService } from "./modules/movies";
 import { ListsService } from "./modules/lists";
 import { DashboardService } from "./modules/dashboard";
 import { isProduction } from "./security";
-import { ForbiddenError } from "./utils/errors";
+import { ConflictError, ForbiddenError } from "./utils/errors";
 import { readSessionId } from "./auth/session-cookie";
+import { PAGE_USER_HEADER, USER_CHANGED_KEY } from "./shared/session";
 import type { ModuleName } from "./auth/modules";
 import { LEGACY_UPLOADS, registerUploadReadPolicy } from "./utils/uploads";
 
@@ -56,6 +57,8 @@ registerUploadReadPolicy("lists", (userId, filename) => lists.images.isOwnedBy(u
 
 function sessionUserFrom(cookie: Parameters<typeof readSessionId>[0], request: Request) {
   const user = auth.sessionUser(readSessionId(cookie, request));
+  const pageUser = request.headers.get(PAGE_USER_HEADER);
+  if (pageUser !== null && pageUser !== String(user.userId)) throw new ConflictError(USER_CHANGED_KEY);
   return { user, userId: user.userId, username: user.username };
 }
 

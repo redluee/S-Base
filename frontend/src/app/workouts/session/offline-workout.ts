@@ -1,6 +1,7 @@
 import type { FullWorkoutSession, SessionExercise, SessionSet } from "@backend/types/shared";
 import { DEFAULT_CATEGORY } from "@backend/shared/workout";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, isUserChanged } from "@/lib/api";
+import { onPageUserChange, pageUserId } from "@/lib/api/page-user";
 import {
   recordCreatedExerciseIds,
   resolveExerciseIds,
@@ -36,7 +37,7 @@ export interface SyncWarning {
 export type SyncFailureKind = "transient" | "permanent" | "server";
 
 export function classifySyncError(err: unknown): SyncFailureKind {
-  if (!(err instanceof ApiError)) return "transient";
+  if (!(err instanceof ApiError) || isUserChanged(err)) return "transient";
   const status = err.status;
   if (status === 401 || status === 403 || status === 408 || status === 425 || status === 429) return "transient";
   if (status === 502 || status === 503 || status === 504) return "transient";
@@ -178,6 +179,11 @@ export function clearOfflineSession(sessionId: number): void {
   notifySyncChange();
 }
 
+// The device keeps the workouts of everyone who trained on it. Only the user of this page may see and send their own.
+function isOwnSession(data: OfflineSessionData): boolean {
+  return data.session?.userId === undefined || data.session.userId === pageUserId();
+}
+
 function readAllOffline(): OfflineSessionData[] {
   const results: OfflineSessionData[] = [];
   if (typeof window === "undefined") return results;
@@ -188,7 +194,7 @@ function readAllOffline(): OfflineSessionData[] {
         const itemStr = localStorage.getItem(key);
         if (itemStr) {
           const parsed = JSON.parse(itemStr) as OfflineSessionData;
-          if (parsed?.pendingSync && parsed?.sessionId) results.push(parsed);
+          if (parsed?.pendingSync && parsed?.sessionId && isOwnSession(parsed)) results.push(parsed);
         }
       }
     }
@@ -407,7 +413,7 @@ export async function syncOfflineSession(sessionId: number, manual = false): Pro
 
 export async function syncAllPendingOfflineSessions(): Promise<void> {
   if (typeof window === "undefined") return;
-  if (!navigator.onLine || isSyncing) return;
+  if (!navigator.onLine || isSyncing || pageUserId() === null) return;
 
   isSyncing = true;
   try {
@@ -434,6 +440,10 @@ export function initOfflineWorkoutSync(): () => void {
   };
 
   window.addEventListener("online", handleOnline);
+  const stopWatchingUser = onPageUserChange(() => {
+    notifySyncChange();
+    syncAllPendingOfflineSessions();
+  });
 
   const intervalId = setInterval(() => {
     if (navigator.onLine) {
@@ -445,6 +455,7 @@ export function initOfflineWorkoutSync(): () => void {
 
   return () => {
     window.removeEventListener("online", handleOnline);
+    stopWatchingUser();
     clearInterval(intervalId);
     syncInitialized = false;
   };

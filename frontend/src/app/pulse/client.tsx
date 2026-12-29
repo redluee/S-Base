@@ -13,6 +13,7 @@ import {
   type SystemUpdateState,
   apiErrorMessage,
 } from "@/lib/api";
+import { setPageUser } from "@/lib/api/page-user";
 import { Plus, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -173,7 +174,8 @@ export function PulseClient({
     setLoadingUserId(user.userId);
     try {
       showNotification(t("Switching user..."));
-      await api.pulse.impersonate(user.userId);
+      const switched = await api.pulse.impersonate(user.userId);
+      setPageUser(switched.user.id);
       router.push("/dashboard");
       router.refresh();
     } catch (error) {
