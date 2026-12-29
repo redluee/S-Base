@@ -131,6 +131,12 @@ describe("invoiceWarnings", () => {
     expect(texts({ lines: [line, discount] })).toHaveLength(1);
   });
 
+  it("asks no description of travel costs and discounts, which say what they are", () => {
+    const travel = { ...line, id: 2, type: "travel_costs" as const, taskDescription: "" };
+    const discount = { ...line, id: 3, type: "discount" as const, taskDescription: "", discountType: "percentage" as const, discountValue: 10 };
+    expect(texts({ lines: [line, travel, discount] })).toEqual([]);
+  });
+
   it("warns that no btw is added once the KOR does not apply", () => {
     expect(texts({ isKor: false })).toHaveLength(1);
     expect(texts({ isKor: false, lines: [line, { ...line, id: 2, type: "service", taskDescription: "Btw 21%" }] })).toEqual([]);

@@ -2,6 +2,8 @@ import type { CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
 
 export interface InvoiceWarning {
+  /** What is missing, such as "cashflow.missing.iban". */
+  key: string;
   text: string;
   /** Where the gap can be filled: on the invoice itself, or with the trade name or the client. */
   where: "invoice" | "sender" | "client";
@@ -9,7 +11,9 @@ export interface InvoiceWarning {
 
 function lineWarnings(line: CashflowInvoiceFull["lines"][number], needsDate: boolean): string[] {
   const missing: string[] = [];
-  if (!line.taskDescription?.trim()) missing.push("cashflow.missing.lineDescription");
+  // Travel costs and a discount say what they are by themselves.
+  const needsText = line.type !== "travel_costs" && line.type !== "discount";
+  if (needsText && !line.taskDescription?.trim()) missing.push("cashflow.missing.lineDescription");
   if (line.type === "discount") {
     if (!line.discountValue || line.discountValue <= 0) missing.push("cashflow.missing.lineDiscount");
     return missing;
@@ -35,9 +39,10 @@ export function invoiceWarnings(invoice: CashflowInvoiceFull): InvoiceWarning[] 
     [invoice.lines.length === 0, "invoice", "cashflow.missing.lines"],
   ];
   return [
-    ...missing.filter(([applies]) => applies).map(([, where, key]) => ({ where, text: t(key) })),
+    ...missing.filter(([applies]) => applies).map(([, where, key]) => ({ key, where, text: t(key) })),
     ...invoice.lines.flatMap((line, index) =>
       lineWarnings(line, !invoice.dateService).map((key) => ({
+        key,
         where: "invoice" as const,
         text: t("cashflow.missing.onLine", { position: String(index + 1), text: t(key) }),
       })),
