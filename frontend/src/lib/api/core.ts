@@ -1,5 +1,6 @@
 import { USER_CHANGED_KEY } from "@backend/shared/session";
 import { t } from "../lang";
+import { asWrite } from "../page-refresh";
 import { markPageUserChanged, pageUserHeaders } from "./page-user";
 import { announceSaved, startRequest } from "./saved-signal";
 
@@ -54,7 +55,13 @@ export function errorFromBody(status: number, statusText: string, text: string):
 
 export type Fetcher = <T>(path: string, init?: RequestInit) => Promise<T>;
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const isWrite = (init?: RequestInit) => init?.method !== undefined && init.method !== "GET";
+
+export function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return isWrite(init) ? asWrite(() => send<T>(path, init)) : send<T>(path, init);
+}
+
+async function send<T>(path: string, init?: RequestInit): Promise<T> {
   const startedAt = startRequest();
   const res = await fetch(`/api${path}`, {
     credentials: "include",
@@ -69,7 +76,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const text = await res.text().catch(() => "");
     throw errorFromBody(res.status, res.statusText, text);
   }
-  if (init?.method && init.method !== "GET") announceSaved(startedAt);
+  if (isWrite(init)) announceSaved(startedAt);
   return res.json();
 }
 
@@ -78,7 +85,11 @@ export async function fetchBlob(url: string): Promise<Blob | null> {
   return res.ok ? res.blob() : null;
 }
 
-export async function requestForm<T>(path: string, body: FormData): Promise<T> {
+export function requestForm<T>(path: string, body: FormData): Promise<T> {
+  return asWrite(() => sendForm<T>(path, body));
+}
+
+async function sendForm<T>(path: string, body: FormData): Promise<T> {
   const startedAt = startRequest();
   const res = await fetch(`/api${path}`, {
     method: "POST",
@@ -109,7 +120,7 @@ export async function uploadFormDataWithProgress<T>(
   fileName?: string,
   onProgress?: (progress: number) => void
 ): Promise<T> {
-  return new Promise((resolve, reject) => {
+  return asWrite(() => new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api${path}`, true);
     xhr.withCredentials = true;
@@ -151,5 +162,5 @@ export async function uploadFormDataWithProgress<T>(
     const name = `${nameWithoutExt}.${ext}`;
     formData.append("file", file, name);
     xhr.send(formData);
-  });
+  }));
 }
