@@ -211,6 +211,7 @@ export const workoutNl: Record<string, string> = {
   "Started": "Gestart",
   "workout.setsCompleted": "{count} sets voltooid",
   "workout.setsCompletedOne": "1 set voltooid",
+  "workout.body.photoDeleteConfirm": "Weet je zeker dat je deze foto wilt verwijderen?",
   "workout.body.photoLarge": "Voortgangsfoto, vergroot",
   "workout.body.calculated": "Berekend",
   "Resume workout": "Workout hervatten",
