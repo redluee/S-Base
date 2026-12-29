@@ -71,16 +71,16 @@ function Overlay({ onClose, onPick }: Omit<Props, "open">) {
           <X className="size-5" aria-hidden="true" />
         </button>
       </div>
-      <div id="lists-search-results" role="listbox" className="mx-auto w-full max-w-[640px] flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-10 lg:max-w-[880px]">
+      <div id="lists-search-results" role={hits.length > 0 ? "listbox" : undefined} aria-label={t("lists.search.title")} className="mx-auto w-full max-w-[640px] flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-10 lg:max-w-[880px]">
         {query.trim() && groups.length === 0 && <p className="pt-8 text-center text-sm text-muted-foreground">{t("lists.search.none")}</p>}
         {!query.trim() && <p className="pt-8 text-center text-sm text-muted-foreground">{t("lists.search.hint")}</p>}
         {groups.map((group) => (
-          <section key={group.list.id} className="pt-4" aria-label={group.list.name}>
-            <h2 className="flex items-center gap-2 px-1 pb-1 text-xs font-medium text-muted-foreground">
+          <section key={group.list.id} role="group" className="pt-4" aria-label={group.list.name}>
+            <h2 aria-hidden="true" className="flex items-center gap-2 px-1 pb-1 text-xs font-medium text-muted-foreground">
               <CategoryIcon icon={group.list.icon} color={listColor(group.list)} className="size-3.5" />
               {group.list.name}
             </h2>
-            <ul className="flex flex-col">
+            <ul role="presentation" className="flex flex-col">
               {group.hits.map((hit) => {
                 const isActive = hits[active] === hit;
                 const item = hit.kind === "item" ? index.item(hit.id) : undefined;
