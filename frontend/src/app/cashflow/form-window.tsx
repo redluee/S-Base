@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { type FormEvent, type ReactNode, type RefObject, useRef } from "react";
+import { WindowActionError } from "@/components/ui/action-error";
 import { Button } from "@/components/ui/button";
 import { FormOverlay, useFormDismiss } from "@/components/ui/form-overlay";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -141,12 +142,14 @@ export function InfoWindow({ title, subtitle, onClose, actions, footer, wide, ch
       className={PLACE}
       backdropClassName={BACKDROP}
       popupClassName={cn("w-full", wide ? "max-w-4xl" : "max-w-[560px]")}
+      placesActionError
     >
       <div className={PANEL}>
         <WindowTitle title={title} subtitle={subtitle} onClose={onClose}>
           {actions}
         </WindowTitle>
         <div className={BODY}>{children}</div>
+        <WindowActionError inFlow className="mx-4 mt-3 shrink-0 last:mb-[max(1rem,env(safe-area-inset-bottom))] sm:mx-5" />
         {footer && <div className={FOOTER}>{footer}</div>}
       </div>
     </ModalOverlay>

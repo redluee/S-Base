@@ -17,6 +17,8 @@ interface ModalOverlayProps {
   popupClassName?: string
   /** Where the focus starts; without it on the first thing that can hold it. */
   initialFocus?: React.ComponentProps<typeof DialogPrimitive.Popup>["initialFocus"]
+  /** The content has a place for the message of a failed action: a `WindowActionError` with `inFlow`. */
+  placesActionError?: boolean
   /** Stays dark on a page with the light theme of the minor module. */
   dark?: boolean
 }
@@ -37,6 +39,7 @@ function ModalOverlay({
   backdropClassName,
   popupClassName,
   initialFocus,
+  placesActionError,
   dark,
 }: ModalOverlayProps) {
   const theme = dark ? "dark" : undefined
@@ -72,7 +75,7 @@ function ModalOverlay({
             className={cn("pointer-events-auto min-w-0 outline-none", popupClassName)}
           >
             {children}
-            <WindowActionError open={open} />
+            {!placesActionError && <WindowActionError open={open} />}
           </DialogPrimitive.Popup>
         </div>
       </DialogPrimitive.Portal>
