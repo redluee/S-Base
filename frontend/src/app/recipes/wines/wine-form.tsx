@@ -82,7 +82,6 @@ export function WineForm({ wine }: { wine?: Wine }) {
       router.push("/recipes/wines");
       router.refresh();
     } catch (err: unknown) {
-      console.error("Failed to save wine:", err);
       setError(apiErrorMessage(err, "Save failed"));
       setIsSaving(false);
     }
@@ -110,7 +109,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
         </Label>
         <Input
           id="brand"
-          placeholder="e.g. Château Margaux, Salentein, Barefoot..."
+          placeholder={t("recipes.wineBrandExample")}
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
           required
@@ -147,7 +146,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
           </Label>
           <Input
             id="variety"
-            placeholder="e.g. Cabernet Sauvignon, Pinot Noir..."
+            placeholder={t("recipes.wineVarietyExample")}
             value={variety}
             onChange={(e) => setVariety(e.target.value)}
             required
@@ -164,7 +163,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
           <Input
             id="vintage"
             type="number"
-            placeholder="e.g. 2019"
+            placeholder={t("recipes.wineVintageExample")}
             value={vintage}
             onChange={(e) => setVintage(e.target.value)}
             min={WINE_VINTAGE_RANGE.min}
@@ -179,7 +178,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
           </Label>
           <Input
             id="countryRegion"
-            placeholder="e.g. Frankrijk, Bordeaux"
+            placeholder={t("recipes.wineRegionExample")}
             value={countryRegion}
             onChange={(e) => setCountryRegion(e.target.value)}
             className="bg-background"
@@ -246,7 +245,7 @@ export function WineForm({ wine }: { wine?: Wine }) {
         </Label>
         <Textarea
           id="notes"
-          placeholder="e.g. Fruity notes of blackberry, smooth tannins, pairs wonderfully with grilled steak..."
+          placeholder={t("recipes.wineNotesExample")}
           rows={3}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}

@@ -93,6 +93,88 @@ describe("RecipeCatalog", () => {
     expect(() => recipeService.getById(recipeId)).toThrow(NotFoundError);
     expect(() => recipeService.remove(recipeId)).toThrow(new NotFoundError("recipes.notFound"));
   });
+
+  it("keeps the recipe untouched when an ingredient is listed twice", () => {
+    const { recipeId } = recipeService.create({
+      name: "Pizza",
+      ingredients: [
+        { name: "Bloem", quantity: 500, unit: "g" },
+        { name: "Tomaat", quantity: 3 },
+      ],
+      steps: [{ description: "Kneed het deeg." }],
+    });
+    const before = recipeService.getById(recipeId);
+    const twice = [
+      { name: "Zout", quantity: 1, unit: "tsp" },
+      { name: "Zout ", quantity: 1, unit: "pinch" },
+      { name: "Tomaat", quantity: 3 },
+    ];
+    expect(() => recipeService.update(recipeId, { name: "Pizza 2", ingredients: twice })).toThrow(
+      new ValidationError("recipes.ingredientTwice", { name: "Zout" }),
+    );
+    expect(recipeService.getById(recipeId)).toEqual(before);
+
+    const count = recipeService.list({}).length;
+    expect(() => recipeService.create({ name: "Dubbel", ingredients: twice })).toThrow("recipes.ingredientTwice");
+    expect(recipeService.list({})).toHaveLength(count);
+  });
+
+  it("clears optional fields that are sent as null and leaves absent ones alone", () => {
+    const { recipeId } = recipeService.create({
+      name: "Soep",
+      cookingTime: 30,
+      kitchen: "Frans",
+      description: "Warm",
+      rating: 8,
+    });
+    expect(recipeService.update(recipeId, { cookingTime: null, rating: null })).toMatchObject({
+      name: "Soep",
+      cookingTime: null,
+      rating: null,
+      kitchen: "Frans",
+      description: "Warm",
+    });
+    expect(recipeService.update(recipeId, { kitchen: null, description: null })).toMatchObject({
+      kitchen: null,
+      description: null,
+    });
+    recipeService.updateRating(recipeId, 7);
+    expect(recipeService.updateRating(recipeId, null).rating).toBeNull();
+  });
+
+  it("needs a name for the recipe and for every ingredient", () => {
+    expect(() => recipeService.create({ name: "  " })).toThrow("recipes.nameRequired");
+    const { recipeId, name } = recipeService.create({ name: " Soep " });
+    expect(name).toBe("Soep");
+    expect(() => recipeService.update(recipeId, { name: "" })).toThrow("recipes.nameRequired");
+    expect(() => recipeService.update(recipeId, { ingredients: [{ name: " ", quantity: 1 }] })).toThrow(
+      "recipes.ingredientNameRequired",
+    );
+  });
+
+  it("finds accented names without typing the accents, and takes % and _ literally", () => {
+    recipeService.create({ name: "Éclairs", kitchen: "Frans" });
+    recipeService.create({ name: "Crème brûlée 100% room" });
+    const names = (q: string) => recipeService.list({ q }).map((r) => r.name);
+    expect(names("eclair")).toEqual(["Éclairs"]);
+    expect(names("éclair")).toEqual(["Éclairs"]);
+    expect(names("creme brulee")).toEqual(["Crème brûlée 100% room"]);
+    expect(names("0%")).toEqual(["Crème brûlée 100% room"]);
+    expect(names("_")).toEqual([]);
+  });
+
+  it("sorts names like a person would and puts recipes without a value last", () => {
+    for (const { recipeId } of recipeService.list({})) recipeService.remove(recipeId);
+    recipeService.create({ name: "Zuurkool", cookingTime: 40 });
+    recipeService.create({ name: "appeltaart" });
+    recipeService.create({ name: "Éclairs", cookingTime: 20 });
+    recipeService.create({ name: "Banaan" });
+    const names = (sortBy: string, sortOrder?: string) => recipeService.list({ sortBy, sortOrder }).map((r) => r.name);
+    expect(names("name")).toEqual(["appeltaart", "Banaan", "Éclairs", "Zuurkool"]);
+    expect(names("cookingTime").slice(0, 2)).toEqual(["Éclairs", "Zuurkool"]);
+    expect(names("cookingTime", "desc").slice(0, 2)).toEqual(["Zuurkool", "Éclairs"]);
+  });
+
   it("rejects an invalid status or rating on create and update, not only on the dedicated patches", () => {
     expect(() => recipeService.create({ name: "Bad status", status: "nope" })).toThrow("recipes.invalidStatus");
     expect(() => recipeService.create({ name: "Bad rating", rating: 11 })).toThrow("recipes.invalidRating");

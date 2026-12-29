@@ -110,7 +110,7 @@ export default async function RecipesPage({
             <span>
               {t('Search results for "{q}"', { q })}
             </span>
-            <a
+            <Link
               href={`/recipes?${new URLSearchParams(
                 Object.fromEntries(
                   Object.entries({ status, sortBy, sortOrder }).filter(([, v]) => v !== undefined),
@@ -119,7 +119,7 @@ export default async function RecipesPage({
               className="text-xs text-brand hover:text-brand-hover underline"
             >
               {t("Clear")}
-            </a>
+            </Link>
           </div>
         )}
 
@@ -141,7 +141,7 @@ export default async function RecipesPage({
                   : t("No recipes yet.")}
             </p>
             {q ? (
-              <a
+              <Link
                 href={`/recipes?${new URLSearchParams(
                   Object.fromEntries(
                     Object.entries({ status, sortBy, sortOrder }).filter(([, v]) => v !== undefined),
@@ -150,7 +150,7 @@ export default async function RecipesPage({
                 className="text-sm text-brand hover:text-brand-hover underline"
               >
                 {t("Clear search")}
-              </a>
+              </Link>
             ) : (
               <Button
                 render={<Link href="/recipes/new" />}
@@ -196,7 +196,7 @@ export default async function RecipesPage({
                         {recipe.rating}/10
                       </span>
                     )}
-                    {recipe.cookingTime && (
+                    {recipe.cookingTime != null && recipe.cookingTime > 0 && (
                       <span className="inline-flex items-center gap-1">
                         <svg className="size-3 sm:size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />

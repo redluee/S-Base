@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Input } from "@/components/ui/input";
 
 import { cn } from "@/lib/utils";
+
+const DEBOUNCE_MS = 150;
 
 interface Suggestion {
   ingredientId: number;
@@ -15,14 +17,12 @@ interface Suggestion {
 
 export function IngredientAutocomplete({
   value,
-  onSelect,
   onChange,
   id,
   className,
   placeholder,
 }: {
   value: string;
-  onSelect: (name: string) => void;
   onChange: (value: string) => void;
   id?: string;
   className?: string;
@@ -33,31 +33,23 @@ export function IngredientAutocomplete({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
   const inputRef = useRef<HTMLInputElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
-
-  const fetchSuggestions = useCallback(async (q: string) => {
-    if (q.length < 1) {
-      setSuggestions([]);
-      setOpen(false);
-      return;
-    }
-    try {
-      const results = await api.ingredients.search(q);
-      setSuggestions(results);
-      setActiveIndex(-1);
-    } catch {
-      setSuggestions([]);
-    }
-  }, []);
+  const listId = useId();
+  const [typed, setTyped] = useState<string | null>(null);
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => fetchSuggestions(value), 150);
+    if (!typed) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const results = await api.ingredients.search(typed).catch(() => []);
+      if (stale) return;
+      setSuggestions(results);
+      setActiveIndex(-1);
+    }, DEBOUNCE_MS);
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      stale = true;
+      clearTimeout(timer);
     };
-  }, [value, fetchSuggestions]);
+  }, [typed]);
 
   useEffect(() => {
     if (!open || !inputRef.current) return;
@@ -80,23 +72,10 @@ export function IngredientAutocomplete({
     };
   }, [open]);
 
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (
-        menuRef.current &&
-        !menuRef.current.contains(e.target as Node) &&
-        inputRef.current &&
-        !inputRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
   function select(suggestion: Suggestion) {
-    onSelect(suggestion.name);
+    onChange(suggestion.name);
+    setTyped(null);
+    setSuggestions([]);
     setOpen(false);
     inputRef.current?.blur();
   }
@@ -133,6 +112,8 @@ export function IngredientAutocomplete({
     }
   }
 
+  const showing = open && suggestions.length > 0;
+
   return (
     <div className="relative">
       <Input
@@ -141,31 +122,47 @@ export function IngredientAutocomplete({
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
+          setTyped(e.target.value.trim());
+          if (!e.target.value.trim()) setSuggestions([]);
           setOpen(true);
         }}
+        onBlur={() => setOpen(false)}
         onFocus={() => {
           if (suggestions.length > 0) setOpen(true);
         }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder ?? t("Ingredient")}
+        aria-label={placeholder ?? t("Ingredient")}
+        role="combobox"
+        autoComplete="off"
+        aria-autocomplete="list"
+        aria-expanded={showing}
+        aria-controls={showing ? listId : undefined}
+        aria-activedescendant={showing && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
         className={cn(
           "bg-white/5 border-border h-9 sm:h-8 text-sm transition-all duration-150 ease-strong focus-visible:border-brand/50",
           className
         )}
       />
-      {open &&
-        suggestions.length > 0 &&
-        typeof document !== "undefined" &&
+      {showing &&
         createPortal(
           <div
-            ref={menuRef}
+            id={listId}
+            role="listbox"
+            aria-label={t("Ingredients")}
             style={menuStyle}
+            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             className="z-50 max-h-48 overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-md"
           >
             {suggestions.map((suggestion, i) => (
               <button
                 key={suggestion.ingredientId}
+                id={`${listId}-${i}`}
                 type="button"
+                role="option"
+                aria-selected={i === activeIndex}
+                tabIndex={-1}
                 onClick={() => select(suggestion)}
                 onMouseEnter={() => setActiveIndex(i)}
                 className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors duration-75 ${

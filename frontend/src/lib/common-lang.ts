@@ -47,6 +47,8 @@ export const commonNl: Record<string, string> = {
   "All": "Alle",
   "Edit": "Bewerk",
   "Delete": "Verwijder",
+  "Delete failed": "Verwijderen mislukt. Probeer het opnieuw.",
+  "Copy": "Kopiëren",
   "Clear": "Wissen",
   "Welcome to": "Welkom bij",
   "Time": "Tijd",

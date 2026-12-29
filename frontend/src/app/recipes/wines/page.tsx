@@ -120,9 +120,9 @@ export default async function WinesPage({
             </Link>
             <p className="text-sm sm:text-base text-muted-foreground mb-4 max-w-sm">
               {q
-                ? t('No recipes found for "{q}".', { q })
+                ? t("recipes.noWinesFound", { q })
                 : type
-                  ? t('No recipes with status "{status}".', { status: t(type) })
+                  ? t("recipes.noWinesOfType", { type: t(type).toLowerCase() })
                   : t("No wines yet.")}
             </p>
             <Button

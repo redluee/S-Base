@@ -36,7 +36,7 @@ export const createRecipesApi = (request: Fetcher) => ({
       body: JSON.stringify({ status }),
     }),
 
-  updateRating: (id: number, rating: number) =>
+  updateRating: (id: number, rating: number | null) =>
     request<FullRecipe>(`/recipes/${id}/rating`, {
       method: "PATCH",
       body: JSON.stringify({ rating }),

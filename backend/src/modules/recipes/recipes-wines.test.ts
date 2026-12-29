@@ -69,4 +69,13 @@ describe("RecipeWines", () => {
     expect(() => wineService.getById(wine.wineId)).toThrow(new NotFoundError("recipes.wineNotFound"));
     expect(() => wineService.update(wine.wineId, { rating: 1 })).toThrow(NotFoundError);
   });
+
+  it("checks an update as strictly as a new wine", () => {
+    const { wineId } = wineService.create(1, { brand: "Huiswijn", type: "white", variety: "Blend" });
+    expect(() => wineService.update(wineId, { brand: " " })).toThrow("recipes.wineBrandRequired");
+    expect(() => wineService.update(wineId, { variety: "" })).toThrow("recipes.wineVarietyRequired");
+    expect(() => wineService.update(wineId, { vintage: 19 })).toThrow("recipes.invalidVintage");
+    expect(wineService.update(wineId, { vintage: 2019 }).vintage).toBe(2019);
+    expect(wineService.update(wineId, { vintage: null }).vintage).toBeNull();
+  });
 });

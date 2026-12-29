@@ -3,15 +3,18 @@
 import { DEFAULT_RECIPE_STATUS, DEFAULT_RECIPE_UNIT } from "@backend/shared/recipes";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { KitchenCombobox } from "./kitchen-combobox";
-import { RecipeIngredientList, IngredientRow } from "./recipe-ingredient-list";
-import { RecipeStepList, StepRow } from "./recipe-step-list";
+import { RatingPicker } from "./rating-picker";
+import { checkRecipeForm, fieldIdOf, isFilledIngredient } from "./recipe-form-check";
+import { RecipeIngredientList, type IngredientRow } from "./recipe-ingredient-list";
+import { RecipeStepList, type StepRow } from "./recipe-step-list";
 import { Loader2 } from "lucide-react";
 import type { FullRecipe, RecipeDraft } from "@backend/types/recipes";
 import { RECIPE_STATUSES, STATUS_IDLE, STATUS_SELECTED } from "./recipe-status";
@@ -32,7 +35,7 @@ export function RecipeForm({
   const [cookingTime, setCookingTime] = useState(source?.cookingTime?.toString() ?? "");
   const [kitchen, setKitchen] = useState(source?.kitchen ?? "");
   const [status, setStatus] = useState(initial?.status ?? DEFAULT_RECIPE_STATUS);
-  const [rating, setRating] = useState(initial?.rating?.toString() ?? "");
+  const [rating, setRating] = useState(initial?.rating ?? null);
   const [ingredients, setIngredients] = useState<IngredientRow[]>(
     source?.ingredients?.map((i, idx: number) => ({
       id: `ing-${idx}`,
@@ -51,81 +54,31 @@ export function RecipeForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [hoveredRating, setHoveredRating] = useState<number | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setError(null);
-    setErrors({});
 
-    const newErrors: Record<string, string> = {};
-
-    if (!name.trim()) {
-      newErrors.name = t("Recipe name is required.");
-    }
-
-    if (cookingTime !== "") {
-      const parsedTime = Number(cookingTime);
-      if (isNaN(parsedTime) || parsedTime < 0) {
-        newErrors.cookingTime = t("Cooking time cannot be negative.");
-      }
-    }
-
-    ingredients.forEach((ing) => {
-      const isNameEmpty = !ing.name.trim();
-      const isQtyEmpty = !ing.quantity.trim();
-      const isQtyInvalid = isQtyEmpty || isNaN(Number(ing.quantity)) || Number(ing.quantity) <= 0;
-
-      const isActive = !isNameEmpty || !isQtyEmpty;
-
-      if (isActive) {
-        if (isNameEmpty) {
-          newErrors[`${ing.id}-name`] = t("Ingredient name is required.");
-        }
-        if (isQtyInvalid) {
-          newErrors[`${ing.id}-quantity`] = t("Quantity must be greater than 0.");
-        }
-      }
-    });
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      setLoading(false);
-
-      const firstErrorKey = Object.keys(newErrors)[0];
-      let elementId = "";
-      if (firstErrorKey === "name") {
-        elementId = "name";
-      } else if (firstErrorKey === "cookingTime") {
-        elementId = "cookingTime";
-      } else if (firstErrorKey.endsWith("-name")) {
-        elementId = `ing-name-${firstErrorKey.replace("-name", "")}`;
-      } else if (firstErrorKey.endsWith("-quantity")) {
-        elementId = `ing-qty-${firstErrorKey.replace("-quantity", "")}`;
-      }
-
-      if (elementId) {
-        setTimeout(() => {
-          const el = document.getElementById(elementId);
-          if (el) {
-            el.focus();
-            el.scrollIntoView({ behavior: "smooth", block: "center" });
-          }
-        }, 50);
-      }
+    const problems = checkRecipeForm({ name, cookingTime, ingredients });
+    setErrors(problems);
+    const [first] = Object.keys(problems);
+    if (first) {
+      const field = document.getElementById(fieldIdOf(first));
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    setLoading(true);
 
     const data = {
       name,
-      description: description || undefined,
-      cookingTime: cookingTime ? Number(cookingTime) : undefined,
-      kitchen: kitchen || undefined,
+      description: description.trim() || null,
+      cookingTime: cookingTime ? Math.round(Number(cookingTime)) : null,
+      kitchen: kitchen.trim() || null,
       status,
-      rating: rating ? Number(rating) : undefined,
+      rating,
       ingredients: ingredients
-        .filter((ing) => ing.name.trim() || ing.quantity.trim())
+        .filter(isFilledIngredient)
         .map((ing, i) => ({
           name: ing.name.trim(),
           quantity: Number(ing.quantity),
@@ -148,15 +101,10 @@ export function RecipeForm({
       router.push(`/recipes/${result.recipeId}`);
       router.refresh();
     } catch (err) {
-      setError(t("Failed to save recipe. Please try again."));
-      console.error("Failed to save recipe", err);
-    } finally {
+      setError(apiErrorMessage(err, "Failed to save recipe. Please try again."));
       setLoading(false);
     }
   }
-
-  const selectedRating = rating ? Number(rating) : undefined;
-  const activeRating = hoveredRating ?? selectedRating;
 
   return (
     <>
@@ -182,12 +130,6 @@ export function RecipeForm({
       `}</style>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6 sm:gap-8">
-        {error && (
-          <div className="rounded-lg bg-red-950/40 border border-red-900/50 px-4 py-3 text-sm text-red-400">
-            {error}
-          </div>
-        )}
-
         <div className="bg-card ring-1 ring-foreground/10 rounded-xl p-4 sm:p-6">
           <h2 className="text-sm font-medium text-muted-foreground mb-4">{t("Basic Info")}</h2>
           <div className="flex flex-col gap-4">
@@ -278,6 +220,7 @@ export function RecipeForm({
                   <button
                     key={s}
                     type="button"
+                    aria-pressed={status === s}
                     onClick={() => setStatus(s)}
                     className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all active:scale-[0.97] ${
                       status === s ? STATUS_SELECTED[s] : STATUS_IDLE
@@ -291,29 +234,7 @@ export function RecipeForm({
 
             <div className="grid gap-1.5 sm:gap-2">
               <Label>{t("Rating")}</Label>
-              <div
-                className="flex gap-1 sm:gap-1.5 flex-wrap"
-                onMouseLeave={() => setHoveredRating(null)}
-              >
-                {Array.from({ length: 10 }, (_, i) => {
-                  const val = i + 1;
-                  return (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setRating(val.toString())}
-                      onMouseEnter={() => setHoveredRating(val)}
-                      className={`w-9 h-9 sm:w-8 sm:h-8 rounded-lg text-xs font-bold transition-all active:scale-[0.92] ${
-                        activeRating != null && val <= activeRating
-                          ? "bg-brand text-zinc-900 shadow-glow-sm"
-                          : "bg-zinc-800 text-zinc-500 hover:bg-zinc-700 hover:text-zinc-300"
-                      }`}
-                    >
-                      {val}
-                    </button>
-                  );
-                })}
-              </div>
+              <RatingPicker value={rating} onChange={setRating} />
             </div>
           </div>
         </div>
@@ -329,6 +250,8 @@ export function RecipeForm({
           steps={steps}
           onChange={setSteps}
         />
+
+        <InlineAlert>{error}</InlineAlert>
 
         <Button
           type="submit"
