@@ -26,7 +26,16 @@ describe("createOfflineQueue", () => {
     expect(third.load().ops).toEqual([]);
     first.save([change("a"), change("b")]);
     second.save([change("a"), change("c")]);
-    expect(names()).toEqual(["b", "a", "c"]);
+    expect(names()).toEqual(["a", "b", "c"]);
+  });
+
+  test("a change of another tab stays behind the change it builds on", () => {
+    const { first, second, names } = twoTabs(change("new task"));
+    second.save([change("new task"), change("edit")]);
+    first.save([change("new task")]);
+    expect(names()).toEqual(["new task", "edit"]);
+    first.save([{ ...change("new task+"), ...mergedKeys(change("new task"), change("new task+")) }, change("later")]);
+    expect(names()).toEqual(["new task+", "edit", "later"]);
   });
 
   test("a change that another tab sent is not stored again", () => {

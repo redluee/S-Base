@@ -12,9 +12,12 @@ export interface StoredQueue<Op> {
   idMap: Record<string, number>;
 }
 
+const contains = ({ key, merged }: QueuedChange, wanted: string | undefined) =>
+  wanted !== undefined && (key === wanted || merged?.includes(wanted) === true);
+
 /**
  * The unsent changes on this device. Tabs share them: a tab only replaces its own changes and leaves those of
- * another tab in place, so closing both loses nothing. A new tab takes over everything it finds.
+ * another tab in their place, so closing both loses nothing. A new tab takes over everything it finds.
  */
 export function createOfflineQueue<Op extends QueuedChange>(storage: OfflineStorage | null, name: string) {
   const known = new Set<string>();
@@ -46,15 +49,21 @@ export function createOfflineQueue<Op extends QueuedChange>(storage: OfflineStor
     save(ops: Op[], idMap: Record<string, number> = {}): void {
       for (const { key } of ops) if (key) known.add(key);
       const stored = read();
-      const others = stored.ops.filter(({ key }) => key !== undefined && !known.has(key));
       const own = ops.filter((op) => !isGone(op, stored.ops));
-      if (others.length + own.length === 0) return removeKey(storage, name);
-      if (writeJson(storage, name, { ops: [...others, ...own], idMap: { ...stored.idMap, ...idMap } })) share(own);
+      const all = [...own];
+      let place = 0;
+      for (const op of stored.ops) {
+        const mine = all.findIndex((other) => contains(other, op.key));
+        if (mine >= 0) place = Math.max(place, mine + 1);
+        else if (op.key !== undefined && !known.has(op.key)) all.splice(place++, 0, op);
+      }
+      if (all.length === 0) return removeKey(storage, name);
+      if (writeJson(storage, name, { ops: all, idMap: { ...stored.idMap, ...idMap } })) share(own);
     },
 
     isSentElsewhere(op: Op): boolean {
       const { ops } = read();
-      return isGone(op, ops) && !ops.some(({ merged }) => op.key !== undefined && merged?.includes(op.key));
+      return isGone(op, ops) && !ops.some((other) => contains(other, op.key));
     },
   };
 }
