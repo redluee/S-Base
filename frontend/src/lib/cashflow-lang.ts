@@ -22,6 +22,7 @@ export const cashflowNl: Record<string, string> = {
   "cashflow.emailSubjectRequired": "Onderwerp is verplicht",
   "cashflow.emailMessageRequired": "Bericht is verplicht",
   "cashflow.emailAttachmentMissing": "PDF-bijlage ontbreekt",
+  "cashflow.pdfFailed": "De PDF maken is mislukt. Probeer het opnieuw.",
   "cashflow.emailSendFailed": "Fout bij verzenden e-mail",
   "cashflow.expenseDescriptionRequired": "Omschrijving van de uitgave is verplicht.",
   "cashflow.expenseAmountRequired": "Bedrag is verplicht",

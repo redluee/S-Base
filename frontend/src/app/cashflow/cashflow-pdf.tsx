@@ -4,7 +4,7 @@ import { getServicePeriod } from "./cashflow-service-period";
 import { useState, useCallback } from "react";
 import { Download, AlertTriangle, X } from "lucide-react";
 import { t } from "@/lib/lang";
-import { api } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import type { CashflowInvoiceFull } from "@/lib/api";
 import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { buildInvoicePDFBlob } from "./cashflow-pdf-builder";
@@ -83,8 +83,9 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
     setShowWarningModal(false);
     try {
       await buildAndDownloadPDF(activeInvoice);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "PDF fout");
+    } catch (err) {
+      console.error("Building the invoice PDF failed", err);
+      setError(apiErrorMessage(err, "cashflow.pdfFailed"));
     } finally {
       setLoading(false);
     }
@@ -112,8 +113,8 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
       } else {
         await startDownload(inv);
       }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Fout bij ophalen factuur");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Fout bij ophalen factuur"));
       setLoading(false);
     }
   }, [initialInvoice, invoiceId, startDownload]);
@@ -178,7 +179,7 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
           onClick={handleClick}
           busy={loading}
         />
-        {error && <p className="text-xs text-rose-400 mt-1">{error}</p>}
+        {error && <p role="alert" className="text-xs text-rose-400 mt-1">{error}</p>}
         {modal}
       </div>
     );
@@ -195,7 +196,7 @@ export function CashflowPDFButton({ invoice: initialInvoice, invoiceId, iconOnly
         <Download className="size-3.5" />
         <span className="hidden sm:inline">{loading ? t("PDF genereren...") : t("PDF downloaden")}</span>
       </button>
-      {error && <p className="text-xs text-rose-400 mt-1">{error}</p>}
+      {error && <p role="alert" className="text-xs text-rose-400 mt-1">{error}</p>}
       {modal}
     </div>
   );

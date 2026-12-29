@@ -1,5 +1,4 @@
-import { t } from "../lang";
-import { request as clientRequest, requestForm, type Fetcher } from "./core";
+import { apiErrorMessage, request as clientRequest, requestForm, type Fetcher } from "./core";
 import type { FolderType } from "@backend/shared/minecraft";
 import type {
   McBannedPlayer,
@@ -63,9 +62,8 @@ export const createMinecraftApi = (request: Fetcher) => ({
           formData.append("files", file);
           try {
             await requestForm(`/minecraft/servers/${slug}/files/${type}`, formData);
-          } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : t("minecraft.uploadFailed");
-            errors.push({ file: file.name, error: msg });
+          } catch (err) {
+            errors.push({ file: file.name, error: apiErrorMessage(err, "minecraft.uploadFailed") });
           } finally {
             completed++;
             onProgress?.(completed, fileList.length);

@@ -119,7 +119,7 @@ export default function TemplatesPage({ initialTemplates }: { initialTemplates: 
               <Button 
                 onClick={() => {
                   setShowSpeedrunModal(tmpl.templateId);
-                  setSpeedrunName(`${t("Speedrun")} ${new Date().toLocaleDateString()}`);
+                  setSpeedrunName(`${t("Speedrun")} ${new Date().toLocaleDateString("nl-NL")}`);
                 }}
                 className="min-h-11 w-full bg-brand text-zinc-950 font-bold hover:bg-brand/90 group/btn mt-auto"
               >

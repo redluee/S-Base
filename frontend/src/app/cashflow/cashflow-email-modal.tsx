@@ -232,8 +232,8 @@ export function CashflowEmailInvoiceButton({ invoice: initialInvoice, invoiceId,
       const inv = await api.cashflow.invoices.get(invoiceId);
       setInvoice(inv);
       setOpen(true);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t("Fout bij ophalen factuur"));
+    } catch (err) {
+      setError(apiErrorMessage(err, "Fout bij ophalen factuur"));
     } finally {
       setLoading(false);
     }
@@ -253,7 +253,7 @@ export function CashflowEmailInvoiceButton({ invoice: initialInvoice, invoiceId,
         )}
         {!iconOnly && <span className="hidden sm:inline">{t("Mailen")}</span>}
       </button>
-      {error && <p className="text-xs text-rose-400 mt-1">{error}</p>}
+      {error && <p role="alert" className="text-xs text-rose-400 mt-1">{error}</p>}
       {open && invoice && (
         <CashflowEmailInvoiceModal
           invoice={invoice}
