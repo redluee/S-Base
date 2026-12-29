@@ -72,6 +72,8 @@ function textCollector() {
   };
 }
 
+const NOSCRIPT_TAG = /<\/?noscript\b[^<>]*>/gi;
+
 function readPage(html: string): PageFacts {
   const meta = new Map<string, string>();
   const jsonLd = textCollector();
@@ -86,7 +88,7 @@ function readPage(html: string): PageFacts {
     })
     .on('script[type*="application/ld+json" i]', jsonLd)
     .on("title", titles)
-    .transform(html);
+    .transform(html.replace(NOSCRIPT_TAG, ""));
   return { meta, jsonLd: jsonLd.texts, title: titles.texts[0] ?? "" };
 }
 

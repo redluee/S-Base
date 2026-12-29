@@ -103,6 +103,11 @@ describe("parseLinkPreview", () => {
     expect(parseLinkPreview("")).toEqual({ title: null, imageUrl: null, priceCents: null, priceMaxCents: null });
   });
 
+  it("reads metadata inside noscript", () => {
+    const page = `<head><noscript><meta property="og:title" content="Lamp"></noscript></head>`;
+    expect(parseLinkPreview(page)).toMatchObject({ title: "Lamp" });
+  });
+
   it("reads single-quoted and reversed meta attributes", () => {
     const html = `<meta content='Side table' property='og:title'>`;
     expect(parseLinkPreview(html).title).toBe("Side table");
