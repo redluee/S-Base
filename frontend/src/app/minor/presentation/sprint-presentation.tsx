@@ -115,6 +115,9 @@ export function SprintPresentation({
     return currentStory?.storyTypeCode || "US";
   }, [isIntroSlide, isOutroSlide, currentStory]);
 
+  const dialogOpen =
+    isOverviewOpen || lightboxImage !== null || editingStory !== null || viewingCriteriaStory !== null;
+
   const goToNextSlide = useCallback(() => {
     resetIdleTimer();
     setCurrentSlideIndex((prev) => Math.min(prev + 1, totalSlides - 1));
@@ -135,7 +138,7 @@ export function SprintPresentation({
     try {
       const willBeFullscreen = !isCurrentlyFullscreen();
       if (willBeFullscreen) {
-        await requestFullscreenAcrossBrowsers(containerRef.current);
+        await requestFullscreenAcrossBrowsers();
       } else {
         await exitFullscreenAcrossBrowsers();
       }
@@ -180,9 +183,13 @@ export function SprintPresentation({
         return;
       }
 
-      if (lightboxImage !== null || editingStory !== null || viewingCriteriaStory !== null) {
+      if (isOverviewOpen && e.key.toLowerCase() === "g") {
+        e.preventDefault();
+        setIsOverviewOpen(false);
         return;
       }
+      if (dialogOpen) return;
+      if (e.key === " " && target?.closest("button, a")) return;
 
       resetIdleTimer();
 
@@ -212,13 +219,13 @@ export function SprintPresentation({
         case "g":
         case "G":
           e.preventDefault();
-          setIsOverviewOpen((prev) => !prev);
+          setIsOverviewOpen(true);
           break;
         case "c":
         case "C":
           if (currentStory) {
             e.preventDefault();
-            setViewingCriteriaStory((prev) => (prev ? null : currentStory));
+            setViewingCriteriaStory(currentStory);
           }
           break;
         case "Escape":
@@ -232,9 +239,8 @@ export function SprintPresentation({
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [
-    lightboxImage,
-    editingStory,
-    viewingCriteriaStory,
+    dialogOpen,
+    isOverviewOpen,
     currentStory,
     goToNextSlide,
     goToPrevSlide,
@@ -248,6 +254,7 @@ export function SprintPresentation({
   const touchStartXRef = useRef<number | null>(null);
 
   function handleTouchStart(e: React.TouchEvent) {
+    if (dialogOpen) return;
     touchStartXRef.current = e.touches[0].clientX;
   }
 
@@ -368,6 +375,7 @@ export function SprintPresentation({
             </div>
             <button
               type="button"
+              aria-label={t("Sluiten")}
               onClick={() => setShowNotes(false)}
               className="text-amber-400 hover:text-amber-200 p-1 cursor-pointer"
             >

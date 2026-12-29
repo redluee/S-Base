@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Presentation, Check, X } from "lucide-react";
 import { t } from "@/lib/lang";
 import {
@@ -22,6 +22,8 @@ import {
   type PresentationListStyle,
 } from "./presentation-editor-utils";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { useActionError } from "@/lib/use-action-error";
 import { BulletsBlock, DocumentsBlock, ImagesBlock, WebsitesBlock } from "./presentation-editor-blocks";
 
@@ -56,6 +58,7 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const { error, report, clear } = useActionError();
+  const { confirm, dialog } = useConfirm();
 
   const [expandedBlocks, setExpandedBlocks] = useState<Record<EditorBlockKey, boolean>>(() => {
     const hasBullets = Boolean(
@@ -132,40 +135,34 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
     }
   }
 
-  const hasUnsavedChanges = useCallback(
-    (): boolean =>
-      hasPresentationChanges(initialData, {
-        enabled, layout, listStyle, bullets, websites, documents, images,
-      }),
-    [initialData, enabled, layout, listStyle, bullets, websites, documents, images]
-  );
-
-  const handleSafeClose = useCallback(() => {
-    if (hasUnsavedChanges()) {
-      if (!confirm(t("Je hebt niet-opgeslagen wijzigingen. Weet je zeker dat je wilt sluiten?"))) {
-        return;
-      }
+  async function handleSafeClose() {
+    const changed = hasPresentationChanges(initialData, {
+      enabled, layout, listStyle, bullets, websites, documents, images,
+    });
+    if (
+      changed &&
+      !(await confirm(t("minor.discardTitle"), {
+        description: t("minor.discardHint"),
+        confirmLabel: t("minor.discardConfirm"),
+        cancelLabel: t("minor.discardCancel"),
+      }))
+    ) {
+      return;
     }
     onClose();
-  }, [hasUnsavedChanges, onClose]);
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        handleSafeClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleSafeClose]);
+  }
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto">
-      <div
-        className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 sm:p-7 max-w-2xl w-full space-y-5 shadow-2xl my-8 text-sm max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalOverlay
+      open
+      onClose={handleSafeClose}
+      label={t("Show & Tell Presentatie Content")}
+      className="z-[110]"
+      backdropClassName="z-[110] bg-black/85"
+      popupClassName="w-full max-w-2xl"
+    >
+      {dialog}
+      <div className="max-h-[90vh] space-y-5 overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-sm sm:p-7">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-2 min-w-0">
             <Presentation className="size-4.5 text-brand shrink-0" />
@@ -202,7 +199,7 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
             <button
               type="button"
               onClick={handleSafeClose}
-              className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+              className="size-11 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
               title={t("Sluiten")}
               aria-label={t("Sluiten")}
             >
@@ -226,6 +223,7 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
               </p>
             </div>
             <select
+              aria-label={t("Dia layout")}
               value={layout}
               onChange={(e) => setLayout(e.target.value as "auto" | "split" | "media" | "bullets" | "demo")}
               className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-brand cursor-pointer shrink-0"
@@ -279,14 +277,14 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
             <button
               type="button"
               onClick={handleSafeClose}
-              className="px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
+              className="min-h-11 px-4 py-2 rounded-lg text-zinc-400 hover:text-white text-xs cursor-pointer"
             >
               {t("Annuleren")}
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-2 min-h-11 px-5 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover transition-all cursor-pointer disabled:opacity-50"
             >
               <Check className="size-3.5" />
               <span>{isSaving ? t("Opslaan...") : t("Opslaan")}</span>
@@ -294,6 +292,6 @@ export function PresentationStoryEditor({ story, onSave, onClose }: Presentation
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }

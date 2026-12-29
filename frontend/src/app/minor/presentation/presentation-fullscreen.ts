@@ -14,14 +14,14 @@ export function isCurrentlyFullscreen(): boolean {
   );
 }
 
-export async function requestFullscreenAcrossBrowsers(targetElement?: HTMLElement | null): Promise<void> {
+/** Always the whole document: dialogs are rendered at the end of the body and only show inside the full-screen element. */
+export async function requestFullscreenAcrossBrowsers(): Promise<void> {
   if (typeof document === "undefined") return;
 
   const candidates = [
-    targetElement,
     document.documentElement,
     document.body,
-  ].filter(Boolean) as Array<{
+  ] as Array<{
     requestFullscreen?: () => Promise<void>;
     webkitRequestFullscreen?: () => Promise<void> | void;
     mozRequestFullScreen?: () => Promise<void> | void;

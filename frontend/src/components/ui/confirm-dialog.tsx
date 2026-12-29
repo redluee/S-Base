@@ -31,7 +31,14 @@ function ConfirmDialog({
 }: ConfirmDialogProps) {
   const titleId = React.useId();
   return (
-    <ModalOverlay open={open} onClose={onCancel} label={title} labelledBy={titleId}>
+    <ModalOverlay
+      open={open}
+      onClose={onCancel}
+      label={title}
+      labelledBy={titleId}
+      className="z-[130]"
+      backdropClassName="z-[130]"
+    >
       <div className="bg-popover ring-1 ring-foreground/10 rounded-xl p-5 w-full max-w-sm flex flex-col gap-4 text-center">
         <h3 id={titleId} className="font-semibold text-lg text-foreground">
           {title}

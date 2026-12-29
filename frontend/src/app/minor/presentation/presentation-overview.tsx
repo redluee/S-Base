@@ -1,4 +1,5 @@
 import { LayoutGrid, X } from "lucide-react";
+import { ModalOverlay } from "@/components/ui/modal-overlay";
 import { t } from "@/lib/lang";
 import type { MinorSprintFull, MinorStory, MinorStoryType } from "@/lib/api";
 import { getStoryTypeDetails } from "@/app/minor/story-type-badge";
@@ -23,14 +24,15 @@ export function PresentationOverview({
   onClose,
 }: PresentationOverviewProps) {
   return (
-  <div
-    className="fixed inset-0 z-[115] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
-    onClick={() => onClose()}
+  <ModalOverlay
+    open
+    onClose={onClose}
+    label={t("Presentatie Overzicht ({count} dia's)", { count: String(totalSlides) })}
+    className="z-[115]"
+    backdropClassName="z-[115] bg-black/85 backdrop-blur-md"
+    popupClassName="w-full max-w-4xl"
   >
-    <div
-      className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-4xl w-full max-h-[85vh] overflow-y-auto space-y-4 shadow-2xl"
-      onClick={(e) => e.stopPropagation()}
-    >
+    <div className="max-h-[85vh] space-y-4 overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
       <div className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
           <LayoutGrid className="size-4.5 text-brand" />
@@ -41,7 +43,7 @@ export function PresentationOverview({
         <button
           type="button"
           onClick={() => onClose()}
-          className="size-8 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
+          className="size-11 flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900/80 text-zinc-400 hover:text-white hover:bg-zinc-800 hover:border-white/20 transition-all cursor-pointer shrink-0"
           title={t("Sluiten")}
           aria-label={t("Sluiten")}
         >
@@ -134,6 +136,6 @@ export function PresentationOverview({
         </button>
       </div>
     </div>
-  </div>
+  </ModalOverlay>
   );
 }

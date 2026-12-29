@@ -126,7 +126,7 @@ export function BulletsBlock({
                       <span className="text-zinc-500 font-mono text-xs w-5 text-center shrink-0">
                         {listStyle === "steps" ? `${idx + 1}.` : "•"}
                       </span>
-                      <input
+                      <input aria-label={t("bijv. API endpoints gerealiseerd volgens specificatie...")}
                         type="text"
                         value={b}
                         onChange={(e) => {
@@ -199,7 +199,7 @@ export function WebsitesBlock({
                       className="p-2.5 rounded-xl bg-zinc-900/90 border border-white/10 space-y-2"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,6fr)_minmax(0,5fr)_auto] gap-2 items-center">
-                        <input
+                        <input aria-label={t("Weergavenaam (bijv. Live Applicatie, Staging Omgeving)")}
                           type="text"
                           value={site.title || site.name || ""}
                           onChange={(e) => {
@@ -213,6 +213,7 @@ export function WebsitesBlock({
                         />
                         <input
                           type="text"
+                          aria-label={t("Link")}
                           value={site.url}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -230,7 +231,7 @@ export function WebsitesBlock({
                               target="_blank"
                               rel="noopener noreferrer"
                               className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
-                              title={t("Testen in nieuw tabblad")}
+                              title={t("Testen in nieuw tabblad")} aria-label={t("Testen in nieuw tabblad")}
                             >
                               <SquareArrowOutUpRight className="size-3.5" />
                             </a>
@@ -312,7 +313,7 @@ export function DocumentsBlock({
                       className="p-2.5 rounded-xl bg-zinc-900/90 border border-white/10 space-y-2"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <input
+                        <input aria-label={t("Titel (bijv. Onderzoeksrapport, Figma, Live Link)")}
                           type="text"
                           value={doc.title}
                           onChange={(e) => {
@@ -326,6 +327,7 @@ export function DocumentsBlock({
                         />
                         <input
                           type="text"
+                          aria-label={t("Link")}
                           value={doc.url}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -343,7 +345,7 @@ export function DocumentsBlock({
                               target="_blank"
                               rel="noopener noreferrer"
                               className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
-                              title={t("Testen in nieuw tabblad")}
+                              title={t("Testen in nieuw tabblad")} aria-label={t("Testen in nieuw tabblad")}
                             >
                               <SquareArrowOutUpRight className="size-3.5" />
                             </a>
@@ -441,6 +443,7 @@ export function ImagesBlock({
                         </div>
                         <input
                           type="text"
+                          aria-label={t("Link")}
                           value={img.url}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -451,7 +454,7 @@ export function ImagesBlock({
                           placeholder="/api/minor/uploads/... of https://..."
                           className="sm:col-span-6 bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:outline-none focus:border-brand"
                         />
-                        <input
+                        <input aria-label={t("Onderschrift (optioneel)")}
                           type="text"
                           value={img.caption || ""}
                           onChange={(e) => {

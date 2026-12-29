@@ -36,7 +36,7 @@ export function PresentationBottomBar({
   return (
         <div
     className={`relative z-20 pb-4 sm:pb-6 flex justify-center px-4 transition-opacity duration-300 ${
-      controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+      controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none focus-within:pointer-events-auto focus-within:opacity-100"
     }`}
   >
     <div className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-2xl bg-zinc-900/90 border border-white/10 shadow-2xl backdrop-blur-md">

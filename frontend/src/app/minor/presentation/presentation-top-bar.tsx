@@ -22,7 +22,7 @@ export function PresentationTopBar({
   return (
         <div
     className={`absolute top-4 left-4 right-4 z-20 flex items-center justify-between transition-opacity duration-300 ${
-      controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+      controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none focus-within:pointer-events-auto focus-within:opacity-100"
     }`}
   >
     <div className="flex items-center gap-2">
