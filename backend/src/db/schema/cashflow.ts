@@ -1,7 +1,13 @@
 import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { users } from "./auth";
-import { DEFAULT_PAYMENT_TERM_DAYS, DISCOUNT_TYPES, INVOICE_LINE_TYPES, INVOICE_STATUSES } from "../../shared/cashflow";
+import {
+  DEFAULT_PAYMENT_TERM_DAYS,
+  DISCOUNT_TYPES,
+  INVOICE_LINE_TYPES,
+  INVOICE_STATUSES,
+  type VatRate,
+} from "../../shared/cashflow";
 
 export const cashflowTradeNames = sqliteTable("cashflow_trade_names", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -59,6 +65,7 @@ export const cashflowInvoices = sqliteTable("cashflow_invoices", {
   datePaid: integer("date_paid"),
   status: text("status", { enum: INVOICE_STATUSES }).notNull().default("draft"),
   isKor: integer("is_kor", { mode: "boolean" }).notNull().default(true),
+  vatTotal: real("vat_total").notNull().default(0),
   mailedAt: integer("mailed_at"),
   remindedAt: integer("reminded_at"),
   changedAt: integer("changed_at"),
@@ -78,6 +85,7 @@ export const cashflowInvoiceLines = sqliteTable("cashflow_invoice_lines", {
   type: text("type", { enum: INVOICE_LINE_TYPES }).notNull().default("hours"),
   discountType: text("discount_type", { enum: DISCOUNT_TYPES }),
   discountValue: real("discount_value"),
+  vatRate: integer("vat_rate").$type<VatRate>(),
 });
 
 export const cashflowExpenses = sqliteTable("cashflow_expenses", {

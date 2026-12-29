@@ -5,8 +5,13 @@ import {
   DEFAULT_PAYMENT_TERM_DAYS,
   hasNewerVersion,
   isValidPaymentTerm,
+  KOR_LIMIT,
+  korLevel,
   lineTotals,
   sumAmounts,
+  type TaxedLine,
+  vatGroups,
+  vatTotal,
 } from "./cashflow";
 
 describe("computePaymentDueDate", () => {
@@ -77,5 +82,65 @@ describe("hasNewerVersion", () => {
     expect(hasNewerVersion({ ...invoice, changedAt: 20 })).toBe(false);
     expect(hasNewerVersion({ ...invoice, mailedAt: 10 })).toBe(false);
     expect(hasNewerVersion({ ...invoice, mailedAt: 10, remindedAt: 30, changedAt: 20 })).toBe(false);
+  });
+});
+
+describe("vatGroups", () => {
+  const line = (totalCost: number, vatRate: TaxedLine["vatRate"], type: TaxedLine["type"] = "service") => ({
+    type,
+    totalCost,
+    vatRate,
+  });
+
+  it("calculates the btw per rate over the sum of its lines, not per line", () => {
+    const lines = [line(0.1, 21), line(0.1, 21), line(0.1, 21), line(100, 9), line(50, 0)];
+    expect(vatGroups(lines)).toEqual([
+      { rate: 21, net: 0.3, vat: 0.06 },
+      { rate: 9, net: 100, vat: 9 },
+      { rate: 0, net: 50, vat: 0 },
+    ]);
+    expect(vatTotal(lines)).toBe(9.06);
+  });
+
+  it("leaves lines without btw out", () => {
+    expect(vatGroups([line(1000, null), line(210, null)])).toEqual([]);
+    expect(vatTotal([line(1000, null)])).toBe(0);
+    expect(vatTotal([line(1000, null), line(100, 21)])).toBe(21);
+  });
+
+  it("spreads a discount over the rates by what is charged at each", () => {
+    expect(vatGroups([line(300, 21), line(100, 9), line(-40, 21, "discount")])).toEqual([
+      { rate: 21, net: 270, vat: 56.7 },
+      { rate: 9, net: 90, vat: 8.1 },
+    ]);
+    expect(vatGroups([line(100, 21), line(100, null), line(-50, 21, "discount")])).toEqual([
+      { rate: 21, net: 75, vat: 15.75 },
+    ]);
+  });
+
+  it("loses no cent of a discount that can not be spread evenly", () => {
+    const groups = vatGroups([line(10, 21), line(10, 9), line(10, 0), line(-10, 21, "discount")]);
+    expect(sumAmounts(groups.map((group) => group.net))).toBe(20);
+  });
+
+  it("uses the rate of the discount when there is nothing to spread it over", () => {
+    expect(vatGroups([line(-100, 21, "discount")])).toEqual([{ rate: 21, net: -100, vat: -21 }]);
+    expect(vatGroups([line(-100, null, "discount")])).toEqual([]);
+  });
+
+  it("gives btw back on a credit invoice", () => {
+    expect(vatTotal([line(-50, 21)])).toBe(-10.5);
+  });
+});
+
+describe("korLevel", () => {
+  it("warns from four fifths of the limit, and is over it only above the limit itself", () => {
+    expect([0, 15_999.99, 16_000, KOR_LIMIT, KOR_LIMIT + 0.01].map(korLevel)).toEqual([
+      "ok",
+      "ok",
+      "near",
+      "near",
+      "over",
+    ]);
   });
 });

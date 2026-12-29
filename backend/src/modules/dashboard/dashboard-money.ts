@@ -31,6 +31,7 @@ export class DashboardMoney {
       openCount: stats.open.count,
       overdueCount: stats.open.overdueCount,
       paidTotal: stats.totalPaid12m,
+      korLevel: this.cashflowService.kor.level(userId, now),
       months: lastMonths(today(now), DASHBOARD_CASHFLOW_MONTHS).map((month) => ({
         month,
         paid: paid.get(month) ?? 0,

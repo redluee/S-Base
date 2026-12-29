@@ -1,6 +1,6 @@
 "use client";
 
-import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, keepsPaymentDueDate, sumAmounts } from "@backend/shared/cashflow";
+import { computePaymentDueDate, DEFAULT_PAYMENT_TERM_DAYS, keepsPaymentDueDate, vatGroups } from "@backend/shared/cashflow";
 import { today } from "@backend/shared/dates";
 import { useState } from "react";
 import {
@@ -9,6 +9,7 @@ import {
   apiErrorMessage,
   type CashflowClient,
   type CashflowInvoiceFull,
+  type CashflowKorStatus,
   type CashflowProject,
   type CashflowTradeName,
 } from "@/lib/api";
@@ -21,6 +22,7 @@ import {
   type InvoiceProject,
   type InvoiceValues,
   isBlankLine,
+  turnoverBeforeInvoice,
   lineAmounts,
   linesOf,
   newLine,
@@ -41,7 +43,7 @@ const FIELD_OF_ERROR: Record<string, InvoiceField> = {
   "cashflow.clientNotFound": "clientId",
 };
 
-function blankValues(invoiceNumber: string): InvoiceValues {
+function blankValues(invoiceNumber: string, isKor: boolean): InvoiceValues {
   return {
     clientId: "",
     projectId: "",
@@ -53,7 +55,7 @@ function blankValues(invoiceNumber: string): InvoiceValues {
     automaticPeriod: true,
     status: "draft",
     datePaid: "",
-    isKor: true,
+    isKor,
   };
 }
 
@@ -64,12 +66,14 @@ const withItem = <T extends { id: number }>(items: T[], item: T) =>
   items.some(({ id }) => id === item.id) ? items.map((other) => (other.id === item.id ? item : other)) : [...items, item];
 
 /** The state and the rules of the invoice form. */
-export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNumber, startWith }: {
+export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNumber, kor, startWith }: {
   invoice: CashflowInvoiceFull | null;
   clients: CashflowClient[];
   projects: CashflowProject[];
   tradeNames: CashflowTradeName[];
   nextNumber: string;
+  /** Whether the KOR applies to a new invoice, and what was charged with it. */
+  kor: CashflowKorStatus;
   /** What the page that opened the form already knew. */
   startWith: { clientId?: number; projectId?: number };
 }) {
@@ -82,7 +86,7 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
     if (invoice) {
       const values = valuesOf(invoice);
       const client = clientOf(invoice.clientId);
-      const savedLines = linesOf(invoice.lines, client?.standardRate);
+      const savedLines = linesOf(invoice, client?.standardRate);
       return {
         values,
         lines: savedLines.length > 0 ? savedLines : [newLine(client?.standardRate, FIRST_LINE)],
@@ -93,7 +97,7 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
     const client = clientOf(project?.clientId ?? startWith.clientId ?? "");
     return {
       values: {
-        ...blankValues(nextNumber),
+        ...blankValues(nextNumber, kor.isActive),
         clientId: client?.id ?? ("" as const),
         projectId: project?.id ?? ("" as const),
         tradeNameId: usualSender(allTradeNames, client, project),
@@ -132,7 +136,14 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
   }
   const project = offered.find(({ id }) => id === values.projectId);
   const tradeName = allTradeNames.find(({ id }) => id === values.tradeNameId);
-  const preview = () => invoiceOf(values, lines, { id: savedInvoice?.id ?? 0, client, project, tradeName, paymentDueDate });
+  const preview = invoiceOf(values, lines, {
+    id: savedInvoice?.id ?? 0,
+    client,
+    project,
+    tradeName,
+    paymentDueDate,
+    turnoverBefore: turnoverBeforeInvoice(kor, values.dateCreated, savedInvoice),
+  });
 
   function set(change: Partial<InvoiceValues>) {
     setValues((current) => ({ ...current, ...change }));
@@ -241,7 +252,8 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
     set,
     lines,
     amounts,
-    total: sumAmounts(amounts),
+    total: preview.total,
+    vat: vatGroups(preview.lines),
     rate,
     openLine,
     setOpenLine,
@@ -261,7 +273,7 @@ export function useInvoiceForm({ invoice, clients, projects, tradeNames, nextNum
       ? t("cashflow.paymentDueKept")
       : t("cashflow.paymentDueHint", { days: String(paymentTermDays) }),
     /** What the client would miss on it as it is now. */
-    gaps: new Set(invoiceWarnings(preview()).map(({ key }) => key)),
+    gaps: new Set(invoiceWarnings(preview).map(({ key }) => key)),
     chooseClient,
     chooseProject,
     chooseSender,

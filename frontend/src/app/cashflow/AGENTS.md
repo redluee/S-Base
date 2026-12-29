@@ -28,6 +28,8 @@ Use these before making something new, so every screen keeps the same edges, siz
 | `row-menu.tsx` | What is done now and then on the page of one record; not for rows |
 | `list-toolbar.tsx`, `use-url-filters.ts`, `search.ts` | Search and the filter sheet, filters that stay in the address, and matching on words and amounts |
 | `in-use-window.tsx` | Why a client or trade name that is on invoices can not be deleted |
+| `invoices/vat-lines.tsx` | The total without btw and the btw per rate, below the lines of an invoice |
+| `kor-text.ts`, `overview/kor-bar.tsx` | What there is to say about the limit of the KOR, and the line in the overview that opens it |
 | `toast.tsx` | Says what was done, with an undo where one exists |
 | `use-leave-guard.ts` | Asks before a changed invoice is left by a link, the back button or closing the tab. Leave after a save with its `done()` |
 | `invoices/use-invoice-actions.tsx` | Everything that can be done with an invoice, on its own page and in the form: mail, PDF, paid, sent, delete |
@@ -45,6 +47,14 @@ Use these before making something new, so every screen keeps the same edges, siz
 - `cashflow-pdf-builder.tsx` makes the PDF for both the preview and the mail.
 - The backend keeps when an invoice and its last reminder were mailed (`mailedAt`, `remindedAt`). Which text a mail gets is in `invoices/email-text.ts`; whether it is a reminder is `isReminder` in the shared rules.
 - One word for one thing: "Versturen" for sending, "uiterste betaaldatum" for the due date, "Openstaand" for sent and not paid.
+
+## Btw and the KOR
+- Every line has its own rate (`vatRate`: 21, 9, 0, or null for no btw at all), 21% to start with. With the KOR all rates are null. Prices of lines are always without btw.
+- `vatGroups` in the shared rules calculates the btw: per rate over the sum of its lines, with a discount spread over the rates. The backend keeps the result in `vatTotal` on the invoice. Never add it up again elsewhere.
+- `total` of an invoice is what has to be paid, so with btw; so is everything that is open. Turnover (year figures, month chart, the limit of the KOR) is without btw.
+- Invoices from before btw was calculated have no rates and `vatTotal` 0. Some have a line "21% btw" of their own; their amounts must never change.
+- The limit is € 20.000 per calendar year (`KOR_LIMIT`), over all invoices that were sent, by invoice date. From 80% the overview and the start page say so, and the invoice that goes over it is marked (`exceedsKor`): that one and the ones after it need btw.
+- Whether the KOR applies is kept per invoice. A new invoice takes it from the invoice that was made last.
 
 ## Fixed checks
 Do these after every change to a screen or window, next to `bun run test:all` and the build. The screens were once too full; that comes back one small addition at a time.

@@ -9,6 +9,7 @@ import {
 } from "../../db/schema";
 import { computeInvoiceStatus, type InvoiceStatus, sumAmounts } from "../../shared/cashflow";
 import { NotFoundError, orNotFound } from "../../utils/errors";
+import { turnoverBefore } from "./cashflow-kor";
 
 export const invoiceDate = sql<number>`COALESCE(${cashflowInvoices.datePaid}, ${cashflowInvoices.dateCreated}, ${cashflowInvoices.dateService}, CAST(strftime('%s', ${cashflowInvoices.createdAt}) AS INTEGER) * 1000)`;
 const invoiceNumberSequence = sql<number>`MAX(CAST(SUBSTR(${cashflowInvoices.invoiceNumber}, 6) AS INTEGER))`;
@@ -51,7 +52,7 @@ export class CashflowInvoices {
         remindedAt: cashflowInvoices.remindedAt,
         changedAt: cashflowInvoices.changedAt,
         bookedAt: invoiceDate,
-        total: sql<number>`(SELECT COALESCE(SUM(total_cost), 0) FROM cashflow_invoice_lines WHERE invoice_id = ${cashflowInvoices.id})`,
+        total: sql<number>`${cashflowInvoices.vatTotal} + (SELECT COALESCE(SUM(total_cost), 0) FROM cashflow_invoice_lines WHERE invoice_id = ${cashflowInvoices.id})`,
         lineText: sql<string>`(SELECT COALESCE(GROUP_CONCAT(task_description, ' '), '') FROM cashflow_invoice_lines WHERE invoice_id = ${cashflowInvoices.id})`,
       })
       .from(cashflowInvoices)
@@ -84,6 +85,7 @@ export class CashflowInvoices {
         paymentDueDate: cashflowInvoices.paymentDueDate,
         datePaid: cashflowInvoices.datePaid,
         isKor: cashflowInvoices.isKor,
+        vatTotal: cashflowInvoices.vatTotal,
         createdAt: cashflowInvoices.createdAt,
         mailedAt: cashflowInvoices.mailedAt,
         remindedAt: cashflowInvoices.remindedAt,
@@ -117,8 +119,8 @@ export class CashflowInvoices {
 
     const status = computeInvoiceStatus(row.status, row.paymentDueDate, row.dateCreated, Date.now());
     const lines = db.select().from(cashflowInvoiceLines).where(eq(cashflowInvoiceLines.invoiceId, id)).all();
-    const total = sumAmounts(lines.map((l) => l.totalCost));
-    return { ...row, status, lines, total };
+    const total = sumAmounts([...lines.map((l) => l.totalCost), row.vatTotal]);
+    return { ...row, status, lines, total, turnoverBefore: turnoverBefore(userId, row) };
   }
 
   requireOwned(userId: number, id: number) {

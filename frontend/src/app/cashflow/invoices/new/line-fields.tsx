@@ -1,6 +1,6 @@
 "use client";
 
-import { INVOICE_LINE_TYPES, type InvoiceLineType } from "@backend/shared/cashflow";
+import { INVOICE_LINE_TYPES, type InvoiceLineType, VAT_RATES } from "@backend/shared/cashflow";
 import { Fragment } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
@@ -19,8 +19,9 @@ const wrongAmount = (discount: number) => (discount <= 0 ? t("cashflow.discountI
 const wrongPercentage = (discount: number) => (discount <= 0 || discount > 100 ? t("cashflow.discountInvalid") : undefined);
 
 /** Everything about one line, in the order in which it is thought of. */
-export function LineFields({ line, rate, error, onChange }: {
+export function LineFields({ line, isKor, rate, error, onChange }: {
   line: InvoiceLine;
+  isKor: boolean;
   rate: number | null | undefined;
   error?: string;
   onChange: (change: (line: InvoiceLine) => InvoiceLine) => void;
@@ -87,7 +88,7 @@ export function LineFields({ line, rate, error, onChange }: {
               className={cn(quantity && "pr-12")}
             />
           </Field>
-          <Field label={t("cashflow.unitPrice")}>
+          <Field label={t(isKor ? "cashflow.unitPrice" : "cashflow.netUnitPrice")}>
             <AmountInput
               unit={price && t(price)}
               value={line.unitPrice}
@@ -95,9 +96,22 @@ export function LineFields({ line, rate, error, onChange }: {
               className={cn(price && "pr-17")}
             />
           </Field>
+          {!isKor && (
+            <Field label={t("cashflow.vat")} hint={line.vatRate === null ? t("cashflow.noVatHint") : undefined} className="max-[22.5rem]:col-span-2">
+              <SelectInput
+                value={line.vatRate ?? ""}
+                onChange={(event) => set({ vatRate: VAT_RATES.find((value) => String(value) === event.target.value) ?? null })}
+              >
+                {VAT_RATES.map((value) => (
+                  <option key={value} value={value}>{`${value}%`}</option>
+                ))}
+                <option value="">{t("cashflow.noVat")}</option>
+              </SelectInput>
+            </Field>
+          )}
         </Fragment>
       )}
-      <Field label={t("Datum")} className="col-span-2 sm:col-span-1">
+      <Field label={t("Datum")} className={isKor || line.type === "discount" ? "col-span-2 sm:col-span-1" : "max-[22.5rem]:col-span-2"}>
         <TextInput type="date" value={line.date} onChange={(event) => set({ date: event.target.value })} />
       </Field>
     </div>

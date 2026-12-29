@@ -1,4 +1,4 @@
-import { type InvoiceStatus, isOpenInvoice, sumAmounts } from "@backend/shared/cashflow";
+import { DEFAULT_VAT_RATE, type InvoiceStatus, isOpenInvoice, sumAmounts, type VatRate } from "@backend/shared/cashflow";
 import { daysBetween, parseDateString, today } from "@backend/shared/dates";
 import type { CashflowInvoiceFull, CashflowInvoiceSummary } from "@/lib/api";
 import { t } from "@/lib/lang";
@@ -263,3 +263,11 @@ export function describeLine(
   const unit = { hours: t("uur"), travel_costs: t("km"), service: "" }[line.type];
   return `${amountText(line.quantity, "quantity")}${unit && ` ${unit}`} × ${formatPrice(line.unitPrice)}`;
 }
+
+/** The btw of a line as far as it is not the usual one: "9% btw". A discount has none of its own. */
+export function vatNote(line: Pick<CashflowInvoiceFull["lines"][number], "type" | "vatRate">): string {
+  if (line.type === "discount" || line.vatRate === DEFAULT_VAT_RATE) return "";
+  return line.vatRate === null ? t("cashflow.withoutVat") : vatName(line.vatRate);
+}
+
+export const vatName = (rate: VatRate) => t("cashflow.vatOf", { rate: String(rate) });

@@ -60,7 +60,7 @@ All in this folder. Use them instead of building one like it; a change to one of
 ## 4. Words and figures
 
 - Amounts always in full (`€ 1.234,56`) with `fin-num`, through `cashflow-format.ts`.
-- One short line means one: two facts at most, with ` · ` between them.
+- One short line means one: two facts at most, with ` · ` between them. The btw of an invoice line may be a third, and is only named when it is not the usual 21%.
 - No explanation next to a field that explains itself. A hint only where people go wrong without it.
 - A total next to a heading is the plain sum of the rows under it. Drafts are not sent yet, so sorted by date they have a group of their own above the months (`invoiceGroups`).
 - Status words: Concept, Openstaand, Betaald in `fin-muted`; "17 dagen te laat" in `fin-danger`. No icon next to them.

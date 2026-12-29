@@ -4,6 +4,7 @@ import { CashflowExpenses } from "./cashflow-expenses";
 import { CashflowInvoiceEmail } from "./cashflow-invoice-email";
 import { CashflowInvoiceWrites } from "./cashflow-invoice-writes";
 import { CashflowInvoices } from "./cashflow-invoices";
+import { CashflowKor } from "./cashflow-kor";
 import { CashflowProjects } from "./cashflow-projects";
 import { CashflowTradeNames } from "./cashflow-trade-names";
 
@@ -16,4 +17,5 @@ export class CashflowService {
   readonly invoiceEmail = new CashflowInvoiceEmail(this.invoices, this.clients);
   readonly expenses = new CashflowExpenses(this.tradeNames);
   readonly dashboard = new CashflowDashboard();
+  readonly kor = new CashflowKor();
 }

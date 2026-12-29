@@ -45,6 +45,7 @@ export const PDF_STYLES = {
   colDescription: { flex: 1, paddingRight: 8 },
   colQuantity: { width: 55, textAlign: "right" },
   colPrice: { width: 90, textAlign: "right" },
+  colVat: { width: 40, textAlign: "right" },
   colAmount: { width: 80, textAlign: "right" },
   columnTitle: { fontFamily: BOLD, color: LIGHT, textTransform: "uppercase", letterSpacing: 0.5 },
   cell: { ...KEEP_HEIGHT, fontSize: 11 },

@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_VAT_RATE } from "@backend/shared/cashflow";
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { Switch } from "@/components/ui/switch";
@@ -10,6 +11,7 @@ import { Disclosure } from "../../disclosure";
 import { Field, SelectInput } from "../../field";
 import { ONE_LINE, TEXT_BUTTON } from "../../styles";
 import { TradeNameWindow } from "../../trade-names/trade-name-window";
+import { korHint } from "../../kor-text";
 import { senderGap } from "./form-summaries";
 import type { InvoiceForm } from "./use-invoice-form";
 
@@ -18,7 +20,7 @@ export function SenderFields({ form }: { form: InvoiceForm }) {
   const { values, set, tradeName, gaps } = form;
   const [editing, setEditing] = useState<{ tradeName?: CashflowTradeName } | null>(null);
   const korId = useId();
-  const isIncomplete = gaps.has("cashflow.missing.iban") || gaps.has("cashflow.missing.senderAddress");
+  const isIncomplete = ["iban", "senderAddress", "vatNumber"].some((detail) => gaps.has(`cashflow.missing.${detail}`));
   return (
     <>
       <Disclosure
@@ -64,8 +66,8 @@ export function SenderFields({ form }: { form: InvoiceForm }) {
               <Switch checked={values.isKor} onCheckedChange={(isKor) => set({ isKor })} aria-labelledby={korId} />
               <span className="text-sm font-medium text-fin-fg">{t(values.isKor ? "Van toepassing" : "Niet van toepassing")}</span>
             </div>
-            <p role="status" className={cn("text-fin-meta empty:hidden", gaps.has("cashflow.missing.vat") ? "text-fin-danger" : "text-fin-muted")}>
-              {!values.isKor && t("cashflow.noVatHint")}
+            <p role="status" className={cn("text-fin-meta", gaps.has("cashflow.missing.kor") ? "text-fin-danger" : "text-fin-muted")}>
+              {values.isKor ? korHint(form.preview) : t("cashflow.vatPerLine", { rate: String(DEFAULT_VAT_RATE) })}
             </p>
           </div>
         </div>

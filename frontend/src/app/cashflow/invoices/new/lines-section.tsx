@@ -1,10 +1,12 @@
 "use client";
 
+import { sumAmounts } from "@backend/shared/cashflow";
 import { Plus } from "lucide-react";
 import { useId } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { GROUP, SECTION_TITLE, TEXT_BUTTON } from "../../styles";
+import { VatLines } from "../vat-lines";
 import { isBlankLine } from "./invoice-form-utils";
 import { LineRow } from "./line-row";
 import type { InvoiceForm } from "./use-invoice-form";
@@ -22,7 +24,7 @@ function showLine(localId: string, target?: string) {
 
 /** What is charged. One line is open at a time; the others say what they are. */
 export function LinesSection({ form }: { form: InvoiceForm }) {
-  const { lines, amounts, rate, errors, openLine, setOpenLine } = form;
+  const { values, lines, amounts, vat, gaps, rate, errors, openLine, setOpenLine } = form;
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
@@ -34,6 +36,7 @@ export function LinesSection({ form }: { form: InvoiceForm }) {
           <LineRow
             key={line.localId}
             line={line}
+            isKor={values.isKor}
             position={index + 1}
             amount={amounts[index]}
             rate={rate}
@@ -57,6 +60,10 @@ export function LinesSection({ form }: { form: InvoiceForm }) {
         <Plus className="size-4" aria-hidden="true" />
         {t("Regel toevoegen")}
       </button>
+      <VatLines groups={vat} net={sumAmounts(amounts)} />
+      <p role="status" className="px-4 text-sm font-medium text-fin-danger empty:hidden">
+        {gaps.has("cashflow.missing.vat") && t("cashflow.missing.vat")}
+      </p>
     </section>
   );
 }

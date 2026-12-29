@@ -24,7 +24,10 @@ export function signalsFrom({ todo, cashflow, minor, minecraft }: DashboardGlanc
   if (cashflow && cashflow.overdueCount > 0) {
     add("cashflow", plural("dashboard.signal.invoicesOverdue", cashflow.overdueCount), true);
   }
+  if (cashflow?.korLevel === "over") add("cashflow", t("dashboard.signal.korOver"), true);
   if (todo && todo.today > 0) add("todo", plural("dashboard.signal.tasksToday", todo.today), false);
+
+  if (cashflow?.korLevel === "near") add("cashflow", t("dashboard.signal.korNear"), false);
 
   const days = minor?.daysUntilShowAndGrow;
   if (days != null && days >= 0 && days <= SHOW_AND_GROW_NOTICE_DAYS) {

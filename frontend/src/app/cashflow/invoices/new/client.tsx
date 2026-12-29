@@ -3,7 +3,7 @@
 import { Eye, Mail, Send, Trash2 } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { ActionErrorScope } from "@/components/ui/action-error";
-import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
+import type { CashflowClient, CashflowInvoiceFull, CashflowKorStatus, CashflowProject, CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { useActionError } from "@/lib/use-action-error";
 import { cn } from "@/lib/utils";
@@ -25,12 +25,13 @@ import { useInvoiceForm } from "./use-invoice-form";
 
 const LIST = "/cashflow/invoices";
 
-export function InvoiceFormClient({ invoice, clients, projects, tradeNames, nextNumber, startWith }: {
+export function InvoiceFormClient({ invoice, clients, projects, tradeNames, nextNumber, kor, startWith }: {
   invoice: CashflowInvoiceFull | null;
   clients: CashflowClient[];
   projects: CashflowProject[];
   tradeNames: CashflowTradeName[];
   nextNumber: string;
+  kor: CashflowKorStatus;
   startWith: { clientId?: number; projectId?: number };
 }) {
   const formElement = useRef<HTMLFormElement>(null);
@@ -42,6 +43,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
     projects,
     tradeNames,
     nextNumber,
+    kor,
     startWith,
   });
   const { savedInvoice, values, saving } = form;
@@ -108,7 +110,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
 
   function showPreview() {
     if (formElement.current && hasWrongNumber(formElement.current)) focusFirstInvalid(formElement.current);
-    else setPreview(form.preview());
+    else setPreview(form.preview);
   }
 
   /** Enter would save and leave the page while a line is still being typed. In a window over the form it does save. */
@@ -155,6 +157,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
         <SettingsSection form={form} />
         <SaveBar
           total={form.total}
+          hasVat={form.vat.length > 0}
           isDraft={values.status === "draft"}
           saving={saving}
           error={form.error}

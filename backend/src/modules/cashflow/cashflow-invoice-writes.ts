@@ -1,7 +1,7 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients, cashflowInvoiceLines, cashflowInvoices } from "../../db/schema";
-import { computePaymentDueDate, keepsPaymentDueDate, lineTotals } from "../../shared/cashflow";
+import { computePaymentDueDate, keepsPaymentDueDate, lineTotals, vatTotal } from "../../shared/cashflow";
 import { ConflictError, ValidationError } from "../../utils/errors";
 import type { CashflowClients } from "./cashflow-clients";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
@@ -26,9 +26,20 @@ function replaceLines(invoiceId: number, lines: InvoiceLineInput[]) {
         type: line.type,
         discountType: isDiscount ? (line.discountType ?? null) : null,
         discountValue: isDiscount ? (line.discountValue ?? null) : null,
+        vatRate: line.vatRate ?? null,
       })
       .run();
   });
+}
+
+function settleVat(invoiceId: number, isKor: boolean) {
+  const ofInvoice = eq(cashflowInvoiceLines.invoiceId, invoiceId);
+  if (isKor) db.update(cashflowInvoiceLines).set({ vatRate: null }).where(ofInvoice).run();
+  const lines = db.select().from(cashflowInvoiceLines).where(ofInvoice).all();
+  db.update(cashflowInvoices)
+    .set({ vatTotal: vatTotal(lines) })
+    .where(eq(cashflowInvoices.id, invoiceId))
+    .run();
 }
 
 function printedContent(invoice: ReturnType<CashflowInvoices["getById"]>): string {
@@ -100,6 +111,7 @@ export class CashflowInvoiceWrites {
       .get();
 
     replaceLines(invoice.id, data.lines ?? []);
+    settleVat(invoice.id, invoice.isKor);
     return this.invoices.getById(userId, invoice.id);
   }
 
@@ -123,6 +135,7 @@ export class CashflowInvoiceWrites {
       existing.paymentDueDate !== null && data.clientId === undefined && data.dateCreated === undefined;
     const keepDueDate = datesUntouched || keepsPaymentDueDate(existing, { clientId: client.id, dateCreated });
 
+    const isKor = patch(data.isKor, existing.isKor);
     db.update(cashflowInvoices)
       .set({
         clientId: client.id,
@@ -143,12 +156,13 @@ export class CashflowInvoiceWrites {
           : computePaymentDueDate(dateCreated, client.paymentTermDays),
         datePaid,
         status,
-        isKor: patch(data.isKor, existing.isKor),
+        isKor,
       })
       .where(eq(cashflowInvoices.id, id))
       .run();
 
     if (data.lines) replaceLines(id, data.lines);
+    settleVat(id, isKor);
     const updated = this.invoices.getById(userId, id);
     if (printedContent(updated) === before) return updated;
     const changedAt = Date.now();

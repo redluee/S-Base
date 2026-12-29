@@ -1,4 +1,4 @@
-import type { InvoiceStatus, PricedLine } from "../../shared/cashflow";
+import type { InvoiceStatus, PricedLine, VatRate } from "../../shared/cashflow";
 
 export interface TradeNameInput {
   displayName?: string;
@@ -30,6 +30,7 @@ export interface ProjectInput {
 export interface InvoiceLineInput extends PricedLine {
   taskDescription: string;
   date?: number | null;
+  vatRate?: VatRate | null;
 }
 
 export interface InvoiceInput {

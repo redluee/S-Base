@@ -16,6 +16,7 @@ const line: CashflowInvoiceFull["lines"][number] = {
   type: "hours",
   discountType: null,
   discountValue: null,
+  vatRate: null,
 };
 
 describe("statusLine", () => {
@@ -56,8 +57,8 @@ describe("aboutInvoice", () => {
 });
 
 describe("lineText", () => {
-  const texts = (over: Partial<typeof line>, dateCreated: number | null = day(12, 20)) => {
-    const { title, meta, isMissing } = lineText({ ...line, ...over }, dateCreated);
+  const texts = (over: Partial<typeof line>, dateCreated: number | null = day(12, 20), vatTotal = 0) => {
+    const { title, meta, isMissing } = lineText({ ...line, ...over }, { dateCreated, vatTotal });
     return [title, meta.replaceAll("\u00a0", " "), isMissing];
   };
 
@@ -66,6 +67,13 @@ describe("lineText", () => {
     expect(texts({}, day(1, 2, 2027))).toEqual(["Ontwerp", "4 uur × € 75,00 · 18 dec 2026", false]);
     expect(texts({}, null)).toEqual(["Ontwerp", "4 uur × € 75,00 · 18 dec 2026", false]);
     expect(texts({ date: null })).toEqual(["Ontwerp", "4 uur × € 75,00", false]);
+  });
+
+  it("names the btw of a line only when it is not the usual one", () => {
+    expect(texts({ vatRate: 21 }, null, 63)[1]).toBe("4 uur × € 75,00 · 18 dec 2026");
+    expect(texts({ vatRate: 9 }, null, 63)[1]).toBe("4 uur × € 75,00 · 9% btw · 18 dec 2026");
+    expect(texts({ vatRate: null }, null, 63)[1]).toBe("4 uur × € 75,00 · geen btw · 18 dec 2026");
+    expect(texts({ vatRate: null }, null, 0)[1]).toBe("4 uur × € 75,00 · 18 dec 2026");
   });
 
   it("calls a discount by its height and says when a description is missing", () => {

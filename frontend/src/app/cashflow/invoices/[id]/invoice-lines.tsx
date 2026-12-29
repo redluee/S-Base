@@ -12,7 +12,7 @@ export function InvoiceLines({ invoice }: { invoice: CashflowInvoiceFull }) {
   return (
     <RowGroup label={t("Factuurregels")}>
       {invoice.lines.map((line) => {
-        const { title, meta, isMissing } = lineText(line, invoice.dateCreated);
+        const { title, meta, isMissing } = lineText(line, invoice);
         return (
           <li key={line.id} className={cn("flex min-h-16 items-center gap-x-4 gap-y-1 px-4 py-3 max-[19rem]:flex-wrap", ROW_TONE)}>
             {/* These do not open, so a long description is shown in full. */}

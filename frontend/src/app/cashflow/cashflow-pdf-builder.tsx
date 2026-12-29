@@ -1,10 +1,11 @@
-import { sumAmounts } from "@backend/shared/cashflow";
+import { sumAmounts, vatGroups } from "@backend/shared/cashflow";
+import { Fragment } from "react";
 import type { CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { amountText, formatDate, formatEuro, formatPrice } from "./cashflow-format";
 import { PDF_STYLES as styles } from "./cashflow-pdf-styles";
 import { formatServicePeriod, getServicePeriod } from "./cashflow-service-period";
-import { describeLine, lineTitle } from "./invoices/invoice-utils";
+import { describeLine, lineTitle, vatName } from "./invoices/invoice-utils";
 
 type Line = CashflowInvoiceFull["lines"][number];
 
@@ -52,7 +53,10 @@ function factsOf(invoice: CashflowInvoiceFull): [string, string][] {
  */
 export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise<Blob> {
   const { pdf, Document, Page, Text, View } = await import("@react-pdf/renderer");
-  const { lines, total, invoiceNumber } = invoice;
+  const { lines, total, vatTotal, invoiceNumber } = invoice;
+  const vat = vatGroups(lines);
+  const net = sumAmounts([total, -vatTotal]);
+  const vatText = ({ type, vatRate }: Line) => (type === "discount" ? "" : vatRate === null ? "–" : `${vatRate}%`);
   const discounts = lines.filter((line) => line.type === "discount");
   const discount = sumAmounts(discounts.map((line) => line.totalCost));
   const lastLine = lines.at(-1);
@@ -85,13 +89,14 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
       </View>
       <Text style={[styles.cell, styles.colQuantity]}>{line.type === "discount" ? "" : quantityText(line)}</Text>
       <Text style={[styles.cell, styles.colPrice]}>{line.type === "discount" ? "" : formatPrice(line.unitPrice)}</Text>
+      {vat.length > 0 ? <Text style={[styles.cell, styles.colVat]}>{vatText(line)}</Text> : null}
       <Text style={[styles.cell, styles.colAmount, styles.cellAmount]}>{formatEuro(line.totalCost)}</Text>
     </View>
   );
 
   const totalRow = (label: string, amount: number) => (
     <View style={styles.totalsRow}>
-      <Text style={styles.totalsLabel}>{t(label)}</Text>
+      <Text style={styles.totalsLabel}>{label}</Text>
       <Text style={styles.totalsValue}>{formatEuro(amount)}</Text>
     </View>
   );
@@ -142,6 +147,7 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
             <Text style={[styles.columnTitle, styles.colDescription]}>{t("Omschrijving")}</Text>
             <Text style={[styles.columnTitle, styles.colQuantity]}>{t("Aantal")}</Text>
             <Text style={[styles.columnTitle, styles.colPrice]}>{t("cashflow.unitPrice")}</Text>
+            {vat.length > 0 ? <Text style={[styles.columnTitle, styles.colVat]}>{t("cashflow.vat")}</Text> : null}
             <Text style={[styles.columnTitle, styles.colAmount]}>{t("cashflow.amount")}</Text>
           </View>
           {lines.filter((line) => line !== closingLine).map(rowOf)}
@@ -151,10 +157,16 @@ export async function buildInvoicePDFBlob(invoice: CashflowInvoiceFull): Promise
             <View style={styles.totals}>
               {discounts.length > 0 ? (
                 <>
-                  {totalRow("cashflow.pdf.subtotal", total - discount)}
-                  {totalRow("Korting", discount)}
+                  {totalRow(t("cashflow.pdf.subtotal"), sumAmounts([net, -discount]))}
+                  {totalRow(t("Korting"), discount)}
                 </>
               ) : null}
+              {vat.length > 0 ? totalRow(t("cashflow.pdf.netTotal"), net) : null}
+              {vat.map((group) => (
+                <Fragment key={group.rate}>
+                  {totalRow(t("cashflow.vatOver", { vat: vatName(group.rate), amount: formatEuro(group.net) }), group.vat)}
+                </Fragment>
+              ))}
               <View style={styles.grandTotalRow}>
                 <Text style={styles.grandTotalLabel}>{totalLabel(invoice)}</Text>
                 <Text style={styles.grandTotalValue}>{formatEuro(total)}</Text>

@@ -12,11 +12,12 @@ export default async function CashflowPage({ searchParams }: { searchParams: Pro
   const currentYear = Number(today().slice(0, 4));
   const asked = Number((await searchParams).year);
   const year = Number.isInteger(asked) && asked >= FIRST_YEAR && asked <= LAST_YEAR ? asked : currentYear;
-  const [stats, invoices, tradeNames, clients] = await Promise.all([
+  const [stats, invoices, tradeNames, clients, kor] = await Promise.all([
     serverApi.cashflow.dashboard(year),
     serverApi.cashflow.invoices.list(),
     serverApi.cashflow.tradeNames.list(),
     serverApi.cashflow.clients.list(),
+    serverApi.cashflow.kor(),
   ]);
   return (
     <OverviewClient
@@ -25,6 +26,7 @@ export default async function CashflowPage({ searchParams }: { searchParams: Pro
       invoices={invoices}
       hasTradeName={tradeNames.length > 0}
       hasClient={clients.length > 0}
+      kor={kor}
     />
   );
 }

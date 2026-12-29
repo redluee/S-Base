@@ -11,8 +11,9 @@ import { type InvoiceLine, isBlankLine } from "./invoice-form-utils";
 import { LineFields } from "./line-fields";
 
 /** One line of the invoice: folded it says what, how much and the total. */
-export function LineRow({ line, position, amount, rate, error, open, onToggle, onFocusInside, onChange, onRemove }: {
+export function LineRow({ line, isKor, position, amount, rate, error, open, onToggle, onFocusInside, onChange, onRemove }: {
   line: InvoiceLine;
+  isKor: boolean;
   position: number;
   amount: number;
   rate: number | null | undefined;
@@ -25,7 +26,7 @@ export function LineRow({ line, position, amount, rate, error, open, onToggle, o
   /** Not for the only line while it is still blank. */
   onRemove?: () => void;
 }) {
-  const { title, meta, missing } = lineSummary(line);
+  const { title, meta, missing } = lineSummary(line, isKor);
   return (
     <li id={`line-${line.localId}`} aria-label={t("cashflow.linePosition", { position: String(position) })} className="scroll-mt-22 scroll-mb-20">
       <Disclosure
@@ -44,7 +45,7 @@ export function LineRow({ line, position, amount, rate, error, open, onToggle, o
         )}
       >
         <div onFocus={onFocusInside}>
-          <LineFields line={line} rate={rate} error={error} onChange={onChange} />
+          <LineFields line={line} isKor={isKor} rate={rate} error={error} onChange={onChange} />
           {onRemove && (
             <button type="button" onClick={onRemove} className={cn(TEXT_BUTTON, "mt-2 -mb-2 -ml-3")}>
               <Trash2 className="size-4" aria-hidden="true" />

@@ -34,7 +34,7 @@ export class CashflowDashboard {
         status: cashflowInvoices.status,
         paymentDueDate: cashflowInvoices.paymentDueDate,
         dateCreated: cashflowInvoices.dateCreated,
-        total: sql<number>`COALESCE(SUM(${cashflowInvoiceLines.totalCost}), 0)`,
+        total: sql<number>`COALESCE(SUM(${cashflowInvoiceLines.totalCost}), 0) + ${cashflowInvoices.vatTotal}`,
       })
       .from(cashflowInvoices)
       .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
@@ -119,6 +119,14 @@ export class CashflowDashboard {
       .orderBy(expenseMonth)
       .all();
 
+    const taxed = db
+      .select({ id: cashflowInvoices.id })
+      .from(cashflowInvoices)
+      .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
+      .where(and(ownInvoice, ne(cashflowInvoices.vatTotal, 0)))
+      .limit(1)
+      .get();
+
     const totalPaid12m = monthlyIncome.reduce((s, m) => s + m.paid, 0);
     const totalExpenses12m = monthlyExpenses.reduce((s, m) => s + m.total, 0);
 
@@ -150,6 +158,7 @@ export class CashflowDashboard {
       statusTotals: [...totalsByStatus.values()],
       open: this.openInvoices(userId),
       totalPaid12m,
+      hasVat: taxed !== undefined,
       monthlyExpenses,
       totalExpenses12m,
       netProfit12m: totalPaid12m - totalExpenses12m,

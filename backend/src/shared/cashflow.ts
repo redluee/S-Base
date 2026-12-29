@@ -97,6 +97,64 @@ export function lineTotals<T extends PricedLine>(lines: T[]): number[] {
   });
 }
 
+export const VAT_RATES = [21, 9, 0] as const;
+export type VatRate = (typeof VAT_RATES)[number];
+export const DEFAULT_VAT_RATE: VatRate = 21;
+
+export interface TaxedLine {
+  type: InvoiceLineType;
+  totalCost: number;
+  vatRate: VatRate | null;
+}
+
+export interface VatGroup {
+  rate: VatRate;
+  net: number;
+  vat: number;
+}
+
+function netPerRate(lines: TaxedLine[]): Map<VatRate | null, number> {
+  const net = new Map<VatRate | null, number>();
+  const add = (rate: VatRate | null, amount: number) => net.set(rate, sumAmounts([net.get(rate) ?? 0, amount]));
+  for (const line of lines) if (line.type !== "discount") add(line.vatRate, line.totalCost);
+  const discounts = lines.filter((line) => line.type === "discount");
+  const subtotal = sumAmounts([...net.values()]);
+  if (subtotal === 0) {
+    for (const line of discounts) add(line.vatRate, line.totalCost);
+    return net;
+  }
+  const discount = sumAmounts(discounts.map((line) => line.totalCost));
+  const charged = [...net];
+  let left = discount;
+  charged.forEach(([rate, amount], index) => {
+    const share = index === charged.length - 1 ? left : roundToCents((discount * amount) / subtotal);
+    left = sumAmounts([left, -share]);
+    add(rate, share);
+  });
+  return net;
+}
+
+export function vatGroups(lines: TaxedLine[]): VatGroup[] {
+  const perRate = netPerRate(lines);
+  return VAT_RATES.flatMap((rate) => {
+    const net = perRate.get(rate);
+    return net === undefined ? [] : [{ rate, net, vat: roundToCents((net * rate) / 100) }];
+  });
+}
+
+export function vatTotal(lines: TaxedLine[]): number {
+  return sumAmounts(vatGroups(lines).map((group) => group.vat));
+}
+
+export const KOR_LIMIT = 20_000;
+const KOR_NEAR = KOR_LIMIT * 0.8;
+export type KorLevel = "ok" | "near" | "over";
+
+export function korLevel(turnover: number): KorLevel {
+  if (turnover > KOR_LIMIT) return "over";
+  return turnover >= KOR_NEAR ? "near" : "ok";
+}
+
 export function computeInvoiceStatus(
   status: InvoiceStatus,
   paymentDueDate: number | null,

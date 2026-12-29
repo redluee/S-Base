@@ -3,7 +3,7 @@ import type { CashflowClient, CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { formatDate } from "../../cashflow-format";
 import { getServicePeriod } from "../../cashflow-service-period";
-import { describeLine } from "../invoice-utils";
+import { describeLine, vatNote } from "../invoice-utils";
 import { type InvoiceLine, type InvoiceValues, isBlankLine, toLineInput, toTs } from "./invoice-form-utils";
 
 /** What a folded part of the form says: what is filled in, or what needs a look. */
@@ -21,11 +21,11 @@ const facts = (...parts: (string | false | null | undefined)[]) => parts.filter(
 const firstOf = (...reasons: [boolean, string][]) => reasons.find(([applies]) => applies)?.[1];
 
 /** A folded line: what it is, and how much. A discount without a description is called by its height. */
-export function lineSummary(line: InvoiceLine): { title: string; meta: string; missing: boolean } {
+export function lineSummary(line: InvoiceLine, isKor: boolean): { title: string; meta: string; missing: boolean } {
   const title = line.taskDescription.trim();
   if (isBlankLine(line)) return { title: t("cashflow.newLine"), meta: "", missing: false };
   const { quantity, unitPrice, discountType, discountValue } = toLineInput(line);
-  const amount = describeLine({
+  const described = describeLine({
     type: line.type,
     // As it is charged: no number means one.
     quantity: quantity ?? 1,
@@ -33,6 +33,7 @@ export function lineSummary(line: InvoiceLine): { title: string; meta: string; m
     discountType: discountType ?? null,
     discountValue: discountValue ?? null,
   });
+  const amount = facts(described, !isKor && vatNote(line));
   if (title) return { title, meta: amount, missing: false };
   if (line.type === "discount") return { title: amount, meta: "", missing: false };
   if (line.type === "travel_costs") return { title: t("Reiskosten"), meta: amount, missing: false };
@@ -105,7 +106,8 @@ export function senderGap(values: InvoiceValues, gaps: Gaps): string | undefined
     [gaps.has("cashflow.missing.sender"), "cashflow.noTradeName"],
     [gaps.has("cashflow.missing.iban"), "cashflow.noIban"],
     [gaps.has("cashflow.missing.senderAddress"), "cashflow.addressMissing"],
-    [gaps.has("cashflow.missing.vat"), "cashflow.noVat"],
+    [gaps.has("cashflow.missing.kor"), "cashflow.overKor"],
+    [gaps.has("cashflow.missing.vatNumber"), "cashflow.vatNumberMissing"],
   );
   return values.clientId && key ? t(key) : undefined;
 }

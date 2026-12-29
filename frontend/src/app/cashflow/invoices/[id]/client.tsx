@@ -1,6 +1,6 @@
 "use client";
 
-import { hasNewerVersion, isOpenInvoice, isReminder } from "@backend/shared/cashflow";
+import { hasNewerVersion, isOpenInvoice, isReminder, sumAmounts, vatGroups } from "@backend/shared/cashflow";
 import { Bell, CalendarDays, Check, Download, Mail, Pencil, Send, Trash2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ComponentType } from "react";
@@ -22,6 +22,7 @@ import { invoiceWarnings } from "../invoice-warnings";
 import { MissingList } from "../missing-list";
 import { isTermPassed } from "../new/form-summaries";
 import { type InvoiceActions, useInvoiceActions } from "../use-invoice-actions";
+import { VatLines } from "../vat-lines";
 import { InvoiceFacts } from "./invoice-facts";
 import { InvoiceLines } from "./invoice-lines";
 import { aboutInvoice, statusLine } from "./invoice-view";
@@ -144,7 +145,10 @@ export function InvoiceDetailClient({ initialInvoice }: { initialInvoice: Cashfl
       </div>
 
       <MissingList warnings={invoiceWarnings(invoice)} invoice={invoice} before={alerts(invoice, actions, editHref)} onFilled={filled} />
-      <InvoiceLines invoice={invoice} />
+      <div className="flex flex-col gap-3 empty:hidden">
+        <InvoiceLines invoice={invoice} />
+        <VatLines groups={vatGroups(invoice.lines)} net={sumAmounts([invoice.total, -invoice.vatTotal])} />
+      </div>
       <InvoiceFacts invoice={invoice} />
     </ActionErrorScope>
   );

@@ -6,6 +6,7 @@ import type {
   CashflowExpense,
   CashflowInvoiceFull,
   CashflowInvoiceSummary,
+  CashflowKorStatus,
   CashflowProject,
   CashflowProjectDetail,
   CashflowTradeName,
@@ -81,6 +82,7 @@ export const createCashflowApi = (request: Fetcher) => ({
     update: (id: number, data: ExpenseInput) => request<CashflowExpense>(`/cashflow/expenses/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     delete: (id: number) => request<{ deleted: boolean }>(`/cashflow/expenses/${id}`, { method: "DELETE" }),
   },
+  kor: () => request<CashflowKorStatus>("/cashflow/kor"),
   dashboard: (year?: number) => request<CashflowDashboardStats>(year ? `/cashflow/dashboard?year=${year}` : "/cashflow/dashboard"),
 });
 

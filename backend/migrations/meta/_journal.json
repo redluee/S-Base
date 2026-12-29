@@ -106,6 +106,13 @@
       "when": 1798541304851,
       "tag": "0069_cashflow_changed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1798551663088,
+      "tag": "0070_cashflow_vat",
+      "breakpoints": true
     }
   ]
 }

@@ -24,23 +24,31 @@ const gap = (...names: string[]) => new Set(names.map((name) => `cashflow.missin
 
 describe("lineSummary", () => {
   it("says what and how much", () => {
-    const { title, meta } = lineSummary(line({ quantity: 24 }));
+    const { title, meta } = lineSummary(line({ quantity: 24 }), true);
     expect([title, plain(meta)]).toEqual(["Werk", "24 uur × € 75,00"]);
   });
 
   it("counts a line without a number as one, as it is charged", () => {
-    expect(plain(lineSummary(line()).meta)).toBe("1 uur × € 75,00");
+    expect(plain(lineSummary(line(), true).meta)).toBe("1 uur × € 75,00");
   });
 
   it("only misses a description where nothing else says what it is", () => {
     const without = { taskDescription: " ", quantity: 2, unitPrice: 0.23, typedPrice: true } as const;
-    expect(lineSummary(line(without))).toMatchObject({ title: t("cashflow.descriptionMissing"), missing: true });
-    expect(lineSummary(line({ ...without, type: "travel_costs" }))).toMatchObject({ title: "Reiskosten", missing: false });
-    expect(lineSummary(line({ taskDescription: "", type: "discount", discountValue: 10 }))).toEqual({ title: "Korting 10%", meta: "", missing: false });
+    expect(lineSummary(line(without), true)).toMatchObject({ title: t("cashflow.descriptionMissing"), missing: true });
+    expect(lineSummary(line({ ...without, type: "travel_costs" }), true)).toMatchObject({ title: "Reiskosten", missing: false });
+    expect(lineSummary(line({ taskDescription: "", type: "discount", discountValue: 10 }), true)).toEqual({ title: "Korting 10%", meta: "", missing: false });
+  });
+
+  it("names the btw only without the KOR and when it is not the usual rate", () => {
+    const meta = (vatRate: InvoiceLine["vatRate"], isKor: boolean) => plain(lineSummary(line({ quantity: 2, vatRate }), isKor).meta);
+    expect(meta(21, false)).toBe("2 uur × € 75,00");
+    expect(meta(9, false)).toBe("2 uur × € 75,00 · 9% btw");
+    expect(meta(null, false)).toBe("2 uur × € 75,00 · geen btw");
+    expect(meta(9, true)).toBe("2 uur × € 75,00");
   });
 
   it("does not judge a line that is still blank", () => {
-    expect(lineSummary({ ...newLine(75), date: "2026-11-05" })).toEqual({ title: t("cashflow.newLine"), meta: "", missing: false });
+    expect(lineSummary({ ...newLine(75), date: "2026-11-05" }, true)).toEqual({ title: t("cashflow.newLine"), meta: "", missing: false });
   });
 });
 
@@ -116,7 +124,8 @@ describe("senderGap", () => {
   it("names the first thing that is missing", () => {
     expect(senderGap(values, NONE)).toBeUndefined();
     expect(senderGap(values, gap("iban", "senderAddress"))).toBe(t("cashflow.noIban"));
-    expect(senderGap(values, gap("vat"))).toBe(t("cashflow.noVat"));
+    expect(senderGap(values, gap("vatNumber"))).toBe(t("cashflow.vatNumberMissing"));
+    expect(senderGap(values, gap("kor", "vatNumber"))).toBe(t("cashflow.overKor"));
   });
 
   it("waits with a missing sender until a client is chosen", () => {

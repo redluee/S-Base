@@ -47,6 +47,7 @@ export type {
   CashflowExpense,
   CashflowInvoiceFull,
   CashflowInvoiceSummary,
+  CashflowKorStatus,
   CashflowProject,
   CashflowProjectDetail,
   CashflowTradeName,

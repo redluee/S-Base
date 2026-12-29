@@ -9,8 +9,9 @@ import { formatEuro } from "../../cashflow-format";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../styles";
 
 /** The total with saving and, for a draft, sending: always in view. Saving is the submit button of the form. */
-export function SaveBar({ total, isDraft, saving, error, onMail }: {
+export function SaveBar({ total, hasVat, isDraft, saving, error, onMail }: {
   total: number;
+  hasVat: boolean;
   isDraft: boolean;
   saving: boolean;
   error: string;
@@ -40,7 +41,7 @@ export function SaveBar({ total, isDraft, saving, error, onMail }: {
       <InlineAlert>{error}</InlineAlert>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <p className="mr-auto min-w-0" aria-live="polite">
-          <span className="block text-fin-meta font-medium text-fin-muted">{t(saving ? "Bezig met opslaan..." : "Totaal")}</span>
+          <span className="block text-fin-meta font-medium text-fin-muted">{t(saving ? "Bezig met opslaan..." : hasVat ? "cashflow.totalWithVat" : "Totaal")}</span>
           <span className="fin-num block text-lg leading-tight whitespace-nowrap text-fin-strong">{formatEuro(total)}</span>
         </p>
         {saveButton}

@@ -4,7 +4,7 @@ import { startOfToday } from "../../shared/dates";
 
 export function invoiceTotals(belongsTo: SQL) {
   const total = (condition: SQL | undefined) =>
-    sql<number>`(SELECT COALESCE(SUM(il.total_cost), 0) FROM cashflow_invoice_lines il INNER JOIN cashflow_invoices i ON il.invoice_id = i.id WHERE ${belongsTo} AND ${condition})`;
+    sql<number>`(SELECT COALESCE(SUM(i.vat_total + (SELECT COALESCE(SUM(il.total_cost), 0) FROM cashflow_invoice_lines il WHERE il.invoice_id = i.id)), 0) FROM cashflow_invoices i WHERE ${belongsTo} AND ${condition})`;
   const isOpen = inArray(sql`i.status`, [...OPEN_INVOICE_STATUSES]);
   return {
     totalBilled: total(sql`i.status = 'paid'`),

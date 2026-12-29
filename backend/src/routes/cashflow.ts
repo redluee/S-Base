@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia";
 import { cashflow, cashflowAuth } from "../context";
-import { DISCOUNT_TYPES, INVOICE_LINE_TYPES, INVOICE_STATUSES } from "../shared/cashflow";
+import { DISCOUNT_TYPES, INVOICE_LINE_TYPES, INVOICE_STATUSES, VAT_RATES } from "../shared/cashflow";
 import { literals } from "../utils/schema";
 import { ATTACHMENT_EXTENSIONS, saveUpload } from "../utils/uploads";
 
@@ -47,6 +47,7 @@ const invoiceLine = t.Object({
   type: literals(INVOICE_LINE_TYPES),
   discountType: t.Optional(t.Nullable(literals(DISCOUNT_TYPES))),
   discountValue: optionalAmount,
+  vatRate: t.Optional(t.Nullable(literals(VAT_RATES))),
 });
 
 const invoiceFields = {
@@ -121,6 +122,7 @@ export const cashflowRoutes = new Elysia().group("/api/cashflow", (app) =>
         query: t.Object({ deleteInvoices: t.Optional(t.BooleanString()) }),
       },
     )
+    .get("/kor", ({ userId }) => cashflow.kor.status(userId))
     .get("/invoices/next-number", ({ userId }) => ({ invoiceNumber: cashflow.invoices.nextNumber(userId) }))
     .get(
       "/invoices",

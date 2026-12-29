@@ -13,7 +13,7 @@ describe("signalsFrom", () => {
   it("puts urgent signals first and uses the singular", () => {
     const signals = signalsFrom({
       todo: { open: 3, overdue: 1, today: 2, tasks: [] },
-      cashflow: { openTotal: 10, openCount: 1, overdueCount: 1, paidTotal: 0, months: [] },
+      cashflow: { openTotal: 10, openCount: 1, overdueCount: 1, paidTotal: 0, korLevel: "ok", months: [] },
       minor: { sprint: null, progress: 0, daysUntilShowAndGrow: 0 },
       minecraft: { servers: [{ slug: "a", name: "A", online: true, players: 2 }] },
     });

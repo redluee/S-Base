@@ -1,7 +1,18 @@
-import { type DiscountType, effectiveQuantity, effectiveUnitPrice, type InvoiceLineType, type InvoiceStatus, lineTotals, sumAmounts } from "@backend/shared/cashflow";
+import {
+  DEFAULT_VAT_RATE,
+  type DiscountType,
+  effectiveQuantity,
+  effectiveUnitPrice,
+  type InvoiceLineType,
+  type InvoiceStatus,
+  lineTotals,
+  sumAmounts,
+  type VatRate,
+  vatTotal,
+} from "@backend/shared/cashflow";
 import { today } from "@backend/shared/dates";
 import type { InvoiceInput, InvoiceLineInput } from "@backend/types/cashflow";
-import type { CashflowClient, CashflowInvoiceFull, CashflowProject, CashflowTradeName } from "@/lib/api";
+import type { CashflowClient, CashflowInvoiceFull, CashflowKorStatus, CashflowProject, CashflowTradeName } from "@/lib/api";
 import { newId } from "@/lib/ids";
 
 export interface InvoiceLine {
@@ -15,6 +26,8 @@ export interface InvoiceLine {
   type: InvoiceLineType;
   discountType: DiscountType;
   discountValue: number | "";
+  /** Null for no btw at all. Counts only without the KOR. */
+  vatRate: VatRate | null;
 }
 
 export interface InvoiceValues {
@@ -52,15 +65,17 @@ export function newLine(rate: number | null | undefined, localId = newId()): Inv
     type: "hours",
     discountType: "percentage",
     discountValue: "",
+    vatRate: DEFAULT_VAT_RATE,
   };
 }
 
-/** One more line. Work on the same day is the most likely, and otherwise only the date has to be changed. */
+/** One more line. The same day and the same btw are the most likely, and otherwise only those have to be changed. */
 export function nextLine(lines: InvoiceLine[], rate: number | null | undefined): InvoiceLine {
-  return { ...newLine(rate), date: lines.at(-1)?.date ?? "" };
+  const last = lines.at(-1);
+  return { ...newLine(rate), date: last?.date ?? "", vatRate: last ? last.vatRate : DEFAULT_VAT_RATE };
 }
 
-export function linesOf(lines: CashflowInvoiceFull["lines"], rate: number | null | undefined): InvoiceLine[] {
+export function linesOf({ lines, isKor }: Pick<CashflowInvoiceFull, "lines" | "isKor">, rate: number | null | undefined): InvoiceLine[] {
   return lines.map((line) => ({
     localId: `saved-${line.id}`,
     date: toDate(line.date),
@@ -71,6 +86,8 @@ export function linesOf(lines: CashflowInvoiceFull["lines"], rate: number | null
     type: line.type,
     discountType: line.discountType ?? "percentage",
     discountValue: line.discountValue ?? "",
+    // With the KOR nothing was chosen, so without it the usual rate applies.
+    vatRate: isKor ? DEFAULT_VAT_RATE : line.vatRate,
   }));
 }
 
@@ -132,7 +149,7 @@ export function toInvoiceInput(values: InvoiceValues, lines: InvoiceLine[]): Inv
     datePaid: values.status === "paid" ? (toTs(values.datePaid) ?? undefined) : null,
     status: values.status,
     isKor: values.isKor,
-    lines: lines.filter((line) => !isBlankLine(line)).map(toLineInput),
+    lines: lines.filter((line) => !isBlankLine(line)).map((line) => ({ ...toLineInput(line), vatRate: values.isKor ? null : line.vatRate })),
   };
 }
 
@@ -143,16 +160,18 @@ export type InvoiceProject = Pick<CashflowProject, "id" | "name" | "location">;
 export function invoiceOf(
   values: InvoiceValues,
   lines: InvoiceLine[],
-  { id, client, project, tradeName, paymentDueDate }: {
+  { id, client, project, tradeName, paymentDueDate, turnoverBefore }: {
     id: number;
     client?: CashflowClient;
     project?: InvoiceProject;
     tradeName?: CashflowTradeName;
     paymentDueDate: number | null;
+    turnoverBefore: number;
   },
 ): CashflowInvoiceFull {
   const { lines: input = [], ...saved } = toInvoiceInput(values, lines);
   const totals = lineTotals(input);
+  const vat = vatTotal(input.map(({ type, vatRate }, index) => ({ type, vatRate: vatRate ?? null, totalCost: totals[index] })));
   return {
     id,
     invoiceNumber: saved.invoiceNumber ?? "",
@@ -163,6 +182,8 @@ export function invoiceOf(
     paymentDueDate,
     datePaid: saved.datePaid ?? null,
     isKor: values.isKor,
+    vatTotal: vat,
+    turnoverBefore: turnoverBefore,
     createdAt: "",
     mailedAt: null,
     remindedAt: null,
@@ -192,8 +213,9 @@ export function invoiceOf(
       type: line.type,
       discountType: line.discountType ?? null,
       discountValue: line.discountValue ?? null,
+      vatRate: line.vatRate ?? null,
     })),
-    total: sumAmounts(totals),
+    total: sumAmounts([...totals, vat]),
   };
 }
 
@@ -223,4 +245,17 @@ export function usualSender(
 /** The same text for the same input, to see whether anything that is saved was changed. */
 export function formFingerprint(values: InvoiceValues, lines: InvoiceLine[]): string {
   return JSON.stringify(toInvoiceInput(values, lines));
+}
+
+/**
+ * What was charged in the year of this invoice, without this one. A sent invoice with the same date only looks
+ * at what came before it: later ones do not put it over the limit.
+ */
+export function turnoverBeforeInvoice(kor: CashflowKorStatus, dateCreated: string, saved: CashflowInvoiceFull | null): number {
+  const counts = saved !== null && saved.status !== "draft";
+  if (counts && toDate(saved.dateCreated) === dateCreated) return saved.turnoverBefore;
+  const year = (dateCreated || today()).slice(0, 4);
+  const turnover = kor.years.find((entry) => entry.year === Number(year))?.turnover ?? 0;
+  const isInIt = counts && toDate(saved.dateCreated).slice(0, 4) === year;
+  return isInIt ? sumAmounts([turnover, saved.vatTotal, -saved.total]) : turnover;
 }

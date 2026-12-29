@@ -15,6 +15,7 @@ const line: CashflowInvoiceFull["lines"][number] = {
   type: "hours",
   discountType: null,
   discountValue: null,
+  vatRate: null,
 };
 
 const invoice: CashflowInvoiceFull = {
@@ -27,6 +28,8 @@ const invoice: CashflowInvoiceFull = {
   paymentDueDate: Date.UTC(2026, 10, 19),
   datePaid: null,
   isKor: true,
+  vatTotal: 0,
+  turnoverBefore: 0,
   createdAt: "2026-11-05 10:00:00",
   mailedAt: null,
   remindedAt: null,
@@ -172,8 +175,22 @@ describe("invoiceWarnings", () => {
     expect(texts({ lines: [line, travel, discount] })).toEqual([]);
   });
 
-  it("warns that no btw is added once the KOR does not apply", () => {
+  it("asks for a rate or a reason when there is no btw on a line without the KOR", () => {
     expect(texts({ isKor: false })).toHaveLength(1);
+    expect(texts({ isKor: false, lines: [{ ...line, vatRate: 0 }] })).toEqual([]);
+    expect(texts({ isKor: false, lines: [{ ...line, taskDescription: "Ontwerp, btw verlegd" }] })).toEqual([]);
     expect(texts({ isKor: false, lines: [line, { ...line, id: 2, type: "service", taskDescription: "Btw 21%" }] })).toEqual([]);
+  });
+
+  it("asks for the btw number of the sender only when btw is charged", () => {
+    const charged = { isKor: false, lines: [{ ...line, vatRate: 21 as const }], vatTotal: 63, total: 363 };
+    expect(texts(charged)).toEqual(["Btw-nummer van je handelsnaam ontbreekt"]);
+    expect(texts({ ...charged, tradeNameVat: "NL000000000B00" })).toEqual([]);
+  });
+
+  it("warns on the invoice that goes over the limit of the KOR", () => {
+    expect(texts({ turnoverBefore: 19_700 })).toEqual([]);
+    expect(texts({ turnoverBefore: 19_700.01 })).toHaveLength(1);
+    expect(texts({ turnoverBefore: 25_000, isKor: false, lines: [{ ...line, vatRate: 0 }] })).toEqual([]);
   });
 });

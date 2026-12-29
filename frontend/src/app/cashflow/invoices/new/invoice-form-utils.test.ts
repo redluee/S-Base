@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
+import type { CashflowInvoiceFull } from "@/lib/api";
 import {
   formFingerprint,
   type InvoiceLine,
   type InvoiceValues,
   isBlankLine,
   invoiceOf,
+  turnoverBeforeInvoice,
   lineAmounts,
   linesOf,
   newLine,
@@ -135,22 +137,65 @@ describe("withLineType", () => {
 describe("invoiceOf", () => {
   it("shows what would be saved: the amounts per line, without the blank ones", () => {
     const lines = [line({ quantity: 2 }), { ...newLine(75) }, line({ type: "discount", discountValue: 10 })];
-    const preview = invoiceOf({ ...values, invoiceNumber: " 2026-040 " }, lines, { id: 0, paymentDueDate: null });
+    const preview = invoiceOf({ ...values, invoiceNumber: " 2026-040 " }, lines, { id: 0, paymentDueDate: null, turnoverBefore: 500 });
     expect(preview.lines.map((l) => l.totalCost)).toEqual([150, -15]);
-    expect(preview).toMatchObject({ invoiceNumber: "2026-040", total: 135, clientName: "", tradeNameDisplay: null });
+    expect(preview).toMatchObject({ invoiceNumber: "2026-040", total: 135, vatTotal: 0, turnoverBefore: 500, clientName: "", tradeNameDisplay: null });
+  });
+
+  it("adds the btw per rate, and forgets the rates with the KOR", () => {
+    const lines = [line({ quantity: 2 }), line({ quantity: 1, vatRate: 9 })];
+    const withVat = invoiceOf({ ...values, isKor: false }, lines, { id: 0, paymentDueDate: null, turnoverBefore: 500 });
+    expect(withVat).toMatchObject({ vatTotal: 38.25, total: 263.25 });
+    expect(toInvoiceInput({ ...values, isKor: false }, lines).lines?.map((l) => l.vatRate)).toEqual([21, 9]);
+    expect(toInvoiceInput(values, lines).lines?.map((l) => l.vatRate)).toEqual([null, null]);
   });
 });
 
 describe("linesOf", () => {
   it("lets the rate of the client follow another client, and keeps an agreed price", () => {
-    const saved = { id: 1, invoiceId: 1, date: null, taskDescription: "Werk", quantity: 2, totalCost: 0, discountType: null, discountValue: null };
-    const lines = linesOf([{ ...saved, type: "hours", unitPrice: 75 }, { ...saved, id: 2, type: "hours", unitPrice: 60 }], 75);
+    const saved = { id: 1, invoiceId: 1, date: null, taskDescription: "Werk", quantity: 2, totalCost: 0, discountType: null, discountValue: null, vatRate: null };
+    const lines = linesOf({ isKor: true, lines: [{ ...saved, type: "hours", unitPrice: 75 }, { ...saved, id: 2, type: "hours", unitPrice: 60 }] }, 75);
     expect(withClientRate(lines, 90).map((l) => l.unitPrice)).toEqual([90, 60]);
   });
 
   it("keeps a line that was free of charge free, also when the client has no rate or a rate of zero", () => {
-    const free = { id: 1, invoiceId: 1, date: null, taskDescription: "Garantie", quantity: 2, unitPrice: 0, totalCost: 0, type: "hours" as const, discountType: null, discountValue: null };
-    for (const rate of [75, null, 0]) expect(withClientRate(linesOf([free], rate), 90)[0].unitPrice).toBe(0);
+    const free = { id: 1, invoiceId: 1, date: null, taskDescription: "Garantie", quantity: 2, unitPrice: 0, totalCost: 0, type: "hours" as const, discountType: null, discountValue: null, vatRate: null };
+    for (const rate of [75, null, 0]) expect(withClientRate(linesOf({ isKor: true, lines: [free] }, rate), 90)[0].unitPrice).toBe(0);
+  });
+});
+
+describe("the btw of lines", () => {
+  const saved = { id: 1, invoiceId: 1, date: null, taskDescription: "Werk", quantity: 1, unitPrice: 75, totalCost: 75, type: "hours" as const, discountType: null, discountValue: null };
+
+  it("starts at the usual rate and follows the line above", () => {
+    expect(newLine(75).vatRate).toBe(21);
+    expect(nextLine([], 75).vatRate).toBe(21);
+    expect(nextLine([line({ vatRate: 9 })], 75).vatRate).toBe(9);
+    expect(nextLine([line({ vatRate: null })], 75).vatRate).toBeNull();
+  });
+
+  it("keeps what was saved, and starts at the usual rate when the KOR goes off", () => {
+    const rates = (isKor: boolean) => linesOf({ isKor, lines: [{ ...saved, vatRate: null }] }, 75)[0].vatRate;
+    expect(rates(false)).toBeNull();
+    expect(rates(true)).toBe(21);
+  });
+});
+
+describe("turnoverBeforeInvoice", () => {
+  const kor = { isActive: true, years: [{ year: 2025, turnover: 500, crossedBy: null }, { year: 2026, turnover: 12_000, crossedBy: null }] };
+  const saved = { isKor: true, status: "sent", dateCreated: Date.UTC(2026, 10, 5), total: 2000, vatTotal: 0, turnoverBefore: 9000 } as CashflowInvoiceFull;
+
+  it("counts everything of that year for a new invoice or a draft", () => {
+    expect(turnoverBeforeInvoice(kor, "2026-11-05", null)).toBe(12_000);
+    expect(turnoverBeforeInvoice(kor, "2025-11-05", null)).toBe(500);
+    expect(turnoverBeforeInvoice(kor, "2027-01-05", null)).toBe(0);
+    expect(turnoverBeforeInvoice(kor, "2026-11-05", { ...saved, status: "draft" })).toBe(12_000);
+  });
+
+  it("does not count a sent invoice twice, nor what came after it", () => {
+    expect(turnoverBeforeInvoice(kor, "2026-11-05", saved)).toBe(9000);
+    expect(turnoverBeforeInvoice(kor, "2026-11-20", saved)).toBe(10_000);
+    expect(turnoverBeforeInvoice(kor, "2025-11-05", saved)).toBe(500);
   });
 });
 

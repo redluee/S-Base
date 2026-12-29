@@ -8,6 +8,7 @@ const stats: CashflowDashboardStats = {
   statusTotals: [],
   open: { total: 300, count: 1, overdueCount: 0 },
   totalPaid12m: 1200,
+  hasVat: false,
   totalExpenses12m: 80,
   netProfit12m: 1120,
   firstRecordYear: 2026,

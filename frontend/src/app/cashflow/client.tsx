@@ -5,10 +5,11 @@ import { Plus, ReceiptEuro } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import { ButtonLink } from "@/components/ui/button-link";
-import type { CashflowDashboardStats, CashflowInvoiceSummary } from "@/lib/api";
+import type { CashflowDashboardStats, CashflowInvoiceSummary, CashflowKorStatus } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { FirstSteps } from "./overview/first-steps";
+import { KorBar } from "./overview/kor-bar";
 import { MonthChart } from "./overview/month-chart";
 import { monthFigures } from "./overview/month-figures";
 import { ToReceive } from "./overview/to-receive";
@@ -18,12 +19,13 @@ import { YearStepper } from "./overview/year-stepper";
 import { AddButton, PageHeader } from "./page-header";
 import { PAGE, SECONDARY_BUTTON, SECTION_TITLE } from "./styles";
 
-export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient }: {
+export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient, kor }: {
   year: number;
   stats: CashflowDashboardStats;
   invoices: CashflowInvoiceSummary[];
   hasTradeName: boolean;
   hasClient: boolean;
+  kor: CashflowKorStatus;
 }) {
   const router = useRouter();
   // Keeps the figures of the year before in view until the new ones are there.
@@ -62,6 +64,7 @@ export function OverviewClient({ year, stats, invoices, hasTradeName, hasClient 
         <FirstSteps hasTradeName={hasTradeName} hasClient={hasClient} />
       ) : (
         <>
+          <KorBar kor={kor} />
           <ToReceive invoices={invoices} />
           <section aria-label={t("cashflow.yearFigures", { year: String(year) })} className="mt-3 flex flex-col">
             <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">

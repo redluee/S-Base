@@ -1,5 +1,6 @@
 import type { CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
+import { exceedsKor } from "../kor-text";
 
 export interface InvoiceWarning {
   /** What is missing, such as "cashflow.missing.iban". */
@@ -23,8 +24,11 @@ function lineWarnings(line: CashflowInvoiceFull["lines"][number], needsDate: boo
   return missing;
 }
 
-/** The app itself calculates no btw, so without the KOR it has to be a line of its own. */
-const hasVatLine = (invoice: CashflowInvoiceFull) => invoice.lines.some((line) => /\bbtw\b/i.test(line.taskDescription ?? ""));
+/** No btw is right for some work, but then the invoice has to say why. On older invoices the btw is a line of its own. */
+const lacksVat = ({ isKor, lines }: CashflowInvoiceFull) =>
+  !isKor &&
+  lines.some((line) => line.type !== "discount" && line.vatRate === null) &&
+  !lines.some((line) => /\bbtw\b/i.test(line.taskDescription ?? ""));
 
 /** Who fills in the address can fill in a missing e-mail address right away, so that is said in one go. */
 const textOf = (key: string, { clientEmail }: CashflowInvoiceFull) =>
@@ -39,7 +43,9 @@ export function invoiceWarnings(invoice: CashflowInvoiceFull): InvoiceWarning[] 
     [!!invoice.tradeNameDisplay && !invoice.tradeNameIban?.trim(), "sender", "cashflow.missing.iban"],
     [!invoice.clientAddress?.trim(), "client", "cashflow.missing.clientAddress"],
     [!invoice.dateCreated, "invoice", "cashflow.missing.date"],
-    [!invoice.isKor && !hasVatLine(invoice), "invoice", "cashflow.missing.vat"],
+    [invoice.vatTotal !== 0 && !!invoice.tradeNameDisplay && !invoice.tradeNameVat?.trim(), "sender", "cashflow.missing.vatNumber"],
+    [lacksVat(invoice), "invoice", "cashflow.missing.vat"],
+    [exceedsKor(invoice), "invoice", "cashflow.missing.kor"],
     [invoice.lines.length === 0, "invoice", "cashflow.missing.lines"],
   ];
   return [

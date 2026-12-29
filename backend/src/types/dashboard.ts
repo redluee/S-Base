@@ -1,3 +1,4 @@
+import type { KorLevel } from "../shared/cashflow";
 import type { Sport } from "../shared/workout";
 import type { ListKind } from "../shared/lists";
 import type { TodoColor, TodoIcon } from "../shared/todo";
@@ -34,6 +35,7 @@ export interface DashboardCashflow {
   openCount: number;
   overdueCount: number;
   paidTotal: number;
+  korLevel: KorLevel;
   months: { month: string; paid: number }[];
 }
 

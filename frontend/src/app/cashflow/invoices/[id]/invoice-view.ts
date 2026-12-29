@@ -4,7 +4,7 @@ import type { CashflowInvoiceFull } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { formatDate } from "../../cashflow-format";
 import { getServicePeriod } from "../../cashflow-service-period";
-import { describeLine, lineTitle, statusDetail, statusNote, statusWord } from "../invoice-utils";
+import { describeLine, lineTitle, statusDetail, statusNote, statusWord, vatNote } from "../invoice-utils";
 
 type Line = CashflowInvoiceFull["lines"][number];
 
@@ -32,7 +32,7 @@ export const aboutInvoice = ({ clientName, projectName, name }: Pick<CashflowInv
 const yearOf = (timestamp: number) => today(new Date(timestamp)).slice(0, 4);
 
 /** A line of the invoice in two short texts: what it is, and how much with the day it was done. */
-export function lineText(line: Line, dateCreated: number | null): { title: string; meta: string; isMissing: boolean } {
+export function lineText(line: Line, { dateCreated, vatTotal }: Pick<CashflowInvoiceFull, "dateCreated" | "vatTotal">): { title: string; meta: string; isMissing: boolean } {
   const amount = describeLine(line);
   const isPlainDiscount = line.type === "discount" && !line.taskDescription.trim();
   const title = isPlainDiscount ? amount : lineTitle(line);
@@ -40,7 +40,7 @@ export function lineText(line: Line, dateCreated: number | null): { title: strin
   const isSameYear = line.date !== null && dateCreated !== null && yearOf(line.date) === yearOf(dateCreated);
   return {
     title: title || t("cashflow.descriptionMissing"),
-    meta: together(!isPlainDiscount && amount, line.date !== null && formatDate(line.date, isSameYear ? "day" : "short")),
+    meta: together(!isPlainDiscount && amount, vatTotal !== 0 && vatNote(line), line.date !== null && formatDate(line.date, isSameYear ? "day" : "short")),
     isMissing: !title,
   };
 }

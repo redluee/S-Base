@@ -1,4 +1,4 @@
-import { lineTotals, sumAmounts } from "@backend/shared/cashflow";
+import { lineTotals, sumAmounts, vatTotal } from "@backend/shared/cashflow";
 import { describe, expect, it } from "bun:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { CashflowInvoiceFull } from "@/lib/api";
@@ -27,6 +27,8 @@ function invoiceWith(count: number, over: Partial<CashflowInvoiceFull> = {}): Ca
     paymentDueDate: Date.UTC(2026, 11, 15),
     datePaid: null,
     isKor: true,
+    vatTotal: 0,
+    turnoverBefore: 0,
     createdAt: "",
     mailedAt: null,
     remindedAt: null,
@@ -52,6 +54,7 @@ function invoiceWith(count: number, over: Partial<CashflowInvoiceFull> = {}): Ca
       totalCost: totals[index],
       discountType: null,
       discountValue: null,
+      vatRate: null,
     })),
     total: sumAmounts(totals),
     ...over,
@@ -86,8 +89,15 @@ const textOf = (page: Piece[]) => page.map((piece) => piece.text).join(" ");
 const longDate = (timestamp: number | null) =>
   new Date(timestamp ?? 0).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** The same invoice with btw: mostly the high rate, some lines at 9% and some without. */
+function taxed(invoice: CashflowInvoiceFull): CashflowInvoiceFull {
+  const lines = invoice.lines.map((line, index) => ({ ...line, vatRate: index % 5 === 4 ? null : index % 3 === 2 ? (9 as const) : (21 as const) }));
+  const vat = vatTotal(lines);
+  return { ...invoice, isKor: false, lines, vatTotal: vat, total: sumAmounts([invoice.total, vat]), tradeNameVat: "NL000000000B00" };
+}
+
 /** What is wrong with the way an invoice is spread over its pages. */
-async function faultsOf(invoice: CashflowInvoiceFull): Promise<string[]> {
+async function faultsOf(invoice: CashflowInvoiceFull, closing = ["kleineondernemersregeling"]): Promise<string[]> {
   const pages = await pagesOf(invoice);
   const faults: string[] = [];
   pages.forEach((page, index) => {
@@ -112,9 +122,8 @@ async function faultsOf(invoice: CashflowInvoiceFull): Promise<string[]> {
     if (!page || at === -1) return faults.push(`line ${index + 1} is not in one piece on a page`);
     if (page[at].top - page[at - 1].top < page[at].size) faults.push(`the date of line ${index + 1} is over its text`);
   });
-  const closing = ["Totaal te betalen", "Factuurdatum", "Uiterste betaaldatum", "kleineondernemersregeling"];
   const last = textOf(pages[pages.length - 1]);
-  for (const part of closing) if (!last.includes(part)) faults.push(`"${part}" is not on the last page`);
+  for (const part of ["Totaal te betalen", "Factuurdatum", "Uiterste betaaldatum", ...closing]) if (!last.includes(part)) faults.push(`"${part}" is not on the last page`);
   return faults;
 }
 
@@ -130,6 +139,25 @@ describe("the PDF of an invoice", () => {
     }
     expect(faults).toEqual([]);
   }, 30_000);
+
+  it("keeps the btw per rate with the total on the last page", async () => {
+    const faults: string[] = [];
+    for (const count of [3, 9, 10, 11, 12, 13, 30, 31]) {
+      faults.push(...(await faultsOf(taxed(invoiceWith(count)), ["Totaal zonder btw", "21% btw", "9% btw"])));
+    }
+    expect(faults).toEqual([]);
+  }, 30_000);
+
+  it("shows the rate of every line and what the btw comes to, and no btw at all with the KOR", async () => {
+    const invoice = taxed(invoiceWith(5));
+    const text = textOf((await pagesOf(invoice))[0]).replace(/\s+/g, " ");
+    expect(invoice).toMatchObject({ vatTotal: 115.2, total: 915.2 });
+    for (const part of ["BTW", "Btw-nummer", "21% btw over € 480,00", "€ 100,80", "9% btw over € 160,00", "€ 14,40", "€ 800,00", "€ 915,20"]) {
+      expect(text).toContain(part);
+    }
+    expect(text).not.toContain("kleineondernemersregeling");
+    expect(textOf((await pagesOf(invoiceWith(5)))[0])).not.toMatch(/21%|Totaal zonder/);
+  });
 
   it("does not break Dutch words and keeps the lines of a text together", async () => {
     const [page] = await pagesOf(invoiceWith(1, { tradeNameDisplay: "Voorbeeld Webstudio en Fotografie" }));
