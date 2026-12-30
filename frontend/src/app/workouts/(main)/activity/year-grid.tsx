@@ -43,21 +43,21 @@ export function YearGrid({ columns, selected, today, kindOf, describe, onSelect 
     <div className="flex gap-2">
       <div aria-hidden="true" className="flex shrink-0 flex-col gap-[3px] pt-5 text-[10px] text-muted-foreground">
         {WEEKDAY_LABELS.map((day, index) => (
-          <span key={index} className="flex h-4 items-center sm:h-3">{day && formatDay(day, { weekday: "short" })}</span>
+          <span key={index} className="flex h-5 items-center sm:h-3">{day && formatDay(day, { weekday: "short" })}</span>
         ))}
       </div>
-      <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto pb-2">
-        <div role="group" aria-label={t("workout.activity.calendar")} className="flex w-max gap-[3px] p-0.5">
+      <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto pb-1 max-sm:[mask-image:linear-gradient(to_right,transparent,black_1.5rem)] max-sm:[scrollbar-width:none]">
+        <div role="group" aria-label={t("workout.activity.calendar")} className="flex w-max gap-[3px] p-0.5 max-sm:pl-6">
           {columns.map((week, index) => {
             const month = week.find((date) => date?.endsWith("-01")) ?? (index === 0 ? week.find(Boolean) : undefined);
             const crowded = index === 0 && columns[1]?.some((date) => date?.endsWith("-01"));
             return (
-              <div key={index} className="flex w-4 flex-col gap-[3px] sm:w-3">
+              <div key={index} className="flex w-5 flex-col gap-[3px] sm:w-3">
                 <span aria-hidden="true" className="h-4 whitespace-nowrap text-[10px] leading-4 text-muted-foreground">
                   {month && !crowded && index < columns.length - 1 && formatDay(month, { month: "short" })}
                 </span>
                 {week.map((date, row) => {
-                  if (!date) return <span key={row} className="size-4 sm:size-3" />;
+                  if (!date) return <span key={row} className="size-5 sm:size-3" />;
                   const kind = kindOf(date);
                   return (
                     <button

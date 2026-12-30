@@ -39,14 +39,14 @@ export function RhythmLanes({ lanes, filter, onFilter }: {
                 <span className="shrink-0 text-(--module-color)">{lane.icon}</span>
                 <span className="truncate">{lane.name}</span>
               </span>
-              <span className="text-right text-xs text-muted-foreground tabular-nums sm:order-last">
+              <span className="text-right text-sm text-muted-foreground tabular-nums sm:order-last">
                 {t(lane.total === 1 ? "workout.activity.day" : "workout.activity.days", { count: String(lane.total) })}
               </span>
               <span aria-hidden="true" className="col-span-2 flex h-6 items-end gap-px sm:col-span-1">
                 {lane.weeks.map((count, index) => (
                   <span
                     key={index}
-                    className={cn("min-w-0 flex-1 rounded-[1px]", count ? "bg-(--module-color)" : "h-0.5 bg-white/10")}
+                    className={cn("min-w-0 flex-1 rounded-[1px]", count ? (on ? "bg-(--module-color)" : "bg-(--module-color)/60") : "h-0.5 bg-white/10")}
                     style={count ? { height: `${(Math.min(count, FULL_WEEK) / FULL_WEEK) * 100}%` } : undefined}
                   />
                 ))}

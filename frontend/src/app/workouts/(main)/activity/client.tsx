@@ -2,7 +2,7 @@
 
 import { today } from "@backend/shared/dates";
 import type { ActivityHistory } from "@backend/types/workout";
-import { Dumbbell, Settings2 } from "lucide-react";
+import { ChevronDown, Dumbbell, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useState } from "react";
 import { formatDay } from "@/components/sports/days";
@@ -12,7 +12,6 @@ import { useSports } from "@/components/sports/use-sports";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { t } from "@/lib/lang";
-import { moduleById } from "@/lib/modules";
 import {
   type ActivityFilter,
   type ActivityRange,
@@ -28,7 +27,8 @@ import { DayPanel } from "./day-panel";
 import { type Lane, RhythmLanes } from "./rhythm-lanes";
 import { YearGrid } from "./year-grid";
 
-const CARD = "rounded-[1.75rem] bg-card p-4 ring-1 ring-white/[0.06]";
+const CARD = "rounded-[1.75rem] bg-card p-4";
+const HEADING = "text-xl font-semibold text-foreground";
 
 export function ActivityClient({ history }: { history: ActivityHistory }) {
   const router = useRouter();
@@ -74,83 +74,100 @@ export function ActivityClient({ history }: { history: ActivityHistory }) {
   };
 
   return (
-    <div className="flex flex-col gap-4" style={{ "--module-color": moduleById("workout").accentColor } as CSSProperties}>
+    <div className="flex flex-col gap-8" style={{ "--module-color": "var(--sb-brand)" } as CSSProperties}>
       {actions.error && !managing && <InlineAlert>{actions.error}</InlineAlert>}
-      <dl className={`${CARD} grid grid-cols-2 gap-4 sm:grid-cols-4`}>
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className={`${CARD} flex flex-col-reverse justify-end gap-0.5`}>
+          <dt className="text-xs text-muted-foreground">{t("workout.activity.streak")}</dt>
+          <dd className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+            <span className="text-2xl font-medium leading-tight text-brand">{streak.current}</span>
+            <span className="text-xs text-muted-foreground">{t("workout.activity.longest", { longest: String(streak.longest) })}</span>
+          </dd>
+        </div>
         {figures.map((figure) => (
-          <div key={figure.label} className="flex flex-col-reverse">
+          <div key={figure.label} className={`${CARD} flex flex-col-reverse justify-end gap-0.5`}>
             <dt className="text-xs text-muted-foreground">{figure.label}</dt>
-            <dd className="text-2xl font-medium tabular-nums">{figure.value}</dd>
+            <dd className="text-2xl font-medium leading-tight tabular-nums">{figure.value}</dd>
           </div>
         ))}
-        <div className="flex flex-col-reverse">
-          <dt className="text-xs text-muted-foreground">{t("workout.activity.streak", { longest: String(streak.longest) })}</dt>
-          <dd className="text-2xl font-medium tabular-nums">{streak.current}</dd>
-        </div>
       </dl>
 
-      <section className={`${CARD} flex flex-col gap-3`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <select
-            aria-label={t("workout.activity.period")}
-            value={String(range)}
-            onChange={(event) => setRange(event.target.value === "recent" ? "recent" : Number(event.target.value))}
-            className="h-9 cursor-pointer rounded-lg border border-input bg-card px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="recent">{t("workout.activity.recent")}</option>
-            {yearsWithActivity(days, now).map((year) => (
-              <option key={year} value={year}>{year}</option>
-            ))}
-          </select>
-          {active !== "all" && (
-            <Button variant="ghost" onClick={() => setFilter("all")} className="min-h-11">
-              {t("workout.activity.showAll")}
-            </Button>
-          )}
+      <section aria-labelledby="activity-calendar" className="flex flex-col gap-3">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+          <h2 id="activity-calendar" className={HEADING}>{t("workout.activity.calendar")}</h2>
+          <div className="relative">
+            <select
+              aria-label={t("workout.activity.period")}
+              value={String(range)}
+              onChange={(event) => setRange(event.target.value === "recent" ? "recent" : Number(event.target.value))}
+              className="h-11 cursor-pointer appearance-none rounded-full bg-white/[0.06] pr-9 pl-4 text-sm outline-none transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <option value="recent">{t("workout.activity.recent")}</option>
+              {yearsWithActivity(days, now).map((year) => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          </div>
         </div>
-        <YearGrid
-          columns={columns}
-          selected={selected}
-          today={now}
-          kindOf={(date) => dayKindFor(days.get(date), active)}
-          describe={describe}
-          onSelect={setPicked}
-        />
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-          {(["workout", "sport", "both", "rest"] as const).map((kind) => (
-            <li key={kind} className="flex items-center gap-1.5">
-              <LegendCell kind={kind} />
-              {kind === "both" ? `${t("dashboard.sport.workout")} + ${t("dashboard.sport.which")}` : t(kind === "sport" ? "dashboard.sport.which" : `dashboard.sport.${kind}`)}
-            </li>
-          ))}
-        </ul>
+        <div className={`${CARD} flex flex-col gap-4`}>
+          <YearGrid
+            columns={columns}
+            selected={selected}
+            today={now}
+            kindOf={(date) => dayKindFor(days.get(date), active)}
+            describe={describe}
+            onSelect={setPicked}
+          />
+          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs sm:gap-x-5 text-muted-foreground">
+            {(["workout", "sport", "both", "rest"] as const).map((kind) => (
+              <li key={kind} className="flex items-center gap-1.5">
+                <LegendCell kind={kind} />
+                {kind === "both" ? `${t("dashboard.sport.workout")} + ${t("dashboard.sport.which")}` : t(kind === "sport" ? "dashboard.sport.which" : `dashboard.sport.${kind}`)}
+              </li>
+            ))}
+          </ul>
+          <DayPanel
+            date={selected}
+            today={now}
+            first={dates[0]}
+            day={days.get(selected)}
+            sports={history.sports}
+            busy={actions.busy}
+            onSelect={setPicked}
+            onToggle={(sportId, logged) => void actions.toggle(selected, sportId, logged)}
+            onAdd={() => setManaging(true)}
+          />
+        </div>
       </section>
 
-      <DayPanel
-        date={selected}
-        today={now}
-        first={dates[0]}
-        day={days.get(selected)}
-        sports={history.sports}
-        busy={actions.busy}
-        onSelect={setPicked}
-        onToggle={(sportId, logged) => void actions.toggle(selected, sportId, logged)}
-        onAdd={() => setManaging(true)}
-      />
-
-      <section className={`${CARD} flex flex-col gap-3`}>
+      <section aria-labelledby="activity-rhythm" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="px-1 text-base font-medium">{t("workout.activity.rhythm")}</h2>
-          <Button variant="ghost" onClick={() => setManaging(true)} className="min-h-11 gap-2">
-            <Settings2 className="size-4" aria-hidden="true" />
-            {t("workout.sports.manage")}
-          </Button>
+          <h2 id="activity-rhythm" className={HEADING}>{t("workout.activity.rhythm")}</h2>
+          <div className="flex items-center gap-2">
+            {active !== "all" && (
+              <Button variant="ghost" onClick={() => setFilter("all")} className="min-h-11 rounded-full">
+                {t("workout.activity.showAll")}
+              </Button>
+            )}
+            <button
+              type="button"
+              aria-label={t("workout.sports.manage")}
+              title={t("workout.sports.manage")}
+              onClick={() => setManaging(true)}
+              className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-white/[0.06] outline-none transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <Settings2 className="size-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
-        {lanes.length === 0 ? (
-          <p className="px-1 pb-2 text-sm text-muted-foreground">{t("workout.activity.empty")}</p>
-        ) : (
-          <RhythmLanes lanes={lanes} filter={active} onFilter={setFilter} />
-        )}
+        <div className="rounded-[1.75rem] bg-card p-2">
+          {lanes.length === 0 ? (
+            <p className="px-3 py-4 text-sm text-muted-foreground">{t("workout.activity.empty")}</p>
+          ) : (
+            <RhythmLanes lanes={lanes} filter={active} onFilter={setFilter} />
+          )}
+        </div>
       </section>
 
       <SportSheet open={managing} onClose={() => setManaging(false)} sports={history.sports} logs={history.sportDays} actions={actions} manage />

@@ -1,19 +1,19 @@
 import type { DayKind } from "@/components/sports/day-mark";
 import { cn } from "@/lib/utils";
 
-/** Filled is a workout, an outline is a sport, an outline with a filled centre is both. */
+/** Bright is a workout, dim is a sport, bright with a dark centre is both, so the kinds differ in lightness and not only in hue. */
 export const CELL: Record<DayKind, string> = {
   rest: "bg-white/[0.07]",
   workout: "bg-(--module-color)",
-  sport: "border-2 border-(--module-color)",
-  both: "border-2 border-(--module-color)",
+  sport: "bg-(--module-color)/40",
+  both: "bg-(--module-color)",
 };
 
 export function CellCentre({ kind }: { kind: DayKind }) {
-  return kind === "both" ? <span className="size-1.5 rounded-[1px] bg-(--module-color) sm:size-1" /> : null;
+  return kind === "both" ? <span className="size-2 rounded-full bg-black/75 sm:size-1.5" /> : null;
 }
 
-export const CELL_BOX = "flex size-4 items-center justify-center rounded-[4px] sm:size-3 sm:rounded-[3px]";
+export const CELL_BOX = "flex size-5 items-center justify-center rounded-md sm:size-3 sm:rounded-[3px]";
 
 export function LegendCell({ kind }: { kind: DayKind }) {
   return (

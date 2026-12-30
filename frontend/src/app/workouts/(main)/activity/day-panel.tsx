@@ -29,12 +29,12 @@ export function DayPanel({ date, today, first, day, sports, busy, onSelect, onTo
   const shown = sports.filter((sport) => logged.has(sport.sportId) || (editable && !sport.hidden));
   const label = formatDay(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return (
-    <section aria-label={label} className="flex flex-col gap-3 rounded-[1.75rem] bg-card p-4 ring-1 ring-white/[0.06]">
+    <section aria-label={label} className="flex flex-col gap-3 border-t border-white/[0.06] pt-4">
       <div className="flex items-center gap-2">
         <button type="button" className={STEP} aria-label={t("workout.activity.previousDay")} disabled={date <= first} onClick={() => onSelect(addDays(date, -1))}>
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
-        <h2 aria-live="polite" className="min-w-0 flex-1 text-center text-sm font-medium first-letter:uppercase">{label}</h2>
+        <h2 aria-live="polite" className="min-w-0 flex-1 text-center text-base font-medium first-letter:uppercase">{label}</h2>
         <button type="button" className={STEP} aria-label={t("workout.activity.nextDay")} disabled={date >= today} onClick={() => onSelect(addDays(date, 1))}>
           <ChevronRight className="size-4" aria-hidden="true" />
         </button>
@@ -43,11 +43,11 @@ export function DayPanel({ date, today, first, day, sports, busy, onSelect, onTo
         <Link
           key={workout.sessionId}
           href={`/workouts/history/${workout.sessionId}`}
-          className="flex min-h-11 items-center gap-3 rounded-xl bg-(--module-color) px-3 text-sm font-medium text-zinc-950 outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-white"
+          className="flex min-h-11 items-center gap-3 rounded-xl bg-white/[0.07] px-3 text-sm font-medium outline-none transition-colors hover:bg-white/[0.12] focus-visible:ring-2 focus-visible:ring-white"
         >
-          <Dumbbell className="size-5 shrink-0" aria-hidden="true" />
+          <Dumbbell className="size-5 shrink-0 text-(--module-color)" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{workout.name ?? t("dashboard.sport.workout")}</span>
-          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>
       ))}
       {editable ? (
