@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MovieDetail, MovieEntryState } from "@backend/types/movies";
 import { apiErrorMessage } from "@/lib/api/core";
@@ -14,6 +14,7 @@ import { DetailStreaming } from "../../detail-streaming";
 import { HeartIcon } from "../../heart-icon";
 import { LogSheet } from "../../log-sheet";
 import { MovieArt } from "../../movie-art";
+import { loadSavedScreen } from "../../screen-memory";
 import { Action, Notice, cx } from "../../ui";
 import { usePress } from "@/components/motion/use-press";
 import { useServerState } from "@/lib/use-server-state";
@@ -32,6 +33,12 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
   const [error, setError] = useState("");
   const [logOpen, setLogOpen] = useState(false);
   const entry = movie.entry;
+
+  // When this page was loaded again, Back would otherwise find no list and start at its top.
+  useEffect(() => {
+    loadSavedScreen();
+  }, []);
+
   const watched = (entry?.watches.length ?? 0) > 0;
   const onWatchlist = entry?.onWatchlist ?? false;
   const dismissed = entry?.dismissed ?? false;
@@ -127,7 +134,7 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
         </div>
       </div>
 
-      <div className="relative -mt-14 grid gap-5 px-5 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10 lg:px-0">
+      <div className="relative -mt-14 grid grid-cols-1 gap-5 px-5 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10 lg:px-0">
         <div className="flex min-w-0 flex-col gap-5">
           <header className="animate-mov-rise flex flex-col gap-3">
             {movie.year !== null && <span className="mov-eyebrow-sm text-mov-soft tabular-nums lg:text-mov-muted">{movie.year}</span>}
@@ -174,7 +181,7 @@ export function MovieDetailClient({ movie: initial }: MovieDetailClientProps) {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6">
-          <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 bg-mov-bg px-5 pt-4 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-[0_-20px_30px_var(--color-mov-bg)] lg:static lg:z-auto lg:bg-transparent lg:p-0 lg:shadow-none">
+          <div className="stick-bottom fixed inset-x-0 bottom-0 z-30 flex gap-2.5 bg-mov-bg px-5 pt-4 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-[0_-20px_30px_var(--color-mov-bg)] lg:static lg:z-auto lg:bg-transparent lg:p-0 lg:shadow-none">
             <Action
               variant={onWatchlist ? "primary" : "secondary"}
               size="lg"

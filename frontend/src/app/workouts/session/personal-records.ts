@@ -1,6 +1,6 @@
 import type { PersonalRecord } from "@backend/types/shared";
 import { t } from "@/lib/lang";
-import { formatNumberNl } from "@/app/workouts/number-input";
+import { formatNumberNl, formatVolumeNl } from "@/app/workouts/number-input";
 
 type RecordLike = PersonalRecord & { assisted?: boolean };
 
@@ -37,14 +37,17 @@ const TYPE_LABELS: Record<PersonalRecord["type"], string> = {
   session_exercises: "Exercises completed",
 };
 
-const SESSION_TYPES = new Set<PersonalRecord["type"]>(["session_volume", "session_duration", "session_exercises"]);
+const VOLUME_TYPES = new Set<PersonalRecord["type"]>(["volume", "session_volume"]);
+export const SESSION_TYPES = new Set<PersonalRecord["type"]>(["session_volume", "session_duration", "session_exercises"]);
 
 export function formatPersonalRecord(pr: RecordLike): { label: string; value: string } {
   const assisted = isAssistedRecord(pr);
   const newValue = assisted ? Math.abs(pr.newValue) : pr.newValue;
   const prevValue = assisted ? Math.abs(pr.prevValue) : pr.prevValue;
-  const formattedNew = formatPRValue(newValue, pr.unit);
-  const prevText = prevValue > 0 ? ` (${t("was")} ${formatPRValue(prevValue, pr.unit)})` : "";
+  const format = (value: number) =>
+    VOLUME_TYPES.has(pr.type) ? `${formatVolumeNl(value)} ${pr.unit}` : formatPRValue(value, pr.unit);
+  const formattedNew = format(newValue);
+  const prevText = prevValue > 0 ? ` (${t("was")} ${format(prevValue)})` : "";
 
   const typeLabel = assisted ? t("Less assistance") : TYPE_LABELS[pr.type] ? t(TYPE_LABELS[pr.type]) : null;
   let label: string;

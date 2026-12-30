@@ -182,7 +182,7 @@ describe("the btw of lines", () => {
 });
 
 describe("turnoverBeforeInvoice", () => {
-  const kor = { isActive: true, years: [{ year: 2025, turnover: 500 }, { year: 2026, turnover: 12_000 }], notice: null };
+  const kor = { usesKor: true, isChosen: true, isActive: true, differentDrafts: 0, years: [{ year: 2025, turnover: 500 }, { year: 2026, turnover: 12_000 }], notice: null };
   const saved = { isKor: true, status: "sent", dateCreated: Date.UTC(2026, 10, 5), total: 2000, vatTotal: 0, turnoverBefore: 9000 } as CashflowInvoiceFull;
 
   it("counts everything of that year for a new invoice or a draft", () => {

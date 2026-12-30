@@ -8,9 +8,12 @@ import {
   invoiceHref,
   invoiceLine,
   invoiceGroups,
+  invoiceMoment,
+  invoiceWork,
   matchesStatus,
   openInvoices,
   paidIn,
+  paymentNote,
   rowsInView,
   sortInvoices,
   sortOf,
@@ -269,6 +272,30 @@ describe("sortInvoices", () => {
     expect(ids(sortInvoices(list, { sortBy: "number", sortOrder: "asc" }))).toEqual([2, 1]);
     expect(ids(sortInvoices(list, { sortBy: "client", sortOrder: "asc" }))).toEqual([2, 1]);
     expect(ids(sortInvoices(list, { sortBy: "total", sortOrder: "desc" }))).toEqual([2, 1]);
+  });
+});
+
+describe("the columns of a desktop row", () => {
+  it("say when to pay, or when that was done, and nothing for a draft", () => {
+    expect(paymentNote(invoice(1))).toBe("uiterlijk 1 feb");
+    expect(paymentNote(invoice(1, { status: "paid", datePaid: day(1, 20) }))).toBe("betaald 20 jan");
+    expect(paymentNote(invoice(1, { status: "paid" }))).toBe("");
+    expect(paymentNote(invoice(1, { status: "draft" }))).toBe("");
+  });
+
+  it("say what the work was: its project and its own name", () => {
+    expect(invoiceWork(invoice(1, { projectName: "Website", name: "Januari" }))).toBe("Website · Januari");
+    expect(invoiceWork(invoice(1, { name: "Januari" }))).toBe("Januari");
+  });
+});
+
+describe("a draft that is planned for next year", () => {
+  const planned = invoice(1, { status: "draft", dateCreated: null, dateService: day(2, 1, 2027) });
+
+  it("is in the year of its work while it has no invoice date", () => {
+    expect(invoiceMoment(planned)).toBe(day(2, 1, 2027));
+    expect(yearOptions([invoice(2), planned], "")).toEqual({ dated: [2027, 2026], paid: [] });
+    expect(filterInvoices([invoice(2), planned], { ...INVOICE_FILTERS, year: "2027" })).toEqual([planned]);
   });
 });
 

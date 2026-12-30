@@ -102,19 +102,53 @@ describe("cashflow dashboard", () => {
     expectError(() => cashflow.expenses.getById(adminId, exp1!.id), NotFoundError, "cashflow.expenseNotFound");
   });
 
-  it("knows the latest year with figures, where a draft does not count yet", () => {
+  it("knows the latest year with figures, where a draft counts once it has a date", () => {
     const next = new Date().getFullYear() + 1;
     const lastYear = (year?: number) => cashflow.dashboard.getStats(testerId, year).lastRecordYear;
     expect(lastYear()).toBe(next - 1);
     const client = cashflow.clients.create(testerId, { name: "Voorbeeld BV" });
     const invoice = { clientId: client.id, dateCreated: new Date(next, 5, 1).getTime() };
-    cashflow.invoiceWrites.create(testerId, { ...invoice, invoiceNumber: "N-1", status: "draft" });
+    cashflow.invoiceWrites.create(testerId, { clientId: client.id, invoiceNumber: "N-0", status: "draft" });
     expect(lastYear()).toBe(next - 1);
-    cashflow.invoiceWrites.create(testerId, { ...invoice, invoiceNumber: "N-2", status: "sent" });
+    cashflow.invoiceWrites.create(testerId, { ...invoice, invoiceNumber: "N-1", status: "draft" });
     expect(lastYear()).toBe(next);
     const date = new Date(next + 1, 0, 1).getTime();
     cashflow.expenses.create(testerId, { description: "Hosting", amount: 10, date });
     expect(lastYear(next)).toBe(next + 1);
+  });
+
+  it("shows a draft for next year as planned in its month, also with only the day of the work", () => {
+    const next = new Date().getFullYear() + 1;
+    const client = cashflow.clients.create(testerId, { name: "Voorbeeld BV" });
+    const lines = [{ taskDescription: "Werk", unitPrice: 300, type: "service" as const }];
+    const january = new Date(next, 0, 15).getTime();
+    cashflow.invoiceWrites.create(testerId, {
+      clientId: client.id,
+      invoiceNumber: "P-1",
+      dateCreated: january,
+      lines,
+    });
+    cashflow.invoiceWrites.create(testerId, {
+      clientId: client.id,
+      invoiceNumber: "P-2",
+      dateService: january,
+      lines,
+    });
+    const stats = cashflow.dashboard.getStats(testerId, next);
+    expect(stats.monthlyIncome.map(({ month, paid, draft }) => ({ month, paid, draft }))).toEqual([
+      { month: `${next}-01`, paid: 0, draft: 600 },
+    ]);
+    expect([stats.totalPlanned, stats.totalPaid12m]).toEqual([600, 0]);
+  });
+
+  it("counts only the drafts that are in the planned amount", () => {
+    const client = cashflow.clients.create(testerId, { name: "Voorbeeld BV" });
+    const lines = [{ taskDescription: "Werk", unitPrice: 300, type: "service" as const }];
+    const draft = { clientId: client.id, status: "draft" as const, lines };
+    cashflow.invoiceWrites.create(testerId, { ...draft, invoiceNumber: "P-1", dateCreated: Date.now() });
+    cashflow.invoiceWrites.create(testerId, { ...draft, invoiceNumber: "P-2" });
+    const { totalPlanned, plannedCount } = cashflow.dashboard.getStats(testerId);
+    expect({ totalPlanned, plannedCount }).toEqual({ totalPlanned: 300, plannedCount: 1 });
   });
 
   it("computes firstRecordYear correctly based on the earliest invoice or expense record", () => {

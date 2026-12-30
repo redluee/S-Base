@@ -93,7 +93,7 @@ export function TodoClient({ initial, userId }: { initial: TodoSnapshot | null; 
             <TaskList />
           )}
 
-          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-[640px] items-end justify-between lg:max-w-[880px] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="pointer-events-none stick-bottom fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-[640px] items-end justify-between lg:max-w-[880px] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <div className="pointer-events-auto">
               <UndoButton />
             </div>

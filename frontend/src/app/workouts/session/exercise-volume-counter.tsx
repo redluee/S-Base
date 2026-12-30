@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/lang";
-import { formatNumberNl } from "@/app/workouts/number-input";
+import { formatVolumeNl } from "@/app/workouts/number-input";
 import { countUpValue } from "@/app/workouts/session/count-up";
 
 const DURATION_MS = 700;
@@ -35,9 +35,9 @@ export function ExerciseVolumeCounter({ volume }: { volume: number }) {
   return (
     <span className="ml-auto shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-brand animate-scale-in">
       <span aria-hidden="true">
-        {formatNumberNl(display)} <span className="text-xs font-normal text-muted-foreground">kg</span>
+        {formatVolumeNl(display)} <span className="text-xs font-normal text-muted-foreground">kg</span>
       </span>
-      <span className="sr-only">{`${t("Total volume")}: ${formatNumberNl(volume)} kg`}</span>
+      <span className="sr-only">{`${t("Total volume")}: ${formatVolumeNl(volume)} kg`}</span>
     </span>
   );
 }

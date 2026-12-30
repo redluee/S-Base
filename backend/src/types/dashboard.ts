@@ -1,10 +1,9 @@
 import type { KorLevel } from "../shared/cashflow";
-import type { Sport } from "../shared/workout";
 import type { ListKind } from "../shared/lists";
 import type { TodoColor, TodoIcon } from "../shared/todo";
 import type { MovieSummary } from "./movies";
 import type { TodoTask } from "./todo";
-import type { WorkoutSession, WorkoutTemplate } from "./workout";
+import type { Sport, WorkoutSession, WorkoutTemplate } from "./workout";
 
 export type DashboardTask = Pick<TodoTask, "id" | "title" | "dueDate" | "flagged"> & { color: TodoColor | null };
 
@@ -19,8 +18,10 @@ export interface DashboardWorkout {
   active: WorkoutSession | null;
   week: { date: string; count: number }[];
   /** Sports logged from the Monday of this week or the last seven days, whichever starts earlier. */
-  sports: { date: string; sport: Sport }[];
-  lastSport: Sport | null;
+  sports: { date: string; sportId: number }[];
+  /** Includes hidden sports, which the sport days may still refer to. */
+  sportList: Sport[];
+  lastSportId: number | null;
   templates: Pick<WorkoutTemplate, "templateId" | "name" | "icon" | "targetMuscleGroups">[];
 }
 

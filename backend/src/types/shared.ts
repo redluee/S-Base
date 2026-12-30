@@ -15,6 +15,7 @@ export interface WorkoutSessionSummary {
   completedAt: string | null;
   notes: string | null;
   name: string | null;
+  templateIcon?: string | null;
   pausedAt?: string | null;
   pausedSeconds?: number;
   exerciseCount?: number;

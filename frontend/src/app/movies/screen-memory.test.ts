@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { recall, remember, sameOrNext, shouldRestore } from "./screen-memory";
+import { parseScreen, recall, remember, sameOrNext, serializeScreen, shouldRestore } from "./screen-memory";
 
 describe("screen memory", () => {
   it("recalls what was remembered", () => {
@@ -23,5 +23,17 @@ describe("screen memory", () => {
     expect(shouldRestore({ tab: "voor-jou", y: 0 }, "voor-jou", 1000, 2000)).toBe(false);
     expect(shouldRestore(mark, "voor-jou", 1000, 9000)).toBe(false);
     expect(shouldRestore(null, "voor-jou", 1000, 2000)).toBe(false);
+  });
+
+  it("reads back a saved screen for the same user only", () => {
+    const screen = { userId: 7, mark: { tab: "voor-jou", y: 4000 }, values: [["voorJou.genre", "Action"]] as [string, unknown][] };
+    const raw = serializeScreen(screen);
+    expect(parseScreen(raw, 7)).toEqual(screen);
+    expect(parseScreen(raw, 8)).toBeNull();
+    expect(parseScreen(raw, null)).toBeNull();
+  });
+
+  it("ignores a broken saved screen", () => {
+    for (const raw of [null, "", "{", "null", '{"userId":7}', '{"userId":7,"mark":{"y":1}}']) expect(parseScreen(raw, 7)).toBeNull();
   });
 });

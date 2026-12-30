@@ -1,5 +1,6 @@
 import { type Static, t } from "elysia";
-import { WORKOUT_ICONS } from "../../shared/workout";
+import { SPORT_ICONS, SPORT_NAME_LIMIT, WORKOUT_ICONS } from "../../shared/workout";
+import { literals } from "../../utils/schema";
 
 const maybe = <T extends Parameters<typeof t.Nullable>[0]>(schema: T) => t.Optional(t.Nullable(schema));
 
@@ -98,3 +99,8 @@ export type SessionUpdateInput = Static<typeof sessionUpdateBody>;
 export type SessionSetInput = Static<typeof sessionSetInput>;
 export type MeasurementSaveInput = Static<typeof measurementSaveBody>;
 export type MeasurementUpdateInput = Static<typeof measurementUpdateBody>;
+
+export const sportBody = t.Object({
+  name: t.String({ maxLength: SPORT_NAME_LIMIT }),
+  icon: literals(SPORT_ICONS),
+});

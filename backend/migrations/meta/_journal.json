@@ -120,6 +120,20 @@
       "when": 1798550588845,
       "tag": "0071_cashflow_vat",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1798554634158,
+      "tag": "0072_cashflow_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1798643061358,
+      "tag": "0073_user_sports",
+      "breakpoints": true
     }
   ]
 }

@@ -286,6 +286,10 @@ describe("workout routes error contract", () => {
       templateIcon: string | null;
     }[];
     expect(active.find((s) => s.sessionId === session.sessionId)?.templateIcon).toBe("footprints");
+    const detail = (await (await call(cookie, "GET", `/api/workouts/sessions/${session.sessionId}`)).json()) as {
+      templateIcon: string | null;
+    };
+    expect(detail.templateIcon).toBe("footprints");
 
     const cleared = await call(cookie, "PUT", `/api/workouts/templates/${template.templateId}`, { icon: null });
     expect(((await cleared.json()) as { icon: string | null }).icon).toBeNull();

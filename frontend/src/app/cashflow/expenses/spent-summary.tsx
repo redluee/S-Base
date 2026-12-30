@@ -1,27 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
+import { AnimatedEuro } from "../animated-euro";
 import { formatEuro } from "../cashflow-format";
-import { Disclosure } from "../disclosure";
-import { FOCUS, GROUP, ONE_LINE, ROW_TONE } from "../styles";
+import { BAND, type Look, SOLID } from "../hues";
+import { RowIcon } from "../icon-tile";
+import { rowDelay } from "../list-row";
+import { CARD, FOCUS, INSET_FOCUS, ONE_LINE, PRESS } from "../styles";
 import type { ExpenseGroup } from "./expense-utils";
 
-function Total({ label, total }: { label: string; total: number }) {
+const partOf = (part: number, whole: number) => (whole > 0 ? Math.max((part / whole) * 100, 0) : 0);
+
+/** All of it as one bar, in which each category has its own part. */
+function Parts({ groups, chosen, lookOf }: { groups: ExpenseGroup[]; chosen: string; lookOf: (category: string) => Look }) {
+  const shown = groups.filter((group) => group.total > 0);
+  const whole = shown.reduce((sum, group) => sum + group.total, 0);
   return (
-    <span className="block shrink-0">
-      <span className="block text-fin-meta font-medium text-fin-muted">{label}</span>
-      <span className="fin-num block text-fin-figure whitespace-nowrap text-fin-strong">{formatEuro(total)}</span>
+    <span aria-hidden="true" className="flex h-3 origin-left animate-cf-widen gap-0.5 overflow-hidden rounded-full">
+      {shown.map(({ key, total }) => (
+        <span
+          key={key}
+          style={{ width: `${partOf(total, whole)}%` }}
+          className={cn("min-w-1 transition-[width,opacity] duration-560 ease-fin-out", SOLID[lookOf(key).hue], chosen !== "" && chosen !== key && "opacity-25")}
+        />
+      ))}
     </span>
   );
 }
 
 /**
- * What was spent, and folded behind it what the money went to. A press on a category shows only its expenses, a second
- * press shows all of them again.
+ * What was spent and what the money went to: folded in on a phone, always in view on a desktop. A press on a category
+ * shows only its expenses, a second press shows all of them again.
  */
-export function SpentSummary({ label, total, groups, chosen, onChoose }: {
+export function SpentSummary({ label, total, groups, chosen, onChoose, lookOf }: {
   label: string;
   /** Of the list as it is shown, so of the chosen category alone when there is one. */
   total: number;
@@ -29,60 +43,71 @@ export function SpentSummary({ label, total, groups, chosen, onChoose }: {
   groups: ExpenseGroup[];
   chosen: string;
   onChoose: (category: string) => void;
+  lookOf: (category: string) => Look;
 }) {
   const [open, setOpen] = useState(false);
-  if (groups.length === 0) {
-    return (
-      <div className={cn(GROUP, ROW_TONE, "px-4 py-2.5")}>
-        <Total label={label} total={total} />
-      </div>
-    );
-  }
-  const highest = Math.max(...groups.map((group) => group.total));
+  const listId = useId();
+  const highest = Math.max(...groups.map((group) => group.total), 0);
   return (
-    <div className={GROUP}>
-      <Disclosure
-        open={open}
-        onToggle={setOpen}
-        header={() => (
-          <span className="flex min-w-0 flex-1 flex-col justify-between gap-x-2 min-[22.5rem]:flex-row min-[22.5rem]:items-center">
-            <Total label={label} total={total} />
-            <span className="text-sm font-semibold text-fin-subtle min-[22.5rem]:-mr-1.5">{t("cashflow.perCategory")}</span>
-          </span>
-        )}
-      >
-        <ul aria-label={t("cashflow.perCategory")} className="-mx-2">
-          {groups.map(({ key, total: spent }) => {
-            const active = key === chosen;
-            const quiet = chosen !== "" && !active;
-            return (
-              <li key={key}>
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onChoose(active ? "" : key)}
-                  className={cn(
-                    "flex min-h-12 w-full cursor-pointer flex-col justify-center gap-1.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-fin-raised",
-                    FOCUS,
-                    active && "bg-fin-raised",
-                  )}
-                >
-                  <span className={cn("flex w-full items-baseline justify-between gap-3 text-sm", quiet ? "text-fin-muted" : "text-fin-fg")}>
-                    <span className={cn(ONE_LINE, "min-w-0 font-medium")}>{key}</span>
-                    <span className="shrink-0 font-semibold tabular-nums">{formatEuro(spent)}</span>
-                  </span>
-                  <span className="block h-1 w-full" aria-hidden="true">
-                    <span
-                      className={cn("block h-full rounded-full", quiet ? "bg-fin-ring" : "bg-fin-seg")}
-                      style={{ width: highest > 0 ? `${Math.max((spent / highest) * 100, 0)}%` : 0 }}
-                    />
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </Disclosure>
-    </div>
+    <section aria-label={label} className={cn(CARD, "overflow-hidden", BAND.expenses)}>
+      <div className="flex flex-col gap-3 p-4 sm:p-5">
+        <div>
+          <p className="text-fin-meta font-medium text-fin-subtle">{label}</p>
+          <p className="fin-num text-fin-figure text-fin-strong wrap-anywhere">
+            <AnimatedEuro amount={total} />
+          </p>
+        </div>
+        {groups.length > 0 && <Parts groups={groups} chosen={chosen} lookOf={lookOf} />}
+      </div>
+      {groups.length > 0 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setOpen(!open)}
+            className={cn("-mt-2 flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold text-fin-fg sm:px-5 xl:hidden", INSET_FOCUS)}
+          >
+            {t("cashflow.perCategory")}
+            <ChevronDown className={cn("size-4 text-fin-muted transition-transform duration-450 ease-fin-pop", open && "rotate-180")} aria-hidden="true" />
+          </button>
+          <ul id={listId} aria-label={t("cashflow.perCategory")} className={cn("px-2 pb-3 sm:px-3 xl:block", !open && "max-xl:hidden")}>
+            {groups.map(({ key, total: spent }, index) => {
+              const active = key === chosen;
+              const look = lookOf(key);
+              return (
+                <li key={key} className="animate-cf-row" style={rowDelay(index)}>
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChoose(active ? "" : key)}
+                    className={cn(
+                      "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-fin-field px-2 py-1.5 text-left hover:bg-fin-fg/6",
+                      active && "bg-fin-fg/8",
+                      PRESS,
+                      FOCUS,
+                    )}
+                  >
+                    <RowIcon {...look} />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <span className="flex w-full items-baseline justify-between gap-3 text-sm text-fin-fg">
+                        <span className={cn(ONE_LINE, "min-w-0 font-medium")}>{key}</span>
+                        <span className="fin-num shrink-0">{formatEuro(spent)}</span>
+                      </span>
+                      <span className="block h-1.5 w-full overflow-hidden rounded-full bg-fin-fg/8" aria-hidden="true">
+                        <span
+                          className={cn("block h-full origin-left animate-cf-widen rounded-full transition-[width] duration-560 ease-fin-out", SOLID[look.hue])}
+                          style={{ width: `${partOf(spent, highest)}%` }}
+                        />
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

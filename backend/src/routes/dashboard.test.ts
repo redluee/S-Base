@@ -7,7 +7,6 @@ import db from "../db/client";
 import { listItems, lists, movieEntries, todoTasks, users, workoutSessions, workoutTemplates } from "../db/schema";
 import { DASHBOARD_TASK_LIMIT, sortByUrgency } from "../modules/dashboard/dashboard-planning";
 import { addDays, lastMonths, startOfWeek } from "../modules/dashboard/dashboard-dates";
-import { today } from "../shared/dates";
 import { call, login } from "../test-http";
 import { setupTestDb } from "../test-utils";
 import { type DashboardLayout, EMPTY_DASHBOARD_LAYOUT } from "../shared/dashboard";
@@ -115,46 +114,20 @@ describe("dashboard", () => {
     expect(workout.week[0].date).toBe("2026-03-16");
   });
 
-  it("returns logged sports and the last one used", () => {
-    workout.sports.log(userId, "2026-03-09", "padel");
-    workout.sports.log(userId, "2026-03-13", "running");
-    workout.sports.log(userId, "2026-03-17", "volleyball");
+  it("returns logged sports, the user's sport list and the last one used", () => {
+    const padel = workout.sports.create(userId, { name: "Padel", icon: "padel" }).sportId;
+    const running = workout.sports.create(userId, { name: "Hardlopen", icon: "run" }).sportId;
+    workout.sports.log(userId, "2026-03-09", padel);
+    workout.sports.log(userId, "2026-03-13", running);
+    workout.sports.log(userId, "2026-03-17", padel);
     const result = dashboard.planning.workout(userId, NOW);
     expect(result.sports).toEqual([
-      { date: "2026-03-13", sport: "running" },
-      { date: "2026-03-17", sport: "volleyball" },
+      { date: "2026-03-13", sportId: running },
+      { date: "2026-03-17", sportId: padel },
     ]);
-    expect(result.lastSport).toBe("volleyball");
+    expect(result.lastSportId).toBe(padel);
+    expect(result.sportList.map((sport) => sport.name)).toEqual(["Padel", "Hardlopen"]);
     expect(result.week.every((day) => day.count === 0)).toBe(true);
-  });
-
-  it("logs a sport once, removes it, and keeps it per user", async () => {
-    setUserModules(userId, ["workout"]);
-    const cookie = await login(USERNAME);
-    const day = addDays(today(), -1);
-    const path = `/api/workouts/sports/${day}/volleyball`;
-    expect((await call(cookie, "PUT", path)).status).toBe(200);
-    expect((await call(cookie, "PUT", path)).status).toBe(200);
-    expect(workout.sports.since(userId, day)).toEqual([{ date: day, sport: "volleyball" }]);
-    const { userId: otherId } = db.select().from(users).where(eq(users.username, "tester")).get()!;
-    workout.sports.remove(otherId, day, "volleyball");
-    expect(workout.sports.since(userId, day)).toHaveLength(1);
-    expect((await call(cookie, "DELETE", path)).status).toBe(200);
-    expect(workout.sports.since(userId, day)).toEqual([]);
-  });
-
-  it("rejects unknown sports, impossible dates and days outside the range", async () => {
-    setUserModules(userId, ["workout"]);
-    const cookie = await login(USERNAME);
-    for (const path of [
-      `${today()}/curling`,
-      "2026-02-30/padel",
-      `${addDays(today(), 1)}/padel`,
-      `${addDays(today(), -400)}/padel`,
-    ]) {
-      expect((await call(cookie, "PUT", `/api/workouts/sports/${path}`)).status).toBe(400);
-    }
-    expect((await call("", "PUT", `/api/workouts/sports/${today()}/padel`)).status).toBe(401);
   });
 
   it("offers the first two workout templates in the user's own order", () => {

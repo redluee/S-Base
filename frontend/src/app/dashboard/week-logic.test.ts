@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { dayKind, lastDays, weekTotals } from "./week-logic";
+import { lastDays, weekStart } from "@/components/sports/days";
+import { dayKind, weekTotals } from "./week-logic";
 
 const week = [
   { date: "2026-03-16", count: 1 },
@@ -8,9 +9,9 @@ const week = [
   { date: "2026-03-19", count: 0 },
 ];
 const sports = [
-  { date: "2026-03-17", sport: "volleyball" as const },
-  { date: "2026-03-18", sport: "padel" as const },
-  { date: "2026-03-10", sport: "volleyball" as const },
+  { date: "2026-03-17", sportId: 1 },
+  { date: "2026-03-18", sportId: 2 },
+  { date: "2026-03-10", sportId: 1 },
 ];
 
 describe("week marks", () => {
@@ -26,5 +27,12 @@ describe("week marks", () => {
 describe("last days", () => {
   it("ends on the given day and crosses months", () => {
     expect(lastDays("2026-03-02", 4)).toEqual(["2026-02-27", "2026-02-28", "2026-03-01", "2026-03-02"]);
+  });
+});
+
+describe("week start", () => {
+  it("is the Monday of the week, also on a Sunday", () => {
+    expect(weekStart("2026-03-22")).toBe("2026-03-16");
+    expect(weekStart("2026-03-16")).toBe("2026-03-16");
   });
 });

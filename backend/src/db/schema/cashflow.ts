@@ -22,6 +22,13 @@ export const cashflowTradeNames = sqliteTable("cashflow_trade_names", {
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
+export const cashflowSettings = sqliteTable("cashflow_settings", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.userId, { onDelete: "cascade" }),
+  usesKor: integer("uses_kor", { mode: "boolean" }).notNull(),
+});
+
 export const cashflowClients = sqliteTable("cashflow_clients", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   userId: integer("user_id")

@@ -8,6 +8,8 @@ const stats: CashflowDashboardStats = {
   statusTotals: [],
   open: { total: 300, count: 1, overdueCount: 0 },
   totalPaid12m: 1200,
+  totalPlanned: 100,
+  plannedCount: 1,
   hasVat: false,
   totalExpenses12m: 80,
   netProfit12m: 1120,
@@ -19,8 +21,8 @@ describe("monthFigures", () => {
   it("gives all twelve months, also the empty ones", () => {
     const months = monthFigures(2026, stats);
     expect(months).toHaveLength(12);
-    expect(months[2]).toEqual({ month: "2026-03", income: 1200, open: 300, expenses: 0 });
-    expect(months[4]).toEqual({ month: "2026-05", income: 0, open: 0, expenses: 80 });
+    expect(months[2]).toEqual({ month: "2026-03", income: 1200, open: 300, planned: 100, expenses: 0 });
+    expect(months[4]).toEqual({ month: "2026-05", income: 0, open: 0, planned: 0, expenses: 80 });
   });
 });
 
@@ -45,6 +47,15 @@ describe("axisTicks", () => {
 });
 
 describe("monthToShow", () => {
+  it("starts at the first planned month of a year to come", () => {
+    const months = monthFigures(2027, {
+      ...stats,
+      monthlyExpenses: [],
+      monthlyIncome: ["2027-02", "2027-05"].map((month) => ({ month, paid: 0, open: 0, draft: 100, expected: 100 })),
+    });
+    expect(monthToShow(months, "2026-12")).toBe(1);
+  });
+
   it("starts at the current month, and in another year at the last month with money", () => {
     const months = monthFigures(2026, stats);
     expect(monthToShow(months, "2026-11")).toBe(10);

@@ -63,7 +63,7 @@ function SheetBody({ existing, initialKind, onClose, onCreated, onDeleted }: Pro
     return (
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-5">
         <h2 className="px-1 font-display text-xl text-foreground">{t("lists.sheet.kindTitle")}</h2>
-        <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t("lists.sheet.kindTitle")}>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label={t("lists.sheet.kindTitle")}>
           {KINDS.map((value) => (
             <button
               key={value}

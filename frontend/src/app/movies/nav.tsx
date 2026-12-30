@@ -46,7 +46,7 @@ export function BottomNav({ current, onSelect }: { current: MovieTab; onSelect: 
   return (
     <nav
       aria-label={t("movies.navigation")}
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:hidden"
+      className="pointer-events-none stick-bottom fixed inset-x-0 bottom-[calc(20px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:hidden"
     >
       <div className="pointer-events-auto flex h-16 w-full max-w-[480px] items-center gap-1 rounded-full bg-mov-raised p-1.5 shadow-mov-nav">
         {movieTabs.map((tab) => (

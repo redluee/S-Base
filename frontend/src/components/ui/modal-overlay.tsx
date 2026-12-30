@@ -54,7 +54,7 @@ function ModalOverlay({
         <DialogPrimitive.Backdrop
           data-minor-theme={theme}
           className={cn(
-            "fixed inset-0 z-50 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200",
+            "stick-bottom fixed inset-0 z-50 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200",
             backdropClassName,
           )}
         />
@@ -64,7 +64,7 @@ function ModalOverlay({
         <div
           data-minor-theme={theme}
           className={cn(
-            "fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none",
+            "stick-bottom fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none",
             className,
           )}
         >

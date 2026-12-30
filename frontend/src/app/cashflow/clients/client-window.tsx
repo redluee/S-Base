@@ -125,7 +125,7 @@ export function ClientWindow({ client, name = "", onClose, onSaved }: {
             </span>
           )}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t("cashflow.hourlyRate")} optional>
               <AmountInput value={values.rate} onValue={(rate) => change({ rate })} unit={t("per uur")} className="pr-16" />
             </Field>

@@ -54,3 +54,8 @@ export function toInputString(value: number | null | undefined, maxDecimals = 3)
 export function formatNumberNl(value: number, maxDecimals = 2): string {
   return new Intl.NumberFormat(NL, { maximumFractionDigits: maxDecimals }).format(value);
 }
+
+/** Whole kilos, rounded up. Floating point noise does not count as an extra kilo. */
+export function formatVolumeNl(volume: number): string {
+  return formatNumberNl(Math.ceil(Math.round(volume * 100) / 100), 0);
+}

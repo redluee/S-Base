@@ -1,8 +1,9 @@
 import { serverApi } from "@/lib/server-api";
-import { TradeNamesClient } from "./client";
+import { BusinessClient } from "./client";
 
-export const metadata = { title: "Handelsnamen — Cashflow" };
+export const metadata = { title: "Mijn bedrijf — Cashflow" };
 
-export default async function TradeNamesPage() {
-  return <TradeNamesClient initialTradeNames={await serverApi.cashflow.tradeNames.list()} />;
+export default async function BusinessPage() {
+  const [tradeNames, kor] = await Promise.all([serverApi.cashflow.tradeNames.list(), serverApi.cashflow.kor.status()]);
+  return <BusinessClient initialTradeNames={tradeNames} kor={kor} />;
 }

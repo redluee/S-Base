@@ -58,7 +58,7 @@ Screens render their own sheets with `<Sheet>`; there is no global sheet state. 
 | `use-finance-transactions.ts` | `useFinanceTransactions(start, end, loadPage?)` → `{ transactions, invalidate }`, `FinanceTransactionsState` (shell only; screens use the props) |
 | `sheet.tsx` | `Sheet({ open, onClose, title, caption?, icon?, initialFocus?, children })` |
 | `toast.tsx` | `useToast()`, `Toast` (shell only; screens use the `toast` prop) |
-| `bottom-nav.tsx` | `BottomNav` (shell only; portalled, lifted by `useBottomGap` from `components/motion/` when the visible viewport is shorter than the layout viewport) |
+| `bottom-nav.tsx` | `BottomNav` (shell only; portalled; `stick-bottom` keeps it in place on iOS) |
 | `shapes.tsx` | `ShapeIcon({ shape, className })`, `financeShapes` |
 | `loading-state.tsx` | `FinanceSkeleton`, `FinanceProgress` |
 | `account-icon.tsx` | `AccountIcon`, `accountShapePaths`, `accountIconTones`, `accountColorClass` (colour → `text-fin-acct-*` class; paint with `currentColor`). Account icons are shapes, not Lucide icons |

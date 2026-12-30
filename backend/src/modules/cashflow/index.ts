@@ -17,5 +17,5 @@ export class CashflowService {
   readonly invoiceEmail = new CashflowInvoiceEmail(this.invoices, this.clients);
   readonly expenses = new CashflowExpenses(this.tradeNames);
   readonly dashboard = new CashflowDashboard();
-  readonly kor = new CashflowKor();
+  readonly kor = new CashflowKor(this.invoiceWrites);
 }

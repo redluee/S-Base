@@ -81,7 +81,7 @@ export function SelectionBar({ selection, actions = {} }: { selection: PhotoSele
       <div
         role="toolbar"
         aria-label={t("photos.selectionActions")}
-        className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-fit flex-wrap items-center justify-center gap-1 rounded-2xl bg-popover p-1 ring-1 ring-white/15"
+        className="stick-bottom fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-fit flex-wrap items-center justify-center gap-1 rounded-2xl bg-popover p-1 ring-1 ring-white/15"
       >
         <IconButton label={t("photos.clearSelection")} onClick={selection.clear}>
           <X className="size-5" />

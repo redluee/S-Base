@@ -3,6 +3,7 @@ import "./globals.css";
 import { ModuleTransitionProvider } from "@/components/module-transition-provider";
 import { OfflineSyncProvider } from "@/app/workouts/offline-sync-provider";
 import { NavigationProgress } from "@/components/navigation-progress";
+import { ViewportGuard } from "@/components/viewport-guard";
 import { RefreshOnBack } from "@/components/refresh-on-back";
 
 export const metadata: Metadata = {
@@ -30,6 +31,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <NavigationProgress />
         <RefreshOnBack />
+        <ViewportGuard />
         <OfflineSyncProvider />
         <ModuleTransitionProvider>{children}</ModuleTransitionProvider>
       </body>

@@ -1,13 +1,14 @@
 "use client";
 
-import { FolderOpen } from "lucide-react";
+import { Users } from "lucide-react";
 import { ActionErrorScope } from "@/components/ui/action-error";
 import { api, type CashflowClient, type CashflowProject, type CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { useServerState } from "@/lib/use-server-state";
-import { formatCount } from "../cashflow-format";
+import { formatCount, formatEuro } from "../cashflow-format";
 import { EmptyState, NoMatch } from "../empty-state";
-import { Field, SelectInput } from "../field";
+import { SECTIONS } from "../hues";
+import { ClientAvatar } from "../icon-tile";
 import { ListRow, RowGroup } from "../list-row";
 import { ListToolbar } from "../list-toolbar";
 import { AddButton, PageHeader } from "../page-header";
@@ -48,12 +49,12 @@ export function ProjectsClient({ initialProjects, clients: initialClients, trade
   return (
     <ActionErrorScope state={records.actionError} className={PAGE}>
       {records.dialog}
-      <PageHeader title={t("Projecten")}>
+      <PageHeader title={t("Projecten")} look={SECTIONS.projects}>
         <AddButton label={t("Nieuw project")} onClick={() => records.edit()} />
       </PageHeader>
 
       {projects.length === 0 ? (
-        <EmptyState icon={FolderOpen} title={t("cashflow.noProjectsTitle")} text={t("cashflow.noProjectsText")} />
+        <EmptyState {...SECTIONS.projects} title={t("cashflow.noProjectsTitle")} text={t("cashflow.noProjectsText")} />
       ) : (
         <>
           <ListToolbar
@@ -63,28 +64,36 @@ export function ProjectsClient({ initialProjects, clients: initialClients, trade
             count={projects.length}
             onClear={clear}
             result={formatCount("cashflow.projectCount", found.length)}
-            chips={[filters.clientId !== "" && { label: client?.name ?? t("Klant"), onRemove: () => set({ clientId: "" }) }]}
-          >
-            <Field label={t("Klant")}>
-              <SelectInput value={filters.clientId} onChange={(event) => set({ clientId: event.target.value })}>
-                <option value="">{t("Alle klanten")}</option>
-                {clients.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </SelectInput>
-            </Field>
-          </ListToolbar>
+            choices={[
+              {
+                icon: Users,
+                label: t("Klant"),
+                value: filters.clientId,
+                options: [{ value: "", label: t("Alle klanten") }, ...clients.map(({ id, name }) => ({ value: String(id), label: name }))],
+                onChange: (clientId) => set({ clientId }),
+                chip: filters.clientId === "" ? undefined : (client?.name ?? t("Klant")),
+                onClear: () => set({ clientId: "" }),
+              },
+            ]}
+          />
           {found.length === 0 ? (
             <NoMatch onlySearched={!filters.clientId} onClearSearch={() => set({ q: "" })} onClear={clear} />
           ) : (
             <RowGroup label={t("Projecten")} hideLabel>
-              {found.map((project) => (
+              {found.map((project, index) => (
                 <ListRow
                   key={project.id}
+                  lead={<ClientAvatar id={project.clientId} name={project.clientName} />}
+                  index={index}
                   title={project.name}
                   meta={project.clientName}
+                  wide={{
+                    meta: [project.clientName, project.location].filter(Boolean).join(" · "),
+                    columns: [
+                      { key: "invoices", text: project.invoiceCount === 0 ? "" : formatCount("cashflow.invoiceCount", project.invoiceCount), width: "w-22" },
+                      { key: "paid", text: project.totalBilled === 0 ? "" : t("cashflow.amountPaid", { total: formatEuro(project.totalBilled) }), width: "w-36" },
+                    ],
+                  }}
                   {...projectOwing(project)}
                   onOpen={() => records.open(project)}
                 />

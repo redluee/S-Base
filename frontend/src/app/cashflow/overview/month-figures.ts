@@ -6,6 +6,8 @@ export interface MonthFigures {
   income: number;
   /** What still has to be paid, in the month on the invoice. */
   open: number;
+  /** Drafts that have a date. */
+  planned: number;
   expenses: number;
 }
 
@@ -18,6 +20,7 @@ export function monthFigures(year: number, stats: CashflowDashboardStats): Month
       month,
       income: income.get(month)?.paid ?? 0,
       open: income.get(month)?.open ?? 0,
+      planned: income.get(month)?.draft ?? 0,
       expenses: expenses.get(month) ?? 0,
     };
   });
@@ -32,9 +35,11 @@ export function axisTicks(highest: number, steps = 4): number[] {
   return Array.from({ length: Math.ceil(highest / step) + 1 }, (_, index) => index * step);
 }
 
-/** The month that is worth reading first: the current one, or else the last one with money in it. */
+/** The month that is worth reading first: the current one, else the last one with money in it, or in a year to come the first. */
 export function monthToShow(months: MonthFigures[], currentMonth: string): number {
   const current = months.findIndex((entry) => entry.month === currentMonth);
   if (current !== -1) return current;
-  return Math.max(0, months.findLastIndex((entry) => entry.income + entry.open + entry.expenses > 0));
+  const hasMoney = (entry: MonthFigures) => entry.income + entry.open + entry.planned + entry.expenses > 0;
+  const isToCome = months[0].month > currentMonth;
+  return Math.max(0, isToCome ? months.findIndex(hasMoney) : months.findLastIndex(hasMoney));
 }

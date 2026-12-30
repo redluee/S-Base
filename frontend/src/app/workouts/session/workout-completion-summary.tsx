@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, Trophy, CloudOff } from "lucide-react";
 import { t } from "@/lib/lang";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { formatNumberNl, sanitizeIntegerInput } from "@/app/workouts/number-input";
+import { formatVolumeNl, sanitizeIntegerInput } from "@/app/workouts/number-input";
 import { formatPersonalRecord } from "@/app/workouts/session/personal-records";
 
 import type { PersonalRecord } from "@backend/types/shared";
@@ -112,7 +112,7 @@ export function WorkoutCompletionSummary({
                 value={field.value}
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => field.set(sanitizeIntegerInput(e.target.value, 3))}
-                className="bg-white/5 border-transparent rounded-2xl text-center text-lg h-11 tabular-nums"
+                className="bg-white/5 border-transparent rounded-2xl text-center large-field text-lg h-11 tabular-nums"
               />
             </div>
           ))}
@@ -126,7 +126,7 @@ export function WorkoutCompletionSummary({
 
         <div className="grid grid-cols-2 divide-x divide-border/40">
           <div className="p-4 text-center">
-            <div className="text-2xl font-medium text-brand tabular-nums">{formatNumberNl(Math.max(0, totalVolume))} kg</div>
+            <div className="text-2xl font-medium text-brand tabular-nums">{formatVolumeNl(Math.max(0, totalVolume))} kg</div>
             <div className="text-xs text-muted-foreground mt-1">{t("Total volume lifted")}</div>
           </div>
           <div className="p-4 text-center flex flex-col justify-center items-center">

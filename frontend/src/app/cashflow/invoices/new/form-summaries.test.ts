@@ -125,7 +125,6 @@ describe("senderGap", () => {
     expect(senderGap(values, NONE)).toBeUndefined();
     expect(senderGap(values, gap("iban", "senderAddress"))).toBe(t("cashflow.noIban"));
     expect(senderGap(values, gap("vatNumber"))).toBe(t("cashflow.vatNumberMissing"));
-    expect(senderGap(values, gap("kor", "vatNumber"))).toBe(t("cashflow.overKor"));
   });
 
   it("waits with a missing sender until a client is chosen", () => {

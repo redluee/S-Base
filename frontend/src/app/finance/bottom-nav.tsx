@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import { t } from "@/lib/lang";
 import { financeTabs, type FinanceTab } from "./lib/finance-tabs";
 import { cx } from "./ui";
-import { useBottomGap } from "@/components/motion/use-bottom-gap";
 import { mergePress, usePress } from "@/components/motion/use-press";
 
 const icons: Record<FinanceTab, string> = {
@@ -19,7 +18,6 @@ const icons: Record<FinanceTab, string> = {
 /** Floating pill navigation with a sliding green indicator. Fixed to the bottom on every width, portalled to the body. */
 export function BottomNav({ current, onSelect }: { current: FinanceTab; onSelect: (tab: FinanceTab) => void }) {
   const index = financeTabs.indexOf(current);
-  const gap = useBottomGap(current);
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => setHost(document.body));
@@ -30,8 +28,7 @@ export function BottomNav({ current, onSelect }: { current: FinanceTab; onSelect
     <nav
       data-fin=""
       aria-label={t("finance.navigation")}
-      style={gap ? { translate: `0 ${-gap}px` } : undefined}
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center px-2 font-fin-sans min-[360px]:px-4"
+      className="pointer-events-none stick-bottom fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 flex justify-center px-2 font-fin-sans min-[360px]:px-4"
     >
       <div className="pointer-events-auto relative grid w-full max-w-[480px] grid-cols-5 rounded-full bg-fin-glass p-1.5 shadow-fin-nav backdrop-blur-[14px]">
         <div

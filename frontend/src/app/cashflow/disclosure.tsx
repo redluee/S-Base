@@ -15,6 +15,8 @@ import {
 } from "react";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
+import type { Look } from "./hues";
+import { RowIcon } from "./icon-tile";
 import { INSET_FOCUS, ONE_LINE, ROW_TONE } from "./styles";
 
 const ReportContext = createContext<((field: string, wrong: boolean) => void) | null>(null);
@@ -32,6 +34,7 @@ export function useReportWrong(field: string, wrong: boolean) {
 type DisclosureHeader =
   | {
       label: ReactNode;
+      look?: Look;
       /** What is filled in now, short enough for one line. */
       value?: ReactNode;
       /** Something in here needs a look; said in words next to the label. */
@@ -39,13 +42,13 @@ type DisclosureHeader =
       header?: undefined;
     }
   /** A header of its own, for what does not fit on one line. */
-  | { header: (open: boolean) => ReactNode; label?: undefined; value?: undefined; attention?: undefined };
+  | { header: (open: boolean) => ReactNode; label?: undefined; look?: undefined; value?: undefined; attention?: undefined };
 
 /**
  * Fields that are rarely changed, folded away with their value in view. Put a few in a `GROUP`. Stays mounted while
  * folded, and opens by itself for as long as a field in it is wrong.
  */
-export function Disclosure({ label, value, attention, header, open: chosen, onToggle, children }: DisclosureHeader & {
+export function Disclosure({ label, look, value, attention, header, open: chosen, onToggle, children }: DisclosureHeader & {
   /** Only when the page decides what is open, such as one line of an invoice at a time. */
   open?: boolean;
   onToggle?: (open: boolean) => void;
@@ -97,15 +100,16 @@ export function Disclosure({ label, value, attention, header, open: chosen, onTo
           header(open)
         ) : (
           <>
+            {look && <RowIcon {...look} />}
             <span className="shrink-0 text-sm font-semibold text-fin-fg">{label}</span>
             <span className={cn(ONE_LINE, "min-w-0 flex-1 text-right text-sm max-[19rem]:order-last max-[19rem]:basis-full max-[19rem]:text-left", attention ? "font-medium text-fin-danger" : "text-fin-muted")}>
               {attention ?? (!open && (value || t("cashflow.notFilledIn")))}
             </span>
           </>
         )}
-        <ChevronDown className={cn("ml-auto size-4 shrink-0 text-fin-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
+        <ChevronDown className={cn("ml-auto size-4 shrink-0 text-fin-muted transition-transform duration-450 ease-fin-pop", open && "rotate-180")} aria-hidden="true" />
       </button>
-      <div id={id} data-section hidden={!open} className="px-4 pt-1 pb-4">
+      <div id={id} data-section hidden={!open} className="animate-cf-row px-4 pt-1 pb-4">
         <ReportContext value={provided}>{children}</ReportContext>
       </div>
     </div>

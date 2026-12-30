@@ -1,10 +1,10 @@
 "use client";
 
+import { Building2, Calendar, ReceiptText, Tag } from "lucide-react";
 import type { CashflowExpense, CashflowTradeName } from "@/lib/api";
 import { t } from "@/lib/lang";
 import { formatCount } from "../cashflow-format";
-import { Field, SelectInput } from "../field";
-import { ChoiceChips, ListToolbar } from "../list-toolbar";
+import { ListToolbar } from "../list-toolbar";
 import {
   ALL_YEARS,
   categoryOf,
@@ -18,7 +18,7 @@ import {
 } from "./expense-utils";
 
 const RECEIPT_CHOICES = [
-  { value: "", label: "Alle" },
+  { value: "", label: "cashflow.allReceipts" },
   { value: WITH_RECEIPT, label: "cashflow.withReceipt" },
   { value: WITHOUT_RECEIPT, label: "cashflow.withoutReceipt" },
 ];
@@ -52,55 +52,48 @@ export function ExpenseToolbar({ filters, year, usualYear, onChange, expenses, c
       count={expenses.length}
       onClear={() => onChange(EXPENSE_FILTERS)}
       result={formatCount("cashflow.expenseCount", count)}
-      chips={[
-        year !== usualYear && { label: year === ALL_YEARS ? t("Alle jaren") : year, onRemove: () => onChange({ year: "" }) },
-        category !== "" && { label: category, onRemove: () => onChange({ category: "" }) },
-        tradeNameId !== "" && {
-          label: tradeName ?? t(tradeNameId === NO_TRADE_NAME ? "cashflow.noTradeName" : "Handelsnaam"),
-          onRemove: () => onChange({ tradeNameId: "" }),
+      choices={[
+        {
+          icon: Calendar,
+          label: t("Jaar"),
+          value: year,
+          options: [{ value: ALL_YEARS, label: t("Alle jaren") }, ...years.map((value) => ({ value, label: value }))],
+          onChange: (value) => onChange({ year: value === usualYear ? "" : value }),
+          chip: year === usualYear ? undefined : year === ALL_YEARS ? t("Alle jaren") : year,
+          onClear: () => onChange({ year: "" }),
         },
-        receipt !== "" && { label: t(receiptLabel || "cashflow.receipt"), onRemove: () => onChange({ receipt: "" }) },
+        {
+          icon: Tag,
+          label: t("Categorie"),
+          value: category,
+          options: [{ value: "", label: t("Alle categorieën") }, ...categories.map((value) => ({ value, label: value }))],
+          onChange: (value) => onChange({ category: value }),
+          chip: category || undefined,
+          onClear: () => onChange({ category: "" }),
+        },
+        (tradeNames.length > 1 || tradeNameId !== "") && {
+          icon: Building2,
+          label: t("Handelsnaam"),
+          value: tradeNameId,
+          options: [
+            { value: "", label: t("Alle handelsnamen") },
+            { value: NO_TRADE_NAME, label: t("cashflow.noTradeName") },
+            ...tradeNames.map(({ id, displayName }) => ({ value: String(id), label: displayName })),
+          ],
+          onChange: (value) => onChange({ tradeNameId: value }),
+          chip: tradeNameId === "" ? undefined : (tradeName ?? t(tradeNameId === NO_TRADE_NAME ? "cashflow.noTradeName" : "Handelsnaam")),
+          onClear: () => onChange({ tradeNameId: "" }),
+        },
+        {
+          icon: ReceiptText,
+          label: t("cashflow.receipt"),
+          value: receipt,
+          options: RECEIPT_CHOICES.map(({ value, label }) => ({ value, label: value ? `${t(label)} (${countOf(value)})` : t(label) })),
+          onChange: (value) => onChange({ receipt: value }),
+          chip: receipt === "" ? undefined : t(receiptLabel || "cashflow.receipt"),
+          onClear: () => onChange({ receipt: "" }),
+        },
       ]}
-    >
-      <Field label={t("Jaar")}>
-        <SelectInput value={year} onChange={(event) => onChange({ year: event.target.value === usualYear ? "" : event.target.value })}>
-          <option value={ALL_YEARS}>{t("Alle jaren")}</option>
-          {years.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </SelectInput>
-      </Field>
-      <Field label={t("Categorie")}>
-        <SelectInput value={category} onChange={(event) => onChange({ category: event.target.value })}>
-          <option value="">{t("Alle categorieën")}</option>
-          {categories.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </SelectInput>
-      </Field>
-      {(tradeNames.length > 1 || tradeNameId !== "") && (
-        <Field label={t("Handelsnaam")}>
-          <SelectInput value={tradeNameId} onChange={(event) => onChange({ tradeNameId: event.target.value })}>
-            <option value="">{t("Alle handelsnamen")}</option>
-            <option value={NO_TRADE_NAME}>{t("cashflow.noTradeName")}</option>
-            {tradeNames.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.displayName}
-              </option>
-            ))}
-          </SelectInput>
-        </Field>
-      )}
-      <ChoiceChips
-        label={t("cashflow.receipt")}
-        value={receipt}
-        options={RECEIPT_CHOICES.map(({ value, label }) => ({ value, label: t(label), count: countOf(value) }))}
-        onChange={(value) => onChange({ receipt: value })}
-      />
-    </ListToolbar>
+    />
   );
 }

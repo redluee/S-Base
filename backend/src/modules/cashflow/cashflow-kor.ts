@@ -1,8 +1,10 @@
-import { and, desc, eq, gte, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, lt, lte, ne, or, sql } from "drizzle-orm";
 import db from "../../db/client";
-import { cashflowClients, cashflowInvoiceLines, cashflowInvoices } from "../../db/schema";
+import { cashflowClients, cashflowInvoiceLines, cashflowInvoices, cashflowSettings } from "../../db/schema";
 import { type InvoiceStatus, type KorLevel, korLevel, roundToCents, sumAmounts } from "../../shared/cashflow";
+import { chargedAt } from "./cashflow-dates";
 import { yearRange } from "./cashflow-helpers";
+import type { CashflowInvoiceWrites } from "./cashflow-invoice-writes";
 
 type ChargedInvoice = ReturnType<typeof chargedInvoices>[number];
 
@@ -13,7 +15,6 @@ export interface KorNotice {
   withoutVat: { id: number; invoiceNumber: string }[];
 }
 
-const chargedAt = sql<number>`COALESCE(${cashflowInvoices.dateCreated}, ${cashflowInvoices.dateService}, CAST(strftime('%s', ${cashflowInvoices.createdAt}) AS INTEGER) * 1000)`;
 const net = sql<number>`COALESCE(SUM(${cashflowInvoiceLines.totalCost}), 0)`;
 
 function charged(userId: number) {
@@ -54,7 +55,7 @@ function withoutVatOverLimit(invoices: ChargedInvoice[]) {
     .map(({ id, invoiceNumber }) => ({ id, invoiceNumber }));
 }
 
-function noticeOf(invoices: ChargedInvoice[], currentYear: number): KorNotice | null {
+function noticeOf(invoices: ChargedInvoice[], currentYear: number, chosen: boolean | null): KorNotice | null {
   const inYear = (year: number) => invoices.filter((invoice) => invoice.year === year);
   for (const year of [currentYear, currentYear - 1]) {
     const withoutVat = withoutVatOverLimit(inYear(year));
@@ -62,7 +63,8 @@ function noticeOf(invoices: ChargedInvoice[], currentYear: number): KorNotice | 
   }
   const turnover = turnoverOf(inYear(currentYear));
   const latest = invoices.reduce<ChargedInvoice | null>((last, one) => (last && last.id > one.id ? last : one), null);
-  if (!latest?.isKor || korLevel(turnover) !== "near") return null;
+  const usesKor = chosen ?? latest?.isKor ?? true;
+  if (!usesKor || korLevel(turnover) !== "near") return null;
   return { level: "near", year: currentYear, turnover, withoutVat: [] };
 }
 
@@ -84,24 +86,68 @@ export function turnoverBefore(userId: number, invoice: { id: number; status: In
   return roundToCents(before?.net ?? 0);
 }
 
+function chosenKor(userId: number): boolean | null {
+  const settings = db.select().from(cashflowSettings).where(eq(cashflowSettings.userId, userId)).get();
+  return settings?.usesKor ?? null;
+}
+
+function korOfLatestInvoice(userId: number): boolean | null {
+  const latest = db
+    .select({ isKor: cashflowInvoices.isKor })
+    .from(cashflowInvoices)
+    .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
+    .where(eq(cashflowClients.userId, userId))
+    .orderBy(desc(cashflowInvoices.id))
+    .limit(1)
+    .get();
+  return latest?.isKor ?? null;
+}
+
+function draftsWith(userId: number, isKor: boolean): number {
+  const drafts = db
+    .select({ count: count() })
+    .from(cashflowInvoices)
+    .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
+    .where(
+      and(eq(cashflowClients.userId, userId), eq(cashflowInvoices.status, "draft"), eq(cashflowInvoices.isKor, isKor)),
+    )
+    .get();
+  return drafts?.count ?? 0;
+}
+
 export class CashflowKor {
+  constructor(private readonly invoiceWrites: CashflowInvoiceWrites) {}
+
   status(userId: number, now = new Date()) {
-    const latest = db
-      .select({ isKor: cashflowInvoices.isKor })
-      .from(cashflowInvoices)
-      .innerJoin(cashflowClients, eq(cashflowInvoices.clientId, cashflowClients.id))
-      .where(eq(cashflowClients.userId, userId))
-      .orderBy(desc(cashflowInvoices.id))
-      .limit(1)
-      .get();
+    const chosen = chosenKor(userId);
+    const usesKor = chosen ?? korOfLatestInvoice(userId) ?? true;
     const invoices = chargedInvoices(userId);
-    const notice = noticeOf(invoices, now.getFullYear());
+    const currentYear = now.getFullYear();
+    const notice = noticeOf(invoices, currentYear, chosen);
+    const isOverThisYear = korLevel(turnoverOf(invoices.filter(({ year }) => year === currentYear))) === "over";
+    const isActive = usesKor && !isOverThisYear && notice?.level !== "over";
     const years = [...Map.groupBy(invoices, (invoice) => invoice.year)];
     return {
-      isActive: (latest?.isKor ?? true) && notice?.level !== "over",
+      usesKor,
+      isChosen: chosen !== null,
+      isActive,
+      differentDrafts: draftsWith(userId, !isActive),
       years: years.map(([year, inYear]) => ({ year, turnover: turnoverOf(inYear) })),
       notice,
     };
+  }
+
+  choose(userId: number, usesKor: boolean) {
+    db.insert(cashflowSettings)
+      .values({ userId, usesKor })
+      .onConflictDoUpdate({ target: cashflowSettings.userId, set: { usesKor } })
+      .run();
+    return this.status(userId);
+  }
+
+  applyToDrafts(userId: number) {
+    this.invoiceWrites.setKorOfDrafts(userId, this.status(userId).isActive);
+    return this.status(userId);
   }
 
   level(userId: number, now = new Date()): KorLevel {

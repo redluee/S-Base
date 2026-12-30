@@ -40,7 +40,7 @@ export function EventHero({ event, onSaved }: { event: PhotoEvent; onSaved: (eve
             onChange={(change) => setDraft(change.target.value)}
             onBlur={() => void save()}
             onKeyDown={(key) => key.key === "Enter" && key.currentTarget.blur()}
-            className="my-1 block w-full border-0 border-b border-dashed border-white/45 bg-transparent py-1.5 font-display text-3xl leading-tight text-white md:text-5xl"
+            className="large-field my-1 block w-full border-0 border-b border-dashed border-white/45 bg-transparent py-1.5 font-display text-3xl leading-tight text-white md:text-5xl"
           />
         </h1>
         <p className="text-[0.95rem] text-zinc-200">{event.places.join(", ")}</p>

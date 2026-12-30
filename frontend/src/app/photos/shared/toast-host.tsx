@@ -19,7 +19,7 @@ export function ToastHost() {
 
   if (!mounted) return null;
   return createPortal(
-    <div role="status" className="pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-[90]">
+    <div role="status" className="pointer-events-none stick-bottom fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-[90]">
       {toast && (
         <div className="pointer-events-auto flex min-h-12 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl bg-white py-1 pr-1 pl-4 text-sm text-zinc-900">
           <span>{toast.message}</span>

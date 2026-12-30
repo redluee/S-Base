@@ -124,7 +124,7 @@ export function TileEditControls({ tile, title, onResize, onStep }: {
 /** Stays in reach at the bottom of the screen while the layout is being changed. */
 export function EditBar({ onReset, onDone }: { onReset: () => void; onDone: () => void }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] duration-300 pointer-events-none animate-in fade-in slide-in-from-bottom-4">
+    <div className="stick-bottom fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] duration-300 pointer-events-none animate-in fade-in slide-in-from-bottom-4">
       <div role="group" aria-label={t("dashboard.layout.edit")} className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full bg-zinc-900 p-1.5 shadow-2xl ring-1 ring-white/15">
         <p className="hidden pr-4 pl-3.5 text-[0.8125rem] text-muted-foreground sm:block">{t("dashboard.layout.hint")}</p>
         <button

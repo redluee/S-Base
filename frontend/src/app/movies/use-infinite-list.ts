@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api/core";
 import { appendUnique, canLoadMore } from "./infinite-list";
-import { recall, remember } from "./screen-memory";
+import { recall, remember, sameOrNext } from "./screen-memory";
 
 export interface Page<T> {
   items: T[];
@@ -66,7 +66,8 @@ export function useInfiniteList<T>({
 }): InfiniteList<T> {
   const [state, setState] = useState<Extra<T>>(() => {
     const kept = memoryKey ? recall<Extra<T>>(memoryKey) : undefined;
-    return kept && kept.source === source ? { ...kept, loading: false, error: "" } : fresh(source);
+    // After a new page load the kept source is a copy, so its content decides.
+    return kept && sameOrNext(source, kept.source) === source ? { ...kept, source, loading: false, error: "" } : fresh(source);
   });
   const current = state.source === source ? state : fresh<T>(source);
   const hasMore = current.hasMore ?? firstHasMore;

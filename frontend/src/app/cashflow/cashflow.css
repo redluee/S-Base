@@ -35,3 +35,67 @@ body:has([data-cashflow]) :is([data-cashflow], [data-base-ui-portal]) {
     font-size: 0.8125rem;
   }
 }
+
+/* An amount in a box that can be narrow: as large as fits on one line. Goes inside an `@container`. */
+@utility cf-fit {
+  font-size: clamp(15px, 13.5cqi, 24px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+@utility cf-press {
+  transition-property: scale, color, background-color, opacity;
+  transition-duration: 450ms, 200ms, 200ms, 200ms;
+  transition-timing-function: var(--ease-fin-press), ease, ease, ease;
+  &:active:not([aria-haspopup]) {
+    scale: 0.96;
+  }
+}
+
+@theme {
+  --animate-cf-grow: cf-grow 820ms var(--ease-fin-bounce) backwards;
+  --animate-cf-widen: cf-widen 900ms var(--ease-fin-out) backwards;
+  --animate-cf-pop: cf-pop 520ms var(--ease-fin-pop) backwards;
+  --animate-cf-row: fin-row 460ms var(--ease-fin-bounce) backwards, fin-fade 460ms var(--ease-fin-out) backwards;
+
+  /* The bars of the chart, up from the line they stand on. */
+  @keyframes cf-grow {
+    from {
+      scale: 1 0;
+    }
+  }
+  @keyframes cf-widen {
+    from {
+      scale: 0 1;
+    }
+  }
+  @keyframes cf-pop {
+    from {
+      scale: 0.4;
+      opacity: 0;
+    }
+  }
+}
+
+/* The parts of a page come in one after the other. Not kept afterwards: a kept one would hold what is fixed inside it. */
+.cf-page > * {
+  animation:
+    fin-rise 620ms var(--ease-fin-bounce) backwards,
+    fin-fade 420ms var(--ease-fin-out) backwards;
+}
+.cf-page > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.cf-page > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.cf-page > :nth-child(n + 4) {
+  animation-delay: 150ms;
+}
+/* finance.css drops the length of every motion here; without this one things would still wait for their turn. */
+@media (prefers-reduced-motion: reduce) {
+  [data-cashflow] * {
+    animation-delay: 0ms !important;
+  }
+}

@@ -19,7 +19,7 @@ export function EmptyState() {
     <div className="flex flex-col items-center pt-10 text-center motion-safe:animate-[todo-fade-up_300ms_cubic-bezier(0.23,1,0.32,1)]">
       <h2 className="font-display text-2xl text-foreground">{t("lists.empty.title")}</h2>
       <p className="mt-2 max-w-[36ch] text-sm text-pretty text-muted-foreground">{t("lists.empty.hint")}</p>
-      <div className="mt-8 grid w-full max-w-[720px] gap-3 sm:grid-cols-3" role="group" aria-label={t("lists.sheet.kindTitle")}>
+      <div className="mt-8 grid grid-cols-1 w-full max-w-[720px] gap-3 sm:grid-cols-3" role="group" aria-label={t("lists.sheet.kindTitle")}>
         {LIST_KINDS.map((kind) => (
           <button
             key={kind}

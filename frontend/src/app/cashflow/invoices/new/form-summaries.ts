@@ -106,7 +106,6 @@ export function senderGap(values: InvoiceValues, gaps: Gaps): string | undefined
     [gaps.has("cashflow.missing.sender"), "cashflow.noTradeName"],
     [gaps.has("cashflow.missing.iban"), "cashflow.noIban"],
     [gaps.has("cashflow.missing.senderAddress"), "cashflow.addressMissing"],
-    [gaps.has("cashflow.missing.kor"), "cashflow.overKor"],
     [gaps.has("cashflow.missing.vatNumber"), "cashflow.vatNumberMissing"],
   );
   return values.clientId && key ? t(key) : undefined;

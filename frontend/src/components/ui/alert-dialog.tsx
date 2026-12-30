@@ -34,7 +34,7 @@ function AlertDialogBackdrop({
   return (
     <AlertDialogPrimitive.Backdrop
       className={cn(
-        "fixed inset-0 bg-black/60 backdrop-blur-sm",
+        "stick-bottom fixed inset-0 bg-black/60 backdrop-blur-sm",
         className,
       )}
       {...props}
@@ -48,7 +48,7 @@ function AlertDialogPopup({
 }: AlertDialogPrimitive.Popup.Props) {
   return (
     <AlertDialogPrimitive.Portal>
-      <AlertDialogPrimitive.Backdrop className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+      <AlertDialogPrimitive.Backdrop className="stick-bottom fixed inset-0 bg-black/60 backdrop-blur-sm" />
       <AlertDialogPrimitive.Popup
         className={cn(
           "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm",

@@ -1,19 +1,19 @@
 "use client";
 
-import { FileText } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { CashflowClient, CashflowInvoiceSummary, CashflowProject } from "@/lib/api";
 import { t } from "@/lib/lang";
-import { Attention } from "../attention";
 import { formatCount, formatEuro, formatMonth } from "../cashflow-format";
 import { EmptyState, NoMatch } from "../empty-state";
+import { SECTIONS } from "../hues";
 import { RowGroup } from "../list-row";
 import { AddButton, PageHeader } from "../page-header";
 import { PAGE, SECONDARY_BUTTON } from "../styles";
 import { useUrlFilters } from "../use-url-filters";
 import { InvoiceRow } from "./invoice-rows";
 import { InvoiceToolbar } from "./invoice-toolbar";
+import { StatusPanel } from "./status-panel";
 import {
   filterInvoices,
   INVOICE_FILTERS,
@@ -31,7 +31,7 @@ import {
 
 const totalOf = (invoices: CashflowInvoiceSummary[]) => formatEuro(invoiceTotal(invoices));
 const rowsOf = (invoices: CashflowInvoiceSummary[], rowDate: RowDate) =>
-  invoices.map((inv) => <InvoiceRow key={inv.id} invoice={inv} rowDate={rowDate} />);
+  invoices.map((inv, index) => <InvoiceRow key={inv.id} invoice={inv} rowDate={rowDate} index={index} isWide />);
 
 export function InvoicesClient({ initialInvoices: invoices, clients, projects }: {
   initialInvoices: CashflowInvoiceSummary[];
@@ -49,7 +49,6 @@ export function InvoicesClient({ initialInvoices: invoices, clients, projects }:
     inScope.filter((inv) => matchesStatus(inv.status, status)),
     { sortBy: sort.by, sortOrder: sort.order },
   );
-  const overdue = invoices.filter((inv) => inv.status === "overdue");
   const left = found.length - shown;
 
   /** The button that was pressed can be gone after it, so the focus goes on to a row. */
@@ -69,25 +68,20 @@ export function InvoicesClient({ initialInvoices: invoices, clients, projects }:
 
   return (
     <div className={PAGE}>
-      <PageHeader title={t("Facturen")}>
+      <PageHeader title={t("Facturen")} look={SECTIONS.invoices}>
         <AddButton label={t("Nieuwe factuur")} href="/cashflow/invoices/new" />
       </PageHeader>
 
       {invoices.length === 0 ? (
-        <EmptyState icon={FileText} title={t("cashflow.noInvoicesTitle")} text={t("cashflow.noInvoicesText")} />
+        <EmptyState {...SECTIONS.invoices} title={t("cashflow.noInvoicesTitle")} text={t("cashflow.noInvoicesText")} />
       ) : (
         <>
-          {overdue.length > 0 && status !== "overdue" && (
-            <Attention onOpen={() => showInstead({ ...INVOICE_FILTERS, status: "overdue" })}>
-              {formatCount("cashflow.overdueAttention", overdue.length, { total: totalOf(overdue) })}
-            </Attention>
-          )}
+          <StatusPanel invoices={inScope} chosen={status} onChoose={(chosen) => set({ status: chosen, show: "" })} />
           <InvoiceToolbar
             filters={filters}
             onChange={(change, options) => set({ ...change, show: "" }, options)}
-            onClear={() => set(INVOICE_FILTERS)}
+            onClear={() => set({ ...INVOICE_FILTERS, status: filters.status })}
             invoices={invoices}
-            inScope={inScope}
             clients={clients}
             projects={projects}
             result={[formatCount("cashflow.invoiceCount", found.length), found.length > 0 && totalOf(found)].filter(Boolean).join(" · ")}
@@ -99,11 +93,11 @@ export function InvoicesClient({ initialInvoices: invoices, clients, projects }:
               onClear={() => showInstead(INVOICE_FILTERS)}
             />
           ) : (
-            <div ref={list} className="flex flex-col gap-6">
+            <div ref={list} key={status} className="flex flex-col gap-6">
               {sort.by === "date" ? (
                 invoiceGroups(found, shown).map(({ month, total, invoices: inGroup }) => (
                   <RowGroup key={month} label={month ? formatMonth(month) : t("cashflow.drafts")} total={formatEuro(total)}>
-                    {month ? rowsOf(inGroup, "inMonth") : inGroup.map((invoice) => <InvoiceRow key={invoice.id} invoice={invoice} hidesStatus />)}
+                    {rowsOf(inGroup, month ? "inMonth" : "draft")}
                   </RowGroup>
                 ))
               ) : (

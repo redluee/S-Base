@@ -88,7 +88,7 @@ function TitleField({ task, locked }: { task: TodoTask; locked: boolean }) {
         saver.current?.flush();
         if (!title.trim()) setTitle(lastSaved.current);
       }}
-      className="min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2 text-lg leading-7 font-medium text-pretty text-foreground outline-none field-sizing-content"
+      className="min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2 large-field text-lg leading-7 font-medium text-pretty text-foreground outline-none field-sizing-content"
     />
   );
 }
@@ -108,7 +108,7 @@ function BlockCard({ task, origin, onClose }: { task: TodoTask; origin: DOMRect 
   const patch = (values: Parameters<typeof store.actions.update>[1]) => void store.actions.update(task.id, values);
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div className="stick-bottom fixed inset-0 z-50">
       <div
         ref={backdrop}
         aria-hidden

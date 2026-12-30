@@ -2,7 +2,9 @@ import { and, eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { cashflowClients } from "../../db/schema";
 import { DEFAULT_PAYMENT_TERM_DAYS, isValidPaymentTerm } from "../../shared/cashflow";
+import { byRelevance } from "../../shared/cashflow-clients";
 import { ConflictError, orNotFound, ValidationError } from "../../utils/errors";
+import { clientStats } from "./cashflow-client-stats";
 import { patch, patchText, trimOrNull } from "./cashflow-helpers";
 import { invoiceTotals } from "./cashflow-invoice-totals";
 import type { ClientInput } from "./cashflow-types";
@@ -31,16 +33,17 @@ function selectClients(condition: SQL | undefined) {
 
 export class CashflowClients {
   list(userId: number) {
-    return selectClients(eq(cashflowClients.userId, userId))
-      .all()
-      .sort((a, b) => a.name.localeCompare(b.name, "nl"));
+    const statsOf = clientStats(userId);
+    const clients = selectClients(eq(cashflowClients.userId, userId)).all();
+    return byRelevance(clients.map((client) => ({ ...client, stats: statsOf(client.id) })));
   }
 
   getById(userId: number, id: number) {
-    return orNotFound(
+    const client = orNotFound(
       selectClients(and(eq(cashflowClients.id, id), eq(cashflowClients.userId, userId))).get(),
       "cashflow.clientNotFound",
     );
+    return { ...client, stats: clientStats(userId, id)(id) };
   }
 
   create(userId: number, data: ClientInput) {

@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import db from "../../db/client";
 import { sessionExercises, sessionSets, templateExercises, workoutSessions, workoutTemplates } from "../../db/schema";
 import { orNotFound } from "../../utils/errors";
@@ -69,7 +69,7 @@ export class WorkoutSessionReader {
   get(id: number, userId: number) {
     const session = orNotFound(
       db
-        .select()
+        .select({ ...getTableColumns(workoutSessions), templateIcon: templateIconSql })
         .from(workoutSessions)
         .where(and(eq(workoutSessions.sessionId, id), eq(workoutSessions.userId, userId)))
         .get(),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   formatNumberNl,
+  formatVolumeNl,
   parseDecimal,
   parseInteger,
   sanitizeDecimalInput,
@@ -70,6 +71,18 @@ describe("toInputString / formatNumberNl", () => {
   it("formats with Dutch grouping", () => {
     expect(formatNumberNl(1020)).toBe("1.020");
     expect(formatNumberNl(1234.5)).toBe("1.234,5");
+  });
+});
+
+describe("formatVolumeNl", () => {
+  it("rounds up to whole kilos", () => {
+    expect(formatVolumeNl(4312.5)).toBe("4.313");
+    expect(formatVolumeNl(80.1)).toBe("81");
+    expect(formatVolumeNl(1020)).toBe("1.020");
+    expect(formatVolumeNl(0)).toBe("0");
+  });
+  it("ignores floating point noise", () => {
+    expect(formatVolumeNl(1.1 * 30)).toBe("33");
   });
 });
 

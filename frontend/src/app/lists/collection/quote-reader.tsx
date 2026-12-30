@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Pencil, Shuffle, X } from "lucide-react";
 import type { ListItem } from "@backend/types/lists";
+import { useScrollLock } from "@/components/motion/scroll-lock";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "@/components/motion/copy-button";
@@ -48,6 +49,8 @@ export function QuoteReader({ quotes, startId, color, onClose, onEdit }: Props) 
     handlers.current = { go, onClose };
   });
 
+  useScrollLock(true);
+
   useEffect(() => {
     const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     root.current?.focus();
@@ -74,11 +77,8 @@ export function QuoteReader({ quotes, startId, color, onClose, onEdit }: Props) 
       }
     };
     document.addEventListener("keydown", onKey, true);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey, true);
-      document.body.style.overflow = overflow;
       if (origin?.isConnected) origin.focus({ preventScroll: true });
     };
   }, []);
@@ -103,7 +103,7 @@ export function QuoteReader({ quotes, startId, color, onClose, onEdit }: Props) 
       aria-modal="true"
       aria-label={t("lists.collection.reader.label")}
       tabIndex={-1}
-      className="fixed inset-0 z-[70] flex touch-pan-y flex-col bg-black text-white outline-none motion-safe:animate-[todo-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both]"
+      className="stick-bottom fixed inset-0 z-[70] flex touch-pan-y flex-col bg-black text-white outline-none motion-safe:animate-[todo-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both]"
       onTouchStart={(e) => {
         const point = e.touches[0];
         touch.current = e.target instanceof Element && e.target.closest("button") ? null : { x: point.clientX, y: point.clientY };

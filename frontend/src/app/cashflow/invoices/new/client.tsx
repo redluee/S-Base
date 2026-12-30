@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { focusFirstInvalid, hasWrongNumber } from "../../form-window";
 import { PageHeader } from "../../page-header";
 import { RowMenu } from "../../row-menu";
-import { PAGE, ROUND_BUTTON } from "../../styles";
+import { PAGE, ROUND_BUTTON, STICKY } from "../../styles";
 import { useToast } from "../../toast";
 import { useLeaveGuard } from "../../use-leave-guard";
 import { EmailWindow } from "../email-window";
@@ -120,7 +120,7 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
   }
 
   return (
-    <ActionErrorScope state={actionError} className={cn(PAGE, "min-h-[calc(100dvh-5.125rem)] pb-0")}>
+    <ActionErrorScope state={actionError} className={cn(PAGE, "min-h-[calc(100dvh-5.125rem)] pb-0 lg:pb-0 xl:min-h-0 xl:pb-16")}>
       {guard.dialog}
       {windows}
       <PageHeader
@@ -129,8 +129,15 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
         // Any other status is in its own row further down.
         subtitle={savedInvoice?.status === "overdue" && <InvoiceStatusLabel status="overdue" />}
       >
-        <button type="button" onClick={showPreview} aria-label={t("PDF-voorbeeld")} title={t("PDF-voorbeeld")} className={ROUND_BUTTON}>
+        <button
+          type="button"
+          onClick={showPreview}
+          aria-label={t("PDF-voorbeeld")}
+          title={t("PDF-voorbeeld")}
+          className={cn(ROUND_BUTTON, "gap-2 text-sm font-semibold lg:w-auto lg:px-5")}
+        >
           <Eye className="size-5" aria-hidden="true" />
+          <span className="max-lg:hidden">{t("PDF-voorbeeld")}</span>
         </button>
         {savedInvoice && (
           <RowMenu
@@ -150,19 +157,24 @@ export function InvoiceFormClient({ invoice, clients, projects, tradeNames, next
         noValidate
         onSubmit={(event) => void saveAndLeave(event)}
         onKeyDown={keepTyping}
-        className="flex flex-1 flex-col gap-6"
+        className="flex flex-1 flex-col gap-6 xl:grid xl:items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
       >
-        <ClientSection form={form} />
-        <LinesSection form={form} />
-        <SettingsSection form={form} />
-        <SaveBar
-          total={form.total}
-          hasVat={form.vat.length > 0}
-          isDraft={values.status === "draft"}
-          saving={saving}
-          error={form.error}
-          onMail={() => void saveAndMail()}
-        />
+        <div className="flex min-w-0 flex-col gap-6">
+          <ClientSection form={form} />
+          <LinesSection form={form} />
+        </div>
+        {/* No box of its own on a phone: there the bar has to stay at the bottom of the whole form. */}
+        <div className={cn("contents xl:flex xl:flex-col xl:gap-4", STICKY)}>
+          <SettingsSection form={form} />
+          <SaveBar
+            total={form.total}
+            hasVat={form.vat.length > 0}
+            isDraft={values.status === "draft"}
+            saving={saving}
+            error={form.error}
+            onMail={() => void saveAndMail()}
+          />
+        </div>
       </form>
 
       {mailing && (
