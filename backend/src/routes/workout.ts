@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia";
 import { IMAGE_EXTENSIONS, saveUpload } from "../utils/uploads";
 import { literals } from "../utils/schema";
-import { SESSION_STATUS_FILTERS, SPORTS } from "../shared/workout";
+import { SESSION_STATUS_FILTERS } from "../shared/workout";
 import { workout, workoutAuth } from "../context";
 import {
   idParams,
@@ -10,12 +10,13 @@ import {
   sessionCompleteBody,
   sessionCreateBody,
   sessionUpdateBody,
+  sportBody,
   templateCreateBody,
   templateUpdateBody,
 } from "../modules/workout";
 
 const searchQuery = t.Object({ q: t.Optional(t.String()) });
-const sportParams = t.Object({ date: t.String(), sport: literals(SPORTS) });
+const sportDayParams = t.Object({ date: t.String(), id: t.Numeric() });
 
 export const workoutRoutes = new Elysia()
   .group("/api/workouts", (app) =>
@@ -60,16 +61,19 @@ export const workoutRoutes = new Elysia()
       .delete("/sessions/:id", ({ params: { id }, userId }) => workout.sessions.remove(id, userId), {
         params: idParams,
       })
-      .put("/sports/:date/:sport", ({ params, userId }) => workout.sports.log(userId, params.date, params.sport), {
-        params: sportParams,
+      .get("/sports", ({ userId }) => workout.sports.list(userId))
+      .post("/sports", ({ body, userId }) => workout.sports.create(userId, body), { body: sportBody })
+      .put("/sports/:id", ({ params: { id }, body, userId }) => workout.sports.update(userId, id, body), {
+        params: idParams,
+        body: sportBody,
       })
-      .delete(
-        "/sports/:date/:sport",
-        ({ params, userId }) => workout.sports.remove(userId, params.date, params.sport),
-        {
-          params: sportParams,
-        },
-      )
+      .delete("/sports/:id", ({ params: { id }, userId }) => workout.sports.remove(userId, id), { params: idParams })
+      .put("/sport-days/:date/:id", ({ params, userId }) => workout.sports.log(userId, params.date, params.id), {
+        params: sportDayParams,
+      })
+      .delete("/sport-days/:date/:id", ({ params, userId }) => workout.sports.unlog(userId, params.date, params.id), {
+        params: sportDayParams,
+      })
       .get("/exercises", ({ userId }) => workout.exercises.list(userId))
       .get("/stats", ({ userId }) => workout.stats.summary(userId))
       .get("/records", ({ userId }) => workout.records.top(userId))

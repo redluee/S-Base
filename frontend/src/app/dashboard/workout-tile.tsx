@@ -9,14 +9,14 @@ import { createPortal } from "react-dom";
 import { templateIcon } from "@/app/workouts/templates/template-meta";
 import { useStartTemplate } from "@/app/workouts/templates/use-start-template";
 import { WORKOUT_ICON_COMPONENTS } from "@/app/workouts/templates/workout-icon";
+import { SportIcon } from "@/components/sports/sport-icon";
+import { SportSheet } from "@/components/sports/sport-sheet";
+import { useSports } from "@/components/sports/use-sports";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { t } from "@/lib/lang";
 import { moduleById } from "@/lib/modules";
 import { cn } from "@/lib/utils";
-import { SPORT_ICONS } from "./sport-icons";
-import { SportSheet } from "./sport-sheet";
 import type { TileSize } from "./tile-layout";
-import { useSportLog } from "./use-sport-log";
 import { WeekDots } from "./week-dots";
 import { weekTotals } from "./week-logic";
 
@@ -40,17 +40,17 @@ export function WorkoutTile({ workout, size, header, onChanged }: {
   onChanged: () => void;
 }) {
   const { start, startingId, error, dialog } = useStartTemplate();
-  const sport = useSportLog(onChanged);
+  const sport = useSports(onChanged);
   const [sheetOpen, setSheetOpen] = useState(false);
   const inBrowser = useSyncExternalStore(subscribeNever, () => true, () => false);
-  const loggedToday = workout.sports.findLast((entry) => entry.date === today())?.sport;
-  const shownSport = loggedToday ?? workout.lastSport;
-  const SportIcon = sport.busy ? LoaderCircle : loggedToday ? Check : shownSport ? SPORT_ICONS[shownSport] : Plus;
+  const findSport = (sportId: number | null | undefined) => workout.sportList.find((entry) => entry.sportId === sportId);
+  const loggedToday = findSport(workout.sports.findLast((entry) => entry.date === today())?.sportId);
+  const shownSport = loggedToday ?? findSport(workout.lastSportId);
   const sportLabel = shownSport
-    ? t(loggedToday ? "dashboard.sport.loggedToday" : "dashboard.sport.logToday", { name: t(`workout.sport.${shownSport}`) })
+    ? t(loggedToday ? "dashboard.sport.loggedToday" : "dashboard.sport.logToday", { name: shownSport.name })
     : t("dashboard.sport.add");
   const tapSport = () => {
-    if (shownSport && !loggedToday) void sport.toggle(today(), shownSport, false);
+    if (shownSport && !loggedToday) void sport.toggle(today(), shownSport.sportId, false);
     else setSheetOpen(true);
   };
   const totals = weekTotals(workout);
@@ -95,7 +95,15 @@ export function WorkoutTile({ workout, size, header, onChanged }: {
               loggedToday ? "border-[1.5px] border-(--module-color)" : "bg-white/[0.07] hover:bg-white/[0.12]",
             )}
           >
-            <SportIcon className={cn("size-5 text-(--module-color)", sport.busy && "animate-spin")} aria-hidden="true" />
+            {sport.busy ? (
+              <LoaderCircle className="size-5 animate-spin text-(--module-color)" aria-hidden="true" />
+            ) : loggedToday ? (
+              <Check className="size-5 text-(--module-color)" aria-hidden="true" />
+            ) : shownSport ? (
+              <SportIcon icon={shownSport.icon} className="size-5 text-(--module-color)" />
+            ) : (
+              <Plus className="size-5 text-(--module-color)" aria-hidden="true" />
+            )}
           </button>
         </div>
         {!small &&
@@ -116,14 +124,7 @@ export function WorkoutTile({ workout, size, header, onChanged }: {
       {inBrowser &&
         createPortal(
           <div className="contents" style={{ "--module-color": moduleById("workout").accentColor } as CSSProperties}>
-            <SportSheet
-              open={sheetOpen}
-              onClose={() => setSheetOpen(false)}
-              sports={workout.sports}
-              busy={sport.busy}
-              error={sport.error}
-              onToggle={sport.toggle}
-            />
+            <SportSheet open={sheetOpen} onClose={() => setSheetOpen(false)} sports={workout.sportList} logs={workout.sports} actions={sport} />
           </div>,
           document.body,
         )}

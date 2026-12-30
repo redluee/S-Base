@@ -67,7 +67,8 @@ export class DashboardPlanning {
         return { date, count: completedDays.filter((completed) => completed === date).length };
       }),
       sports: this.workoutService.sports.since(userId, monday < lastSevenDays ? monday : lastSevenDays),
-      lastSport: this.workoutService.sports.lastSport(userId),
+      sportList: this.workoutService.sports.all(userId),
+      lastSportId: this.workoutService.sports.lastSportId(userId),
       templates: this.workoutService.templates
         .list(userId)
         .slice(0, DASHBOARD_TEMPLATE_LIMIT)

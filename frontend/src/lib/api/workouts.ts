@@ -13,8 +13,10 @@ import type {
   WorkoutSession,
   WorkoutStatsSummary,
   WorkoutTemplate,
+  Sport,
+  SportInput,
 } from "@backend/types/workout";
-import type { SessionStatusFilter, Sport } from "@backend/shared/workout";
+import type { SessionStatusFilter } from "@backend/shared/workout";
 
 export const createWorkoutsApi = (request: Fetcher) => ({
   templates: {
@@ -39,11 +41,18 @@ export const createWorkoutsApi = (request: Fetcher) => ({
   },
 
   sports: {
-    log: (date: string, sport: Sport) =>
-      request<{ date: string; sport: Sport }>(`/workouts/sports/${date}/${sport}`, { method: "PUT" }),
+    create: (input: SportInput) => request<Sport>("/workouts/sports", { method: "POST", body: JSON.stringify(input) }),
 
-    remove: (date: string, sport: Sport) =>
-      request<{ date: string; sport: Sport }>(`/workouts/sports/${date}/${sport}`, { method: "DELETE" }),
+    update: (sportId: number, input: SportInput) =>
+      request<Sport>(`/workouts/sports/${sportId}`, { method: "PUT", body: JSON.stringify(input) }),
+
+    remove: (sportId: number) => request<{ sportId: number }>(`/workouts/sports/${sportId}`, { method: "DELETE" }),
+
+    log: (date: string, sportId: number) =>
+      request<{ date: string; sportId: number }>(`/workouts/sport-days/${date}/${sportId}`, { method: "PUT" }),
+
+    unlog: (date: string, sportId: number) =>
+      request<{ date: string; sportId: number }>(`/workouts/sport-days/${date}/${sportId}`, { method: "DELETE" }),
   },
 
   sessions: {

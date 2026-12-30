@@ -14,6 +14,7 @@ export {
   sessionCompleteBody,
   sessionCreateBody,
   sessionUpdateBody,
+  sportBody,
   templateCreateBody,
   templateUpdateBody,
 } from "./workout-schemas";

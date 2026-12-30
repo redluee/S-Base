@@ -1,12 +1,5 @@
 import type { DashboardWorkout } from "@backend/types/dashboard";
-
-/** Calendar days ending on `end`, oldest first. */
-export function lastDays(end: string, count: number): string[] {
-  const noon = Date.parse(`${end}T12:00:00Z`);
-  return Array.from({ length: count }, (_, index) => new Date(noon - (count - 1 - index) * 86_400_000).toISOString().slice(0, 10));
-}
-
-export type DayKind = "rest" | "workout" | "sport" | "both";
+import type { DayKind } from "@/components/sports/day-mark";
 
 export function dayKind(day: DashboardWorkout["week"][number], sports: DashboardWorkout["sports"]): DayKind {
   const sport = sports.some((entry) => entry.date === day.date);
