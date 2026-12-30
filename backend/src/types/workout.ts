@@ -1,3 +1,4 @@
+import type { WorkoutActivity } from "../modules/workout/workout-activity";
 import type { WorkoutExercises } from "../modules/workout/workout-exercises";
 import type { WorkoutMeasurements } from "../modules/workout/workout-measurements";
 import type { WorkoutSessions } from "../modules/workout/workout-sessions";
@@ -19,6 +20,7 @@ export type ExerciseSuggestion = ReturnType<WorkoutSuggestions["exercises"]>[num
 export type SearchSuggestion = ReturnType<WorkoutSuggestions["search"]>[number];
 export type WorkoutStatsSummary = ReturnType<WorkoutStats["summary"]>;
 export type Sport = ReturnType<WorkoutSports["all"]>[number];
+export type ActivityHistory = ReturnType<WorkoutActivity["history"]>;
 export type { SportInput } from "../modules/workout/workout-sports";
 export type { ExerciseRecord } from "../modules/workout/workout-records";
 export type {

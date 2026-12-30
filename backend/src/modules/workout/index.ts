@@ -1,3 +1,4 @@
+import { WorkoutActivity } from "./workout-activity";
 import { WorkoutExercises } from "./workout-exercises";
 import { WorkoutMeasurements } from "./workout-measurements";
 import { WorkoutRecords } from "./workout-records";
@@ -24,6 +25,7 @@ export class WorkoutService {
   readonly sessions = new WorkoutSessions(this.templates);
   readonly exercises = new WorkoutExercises();
   readonly sports = new WorkoutSports();
+  readonly activity = new WorkoutActivity(this.sports);
   readonly stats = new WorkoutStats();
   readonly records = new WorkoutRecords();
   readonly suggestions = new WorkoutSuggestions();

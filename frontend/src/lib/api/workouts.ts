@@ -13,6 +13,7 @@ import type {
   WorkoutSession,
   WorkoutStatsSummary,
   WorkoutTemplate,
+  ActivityHistory,
   Sport,
   SportInput,
 } from "@backend/types/workout";
@@ -39,6 +40,8 @@ export const createWorkoutsApi = (request: Fetcher) => ({
         body: JSON.stringify({ templateIds }),
       }),
   },
+
+  activity: () => request<ActivityHistory>("/workouts/activity"),
 
   sports: {
     create: (input: SportInput) => request<Sport>("/workouts/sports", { method: "POST", body: JSON.stringify(input) }),

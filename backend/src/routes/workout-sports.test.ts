@@ -92,4 +92,15 @@ describe("workout sports", () => {
     expect(workout.sports.lastSportId(userId)).toBeNull();
     expect((await addSport("padel")).body.sportId).toBe(used);
   });
+
+  it("returns the whole history", async () => {
+    const { sportId } = (await addSport("Padel")).body;
+    workout.sports.log(userId, today(), sportId);
+    const session = workout.sessions.create(userId);
+    workout.sessions.complete(session.sessionId, userId);
+    const response = await call(cookie, "GET", "/api/workouts/activity");
+    const history = (await response.json()) as { sportDays: unknown[]; workouts: { date: string }[] };
+    expect(history.sportDays).toEqual([{ date: today(), sportId }]);
+    expect(history.workouts.map((entry) => entry.date)).toEqual([today()]);
+  });
 });

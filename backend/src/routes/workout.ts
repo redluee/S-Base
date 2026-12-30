@@ -61,6 +61,7 @@ export const workoutRoutes = new Elysia()
       .delete("/sessions/:id", ({ params: { id }, userId }) => workout.sessions.remove(id, userId), {
         params: idParams,
       })
+      .get("/activity", ({ userId }) => workout.activity.history(userId))
       .get("/sports", ({ userId }) => workout.sports.list(userId))
       .post("/sports", ({ body, userId }) => workout.sports.create(userId, body), { body: sportBody })
       .put("/sports/:id", ({ params: { id }, body, userId }) => workout.sports.update(userId, id, body), {
