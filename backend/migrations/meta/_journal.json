@@ -134,6 +134,13 @@
       "when": 1798643061358,
       "tag": "0073_user_sports",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1798825970182,
+      "tag": "0074_handled_requests",
+      "breakpoints": true
     }
   ]
 }

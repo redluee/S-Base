@@ -21,6 +21,8 @@ export const commonNl: Record<string, string> = {
   "common.reloadPage": "Pagina herladen",
   "common.accountMenu": "Accountmenu van {username}",
   "common.forbidden": "Je hebt geen toegang tot deze module.",
+  "common.keyReused": "Deze wijziging botst met een eerdere. Probeer het opnieuw.",
+  "common.stillBusy": "De vorige poging wordt nog verwerkt.",
   "auth.userNotFound": "Gebruiker niet gevonden",
   "auth.wrongPassword": "Ongeldig wachtwoord",
   "auth.accountPaused": "Uw account is gepauzeerd. Neem contact op met de beheerder.",

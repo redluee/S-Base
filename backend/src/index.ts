@@ -23,6 +23,7 @@ import { pulseRoutes } from "./routes/pulse";
 import { minecraftRoutes } from "./routes/minecraft";
 import { dashboardRoutes } from "./routes/dashboard";
 import { uploadRoutes } from "./routes/uploads";
+import { idempotency } from "./utils/idempotency";
 import { PORT, HOST, auth, minecraft, photos, pulse } from "./context";
 import { startPhotosMaintenance } from "./modules/photos/photos-maintenance";
 import { ensureDefaultModules } from "./auth/modules";
@@ -46,6 +47,7 @@ export const app = new Elysia()
       });
     }
   })
+  .use(idempotency)
   .onError(({ code, error }) => {
     if (error instanceof AppError) return errorResponse(error);
     if (code === "NOT_FOUND") return errorResponse(new NotFoundError());
