@@ -93,7 +93,7 @@ fun LoginFlow(core: Core, onDone: () -> Unit) {
             try {
                 block()
             } catch (failure: ApiException) {
-                error = failure.userMessage()
+                error = if (failure.isOffline && core.online.isOnline.value) t(ApiException.UNREACHABLE) else failure.userMessage()
                 if (failure.key == ApiException.ACCESS) step = Step.Access
             } finally {
                 busy = false

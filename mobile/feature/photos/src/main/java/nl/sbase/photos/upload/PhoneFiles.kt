@@ -82,7 +82,11 @@ class PhoneFiles(private val context: Context, private val queue: UploadQueue) :
             }
         }
         val item = UploadItem(UUID.randomUUID().toString(), owner, uri.toString(), name.ifBlank { "foto" }, size, modified?.takeIf { it > 0 }, eventId)
-        val accepted = MediaTypes.uploadName(name, resolver.getType(uri)) ?: return item.copy(state = UploadState.Unsupported)
+        val accepted = MediaTypes.uploadName(name, resolver.getType(uri)) ?: run {
+            // Without permission Android gives an empty answer, which says nothing about the type.
+            resolver.openInputStream(uri)?.close() ?: return null
+            return item.copy(state = UploadState.Unsupported)
+        }
         if (!shared && runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess) {
             return item.copy(name = accepted)
         }
