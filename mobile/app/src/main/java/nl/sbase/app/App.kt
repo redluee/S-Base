@@ -55,7 +55,11 @@ class App : CoreApplication(), SingletonImageLoader.Factory {
             .setContentIntent(openIntent(this, "/sync"))
             .setAutoCancel(true)
             .build()
-        runCatching { NotificationManagerCompat.from(this).notify(id, notification) }
+        try {
+            NotificationManagerCompat.from(this).notify(id, notification)
+        } catch (_: SecurityException) {
+            // Notifications were not allowed; the app itself shows the same on the sync page.
+        }
     }
 
     @Volatile
