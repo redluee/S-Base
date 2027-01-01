@@ -1,0 +1,14 @@
+{
+ "lists.app.share.title": "Toevoegen aan een lijstje",
+ "lists.app.share.lines": "{count} regels. Elke regel wordt een item.",
+ "lists.app.share.empty": "Er is niets gedeeld om toe te voegen.",
+ "lists.app.share.added": "Toegevoegd aan {name}",
+ "lists.app.recognised": "Wordt herkend als",
+ "lists.app.note.edit": "Notities bewerken",
+ "lists.app.reading": "De pagina wordt gelezen",
+ "lists.app.expand": "Uitklappen",
+ "lists.app.collapse": "Inklappen",
+ "lists.app.removed": "Verwijderd: {name}",
+ "lists.app.stage": "{status}: {title}",
+ "lists.app.round": "Afgerond: {name}"
+}
