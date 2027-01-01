@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">S-Base</string>
+    <string name="shortcut_task">Taak toevoegen</string>
+    <string name="shortcut_workout">Workout starten</string>
+    <string name="shortcut_list">Lijstjes</string>
+    <string name="shortcut_finance">Financiën</string>
+    <string name="tile_task">Nieuwe taak</string>
+    <string name="widget_todo">Taken</string>
+    <string name="widget_todo_detail">Je open taken, af te vinken vanaf je beginscherm</string>
+    <color name="ic_background">#111111</color>
+    <color name="black">#000000</color>
+
+    <style name="Theme.SBase" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:colorAccent">#00E3A4</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+    <style name="Theme.SBase.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.SBase</item>
+    </style>
+</resources>

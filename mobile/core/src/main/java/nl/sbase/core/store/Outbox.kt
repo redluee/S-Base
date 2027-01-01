@@ -77,7 +77,7 @@ class Outbox(private val api: Api, private val store: Store) {
             settled -> null.also { store.settle(item, JsonNull) }
             error.isGate || error.key == ApiException.USER_CHANGED -> Result.Blocked.also { store.putBack(item, attempted = false) }
             error.status == 500 && item.row.attempts >= MAX_SERVER_ERRORS -> null.also { store.refuse(item, error) }
-            error.mayPassLater -> Result.Later.also { store.putBack(item, attempted = true) }
+            error.mayPassLater -> Result.Later.also { store.putBack(item, attempted = !error.neverSent) }
             else -> null.also { store.refuse(item, error) }
         }
     }

@@ -1,6 +1,7 @@
 package nl.sbase.core
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
@@ -169,5 +170,31 @@ class StoreTest {
         val state = withTimeout(5_000) { store.watch(rows).first { it.data != null } }
         assertEquals("new", state.data!!.single().title)
         assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `a new row is never shown twice while it is accepted`() = runBlocking {
+        server.answer = { json("""[{"id":1,"title":"a"}]""") }
+        store.refresh(rows)
+        server.answer = { if (it.method == "POST") json("""{"id":10}""") else json("{}", 503) }
+        val seen = java.util.concurrent.CopyOnWriteArrayList<List<Row>>()
+        val watching = launch(kotlinx.coroutines.Dispatchers.Default) { store.watch(rows).collect { state -> state.data?.let(seen::add) } }
+        repeat(20) {
+            store.submit(add("b"))
+            outbox.flush()
+        }
+        watching.cancel()
+        assertTrue(seen.zipWithNext().all { (before, after) -> after.size >= before.size })
+    }
+
+    @Test
+    fun `without a connection a change can still be taken back and typing keeps merging`() = runBlocking {
+        server.close()
+        val saved = store.submit(rename(1, "a", "t1"))
+        assertEquals(Outbox.Result.Later, outbox.flush())
+        store.submit(rename(1, "ab", "t1"))
+        assertEquals(1, store.pending.value.size)
+        assertTrue(store.withdraw(store.pending.value.single().change.key))
+        assertFalse(store.withdraw(saved.key))
     }
 }

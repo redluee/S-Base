@@ -30,7 +30,7 @@ data class Change(
     val args: JsonObject? = null,
     /** The temporary id of the row that this creates, see [Ids.next]. */
     val newId: Long? = null,
-    /** Where the answer holds the real id, with dots for nesting. */
+    /** Where the answer holds the real id, with dots for nesting and numbers for places in a list. */
     val idField: String = "id",
     /** Sent as a multipart form instead of [body]. */
     val file: LocalFile? = null,
@@ -94,7 +94,9 @@ fun JsonObject.double(name: String): Double? = (this[name] as? JsonPrimitive)?.d
 fun JsonObject.bool(name: String): Boolean? = (this[name] as? JsonPrimitive)?.booleanOrNull
 
 internal fun JsonElement.at(field: String): JsonElement? =
-    field.split('.').fold<String, JsonElement?>(this) { element, name -> (element as? JsonObject)?.get(name) }
+    field.split('.').fold<String, JsonElement?>(this) { element, name ->
+        if (element is JsonArray) name.toIntOrNull()?.let(element::getOrNull) else (element as? JsonObject)?.get(name)
+    }
 
 /** Real values for what was temporary: ids as text, and file tokens. */
 internal fun Change.resolved(known: Map<String, String>): Change {

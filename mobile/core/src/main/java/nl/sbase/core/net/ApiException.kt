@@ -9,7 +9,13 @@ import nl.sbase.core.text.Lang
 import nl.sbase.core.text.t
 
 /** A request that did not succeed. [key] is a text key of the backend; [message] is ready to show. */
-class ApiException(val key: String, val status: Int, val data: JsonObject? = null) :
+class ApiException(
+    val key: String,
+    val status: Int,
+    val data: JsonObject? = null,
+    /** There was no connection at all, so the server certainly never saw the request. */
+    val neverSent: Boolean = false,
+) :
     IOException(if (Lang.has(key)) t(key, *paramsOf(data)) else t("common.serverError")) {
 
     /** The server was not reached, so nothing is known about the request. */

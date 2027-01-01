@@ -47,7 +47,13 @@ class Store(
     private val work: CoroutineDispatcher = Dispatchers.Default,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private class Base<T>(val value: T?, val fetchedAt: Long?, val loaded: Boolean)
+    private class Base<T>(
+        val value: T?,
+        val fetchedAt: Long?,
+        val loaded: Boolean,
+        /** Changes that are part of [value] but may still be in the queue for a moment. */
+        val applied: Set<Long> = emptySet(),
+    )
 
     private class Entry<T : Any>(val owner: String, val doc: Doc<T>) {
         val base = MutableStateFlow(Base<T>(null, null, false))
@@ -116,7 +122,7 @@ class Store(
             if (!isFresh(entry)) scope.launch { refresh(doc) }
             emitAll(
                 combine(entry.base, queue, entry.refreshing, entry.error) { base, changes, refreshing, error ->
-                    DocState(shown(doc, base.value, changes), base.loaded, refreshing, base.fetchedAt, error)
+                    DocState(shown(doc, base, changes), base.loaded, refreshing, base.fetchedAt, error)
                 },
             )
         } finally {
@@ -132,11 +138,14 @@ class Store(
         if (!Ids.isTemporary(id)) kotlinx.coroutines.flow.flowOf(id)
         else known.map { it[id.toString()]?.toLongOrNull() ?: id }.distinctUntilChanged()
 
+    /** Like [realId] for ids that are text. Their temporary value is `Ids.next().toString()`, learned with [Change.learn]. */
+    fun realKey(id: String): Flow<String> = known.map { it[id] ?: id }.distinctUntilChanged()
+
     fun currentId(id: Long): Long = known.value[id.toString()]?.toLongOrNull() ?: id
 
-    private fun <T : Any> shown(doc: Doc<T>, base: T?, changes: List<Pending>): T? =
-        changes.fold(base) { value, item ->
-            if (item.isRefused || !doc.cares(item.change.module)) value else reduced(doc, value, item.change)
+    private fun <T : Any> shown(doc: Doc<T>, base: Base<T>, changes: List<Pending>): T? =
+        changes.fold(base.value) { value, item ->
+            if (item.isRefused || item.row.seq in base.applied || !doc.cares(item.change.module)) value else reduced(doc, value, item.change)
         }
 
     private fun <T : Any> Doc<T>.cares(module: String) = module in modules || ANY in modules
@@ -155,7 +164,7 @@ class Store(
     suspend fun <T : Any> peek(doc: Doc<T>): T? {
         val entry = entry(doc)
         entry.load()
-        return withContext(work) { shown(doc, entry.base.value.value, queue.value) }
+        return withContext(work) { shown(doc, entry.base.value, queue.value) }
     }
 
     /** Asks the server again. Gives the failure, or null when it worked. */
@@ -224,7 +233,7 @@ class Store(
         }
     }
 
-    private fun <T : Any> markStale(entry: Entry<T>) = entry.base.update { Base(it.value, 0, it.loaded) }
+    private fun <T : Any> markStale(entry: Entry<T>) = entry.base.update { Base(it.value, 0, it.loaded, it.applied) }
 
     /** After an action on the live server: what belongs to [module] is asked again. */
     fun invalidate(module: String) {
@@ -373,11 +382,11 @@ class Store(
                 .map { (before, after) -> Pending(before.row.copy(change = encoded(after)), after) }
             if (current) {
                 val accepted = item.change.resolved(learned).copy(answer = answer)
-                for (entry in entries.values) entry.accept(accepted)
+                known.update { it + learned }
+                for (entry in entries.values) entry.accept(accepted, item.row.seq)
             }
             dao.settle(item.row, rows, others.map { it.row })
             if (current) {
-                known.update { it + learned }
                 val changed = others.associateBy { it.row.seq }
                 queue.update { all -> all.mapNotNull { if (it.row.seq == item.row.seq) null else changed[it.row.seq] ?: it } }
             }
@@ -385,12 +394,12 @@ class Store(
         }
     }
 
-    private suspend fun <T : Any> Entry<T>.accept(change: Change) {
+    private suspend fun <T : Any> Entry<T>.accept(change: Change, seq: Long) {
         if (!doc.cares(change.module) || !base.value.loaded) return
         val before = base.value
         val after = withContext(work) { reduced(doc, before.value, change) }
+        base.value = Base(after, before.fetchedAt ?: 0, true, setOf(seq))
         if (after == before.value) return
-        base.value = Base(after, before.fetchedAt ?: 0, true)
         if (after != null) withContext(work) { save(owner, doc, AppJson.encodeToJsonElement(doc.serializer, after)) }
     }
 

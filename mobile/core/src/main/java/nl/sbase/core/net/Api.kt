@@ -82,6 +82,7 @@ class Api(val session: Session, private val io: CoroutineDispatcher = Dispatcher
         val cookies = buildList {
             credentials.sessionId?.let { add("$SESSION_COOKIE=$it") }
             credentials.accessCookie?.let { add("$ACCESS_COOKIE=$it") }
+            if (credentials.accessExtras.isNotEmpty()) add(credentials.accessExtras)
         }
         if (cookies.isNotEmpty() && request.header("Cookie") == null) builder.header("Cookie", cookies.joinToString("; "))
         if (credentials.hasServiceToken) {
@@ -114,8 +115,9 @@ class Api(val session: Session, private val io: CoroutineDispatcher = Dispatcher
             client.newCall(request).await()
         } catch (error: ApiException) {
             throw error
-        } catch (_: IOException) {
-            throw ApiException(ApiException.OFFLINE, 0)
+        } catch (error: IOException) {
+            val neverSent = error is java.net.UnknownHostException || error is java.net.ConnectException
+            throw ApiException(ApiException.OFFLINE, 0, neverSent = neverSent)
         }
     }
 
@@ -243,10 +245,28 @@ class Api(val session: Session, private val io: CoroutineDispatcher = Dispatcher
         val request = Request.Builder().url("$server/api/auth/cf-exchange?redirect=/dashboard").build()
         val response = execute(request)
         val started = Cookie.parseAll(request.url, response.headers).any { it.name == SESSION_COOKIE && it.value.isNotEmpty() }
-        val failure = if (response.isRedirect) accessRedirect(response) else failureOf(response)
+        val failure = when {
+            response.isRedirect -> accessRedirect(response)
+            response.code == 403 && !isAccessPage(response) -> ApiException("app.noAccountForLogin", 403)
+            else -> failureOf(response)
+        }
         response.close()
         if (failure?.isGate == true) throw closingAccess(failure)
+        if (failure?.key == "app.noAccountForLogin") throw failure
         return if (started) me() else null
+    }
+
+    private fun isAccessPage(response: Response): Boolean {
+        val text = runCatching { response.peekBody(MAX_ERROR_BYTES).string() }.getOrDefault("")
+        return "cloudflareaccess" in text || "cdn-cgi/access" in text || "Cloudflare Access" in text
+    }
+
+    /** What is at this address: null when S-Base answers, which then only needs a login. */
+    suspend fun probe(): ApiException? {
+        val response = execute(Request.Builder().url(url("/auth/me")).build())
+        val failure = failureOf(response)
+        response.close()
+        return if (failure != null && failure.status == 401 && !failure.isGate) null else failure
     }
 
     suspend fun me(): Account {

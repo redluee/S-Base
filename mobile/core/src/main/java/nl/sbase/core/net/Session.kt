@@ -75,6 +75,8 @@ data class Credentials(
     val sessionId: String? = null,
     /** The `CF_Authorization` cookie of Cloudflare Access. */
     val accessCookie: String? = null,
+    /** Other cookies that Cloudflare set next to it, ready for the `Cookie` header. */
+    val accessExtras: String = "",
     val serviceId: String = "",
     val serviceSecret: String = "",
     val username: String? = null,

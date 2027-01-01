@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_add"
+        android:shortcutId="task"
+        android:shortcutShortLabel="@string/shortcut_task">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="sbase://open/todo?add=1"
+            android:targetClass="nl.sbase.app.MainActivity"
+            android:targetPackage="nl.sbase.app" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_dumbbell"
+        android:shortcutId="workout"
+        android:shortcutShortLabel="@string/shortcut_workout">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="sbase://open/workouts"
+            android:targetClass="nl.sbase.app.MainActivity"
+            android:targetPackage="nl.sbase.app" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_list"
+        android:shortcutId="list"
+        android:shortcutShortLabel="@string/shortcut_list">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="sbase://open/lists"
+            android:targetClass="nl.sbase.app.MainActivity"
+            android:targetPackage="nl.sbase.app" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_wallet"
+        android:shortcutId="finance"
+        android:shortcutShortLabel="@string/shortcut_finance">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="sbase://open/finance"
+            android:targetClass="nl.sbase.app.MainActivity"
+            android:targetPackage="nl.sbase.app" />
+    </shortcut>
+</shortcuts>
