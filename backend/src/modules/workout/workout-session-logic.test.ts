@@ -19,6 +19,21 @@ describe("workout session, metric and exercise logic", () => {
     workout = new WorkoutService();
   });
 
+  describe("start time", () => {
+    it("keeps the time a workout was started without a connection, but never one in the future", async () => {
+      const cookie = await login("admin", "admin");
+      const start = async (startedAt?: string) =>
+        call(cookie, "POST", "/api/workouts/sessions", { force: true, startedAt });
+      const past = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+      const kept = (await (await start(past)).json()) as { startedAt: string };
+      expect(kept.startedAt).toBe(past);
+      const future = new Date(Date.now() + 3600 * 1000).toISOString();
+      const clamped = (await (await start(future)).json()) as { startedAt: string };
+      expect(Date.parse(clamped.startedAt)).toBeLessThanOrEqual(Date.now());
+      expect((await start("yesterday")).status).toBe(400);
+    });
+  });
+
   describe("BIZ-01 template defaults follow the exercise, not the position", () => {
     it("keeps rest timers and flags attached to the exercise after a swap", () => {
       const template = workout.templates.create(adminId, {

@@ -46,7 +46,8 @@ export const workoutRoutes = new Elysia()
       )
       .post(
         "/sessions",
-        ({ body, userId }) => workout.sessions.create(userId, body?.templateId || undefined, body?.force === true),
+        ({ body, userId }) =>
+          workout.sessions.create(userId, body?.templateId || undefined, body?.force === true, body?.startedAt),
         { body: sessionCreateBody },
       )
       .patch("/sessions/:id", ({ params: { id }, body, userId }) => workout.sessions.update(id, userId, body), {

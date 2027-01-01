@@ -24,7 +24,8 @@ export class WorkoutSessions {
     return this.reader.get(id, userId);
   }
 
-  create(userId: number, templateId?: number, force = false) {
+  create(userId: number, templateId?: number, force = false, startedAt?: string | null) {
+    if (startedAt !== undefined && startedAt !== null) requireDateTime(startedAt);
     if (templateId !== undefined) requireId(templateId, "workout.invalidId");
     this.cleanupEmpty(userId);
     if (!force) {
@@ -68,7 +69,7 @@ export class WorkoutSessions {
           userId,
           templateId: validTemplateId ?? null,
           name: sessionName,
-          startedAt: new Date().toISOString(),
+          startedAt: new Date(Math.min(startedAt ? Date.parse(startedAt) : Date.now(), Date.now())).toISOString(),
         })
         .returning()
         .get();

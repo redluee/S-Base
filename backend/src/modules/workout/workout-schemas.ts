@@ -68,7 +68,7 @@ export const sessionUpdateBody = t.Object({
 });
 
 export const sessionCreateBody = t.Optional(
-  t.Nullable(t.Object({ templateId: maybe(t.Number()), force: maybe(t.Boolean()) })),
+  t.Nullable(t.Object({ templateId: maybe(t.Number()), force: maybe(t.Boolean()), startedAt: maybe(t.String()) })),
 );
 
 export const sessionCompleteBody = t.Optional(t.Nullable(t.Object({ completedAt: maybe(t.String()) })));
