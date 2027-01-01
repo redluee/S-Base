@@ -50,6 +50,10 @@ Backend routes and frontend views are structured around discrete domain modules:
 
 - **Dashboard** (no permission of its own): the start page. `backend/src/modules/dashboard/` composes the module services into one `GET /api/dashboard` with a small glance per module the user may open; a failing module is left out, never fatal. `frontend/src/app/dashboard/` renders the greeting, attention signals, bento tiles (`tile-layout.ts`; order, sizes and visibility are saved per user through `/api/dashboard/layout`, shared rules in `backend/src/shared/dashboard.ts`), and the ⌘K menu (`shortcuts.ts`). The todo tile has a plus button (`tile-add-task.tsx`) that opens the todo quick-add sheet (`dashboard-quick-add.tsx`). The workout tile marks each day as workout, sport, both or rest (`week-dots.tsx`); its sport button logs the last used sport for today and its dots open a sheet for other sports, the last seven days and the user's own sport list (`components/sports/sport-sheet.tsx`). Sports live in `sport_activities`, apart from workout sessions, so they never count towards volume or records. A new module adds an entry in `DASHBOARD_MODULES`, a glance, a case in `tile-content.tsx`, a glyph in `components/module-icon.tsx` and an identity colour (see "Module identity" in `DESIGN.md`).
 
+## Android app
+
+`mobile/` is the native app for every module (Kotlin, Compose), with its own `mobile/AGENTS.md` and `mobile/README.md`. It uses the same API as the web app and works offline through stored documents and an outbox. An API change must keep working for the installed app. Every write may carry an `Idempotency-Key`; `backend/src/utils/idempotency.ts` answers a repeated one from `handled_requests` without carrying it out again. After changing a lang file run `bun run scripts/mobile-lang.ts`. `android/` is the separate photo backup app.
+
 ## Environments & Infrastructure
 
 - **Development (`dev`)**: Local environment running via `bun run dev`. Authentication is tested via session cookies with seed users or dev headers.

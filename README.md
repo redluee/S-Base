@@ -51,6 +51,10 @@ Seeded users (development only): `admin` / `admin` and `tester` / `tester`.
 | `bun run db:user` | User management CLI (create, pause, edit permissions) |
 | `bun run --cwd backend db:generate` | Generate a Drizzle migration after a schema change |
 
+### Android
+
+The native app is in `mobile/` (see `mobile/README.md`); the photo backup app is in `android/`.
+
 ## Production
 
 Production runs on a Linux server (Fedora) behind `cloudflared` (Cloudflare Access / Tunnel). Only the Next.js frontend is exposed through the tunnel. The backend listens on every interface, because n8n reads the minor snapshot from its container through the Docker host address (`172.17.0.1:3001`, see `docs/n8n/README.md`). Block port `3001` for other machines in the firewall. `HOST=127.0.0.1` closes it off completely, but also stops n8n from publishing the minor site.
