@@ -33,6 +33,7 @@ open class TransferJobService : JobService() {
             val throttle = Throttle()
             val result = app.runner.run(
                 manualOnly = manualOnly,
+                force = true,
                 onProgress = { if (throttle.ready()) Notifications.update(this@TransferJobService, it) },
             )
             if (!manualOnly) app.scheduler.followUpVideos()

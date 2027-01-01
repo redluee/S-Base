@@ -252,6 +252,7 @@ fun AppRoot(model: AppViewModel) {
                         wifiOnly = model::setWifiOnly,
                         videosOnMobile = model::setVideosOnMobile,
                         chargingOnly = model::setChargingOnly,
+                        pauseOnPowerSave = model::setPauseOnPowerSave,
                         includeVideos = model::setIncludeVideos,
                         location = { if (state.device.location) context.appSettings() else allow() },
                         notifications = { if (state.device.notifications) context.appSettings() else allow() },

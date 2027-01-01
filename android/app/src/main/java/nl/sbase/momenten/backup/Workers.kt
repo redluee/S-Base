@@ -16,10 +16,12 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         val throttle = Throttle()
         val result = applicationContext.app.runner.run(
+            force = inputData.getBoolean(FORCE, false),
             onWork = ::goForeground,
             onProgress = { if (throttle.ready()) Notifications.update(applicationContext, it) },
         )
         applicationContext.app.scheduler.followUpVideos()
+        if (result?.stopped == StopReason.PAUSED) applicationContext.app.scheduler.followUpPowerSave()
         return if (result.shouldRetry()) Result.retry() else Result.success()
     }
 
@@ -39,6 +41,11 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         Notifications.progress(applicationContext, applicationContext.app.runner.progress.value),
         ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
     )
+
+    companion object {
+        /** Input: the owner pressed the button, so battery saver does not hold the run. */
+        const val FORCE = "force"
+    }
 }
 
 /** Hand-picked files when a user-initiated job is not available. */

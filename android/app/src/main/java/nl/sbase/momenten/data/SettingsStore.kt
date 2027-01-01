@@ -21,6 +21,7 @@ data class Settings(
     val wifiOnly: Boolean = true,
     val videosOnMobile: Boolean = false,
     val chargingOnly: Boolean = false,
+    val pauseOnPowerSave: Boolean = false,
     val includeVideos: Boolean = true,
     val onboarded: Boolean = false,
     val needsPairing: Boolean = false,
@@ -47,6 +48,7 @@ class SettingsStore(private val context: Context, private val box: SecretBox = S
         wifiOnly = p[WIFI_ONLY] ?: true,
         videosOnMobile = p[VIDEOS_MOBILE] ?: false,
         chargingOnly = p[CHARGING_ONLY] ?: false,
+        pauseOnPowerSave = p[PAUSE_ON_POWER_SAVE] ?: false,
         includeVideos = p[INCLUDE_VIDEOS] ?: true,
         onboarded = p[ONBOARDED] ?: false,
         needsPairing = p[NEEDS_PAIRING] ?: false,
@@ -83,6 +85,7 @@ class SettingsStore(private val context: Context, private val box: SecretBox = S
     suspend fun setWifiOnly(value: Boolean) = edit { it[WIFI_ONLY] = value }
     suspend fun setVideosOnMobile(value: Boolean) = edit { it[VIDEOS_MOBILE] = value }
     suspend fun setChargingOnly(value: Boolean) = edit { it[CHARGING_ONLY] = value }
+    suspend fun setPauseOnPowerSave(value: Boolean) = edit { it[PAUSE_ON_POWER_SAVE] = value }
     suspend fun setIncludeVideos(value: Boolean) = edit { it[INCLUDE_VIDEOS] = value }
     suspend fun setOnboarded() = edit { it[ONBOARDED] = true }
     suspend fun setNeedsPairing() = edit { it[NEEDS_PAIRING] = true }
@@ -102,6 +105,7 @@ class SettingsStore(private val context: Context, private val box: SecretBox = S
         val WIFI_ONLY = booleanPreferencesKey("wifiOnly")
         val VIDEOS_MOBILE = booleanPreferencesKey("videosOnMobile")
         val CHARGING_ONLY = booleanPreferencesKey("chargingOnly")
+        val PAUSE_ON_POWER_SAVE = booleanPreferencesKey("pauseOnPowerSave")
         val INCLUDE_VIDEOS = booleanPreferencesKey("includeVideos")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val NEEDS_PAIRING = booleanPreferencesKey("needsPairing")

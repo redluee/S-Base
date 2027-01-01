@@ -24,7 +24,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.sbase.momenten.R
 import nl.sbase.momenten.app
+import nl.sbase.momenten.backup.isPowerSave
 import nl.sbase.momenten.backup.isUnmetered
+import nl.sbase.momenten.backup.powerSaveChanges
 import nl.sbase.momenten.core.ManualSummary
 import nl.sbase.momenten.data.ManualEntity
 import nl.sbase.momenten.data.ManualState
@@ -129,6 +131,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         connectivity.registerDefaultNetworkCallback(networkCallback)
+        viewModelScope.launch { app.powerSaveChanges().collect { readDevice() } }
     }
 
     override fun onCleared() {
@@ -147,6 +150,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             online = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
             unmetered = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true,
             charging = context.getSystemService(BatteryManager::class.java).isCharging,
+            powerSave = context.isPowerSave(),
         )
     }
 
@@ -170,6 +174,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setWifiOnly(value: Boolean) = schedule { app.settings.setWifiOnly(value) }
     fun setVideosOnMobile(value: Boolean) = schedule { app.settings.setVideosOnMobile(value) }
     fun setChargingOnly(value: Boolean) = schedule { app.settings.setChargingOnly(value) }
+    fun setPauseOnPowerSave(value: Boolean) = schedule { app.settings.setPauseOnPowerSave(value) }
     fun setIncludeVideos(value: Boolean) = schedule { app.settings.setIncludeVideos(value) }
 
     fun setFolder(id: Long, enabled: Boolean, onlyNew: Boolean = false) {

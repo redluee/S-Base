@@ -1,5 +1,6 @@
 package nl.sbase.momenten.ui
 
+import nl.sbase.momenten.backup.heldByPowerSave
 import nl.sbase.momenten.core.ManualSummary
 import nl.sbase.momenten.data.Counts
 import nl.sbase.momenten.data.MediaAccess
@@ -31,6 +32,7 @@ data class Device(
     val online: Boolean = true,
     val unmetered: Boolean = true,
     val charging: Boolean = false,
+    val powerSave: Boolean = false,
 )
 
 data class UiState(
@@ -46,7 +48,7 @@ data class UiState(
 )
 
 enum class Headline {
-    REPAIR, NO_ACCESS, NO_FOLDER, RUNNING, OFFLINE, WAITING_WIFI, WAITING_CHARGER,
+    REPAIR, NO_ACCESS, NO_FOLDER, RUNNING, OFFLINE, WAITING_WIFI, WAITING_CHARGER, WAITING_POWER_SAVE,
     ACCESS_LOGIN, INSECURE, STORAGE_FULL, STORAGE_UNAVAILABLE, UNREACHABLE, FAILED, PENDING, SAFE
 }
 
@@ -67,6 +69,7 @@ fun headline(state: UiState): Headline {
         waiting && !device.online -> Headline.OFFLINE
         waiting && !device.unmetered && waitsForWifi(state) -> Headline.WAITING_WIFI
         waiting && settings.chargingOnly && !device.charging -> Headline.WAITING_CHARGER
+        waiting && heldByPowerSave(settings, device.powerSave) -> Headline.WAITING_POWER_SAVE
         settings.lastProblem == StopReason.NETWORK.name || settings.lastProblem == StopReason.SERVER.name ->
             Headline.UNREACHABLE
         waiting -> Headline.PENDING

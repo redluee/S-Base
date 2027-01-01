@@ -160,7 +160,8 @@ private fun CurrentFile(state: UiState) {
 private fun heroIcon(headline: Headline) = when (headline) {
     Headline.SAFE -> Icons.cloudDone
     Headline.RUNNING, Headline.PENDING -> Icons.cloudUp
-    Headline.WAITING_WIFI, Headline.WAITING_CHARGER, Headline.OFFLINE, Headline.NO_FOLDER -> Icons.cloudPause
+    Headline.WAITING_WIFI, Headline.WAITING_CHARGER, Headline.WAITING_POWER_SAVE, Headline.OFFLINE,
+    Headline.NO_FOLDER -> Icons.cloudPause
     else -> Icons.cloudAlert
 }
 
@@ -172,6 +173,7 @@ private fun title(headline: Headline) = when (headline) {
     Headline.OFFLINE -> R.string.status_offline
     Headline.WAITING_WIFI -> R.string.status_wifi
     Headline.WAITING_CHARGER -> R.string.status_charger
+    Headline.WAITING_POWER_SAVE -> R.string.status_power_save
     Headline.ACCESS_LOGIN -> R.string.status_access_login
     Headline.INSECURE -> R.string.status_insecure
     Headline.STORAGE_FULL -> R.string.status_storage_full

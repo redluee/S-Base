@@ -46,14 +46,18 @@ class BackupRunner(private val context: Context) {
     /** Not null while a run is working. */
     val progress = state.asStateFlow()
 
-    /** With [manualOnly] the automatic backup (and its rules) is left alone. Returns null when not paired. */
+    /**
+     * With [manualOnly] the automatic backup (and its rules) is left alone. With [force] the owner asked for the
+     * backup, so it also runs in battery saver. Returns null when not paired.
+     */
     suspend fun run(
         manualOnly: Boolean = false,
+        force: Boolean = false,
         onWork: suspend () -> Unit = {},
         onProgress: (Progress) -> Unit = {},
     ): RunResult? = lock.withLock {
         try {
-            work(manualOnly, onWork, onProgress)
+            work(manualOnly, force, onWork, onProgress)
         } finally {
             state.value = null
         }
@@ -61,6 +65,7 @@ class BackupRunner(private val context: Context) {
 
     private suspend fun work(
         manualOnly: Boolean,
+        force: Boolean,
         onWork: suspend () -> Unit,
         onProgress: (Progress) -> Unit,
     ): RunResult? {
@@ -113,25 +118,32 @@ class BackupRunner(private val context: Context) {
             app.library.sync()
             app.dao.requeueFailed(MAX_ATTEMPTS)
             val videos = { mayUpload(settings, context.isUnmetered(), video = true) }
+            val held = { !force && heldByPowerSave(settings, context.isPowerSave()) }
             val total = app.dao.pendingCount(videos())
-            if (total > 0) {
+            val waits = total > 0 && held()
+            if (total > 0 && !waits) {
                 state.value = Progress(0, total)
                 announce()
             }
             val folders = app.dao.folderList().associate { it.bucketId to it.name }
-            result = BackupEngine(
+            val engine = BackupEngine(
                 api = api,
                 store = app.dao,
                 files = app.library,
                 folders = folders,
                 uploader = uploader,
                 includeVideos = videos,
-                allowed = { mayUpload(settings, context.isUnmetered(), it) },
+                allowed = { !held() && mayUpload(settings, context.isUnmetered(), it) },
                 onProgress = { done, count, item, sent ->
                     publish(Progress(done, count, item.name, mediaUri(item).toString(), sent, item.hashedSize))
                 },
                 between = ::drainManual,
-            ).run(total)
+            )
+            result = if (waits) {
+                RunResult(0, 0, stoppedBy { drainManual() } ?: StopReason.PAUSED)
+            } else {
+                engine.run(total)
+            }
         }
 
         // A manual-only run says nothing about the backup, except for problems that block both.

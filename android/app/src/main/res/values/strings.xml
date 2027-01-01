@@ -47,6 +47,7 @@
     <string name="status_offline">Geen internet</string>
     <string name="status_wifi">Wacht op wifi</string>
     <string name="status_charger">Wacht op de oplader</string>
+    <string name="status_power_save">Batterijbesparing staat aan</string>
     <string name="status_access_login">Aanmelden geblokkeerd</string>
     <string name="status_insecure">Onveilig adres</string>
     <string name="status_storage_full">Server is vol</string>
@@ -133,6 +134,8 @@
     <string name="videos_mobile_detail">Video’s verbruiken veel van je bundel</string>
     <string name="charging_only">Alleen tijdens opladen</string>
     <string name="charging_only_detail">Nieuwe foto’s wachten tot je oplaadt</string>
+    <string name="pause_power_save">Niet tijdens batterijbesparing</string>
+    <string name="pause_power_save_detail">Nieuwe foto’s wachten tot batterijbesparing uit staat</string>
     <string name="include_videos">Video’s meenemen</string>
     <string name="include_videos_detail">In originele kwaliteit</string>
     <string name="keep_location">Locatie bewaren</string>

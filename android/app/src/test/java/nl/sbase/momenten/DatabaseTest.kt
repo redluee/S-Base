@@ -72,6 +72,13 @@ class DatabaseTest {
         assertEquals(Headline.PENDING, headline(base))
         assertEquals(Headline.WAITING_WIFI, headline(base.copy(device = base.device.copy(unmetered = false))))
         assertEquals(Headline.WAITING_CHARGER, headline(base.copy(settings = base.settings.copy(chargingOnly = true))))
+        val saving = base.copy(device = base.device.copy(powerSave = true))
+        assertEquals(Headline.PENDING, headline(saving))
+        assertEquals(
+            Headline.WAITING_POWER_SAVE,
+            headline(saving.copy(settings = base.settings.copy(pauseOnPowerSave = true))),
+        )
+        assertEquals(Headline.PENDING, headline(base.copy(settings = base.settings.copy(pauseOnPowerSave = true))))
         assertEquals(Headline.REPAIR, headline(base.copy(settings = base.settings.copy(needsPairing = true))))
         assertEquals(Headline.STORAGE_FULL, headline(base.copy(settings = base.settings.copy(lastProblem = "STORAGE_FULL"))))
         assertEquals(Headline.SAFE, headline(base.copy(counts = Counts(1, 0, 0, 0))))

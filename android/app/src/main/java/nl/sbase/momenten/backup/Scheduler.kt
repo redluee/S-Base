@@ -17,6 +17,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
+import androidx.work.workDataOf
 import kotlinx.coroutines.flow.first
 import nl.sbase.momenten.app
 import nl.sbase.momenten.data.Settings
@@ -40,8 +41,18 @@ class Scheduler(private val context: Context) {
         periodic(settings, delayHours = 0)
         watchMedia(rearm = false)
         // Waiting work still carries the old constraints.
+        restartWaiting()
+    }
+
+    private suspend fun restartWaiting() {
         if (states(AUTO).any { it == WorkInfo.State.ENQUEUED }) work.cancelUniqueWork(AUTO).await()
         backupSoon()
+    }
+
+    /** Battery saver went off: start what it held back now, not when the next retry is due. */
+    suspend fun powerSaveEnded() {
+        val settings = context.app.settings.current()
+        if (settings.onboarded && settings.pauseOnPowerSave) restartWaiting()
     }
 
     private fun periodic(settings: Settings, delayHours: Long) {
@@ -89,7 +100,20 @@ class Scheduler(private val context: Context) {
         work.enqueueUniqueWork(VIDEOS, ExistingWorkPolicy.KEEP, request)
     }
 
-    /** The button. Starts now (still respecting Wi-Fi only), also when not charging. */
+    /**
+     * Battery saver is no work constraint, and Android does not wake the app when it goes off. It does go off when
+     * the phone is plugged in, so try again then; until that time the retries of the held run cover it.
+     */
+    suspend fun followUpPowerSave() {
+        val settings = context.app.settings.current()
+        if (!settings.paired || !heldByPowerSave(settings, context.isPowerSave())) return
+        val request = OneTimeWorkRequestBuilder<BackupWorker>()
+            .setConstraints(constraints(settings.copy(chargingOnly = true)))
+            .build()
+        work.enqueueUniqueWork(POWER_SAVE, ExistingWorkPolicy.KEEP, request)
+    }
+
+    /** The button. Starts now (still respecting Wi-Fi only), also when not charging or in battery saver. */
     suspend fun backupNow() {
         val settings = context.app.settings.current()
         // A busy run re-reads the queue, so it takes retried files along.
@@ -110,6 +134,7 @@ class Scheduler(private val context: Context) {
                     .setRequiredNetworkType(if (settings.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
                     .build(),
             )
+            .setInputData(workDataOf(BackupWorker.FORCE to true))
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .build()
         work.enqueueUniqueWork(MANUAL, ExistingWorkPolicy.KEEP, request)
@@ -156,7 +181,7 @@ class Scheduler(private val context: Context) {
     /** Stops the current run; new photos and the periodic check start one again later. */
     suspend fun stopRun() {
         context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
-        listOf(MANUAL, VIDEOS, AUTO, PERIODIC).forEach { work.cancelUniqueWork(it).await() }
+        listOf(MANUAL, VIDEOS, POWER_SAVE, AUTO, PERIODIC).forEach { work.cancelUniqueWork(it).await() }
         val settings = context.app.settings.current()
         if (settings.paired) periodic(settings, delayHours = PERIOD_HOURS)
     }
@@ -164,7 +189,7 @@ class Scheduler(private val context: Context) {
     private suspend fun stopAll() {
         context.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
         cancelManual()
-        listOf(PERIODIC, TRIGGER, AUTO, VIDEOS, MANUAL).forEach { work.cancelUniqueWork(it).await() }
+        listOf(PERIODIC, TRIGGER, AUTO, VIDEOS, POWER_SAVE, MANUAL).forEach { work.cancelUniqueWork(it).await() }
     }
 
     private suspend fun states(name: String): List<WorkInfo.State> =
@@ -175,6 +200,7 @@ class Scheduler(private val context: Context) {
         const val TRIGGER = "backup-new-media"
         const val AUTO = "backup"
         const val VIDEOS = "backup-videos"
+        const val POWER_SAVE = "backup-power-save"
         const val MANUAL = "backup-now"
         const val PERIOD_HOURS = 6L
         const val PICKED = "manual-upload"

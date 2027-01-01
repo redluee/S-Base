@@ -25,6 +25,7 @@ data class SettingsActions(
     val wifiOnly: (Boolean) -> Unit = {},
     val videosOnMobile: (Boolean) -> Unit = {},
     val chargingOnly: (Boolean) -> Unit = {},
+    val pauseOnPowerSave: (Boolean) -> Unit = {},
     val includeVideos: (Boolean) -> Unit = {},
     val location: () -> Unit = {},
     val notifications: () -> Unit = {},
@@ -59,6 +60,12 @@ fun SettingsScreen(state: UiState, actions: SettingsActions, modifier: Modifier 
                 stringResource(R.string.charging_only_detail),
                 settings.chargingOnly,
                 onChange = actions.chargingOnly,
+            )
+            SwitchRow(
+                stringResource(R.string.pause_power_save),
+                stringResource(R.string.pause_power_save_detail),
+                settings.pauseOnPowerSave,
+                onChange = actions.pauseOnPowerSave,
             )
             SwitchRow(
                 stringResource(R.string.include_videos),
