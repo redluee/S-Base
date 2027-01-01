@@ -107,10 +107,13 @@ class StoreTest {
         val id = Ids.next()
         store.submit(add("a", id))
         store.submit(rename(id, "b"))
-        assertEquals("b", store.peek(row(id))?.title)
-        server.answer = { if (it.method == "POST") json("""{"id":10}""") else json("{}", 503) }
+        store.submit(rename(id, "c"))
+        assertEquals("c", store.watchById(id, ::row).first { it.data != null }.data?.title)
+        var renames = 0
+        server.answer = { if (it.method == "POST") json("""{"id":10}""") else if (it.method == "PATCH" && renames++ == 0) json("{}") else json("{}", 503) }
         outbox.flush()
-        assertEquals(Row(10, "b"), store.peek(row(store.currentId(id))))
+        assertEquals(1, store.pending.value.size)
+        assertEquals(Row(10, "c"), store.peek(row(store.currentId(id))))
     }
 
     @Test

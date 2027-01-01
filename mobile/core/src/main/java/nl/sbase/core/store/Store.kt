@@ -65,6 +65,9 @@ class Store(
     }
 
     private val entries = ConcurrentHashMap<String, Entry<*>>()
+
+    /** How to get from a document with a temporary id to the real one. */
+    private val makers = ConcurrentHashMap<String, Pair<Long, (Long) -> Doc<*>>>()
     private val queue = MutableStateFlow<List<Pending>>(emptyList())
     private val known = MutableStateFlow<Map<String, String>>(emptyMap())
     private val epochs = ConcurrentHashMap<String, AtomicInteger>()
@@ -88,6 +91,7 @@ class Store(
         if (newOwner == owner) return@withLock
         owner = newOwner
         entries.clear()
+        makers.clear()
         queue.value = if (newOwner == null) emptyList() else withContext(work) { dao.all(newOwner).mapNotNull(::parsed) }
         known.value = if (newOwner == null) emptyMap() else dao.known(newOwner).associate { it.token to it.value }
         dao.forget(now() - KNOWN_FOR_MS)
@@ -138,7 +142,9 @@ class Store(
 
     /** Like [watch] for something with a temporary id: moves on to the real one once the server has given it. */
     fun <T : Any> watchById(id: Long, docFor: (Long) -> Doc<T>): Flow<DocState<T>> =
-        realId(id).flatMapLatest { watch(docFor(it)) }
+        realId(id).flatMapLatest { now ->
+            docFor(now).also { if (Ids.isTemporary(now)) makers[it.path] = now to docFor }.let(::watch)
+        }
 
     fun realId(id: Long): Flow<Long> =
         if (!Ids.isTemporary(id)) kotlinx.coroutines.flow.flowOf(id)
@@ -387,7 +393,7 @@ class Store(
                 .filter { (before, after) -> before.change != after }
                 .map { (before, after) -> Pending(before.row.copy(change = encoded(after)), after) }
             if (current) {
-                if (learned.isNotEmpty()) for (entry in entries.values) entry.carryOver(item.change.copy(answer = answer), learned)
+                if (learned.isNotEmpty()) for (entry in entries.values) entry.carryOver(item.change.copy(answer = answer), item.row.seq, learned)
                 val accepted = item.change.resolved(learned).copy(answer = answer)
                 known.update { it + learned }
                 for (entry in entries.values) entry.accept(accepted, item.row.seq)
@@ -410,14 +416,19 @@ class Store(
         if (after != null) withContext(work) { save(owner, doc, AppJson.encodeToJsonElement(doc.serializer, after)) }
     }
 
-    /** What a document with a temporary id showed stays on the phone under its real path, until that one is fetched. */
-    private suspend fun <T : Any> Entry<T>.carryOver(change: Change, learned: Map<String, String>) {
-        val path = resolvePath(doc.path, learned)
-        if (path == doc.path || isLocalPath(path) || entries.containsKey(path) || !doc.cares(change.module) || !base.value.loaded) return
+    /** What a document with a temporary id showed moves to its real path, so it is there before it is fetched. */
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun <T : Any> Entry<T>.carryOver(change: Change, seq: Long, learned: Map<String, String>) {
+        val (id, docFor) = makers[doc.path] ?: return
+        val real = docFor(learned[id.toString()]?.toLongOrNull() ?: return) as Doc<T>
+        if (entries.containsKey(real.path) || !base.value.loaded) return
         withContext(work) {
             val value = reduced(doc, base.value.value, change) ?: return@withContext
             val answer = resolve(AppJson.encodeToJsonElement(doc.serializer, value), learned)
-            files.write(owner, DocFiles.Stored(path, doc.modules, 0, AppJson.encodeToString(JsonElement.serializer(), answer)))
+            val moved = Entry(owner, real)
+            moved.base.value = Base(AppJson.decodeFromJsonElement(real.serializer, answer), 0, true, setOf(seq))
+            entries[real.path] = moved
+            files.write(owner, DocFiles.Stored(real.path, real.modules, 0, AppJson.encodeToString(JsonElement.serializer(), answer)))
         }
     }
 
