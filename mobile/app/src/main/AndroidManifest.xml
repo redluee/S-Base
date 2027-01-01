@@ -50,6 +50,17 @@
                 <data android:mimeType="text/comma-separated-values" />
                 <data android:mimeType="text/xml" />
                 <data android:mimeType="application/xml" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+            <intent-filter android:label="@string/open_statement">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="application/zip" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -61,6 +72,40 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Only the system sends to these, so they do not have to be open to other apps. -->
+        <receiver
+            android:name=".widget.TodoWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_todo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_todo" />
+        </receiver>
+        <receiver
+            android:name=".widget.SportWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_sport">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sport" />
+        </receiver>
+        <service
+            android:name=".tile.TaskTile"
+            android:exported="true"
+            android:icon="@drawable/ic_add"
+            android:label="@string/tile_task"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"

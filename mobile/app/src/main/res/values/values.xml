@@ -8,6 +8,8 @@
     <string name="tile_task">Nieuwe taak</string>
     <string name="widget_todo">Taken</string>
     <string name="widget_todo_detail">Je open taken, af te vinken vanaf je beginscherm</string>
+    <string name="widget_sport">Beweging</string>
+    <string name="widget_sport_detail">Je laatste zeven dagen, met één tik voor je sport van vandaag</string>
     <color name="ic_background">#111111</color>
     <color name="black">#000000</color>
 
@@ -21,4 +23,5 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.SBase</item>
     </style>
+    <string name="open_statement">Importeren in Financiën</string>
 </resources>

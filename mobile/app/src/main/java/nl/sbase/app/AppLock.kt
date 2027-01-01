@@ -2,6 +2,7 @@ package nl.sbase.app
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.SharedPreferences
 import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.BiometricPrompt
 import android.os.CancellationSignal
@@ -10,11 +11,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import nl.sbase.core.text.t
 
 /** Asks for a fingerprint, face or screen lock when the app was away for a while. */
 class AppLock(private val activity: MainActivity) {
-    private val prefs = activity.getSharedPreferences("lock", Context.MODE_PRIVATE)
+    private val prefs = prefs(activity)
     private var leftAt = 0L
     private var asking = false
 
@@ -68,7 +73,20 @@ class AppLock(private val activity: MainActivity) {
             )
     }
 
-    private companion object {
-        const val GRACE_MS = 60_000L
+    companion object {
+        private const val GRACE_MS = 60_000L
+
+        private fun prefs(context: Context) = context.getSharedPreferences("lock", Context.MODE_PRIVATE)
+
+        /** Whether the app asks for proof. What is shown outside the app then has to stay empty. */
+        fun isOn(context: Context) = prefs(context).getBoolean("on", false)
+
+        fun watchOn(context: Context): Flow<Boolean> = callbackFlow {
+            val prefs = prefs(context)
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(isOn(context)) }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            send(isOn(context))
+            awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }.distinctUntilChanged()
     }
 }

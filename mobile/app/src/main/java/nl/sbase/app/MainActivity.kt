@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         if (savedInstanceState == null) take(intent)
+        askToNotifyWhenUseful(lock)
         lifecycleScope.launch {
             core.ready()
             ready = true
@@ -55,15 +56,18 @@ class MainActivity : ComponentActivity() {
         take(intent)
     }
 
+    /** Another app may only hand over what it can read itself, never a file of this app. */
+    private fun isForeign(uri: Uri): Boolean = uri.scheme == "content" && uri.authority?.startsWith(packageName) != true
+
     private fun take(intent: Intent) {
-        val stream = { IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) }
-        val streams = { IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) }
+        val stream = { IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.takeIf(::isForeign) }
+        val streams = { IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.filter(::isForeign) }
         val mime = intent.type.orEmpty()
         when (intent.action) {
             Intent.ACTION_VIEW -> {
                 val data = intent.data ?: return
                 if (data.scheme == "sbase") route = data.toString().removePrefix("sbase://open")
-                else shared = Shared.Files(listOf(data), mime)
+                else if (isForeign(data)) shared = Shared.Files(listOf(data), mime.ifEmpty { contentResolver.getType(data).orEmpty() })
             }
             Intent.ACTION_SEND -> {
                 val file = stream()

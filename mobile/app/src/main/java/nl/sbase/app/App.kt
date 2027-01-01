@@ -18,6 +18,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import nl.sbase.app.widget.Surfaces
 import nl.sbase.core.app.Core
 import nl.sbase.core.app.CoreApplication
 import nl.sbase.core.text.t
@@ -25,11 +26,14 @@ import nl.sbase.core.text.t
 class App : CoreApplication(), SingletonImageLoader.Factory {
     override val core: Core by lazy { Core(this, features = allFeatures) }
 
+    val surfaces by lazy { Surfaces(this, core) }
+
     override fun onCreate() {
         super.onCreate()
         core.onBlocked = { notify(1, t("shell.notifyLogin"), null) }
-        core.store.refusals.onEach { notify(2, t("shell.notifyRefused"), it.change.label) }.launchIn(core.scope)
+        core.store.refusals.onEach { notify(2, t("shell.notifyRefused"), it.change.label.takeUnless { AppLock.isOn(this) }) }.launchIn(core.scope)
         core.start()
+        surfaces.start()
     }
 
     /** Photos stay on the phone once they were shown, so they are there without a connection. */

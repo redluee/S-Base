@@ -46,6 +46,7 @@ android {
     buildFeatures { compose = true }
     androidResources { localeFilters += "nl" }
     packaging { resources.excludes += setOf("META-INF/*.version", "META-INF/LICENSE*", "DebugProbesKt.bin") }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     lint {
         disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
     }
@@ -62,4 +63,6 @@ dependencies {
     implementation(libs.glance)
     implementation(libs.biometric)
     implementation(libs.coil.okhttp)
+    testImplementation(project(":testkit"))
+    testImplementation(libs.org.json)
 }

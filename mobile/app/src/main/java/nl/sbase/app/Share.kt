@@ -7,6 +7,7 @@ import nl.sbase.core.app.LocalCore
 import nl.sbase.core.app.Modules
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.LocalNavigate
+import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.ModuleBadge
 import nl.sbase.core.ui.SbRow
 import nl.sbase.core.ui.SbSheet
@@ -18,6 +19,7 @@ private data class Target(val module: String, val text: String, val open: () -> 
 fun ShareSheet(shared: Shared, onClose: () -> Unit) {
     val core = LocalCore.current
     val navigate = LocalNavigate.current
+    val notices = LocalNotices.current
     val targets = when (shared) {
         is Shared.Text -> listOf(
             Target("todo", t("shell.shareTask")) { navigate("/todo?add=1&text=${Uri.encode(shared.text)}") },
@@ -27,7 +29,7 @@ fun ShareSheet(shared: Shared, onClose: () -> Unit) {
             val file = Uri.encode(shared.uris.first().toString())
             val isMedia = shared.mime.startsWith("image/") || shared.mime.startsWith("video/") || shared.mime == "*/*"
             val isReceipt = shared.uris.size == 1 && (shared.mime.startsWith("image/") || shared.mime == "application/pdf")
-            if (isMedia) add(Target("photos", t("shell.sharePhotos")) { sendToPhotos(core, shared.uris, navigate) })
+            if (isMedia) add(Target("photos", t("shell.sharePhotos")) { sendToPhotos(core, notices, shared.uris, navigate) })
             if (isReceipt) add(Target("cashflow", t("shell.shareExpense")) { navigate("/cashflow/expenses?share=$file") })
             if (!isMedia && !isReceipt) add(Target("finance", t("shell.shareImport")) { navigate("/finance?import=$file") })
         }

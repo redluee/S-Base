@@ -14,8 +14,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,6 +51,7 @@ import nl.sbase.core.ui.Notices
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbTheme
+import nl.sbase.pulse.ui.ImpersonationBar
 
 private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
 
@@ -105,18 +111,22 @@ private fun Pages(
     }
     val calm = Sb.reducedMotion
     CompositionLocalProvider(LocalNavigate provides navigate, LocalBack provides back) {
-        NavHost(
-            controller, HOME, Modifier.fillMaxSize(),
-            enterTransition = { if (calm) fadeIn(tween(120)) else forwardIn() },
-            exitTransition = { if (calm) fadeOut(tween(120)) else forwardOut() },
-            popEnterTransition = { if (calm) fadeIn(tween(120)) else backIn() },
-            popExitTransition = { if (calm) fadeOut(tween(120)) else backOut() },
-        ) {
-            composable("/settings") { SettingsScreen(lock) }
-            composable("/sync") { SyncScreen() }
-            composable("/login") { LoginFlow(core, onDone = back) }
-            for (feature in core.features) with(feature) { screens(core) }
-            if (core.features.none { it.id == "dashboard" }) composable(HOME) { ModuleList() }
+        val imitating = core.session.credentials.collectAsStateWithLifecycle().value.account?.isImpersonated == true
+        Column(Modifier.fillMaxSize()) {
+            if (imitating) ImpersonationBar(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp))
+            NavHost(
+                controller, HOME, Modifier.weight(1f).then(if (imitating) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
+                enterTransition = { if (calm) fadeIn(tween(120)) else forwardIn() },
+                exitTransition = { if (calm) fadeOut(tween(120)) else forwardOut() },
+                popEnterTransition = { if (calm) fadeIn(tween(120)) else backIn() },
+                popExitTransition = { if (calm) fadeOut(tween(120)) else backOut() },
+            ) {
+                composable("/settings") { SettingsScreen(lock) }
+                composable("/sync") { SyncScreen() }
+                composable("/login") { LoginFlow(core, onDone = back) }
+                for (feature in core.features) with(feature) { screens(core) }
+                if (core.features.none { it.id == "dashboard" }) composable(HOME) { ModuleList() }
+            }
         }
         val take by rememberUpdatedState(onRouteTaken)
         LaunchedEffect(route) {
@@ -137,8 +147,13 @@ private fun NavHostController.go(path: String, core: Core, context: android.cont
     if (!local.startsWith("/")) return core.files.browse(context, local)
     val target = if (local == "/" || local.isEmpty()) HOME else local
     try {
-        // A module opened from a shortcut or notification still has the start page behind it.
-        navigate(target) { launchSingleTop = true }
+        val current = currentDestination
+        // The same shortcut or widget may be used twice in a row; its parameters then have to count again.
+        val again = '?' in target && target.substringBefore('?') != HOME &&
+            current?.route?.substringBefore('?') == target.substringBefore('?')
+        navigate(target) {
+            if (again) popUpTo(current.id) { inclusive = true } else launchSingleTop = true
+        }
     } catch (_: IllegalArgumentException) {
         val module = Modules.all.firstOrNull { !it.external && target.startsWith(it.href) && it.href != target.substringBefore('?') }
         if (module != null) runCatching { navigate(module.href) { launchSingleTop = true } }.onFailure { notices.error(t("shell.notNative")) }
