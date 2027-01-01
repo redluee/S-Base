@@ -48,7 +48,7 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    maxHeapSize = "2g"
+    maxHeapSize = "1536m"
     systemProperty("robolectric.graphicsMode", "NATIVE")
     System.getenv("SBASE_TEST_URL")?.let { environment("SBASE_TEST_URL", it) }
 }
