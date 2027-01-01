@@ -64,6 +64,18 @@ class StoreTest {
     private fun offline() { server.answer = { json("{}", 503) } }
 
     @Test
+    fun `a screen that is there before the user gets the data of that user`() = runBlocking {
+        server.answer = { json("""[{"id":1,"title":"a"}]""") }
+        store.open(null)
+        val seen = mutableListOf<List<Row>?>()
+        val job = launch { store.watch(rows).collect { seen += it.data } }
+        withTimeout(5_000) { while (seen.isEmpty()) kotlinx.coroutines.delay(10) }
+        store.open(core.session.owner)
+        withTimeout(5_000) { while (seen.last()?.size != 1) kotlinx.coroutines.delay(10) }
+        job.cancel()
+    }
+
+    @Test
     fun `offline changes show at once and real ids replace temporary ones`() = runBlocking {
         server.answer = { json("""[{"id":1,"title":"a"}]""") }
         assertNull(store.refresh(rows))
@@ -85,6 +97,20 @@ class StoreTest {
         assertEquals(listOf(Row(1, "a"), Row(10, "bb"), Row(11, "c", 10)), store.peek(rows))
         assertEquals(10L, store.currentId(parent))
         assertTrue(server.seen.all { it.headers["Idempotency-Key"] != null && it.headers["x-page-user"] == "1" })
+    }
+
+    @Test
+    fun `a document made without a connection stays readable under its real id`() = runBlocking {
+        fun row(id: Long) = doc<Row>("/rows/$id", "todo") { row, change ->
+            if (change.kind == "add" && change.newId == id) Row(id, change.body!!.string("title")!!) else if (change.kind == "rename" && change.id("rows") == id) row?.copy(title = change.body!!.string("title")!!) else row
+        }
+        val id = Ids.next()
+        store.submit(add("a", id))
+        store.submit(rename(id, "b"))
+        assertEquals("b", store.peek(row(id))?.title)
+        server.answer = { if (it.method == "POST") json("""{"id":10}""") else json("{}", 503) }
+        outbox.flush()
+        assertEquals(Row(10, "b"), store.peek(row(store.currentId(id))))
     }
 
     @Test
@@ -196,5 +222,21 @@ class StoreTest {
         assertEquals(1, store.pending.value.size)
         assertTrue(store.withdraw(store.pending.value.single().change.key))
         assertFalse(store.withdraw(saved.key))
+    }
+
+    @Test
+    fun `the real id can be that of the newest row in the answer`() = runBlocking {
+        server.answer = { json("""[{"id":1,"title":"a"}]""") }
+        store.refresh(rows)
+        val id = Ids.next()
+        store.submit(add("b", id).copy(idField = "rows.newest.id"))
+        store.submit(rename(id, "bb"))
+        val paths = mutableListOf<String>()
+        server.answer = {
+            paths += it.url.encodedPath
+            json("""{"rows":[{"id":4},{"id":9},{"id":7}]}""")
+        }
+        outbox.flush()
+        assertTrue(paths.toString(), paths.any { it.endsWith("/rows/9") })
     }
 }

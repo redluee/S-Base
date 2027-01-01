@@ -71,6 +71,7 @@ class Store(
     private val busy = ConcurrentHashMap<String, AtomicInteger>()
     private val writing = Mutex()
     private var owner: String? = null
+    private val opened = MutableStateFlow<String?>(null)
     private val refused = MutableSharedFlow<Pending>(extraBufferCapacity = 16)
 
     /** Unsent changes of the current user, oldest first. */
@@ -90,6 +91,7 @@ class Store(
         queue.value = if (newOwner == null) emptyList() else withContext(work) { dao.all(newOwner).mapNotNull(::parsed) }
         known.value = if (newOwner == null) emptyMap() else dao.known(newOwner).associate { it.token to it.value }
         dao.forget(now() - KNOWN_FOR_MS)
+        opened.value = newOwner
     }
 
     private fun parsed(row: OutboxRow): Pending? = runCatching {
@@ -114,7 +116,11 @@ class Store(
     }
 
     /** The resource as the user should see it now, and every later version of it. Refreshes it when it is old. */
-    fun <T : Any> watch(doc: Doc<T>): Flow<DocState<T>> = flow {
+    fun <T : Any> watch(doc: Doc<T>): Flow<DocState<T>> =
+        // Starts over when another user comes in: a screen can be there before their data is.
+        opened.flatMapLatest { watchOpened(doc) }.distinctUntilChanged().flowOn(work)
+
+    private fun <T : Any> watchOpened(doc: Doc<T>): Flow<DocState<T>> = flow {
         val entry = entry(doc)
         entry.watchers.incrementAndGet()
         try {
@@ -128,7 +134,7 @@ class Store(
         } finally {
             entry.watchers.decrementAndGet()
         }
-    }.distinctUntilChanged().flowOn(work)
+    }
 
     /** Like [watch] for something with a temporary id: moves on to the real one once the server has given it. */
     fun <T : Any> watchById(id: Long, docFor: (Long) -> Doc<T>): Flow<DocState<T>> =
@@ -381,6 +387,7 @@ class Store(
                 .filter { (before, after) -> before.change != after }
                 .map { (before, after) -> Pending(before.row.copy(change = encoded(after)), after) }
             if (current) {
+                if (learned.isNotEmpty()) for (entry in entries.values) entry.carryOver(item.change.copy(answer = answer), learned)
                 val accepted = item.change.resolved(learned).copy(answer = answer)
                 known.update { it + learned }
                 for (entry in entries.values) entry.accept(accepted, item.row.seq)
@@ -401,6 +408,17 @@ class Store(
         base.value = Base(after, before.fetchedAt ?: 0, true, setOf(seq))
         if (after == before.value) return
         if (after != null) withContext(work) { save(owner, doc, AppJson.encodeToJsonElement(doc.serializer, after)) }
+    }
+
+    /** What a document with a temporary id showed stays on the phone under its real path, until that one is fetched. */
+    private suspend fun <T : Any> Entry<T>.carryOver(change: Change, learned: Map<String, String>) {
+        val path = resolvePath(doc.path, learned)
+        if (path == doc.path || isLocalPath(path) || entries.containsKey(path) || !doc.cares(change.module) || !base.value.loaded) return
+        withContext(work) {
+            val value = reduced(doc, base.value.value, change) ?: return@withContext
+            val answer = resolve(AppJson.encodeToJsonElement(doc.serializer, value), learned)
+            files.write(owner, DocFiles.Stored(path, doc.modules, 0, AppJson.encodeToString(JsonElement.serializer(), answer)))
+        }
     }
 
     private fun learnedFrom(change: Change, answer: JsonElement): Map<String, String> = buildMap {
