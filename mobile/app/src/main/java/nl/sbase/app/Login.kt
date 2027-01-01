@@ -3,6 +3,7 @@ package nl.sbase.app
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -23,10 +24,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentType
@@ -231,15 +236,30 @@ private fun PasswordStep(stored: Credentials, busy: Boolean, error: String?, onB
 private fun AccessStep(core: Core, error: String?, onBack: () -> Unit, onCookie: (String, String) -> Unit) {
     val server = core.session.current.server ?: return onBack()
     var failed by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
+    // The browser runs in a process of its own, which Android may end. Each attempt is a new one.
+    var attempt by remember { mutableIntStateOf(0) }
+    var gone by remember { mutableStateOf(false) }
     var view by remember { mutableStateOf<WebView?>(null) }
     BackHandler { view?.takeIf { it.canGoBack() }?.goBack() ?: onBack() }
     SbScreen(t("shell.accessTitle"), onBack = onBack) {
         Column(Modifier.fillMaxSize().imePadding()) {
             val message = error ?: if (failed) t("shell.accessFailed") else null
             if (message != null) Text(message, Modifier.padding(16.dp), color = Sb.colors.danger, style = Sb.type.text)
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                onRelease = { it.destroy() },
+            if (failed) SbButton(t("app.retry"), {
+                failed = false
+                gone = false
+                loading = true
+                attempt++
+            }, Modifier.padding(horizontal = 16.dp))
+            if (loading && !failed) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Sb.colors.accent, trackColor = Sb.colors.line)
+            if (!gone) key(attempt) { AndroidView(
+                // Without the clip a web view paints its background over the whole window until its first frame.
+                modifier = Modifier.fillMaxSize().clipToBounds(),
+                onRelease = {
+                    view = null
+                    it.destroy()
+                },
                 factory = { context ->
                     val cookies = CookieManager.getInstance()
                     // A cookie that the server refused would end this step at once.
@@ -278,17 +298,29 @@ private fun AccessStep(core: Core, error: String?, onBack: () -> Unit, onCookie:
                             }
 
                             override fun onPageFinished(view: WebView, url: String) {
+                                loading = false
                                 if (url.startsWith("$server/")) look()
                             }
 
                             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                                 if (request.isForMainFrame && !given) failed = true
                             }
+
+                            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                                if (attempt == 0) {
+                                    loading = true
+                                    attempt++
+                                } else {
+                                    gone = true
+                                    failed = true
+                                }
+                                return true
+                            }
                         }
                         loadUrl("$server/api/auth/me")
                     }
                 },
-            )
+            ) }
         }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.composables.icons.lucide.Lucide
@@ -135,7 +136,7 @@ private fun MapPage(slug: String, modifier: Modifier = Modifier) {
                     loadUrl(MapGate.address(slug))
                 }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().clipToBounds(),
             onRelease = { view ->
                 view.stopLoading()
                 view.destroy()
