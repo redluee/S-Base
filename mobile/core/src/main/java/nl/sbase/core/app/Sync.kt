@@ -40,6 +40,8 @@ class Sync(
     private val online: Online,
     /** What the app needs to be useful without a connection. */
     private val prefetch: () -> List<Doc<*>>,
+    /** What follows from that, once it is there. */
+    private val prefetchDetails: suspend () -> List<Doc<*>> = { emptyList() },
 ) {
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val busy = MutableStateFlow(false)
@@ -99,7 +101,11 @@ class Sync(
     /** Sends what is waiting and brings the stored data up to date. */
     suspend fun run(everything: Boolean): Outbox.Result {
         val result = outbox.flush()
-        if (everything && result == Outbox.Result.Done) store.refreshStored(prefetch())
+        if (everything && result == Outbox.Result.Done) {
+            store.refreshStored(prefetch())
+            val details = prefetchDetails()
+            if (details.isNotEmpty()) store.refreshStored(details)
+        }
         return result
     }
 

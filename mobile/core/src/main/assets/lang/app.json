@@ -37,5 +37,6 @@
  "app.pickPhoto": "Foto kiezen",
  "app.pickFile": "Bestand kiezen",
  "app.noCamera": "Er is geen camera-app",
- "app.noApp": "Er is geen app om dit te openen"
+ "app.noApp": "Er is geen app om dit te openen",
+  "app.lastKnown": "Laatst bekende stand van {time}"
 }

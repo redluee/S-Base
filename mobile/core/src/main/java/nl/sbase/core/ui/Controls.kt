@@ -469,7 +469,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Sb.colors.m
 }
 
 @Composable
-fun HairLine(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(Sb.colors.line.copy(alpha = 0.6f)))
+fun HairLine(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(Sb.colors.line.let { it.copy(alpha = it.alpha * 0.7f) }))
 
 @Composable
 fun Gap(size: Dp) = Spacer(Modifier.size(size))

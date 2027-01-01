@@ -81,12 +81,12 @@ fun SbSheet(
     val scope = rememberCoroutineScope()
     val dirty by rememberUpdatedState(unsaved)
     var asking by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true) { target ->
-        val allowed = target != androidx.compose.material3.SheetValue.Hidden || !dirty
+        val allowed = target != androidx.compose.material3.SheetValue.Hidden || !dirty || leaving
         if (!allowed) asking = true
         allowed
     }
-    var leaving by remember { mutableStateOf(false) }
     val close: () -> Unit = {
         if (!leaving) {
             leaving = true

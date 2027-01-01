@@ -84,6 +84,9 @@ class Notices {
     internal val undos = mutableStateListOf<Undo>()
     internal var stamp by mutableLongStateOf(0)
 
+    /** Space that the current page needs at the bottom, for a navigation bar of its own. Set it back to 0 on leaving. */
+    var room by mutableStateOf(0.dp)
+
     fun say(text: String) {
         notice = Notice(text, false)
         stamp++
@@ -119,7 +122,7 @@ fun BoxScope.NoticeHost(notices: Notices) {
         }
     }
     Column(
-        Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(16.dp).padding(end = 72.dp),
+        Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(bottom = notices.room).padding(16.dp).padding(end = 72.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         AnimatedVisibility(notices.undos.isNotEmpty(), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {

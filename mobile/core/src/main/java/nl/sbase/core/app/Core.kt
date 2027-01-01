@@ -35,6 +35,9 @@ interface Feature {
 
     /** What has to be on the phone to use the module without a connection. */
     fun prefetch(): List<Doc<*>> = emptyList()
+
+    /** Documents that follow from the ones of [prefetch], such as the details of a list. Give only what [store] does not have yet. */
+    suspend fun prefetchDetails(store: Store): List<Doc<*>> = emptyList()
 }
 
 /** Everything that lives as long as the process. */
@@ -56,7 +59,7 @@ class Core(
         scope,
     )
     private val outbox = Outbox(api, store)
-    val sync = Sync(context, scope, store, outbox, session, online, ::neededDocs)
+    val sync = Sync(context, scope, store, outbox, session, online, ::neededDocs, ::neededDetails)
     val files = Files(this)
     private val opened = CompletableDeferred<Unit>()
 
@@ -79,10 +82,14 @@ class Core(
     /** Waits until the stored data of the user is available. */
     suspend fun ready() = opened.await()
 
-    private fun neededDocs(): List<Doc<*>> {
+    private fun openFeatures(): List<Feature> {
         val account = session.account ?: return emptyList()
-        return features.filter { Modules.byId(it.id)?.isOpenTo(account) ?: true }.flatMap { it.prefetch() }
+        return features.filter { Modules.byId(it.id)?.isOpenTo(account) ?: true }
     }
+
+    private fun neededDocs(): List<Doc<*>> = openFeatures().flatMap { it.prefetch() }
+
+    private suspend fun neededDetails(): List<Doc<*>> = openFeatures().flatMap { it.prefetchDetails(store) }
 
     /** What an image loader needs for an address in the data: a local copy, or the full address. */
     fun media(url: String?): Any? = when {
