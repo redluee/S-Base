@@ -1,6 +1,7 @@
 package nl.sbase.app
 
 import nl.sbase.core.app.Feature
+import nl.sbase.cashflow.CashflowFeature
 import nl.sbase.dashboard.DashboardFeature
 import nl.sbase.finance.FinanceFeature
 import nl.sbase.lists.ListsFeature
@@ -24,6 +25,7 @@ val allFeatures: List<Feature> = listOf(
     MoviesFeature(),
     PhotosFeature(),
     FinanceFeature(),
+    CashflowFeature(),
     MinorFeature(),
     ResumeFeature(),
     MinecraftFeature(),
