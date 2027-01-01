@@ -1,0 +1,21 @@
+{
+ "movies.change.offWatchlist": "Van je watchlist",
+ "movies.change.deleteWatch": "Kijkmoment verwijderd",
+ "movies.change.offFavourites": "Uit je favorieten",
+ "movies.list.noRating": "Geen cijfer",
+ "movies.list.rating": "Cijfer",
+ "movies.list.year": "Jaar",
+ "movies.list.undated": "Datum onbekend",
+ "movies.list.filter": "Filteren",
+ "movies.list.noneFiltered": "Geen films met deze filters",
+ "movies.list.clearFilters": "Filters wissen",
+ "movies.search.onPhone": "Op je telefoon",
+ "movies.search.catalogue": "Alle films",
+ "movies.search.offline": "Je bent offline. Je ziet alleen films die al op je telefoon staan.",
+ "movies.search.nothingHere": "Typ een titel of regisseur",
+ "movies.search.nothingHereDetail": "Ook in de originele taal. Films die al op je telefoon staan vind je zonder verbinding.",
+ "movies.detail.storyOffline": "Het verhaal en de cast verschijnen zodra je weer verbinding hebt.",
+ "movies.detail.historyOffline": "Je kijkmomenten verschijnen zodra je weer verbinding hebt.",
+ "movies.detail.share": "Film delen",
+ "movies.onboarding.swipeHint": "Vegen mag ook: rechts gezien, links niet"
+}
