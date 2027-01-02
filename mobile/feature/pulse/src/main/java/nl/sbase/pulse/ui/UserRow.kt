@@ -60,7 +60,7 @@ import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Mail
 import com.composables.icons.lucide.Pen
-import com.composables.icons.lucide.Sparkles
+import nl.sbase.core.ui.icons.Sparkles
 import com.composables.icons.lucide.X
 import java.time.Instant
 import nl.sbase.core.net.Account

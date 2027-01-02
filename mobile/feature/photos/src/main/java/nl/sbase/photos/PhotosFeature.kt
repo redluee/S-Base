@@ -32,7 +32,6 @@ class PhotosFeature : Feature {
             PhotosScreen(it.text("zoom"), it.text("month"), it.text("upload") == "1")
         }
         composable("/photos/event/{id}") { EventScreen(it.text("id").orEmpty()) }
-        composable("/photos/period?from={from}&to={to}", listOf(optional("from"), optional("to"))) { PeriodScreen(it.text("from").orEmpty(), it.text("to").orEmpty()) }
         composable("/photos/people") { PeopleScreen() }
         composable("/photos/people/{id}") { PersonScreen(it.text("id").orEmpty()) }
         composable("/photos/map") { MapScreen() }

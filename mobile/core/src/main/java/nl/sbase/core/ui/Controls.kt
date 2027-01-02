@@ -9,11 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,11 +19,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,9 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -47,40 +40,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.X
 import nl.sbase.core.app.AppModule
-import nl.sbase.core.text.t
 
 /**
  * Shrinks a little while it is held, so a tap is answered before anything else happens. Finance, Cashflow and Filmavond
@@ -218,12 +197,6 @@ fun SbIconButton(
     }
 }
 
-/** The one round action of a screen, in the thumb zone. */
-@Composable
-fun SbFab(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Sb.colors.accent) {
-    SbIconButton(icon, label, onClick, modifier, tint = Sb.colors.onAccent, fill = color, size = 56.dp, iconSize = 24.dp)
-}
-
 /** A surface for one thing. Never put a card in a card; use [Inset] rows. */
 @Composable
 fun SbCard(
@@ -351,50 +324,6 @@ fun ChipRow(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValue
     )
 }
 
-/** One choice out of a few, with a thumb that slides along: `finance/segmented.tsx`. With [accent] the thumb is green. */
-@Composable
-fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, accent: Boolean = false) {
-    val haptics = rememberHaptics()
-    val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
-    val place by animateFloatAsState(
-        index.toFloat(),
-        if (Sb.reducedMotion) androidx.compose.animation.core.snap() else tween(560, easing = Motion.Slide),
-        label = "segment",
-    )
-    BoxWithConstraints(
-        modifier.fillMaxWidth().height(52.dp).clip(CircleShape).background(Sb.colors.surface).padding(4.dp),
-    ) {
-        val width = maxWidth / options.size
-        Box(Modifier.offset(x = width * place).width(width).fillMaxHeight().clip(CircleShape).background(if (accent) Sb.colors.accent else Sb.colors.raised))
-        Row(Modifier.fillMaxWidth()) {
-            for ((value, text) in options) {
-                Box(
-                    Modifier.width(width).fillMaxHeight().clip(CircleShape)
-                        .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) {
-                            if (value != selected) haptics.tick()
-                            onSelect(value)
-                        }
-                        .semantics { this.selected = value == selected },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val ink by animateColorAsState(
-                        if (value != selected) Sb.colors.subtle else if (accent) Sb.colors.onAccent else Sb.colors.text, tween(300, easing = Motion.Ease), label = "segmentInk",
-                    )
-                    Text(
-                        text,
-                        Modifier.padding(horizontal = 4.dp),
-                        style = Sb.type.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 fun SbSwitch(text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, detail: String? = null, enabled: Boolean = true) {
     val haptics = rememberHaptics()
@@ -434,7 +363,7 @@ fun ModuleBadge(module: AppModule, modifier: Modifier = Modifier, size: Dp = 40.
         Brush.verticalGradient(0f to lerp(color, Color.White, 0.14f), 0.45f to color, 1f to lerp(color, Color.Black, 0.12f))
     }
     Box(
-        modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(shine).drawWithContent {
+        modifier.size(size).clip(Squircle(size * 0.4f)).background(shine).grain().drawWithContent {
             drawContent()
             drawLine(Color.White.copy(alpha = 0.35f), Offset(this.size.width * 0.2f, 0.5.dp.toPx()), Offset(this.size.width * 0.8f, 0.5.dp.toPx()), 1.dp.toPx())
         },

@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Star
+import nl.sbase.core.ui.icons.Play
+import nl.sbase.core.ui.icons.Star
 import com.composables.icons.lucide.User
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion

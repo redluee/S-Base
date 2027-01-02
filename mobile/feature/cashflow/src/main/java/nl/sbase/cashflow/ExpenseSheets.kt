@@ -13,11 +13,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Building2
+import nl.sbase.core.ui.icons.Building2
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotebookPen
-import com.composables.icons.lucide.ReceiptText
+import nl.sbase.core.ui.icons.ReceiptText
 import com.composables.icons.lucide.Tag
 import com.composables.icons.lucide.Trash2
 import java.time.LocalDate

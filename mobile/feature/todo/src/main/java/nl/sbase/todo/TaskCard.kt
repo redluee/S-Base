@@ -70,7 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Flag
+import nl.sbase.core.ui.icons.Flag
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2

@@ -47,7 +47,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Map
 import com.composables.icons.lucide.Maximize2
 import com.composables.icons.lucide.Minimize2
-import com.composables.icons.lucide.Play
+import nl.sbase.core.ui.icons.Play
 import com.composables.icons.lucide.RotateCw
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.store.DocState

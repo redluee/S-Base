@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Squircle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background

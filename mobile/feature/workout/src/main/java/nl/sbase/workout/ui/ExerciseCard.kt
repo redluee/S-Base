@@ -44,7 +44,7 @@ import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.ChevronsDownUp
 import com.composables.icons.lucide.ChevronsUpDown
-import com.composables.icons.lucide.Dumbbell
+import nl.sbase.core.ui.icons.Dumbbell
 import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
@@ -141,11 +141,11 @@ fun ExerciseCard(
                             MenuItem(t("Edit Exercise"), Lucide.Pencil, onClick = actions.onEdit),
                             MenuItem(t("Replace Exercise"), Lucide.RefreshCw, onClick = actions.onReplace),
                             MenuItem(t("View History"), Lucide.History, onClick = actions.onHistory),
-                            if (count > 1) MenuItem(t("Move Up"), Lucide.ChevronUp, enabled = index > 0) { actions.onMove(-1) } else null,
+                            if (count > 1) MenuItem(t("Move Up"), Lucide.ChevronUp, enabled = index > 0, divided = true) { actions.onMove(-1) } else null,
                             if (count > 1) MenuItem(t("Move Down"), Lucide.ChevronDown, enabled = index < count - 1) { actions.onMove(1) } else null,
-                            MenuItem(t("Remove"), Lucide.Trash2, danger = true) { askRemove(false) },
+                            MenuItem(t("Remove"), Lucide.Trash2, danger = true, divided = true) { askRemove(false) },
                         ),
-                        t("More options"),
+                        t("More options"), tint = Sb.colors.muted,
                     )
                 }
             }

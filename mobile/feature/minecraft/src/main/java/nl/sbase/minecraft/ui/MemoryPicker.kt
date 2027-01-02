@@ -45,10 +45,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Cpu
+import nl.sbase.core.ui.icons.Cpu
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Sparkles
+import nl.sbase.core.ui.icons.Sparkles
 import com.composables.icons.lucide.Terminal
 import com.composables.icons.lucide.Zap
 import nl.sbase.core.text.t

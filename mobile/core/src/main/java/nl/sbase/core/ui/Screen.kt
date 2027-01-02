@@ -1,16 +1,15 @@
 package nl.sbase.core.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,21 +39,17 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,7 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.contentDescription
 import nl.sbase.core.app.AppModule
 import nl.sbase.core.app.Modules
@@ -73,9 +68,7 @@ import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.TriangleAlert
-import com.composables.icons.lucide.Undo2
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.ApiException
 import nl.sbase.core.net.Gate
@@ -108,15 +101,18 @@ fun SbScreen(
     val notices = LocalNotices.current
     val isFin = Sb.isFin
     SideEffect { notices.isFin = isFin }
-    Column(modifier.fillMaxSize().background(Sb.colors.background)) {
-        ModuleBar(title, actions)
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            val room = if (fab != null) 96.dp else 24.dp
-            val system = if (bottom == null) WindowInsets.safeDrawing.bottomPadding() else 0.dp
-            Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) { content(PaddingValues(bottom = room + system)) }
-            if (fab != null) Box(Modifier.align(Alignment.BottomEnd).then(if (bottom == null) Modifier.navigationBarsPadding() else Modifier).padding(end = 16.dp, bottom = 20.dp)) { fab() }
+    val visit = remember { Visit() }
+    CompositionLocalProvider(LocalVisit provides visit) {
+        Column(modifier.fillMaxSize().background(Sb.colors.background).nestedScroll(visit.watch)) {
+            ModuleBar(title, actions)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                val room = if (fab != null) 96.dp else 24.dp
+                val system = if (bottom == null) WindowInsets.safeDrawing.bottomPadding() else 0.dp
+                Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) { content(PaddingValues(bottom = room + system)) }
+                if (fab != null) Box(Modifier.align(Alignment.BottomEnd).then(if (bottom == null) Modifier.navigationBarsPadding() else Modifier).padding(end = 16.dp, bottom = 20.dp)) { fab() }
+            }
+            bottom?.invoke()
         }
-        bottom?.invoke()
     }
 }
 
@@ -135,7 +131,8 @@ fun ModuleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
     val module = currentModule()
     val navigate = LocalNavigate.current
     val route = (LocalLifecycleOwner.current as? NavBackStackEntry)?.destination?.route
-    Column(Modifier.fillMaxWidth().background(Tw.zinc950)) {
+    if (Sb.colors.isLight) DarkStatusIcons()
+    Column(Modifier.fillMaxWidth().background(Sb.colors.bar)) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(start = if (module != null) 10.dp else 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -156,7 +153,19 @@ fun ModuleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
             SyncHint()
             actions()
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.1f)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Sb.colors.barLine))
+    }
+}
+
+/** The clock and icons of Android stand on a light bar as long as this is there. */
+@Composable
+private fun DarkStatusIcons() {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window) {
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = true
+        onDispose { bars.isAppearanceLightStatusBars = false }
     }
 }
 

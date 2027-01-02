@@ -62,9 +62,9 @@ import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Save
-import com.composables.icons.lucide.Sparkles
+import nl.sbase.core.ui.icons.Sparkles
 import com.composables.icons.lucide.Timer
-import com.composables.icons.lucide.Trophy
+import nl.sbase.core.ui.icons.Trophy
 import kotlinx.coroutines.launch
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.MenuItem

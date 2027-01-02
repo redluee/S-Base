@@ -33,10 +33,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
+import nl.sbase.core.ui.icons.Pause
+import nl.sbase.core.ui.icons.Play
 import com.composables.icons.lucide.Timer
-import com.composables.icons.lucide.Trophy
+import nl.sbase.core.ui.icons.Trophy
 import java.time.Instant
 import kotlin.Unit
 import kotlin.math.roundToInt

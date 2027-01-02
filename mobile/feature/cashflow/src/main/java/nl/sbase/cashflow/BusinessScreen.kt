@@ -11,10 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Hash
-import com.composables.icons.lucide.Landmark
+import nl.sbase.core.ui.icons.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
-import com.composables.icons.lucide.ReceiptText
+import nl.sbase.core.ui.icons.ReceiptText
 import com.composables.icons.lucide.Trash2
 import kotlin.Long
 import nl.sbase.core.text.t

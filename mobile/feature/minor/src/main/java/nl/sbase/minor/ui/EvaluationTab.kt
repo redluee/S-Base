@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Save
-import com.composables.icons.lucide.Sparkles
+import nl.sbase.core.ui.icons.Sparkles
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t

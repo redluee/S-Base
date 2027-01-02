@@ -59,7 +59,7 @@ import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.ImagePlus
 import com.composables.icons.lucide.LoaderCircle
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sparkles
+import nl.sbase.core.ui.icons.Sparkles
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.delay
 import nl.sbase.core.text.t

@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Popover
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,11 +38,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChartNoAxesColumn
+import nl.sbase.core.ui.icons.ChartNoAxesColumn
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.EyeOff
@@ -58,18 +58,12 @@ import nl.sbase.dashboard.TileSize
 import nl.sbase.dashboard.Visibility
 import nl.sbase.dashboard.show
 
-/** `module-icon.tsx` with the corners of the start page. */
-@Composable
-internal fun Badge(module: AppModule, size: Dp) = Box(Modifier.size(size).clip(Squircle(size * 0.4f)).grain(), Alignment.Center) {
-    ModuleBadge(module, size = size)
-}
-
 /** Badge, name and at most one button. */
 @Composable
 internal fun Header(module: AppModule, size: TileSize, detail: String? = null, button: (@Composable () -> Unit)? = null) {
     val small = size == TileSize.Small || size == TileSize.Compact
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(if (small) 8.dp else 10.dp), Alignment.CenterVertically) {
-        Badge(module, if (small) 32.dp else 40.dp)
+        ModuleBadge(module, size = if (small) 32.dp else 40.dp)
         Text(
             module.title, Modifier.weight(1f), style = Sb.type.title.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.025).em),
             maxLines = 1, overflow = TextOverflow.Ellipsis,

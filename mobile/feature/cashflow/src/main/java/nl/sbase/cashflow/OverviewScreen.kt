@@ -40,9 +40,9 @@ import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Hourglass
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PiggyBank
+import nl.sbase.core.ui.icons.PiggyBank
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.ReceiptEuro
+import nl.sbase.core.ui.icons.ReceiptEuro
 import kotlin.Int
 import kotlin.String
 import kotlinx.coroutines.flow.map

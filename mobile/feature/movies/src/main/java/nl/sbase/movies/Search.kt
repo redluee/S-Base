@@ -69,8 +69,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.composables.icons.lucide.Bookmark
-import com.composables.icons.lucide.BookmarkCheck
+import nl.sbase.core.ui.icons.Bookmark
+import nl.sbase.core.ui.icons.BookmarkCheck
 import com.composables.icons.lucide.Ellipsis
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search

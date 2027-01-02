@@ -30,8 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.AlignLeft
-import com.composables.icons.lucide.Building2
+import nl.sbase.core.ui.icons.AlignLeft
+import nl.sbase.core.ui.icons.Building2
 import com.composables.icons.lucide.FilePlus
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin

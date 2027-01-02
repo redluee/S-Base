@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Popover
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas

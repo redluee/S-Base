@@ -34,8 +34,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Bookmark
-import com.composables.icons.lucide.BookmarkX
+import nl.sbase.core.ui.icons.Bookmark
+import nl.sbase.core.ui.icons.BookmarkX
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Ellipsis
 import com.composables.icons.lucide.EyeOff

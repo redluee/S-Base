@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.Flag
+import nl.sbase.core.ui.icons.Flag
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X

@@ -52,9 +52,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SkipForward
-import com.composables.icons.lucide.Volume2
-import com.composables.icons.lucide.VolumeX
+import nl.sbase.core.ui.icons.SkipForward
+import nl.sbase.core.ui.icons.Volume2
+import nl.sbase.core.ui.icons.VolumeX
 import kotlin.String
 import kotlin.Unit
 import kotlin.math.ceil

@@ -28,10 +28,10 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.GitBranch
+import nl.sbase.core.ui.icons.GitBranch
 import com.composables.icons.lucide.Globe
-import com.composables.icons.lucide.Layers
-import com.composables.icons.lucide.ListChecks
+import nl.sbase.core.ui.icons.Layers
+import nl.sbase.core.ui.icons.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SquareArrowOutUpRight
 import kotlinx.coroutines.flow.map

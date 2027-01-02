@@ -38,7 +38,7 @@ import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Settings
+import nl.sbase.core.ui.icons.Settings
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.User
 import java.time.Instant

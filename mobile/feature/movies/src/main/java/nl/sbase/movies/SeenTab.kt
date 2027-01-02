@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.composables.icons.lucide.Ellipsis
-import com.composables.icons.lucide.ListFilter
+import nl.sbase.core.ui.icons.ListFilter
 import com.composables.icons.lucide.Lucide
 import kotlin.Unit
 import kotlinx.coroutines.flow.filter

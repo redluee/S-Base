@@ -43,7 +43,7 @@ import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.LockOpen
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Moon
+import nl.sbase.core.ui.icons.Moon
 import com.composables.icons.lucide.Power
 import com.composables.icons.lucide.PowerOff
 import com.composables.icons.lucide.RotateCw

@@ -53,8 +53,8 @@ import com.composables.icons.lucide.Minus
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.Target
-import com.composables.icons.lucide.Volume2
-import com.composables.icons.lucide.VolumeX
+import nl.sbase.core.ui.icons.Volume2
+import nl.sbase.core.ui.icons.VolumeX
 import com.composables.icons.lucide.X
 import kotlin.Int
 import kotlin.Unit

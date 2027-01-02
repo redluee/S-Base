@@ -66,7 +66,7 @@ import com.composables.icons.lucide.ArrowDown
 import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.GripVertical
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PencilLine
+import nl.sbase.core.ui.icons.PencilLine
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.Motion

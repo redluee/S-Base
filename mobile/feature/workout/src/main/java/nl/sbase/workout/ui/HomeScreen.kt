@@ -38,7 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Activity
 import com.composables.icons.lucide.BicepsFlexed
-import com.composables.icons.lucide.Dumbbell
+import nl.sbase.core.ui.icons.Dumbbell
 import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PersonStanding

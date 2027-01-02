@@ -48,11 +48,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Star
-import com.composables.icons.lucide.Volume2
-import com.composables.icons.lucide.VolumeX
+import nl.sbase.core.ui.icons.Pause
+import nl.sbase.core.ui.icons.Play
+import nl.sbase.core.ui.icons.Star
+import nl.sbase.core.ui.icons.Volume2
+import nl.sbase.core.ui.icons.VolumeX
 import com.composables.icons.lucide.X
 import kotlin.Long
 import kotlin.math.abs

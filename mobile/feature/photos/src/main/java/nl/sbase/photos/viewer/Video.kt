@@ -46,10 +46,10 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Volume2
-import com.composables.icons.lucide.VolumeX
+import nl.sbase.core.ui.icons.Pause
+import nl.sbase.core.ui.icons.Play
+import nl.sbase.core.ui.icons.Volume2
+import nl.sbase.core.ui.icons.VolumeX
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive

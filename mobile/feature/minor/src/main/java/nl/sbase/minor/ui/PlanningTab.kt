@@ -32,11 +32,11 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Layers
+import nl.sbase.core.ui.icons.Layers
 import com.composables.icons.lucide.Link2
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pen
-import com.composables.icons.lucide.PenLine
+import nl.sbase.core.ui.icons.PenLine
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Presentation
 import com.composables.icons.lucide.RotateCcw

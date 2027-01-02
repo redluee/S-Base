@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Mail
-import com.composables.icons.lucide.Send
+import nl.sbase.core.ui.icons.Send
 import com.composables.icons.lucide.Trash2
 import kotlin.String
 import kotlin.Suppress

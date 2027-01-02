@@ -49,9 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Flag
+import nl.sbase.core.ui.icons.Flag
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Settings
+import nl.sbase.core.ui.icons.Settings
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay

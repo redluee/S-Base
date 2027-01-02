@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronLeft
-import com.composables.icons.lucide.ListChecks
+import nl.sbase.core.ui.icons.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Timer
 import kotlinx.coroutines.flow.drop

@@ -45,7 +45,7 @@ import com.composables.icons.lucide.CopyPlus
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.Trophy
+import nl.sbase.core.ui.icons.Trophy
 import com.composables.icons.lucide.Upload
 import kotlin.Long
 import kotlin.String

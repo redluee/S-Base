@@ -32,11 +32,11 @@ import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Download
-import com.composables.icons.lucide.Layers
+import nl.sbase.core.ui.icons.Layers
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pen
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Sparkles
+import nl.sbase.core.ui.icons.Sparkles
 import com.composables.icons.lucide.Trash2
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow

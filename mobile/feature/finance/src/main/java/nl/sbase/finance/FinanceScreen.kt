@@ -43,7 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Settings
+import nl.sbase.core.ui.icons.Settings
 import com.composables.icons.lucide.X
 import java.time.LocalDate
 import kotlin.Unit

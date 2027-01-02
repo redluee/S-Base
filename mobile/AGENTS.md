@@ -41,7 +41,9 @@ in `feature/` are picked up by themselves. A `class <Name>Feature : Feature` in 
   top bar differs: `SbScreen(title)` shows the icon of the module, the title and the actions, without a back button (Android's back gesture
   does that). `onBack` is only for going back with a question, such as unsaved changes. What a phone adds (swipe, haptics, offline state,
   system pickers) stays, in the same style.
-- Use the kit in `core/ui`: `SbScreen`, `SbCard`, `SbButton`, `SbField`, `SbSheet`, `SbModal`, `rememberConfirm`, `Segmented`, `SbChip`, `SwipeRow`,
+- Icons come from the Lucide library, except the ones in `core/ui/icons`: those look different in its older version. Compare a new icon
+  with the web app.
+- Use the kit in `core/ui`: `SbScreen`, `SbCard`, `SbButton`, `SbField`, `SbSheet`, `SbModal`, `rememberConfirm`, `SbMenu`, `SbChip`, `SwipeRow`,
   `PullRefresh`, `SearchField`, `DayField`, `Numbers`, `Dates`, `RollingNumber`, `SparkLine`, `Markdown`, `Haptics`. Lists are `LazyColumn` with
   stable `key`s, `contentType` and `Modifier.animateItem()`. Reordering: `sh.calvin.reorderable`.
 - **Motion** (`Motion.kt`): the curves and times of the web app. Use `Modifier.enter(Entrance.Rise, delay)` for what comes in, `Motion.*` with

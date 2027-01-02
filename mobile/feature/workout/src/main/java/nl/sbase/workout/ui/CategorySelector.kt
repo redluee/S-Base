@@ -27,7 +27,7 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.HeartHandshake
+import nl.sbase.core.ui.icons.HeartHandshake
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X

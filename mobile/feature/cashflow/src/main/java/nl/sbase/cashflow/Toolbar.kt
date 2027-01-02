@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowUpDown
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SlidersHorizontal
+import nl.sbase.core.ui.icons.SlidersHorizontal
 import com.composables.icons.lucide.X
 import kotlin.Int
 import kotlin.String

@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Popover
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -59,7 +60,7 @@ import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Settings
+import nl.sbase.core.ui.icons.Settings
 import com.composables.icons.lucide.User
 import kotlin.math.roundToInt
 import nl.sbase.core.app.LocalCore

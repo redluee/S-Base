@@ -114,21 +114,8 @@ fun smoothPath(points: List<Offset>): Path = Path().apply {
 }
 
 @Composable
-fun ProgressRing(progress: Float, modifier: Modifier = Modifier, color: Color = Sb.colors.accent, stroke: Dp = 4.dp) {
-    val shown = androidx.compose.animation.core.animateFloatAsState(progress.coerceIn(0f, 1f), label = "ring")
-    val track = Sb.colors.line
-    Canvas(modifier) {
-        val width = stroke.toPx()
-        val inset = Offset(width / 2, width / 2)
-        val area = androidx.compose.ui.geometry.Size(size.width - width, size.height - width)
-        drawArc(track, 0f, 360f, false, inset, area, style = Stroke(width))
-        drawArc(color, -90f, 360f * shown.value, false, inset, area, style = Stroke(width, cap = StrokeCap.Round))
-    }
-}
-
-@Composable
 fun ProgressBar(progress: Float, modifier: Modifier = Modifier, color: Color = Sb.colors.accent) {
-    val shown = androidx.compose.animation.core.animateFloatAsState(progress.coerceIn(0f, 1f), label = "bar")
+    val shown = androidx.compose.animation.core.animateFloatAsState(progress.coerceIn(0f, 1f), androidx.compose.animation.core.tween(500, easing = Motion.EaseOut), label = "bar")
     val track = Sb.colors.raised
     Canvas(modifier) {
         val y = size.height / 2

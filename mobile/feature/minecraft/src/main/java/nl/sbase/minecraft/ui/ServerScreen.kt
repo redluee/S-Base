@@ -55,7 +55,7 @@ import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Gamepad2
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Map
-import com.composables.icons.lucide.Play
+import nl.sbase.core.ui.icons.Play
 import com.composables.icons.lucide.RotateCw
 import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.TriangleAlert

@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Link2
-import com.composables.icons.lucide.ListChecks
+import nl.sbase.core.ui.icons.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.StickyNote
 import com.composables.icons.lucide.Trash2

@@ -6,7 +6,7 @@ import com.composables.icons.lucide.AppWindow
 import com.composables.icons.lucide.Armchair
 import com.composables.icons.lucide.BadgePercent
 import com.composables.icons.lucide.Briefcase
-import com.composables.icons.lucide.Building2
+import nl.sbase.core.ui.icons.Building2
 import com.composables.icons.lucide.Car
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.CircleCheckBig
@@ -17,11 +17,11 @@ import com.composables.icons.lucide.Hourglass
 import com.composables.icons.lucide.Laptop
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Megaphone
+import nl.sbase.core.ui.icons.Megaphone
 import com.composables.icons.lucide.Package
-import com.composables.icons.lucide.PencilLine
+import nl.sbase.core.ui.icons.PencilLine
 import com.composables.icons.lucide.Percent
-import com.composables.icons.lucide.ReceiptEuro
+import nl.sbase.core.ui.icons.ReceiptEuro
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Tag
 import com.composables.icons.lucide.TrainFront

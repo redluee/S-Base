@@ -52,8 +52,8 @@ import com.composables.icons.lucide.FolderInput
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.Star
-import com.composables.icons.lucide.StarOff
+import nl.sbase.core.ui.icons.Star
+import nl.sbase.core.ui.icons.StarOff
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.delay

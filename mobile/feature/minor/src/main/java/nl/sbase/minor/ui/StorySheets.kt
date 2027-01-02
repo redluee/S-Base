@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Link2
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PenLine
+import nl.sbase.core.ui.icons.PenLine
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Presentation
 import com.composables.icons.lucide.Search

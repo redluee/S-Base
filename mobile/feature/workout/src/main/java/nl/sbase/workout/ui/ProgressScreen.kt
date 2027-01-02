@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowDown
 import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.BadgeCheck
-import com.composables.icons.lucide.Dumbbell
+import nl.sbase.core.ui.icons.Dumbbell
 import com.composables.icons.lucide.GitMerge
 import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Hourglass

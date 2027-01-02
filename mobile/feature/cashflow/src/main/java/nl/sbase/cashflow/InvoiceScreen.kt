@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Bell
+import nl.sbase.core.ui.icons.Bell
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Download
@@ -42,7 +42,7 @@ import com.composables.icons.lucide.Ellipsis
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Mail
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Send
+import nl.sbase.core.ui.icons.Send
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.Undo2
 import kotlin.Int

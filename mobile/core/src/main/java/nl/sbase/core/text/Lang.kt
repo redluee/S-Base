@@ -30,7 +30,7 @@ object Lang {
     fun has(key: String): Boolean = key in texts
 
     fun get(key: String, params: Array<out Pair<String, Any?>>): String {
-        var text = texts[key] ?: return key
+        var text = texts[key] ?: key
         for ((name, value) in params) text = text.replace("{$name}", value.toString())
         return text
     }

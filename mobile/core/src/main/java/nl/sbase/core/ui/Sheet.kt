@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -111,7 +112,7 @@ fun FullWindow(onDismiss: () -> Unit, blur: Dp = 0.dp, content: @Composable () -
                 }
             }
         }
-        content()
+        CompositionLocalProvider(LocalVisit provides remember { Visit() }, content = content)
     }
 }
 
@@ -129,6 +130,7 @@ fun SbSheet(
     unsaved: Boolean = false,
     scrolls: Boolean = true,
     origin: Origin? = null,
+    side: Dp = 20.dp,
     icon: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
@@ -196,7 +198,8 @@ fun SbSheet(
 
     FullWindow(onDismiss = leave, blur = if (fin) 0.dp else 2.dp) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            val room = maxHeight * if (fin) 0.88f else 0.85f
+            // `max-h-[88vh]` of a Finance sheet counts the part below the edge.
+            val room = if (fin) maxHeight * 0.88f - BELOW else maxHeight * 0.85f
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = backdrop.value }
                     .background(if (fin) Color(0xB8040706) else colors.background.copy(alpha = 0.6f))
@@ -259,11 +262,11 @@ fun SbSheet(
                     Box(Modifier.fillMaxWidth().padding(top = if (fin) 14.dp else 8.dp, bottom = 8.dp), Alignment.Center) {
                         Box(Modifier.size(40.dp, 4.dp).background(if (fin) colors.line else colors.text.copy(alpha = 0.2f), CircleShape))
                     }
-                    if (title != null) SheetTitle(title, caption, icon, actions, leave)
+                    if (title != null) SheetTitle(title, caption, icon, actions, side, leave)
                 }
                 Column(
                     parts.fillMaxWidth().then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                        .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = if (fin) 18.dp else 8.dp, bottom = 20.dp),
+                        .navigationBarsPadding().padding(start = side, end = side, top = if (fin) 18.dp else 8.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(if (fin) 22.dp else 16.dp),
                 ) { content(close) }
             }
@@ -281,10 +284,10 @@ fun SbSheet(
 }
 
 @Composable
-private fun SheetTitle(title: String, caption: String?, icon: (@Composable () -> Unit)?, actions: @Composable () -> Unit, leave: () -> Unit) {
+private fun SheetTitle(title: String, caption: String?, icon: (@Composable () -> Unit)?, actions: @Composable () -> Unit, side: Dp, leave: () -> Unit) {
     val fin = Sb.isFin
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = if (fin) 20.dp else 10.dp, top = if (fin) 8.dp else 0.dp),
+        Modifier.fillMaxWidth().padding(start = side, end = if (fin) side else side - 10.dp, top = if (fin) 8.dp else 0.dp),
         horizontalArrangement = Arrangement.spacedBy(if (fin) 14.dp else 8.dp),
         verticalAlignment = if (fin) Alignment.Top else Alignment.CenterVertically,
     ) {

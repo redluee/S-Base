@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
+import nl.sbase.core.ui.icons.Play
 import com.composables.icons.lucide.Upload
 import kotlin.Long
 import kotlin.String

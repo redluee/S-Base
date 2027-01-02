@@ -15,6 +15,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -54,7 +55,12 @@ data class Palette(
     val cardEdge: Color,
     val cardRadius: Dp,
     val controlRadius: Dp,
-)
+    /** The bar at the top and the line under it. */
+    val bar: Color = Tw.zinc950,
+    val barLine: Color = Color(0x1AFFFFFF),
+) {
+    val isLight get() = background.luminance() > 0.5f
+}
 
 /** "The Signal Panel", see `DESIGN.md`. */
 val SignalPalette = Palette(

@@ -53,8 +53,8 @@ import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Settings
-import com.composables.icons.lucide.SlidersVertical
+import nl.sbase.core.ui.icons.Settings
+import nl.sbase.core.ui.icons.SlidersVertical
 import com.composables.icons.lucide.Swords
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.TriangleAlert

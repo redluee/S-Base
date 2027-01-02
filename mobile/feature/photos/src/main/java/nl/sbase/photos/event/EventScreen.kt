@@ -48,7 +48,7 @@ import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
-import com.composables.icons.lucide.Play
+import nl.sbase.core.ui.icons.Play
 import com.composables.icons.lucide.Scissors
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.Upload

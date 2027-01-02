@@ -38,12 +38,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Layers
+import nl.sbase.core.ui.icons.Layers
 import com.composables.icons.lucide.LayoutDashboard
-import com.composables.icons.lucide.ListChecks
+import nl.sbase.core.ui.icons.ListChecks
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Moon
-import com.composables.icons.lucide.Settings
+import nl.sbase.core.ui.icons.Moon
+import nl.sbase.core.ui.icons.Settings
 import com.composables.icons.lucide.Sun
 import com.composables.icons.lucide.Upload
 import com.composables.icons.lucide.Users
@@ -51,8 +51,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.SbTheme
-import nl.sbase.core.ui.SignalPalette
 import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 
@@ -140,16 +138,11 @@ internal fun MinorPage(
     content: Page.() -> Unit,
 ) {
     val ink = LocalInk.current
-    // The bar of the app is dark in both themes, so its text keeps the dark palette.
-    SbTheme(SignalPalette) {
-        SbScreen(title, modifier, actions = actions) { padding ->
-            Themed(ink.isLight) {
-                PullRefresh(refreshing, onRefresh, Modifier.background(ink.background)) {
-                    LazyColumn(Modifier.fillMaxSize().imePadding(), state, PaddingValues(bottom = padding.calculateBottomPadding() + 8.dp)) {
-                        item("subnav") { Subnav(current) }
-                        Page(this).content()
-                    }
-                }
+    SbScreen(title, modifier, actions = actions) { padding ->
+        PullRefresh(refreshing, onRefresh, Modifier.background(ink.background)) {
+            LazyColumn(Modifier.fillMaxSize().imePadding(), state, PaddingValues(bottom = padding.calculateBottomPadding() + 8.dp)) {
+                item("subnav") { Subnav(current) }
+                Page(this).content()
             }
         }
     }

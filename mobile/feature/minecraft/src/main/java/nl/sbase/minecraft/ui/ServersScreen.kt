@@ -35,7 +35,7 @@ import com.composables.icons.lucide.Box
 import com.composables.icons.lucide.FolderDown
 import com.composables.icons.lucide.Gamepad2
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
+import nl.sbase.core.ui.icons.Play
 import com.composables.icons.lucide.Plus
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t

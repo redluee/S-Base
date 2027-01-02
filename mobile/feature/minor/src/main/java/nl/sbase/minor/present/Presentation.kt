@@ -47,9 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.composables.icons.lucide.ListChecks
+import nl.sbase.core.ui.icons.ListChecks
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PenLine
+import nl.sbase.core.ui.icons.PenLine
 import com.composables.icons.lucide.StickyNote
 import kotlin.math.abs
 import kotlinx.coroutines.delay

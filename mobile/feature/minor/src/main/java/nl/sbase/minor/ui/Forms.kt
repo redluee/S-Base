@@ -55,8 +55,6 @@ import kotlinx.coroutines.flow.map
 import nl.sbase.core.ui.DayDialog
 import nl.sbase.core.ui.MenuItem
 import nl.sbase.core.ui.SbMenu
-import nl.sbase.core.ui.SbTheme
-import nl.sbase.core.ui.SignalPalette
 import nl.sbase.core.ui.tap
 
 /** A field in the looks of this module: dark, with an edge that turns green. [label] is above it unless [showLabel] is off. */
@@ -152,14 +150,9 @@ internal fun <T> Select(
                 )
                 Icon(Lucide.ChevronDown, null, Modifier.size(16.dp), tint = color)
             }
-            DarkMenu(open, { open = false }, options.map { (option, text) -> MenuItem(text, selected = option == value) { onSelect(option) } })
+            SbMenu(open, { open = false }, options.map { (option, text) -> MenuItem(text, selected = option == value) { onSelect(option) } })
         }
     }
-}
-
-@Composable
-internal fun DarkMenu(open: Boolean, onClose: () -> Unit, items: List<MenuItem>) {
-    if (LocalInk.current.isLight) SbTheme(SignalPalette) { SbMenu(open, onClose, items) } else SbMenu(open, onClose, items)
 }
 
 private val DAY = DateTimeFormatter.ofPattern("dd-MM-yyyy")
@@ -181,7 +174,7 @@ internal fun Day(day: LocalDate?, onPick: (LocalDate) -> Unit, label: String, mo
         }
         if (error != null) Text(error, style = type(11), color = ink.red400)
     }
-    if (open) SbTheme(SignalPalette) { DayDialog(day, { open = false }) { if (it != null) onPick(it) } }
+    if (open) DayDialog(day, { open = false }) { if (it != null) onPick(it) }
 }
 
 /** What a [Saved] field holds and has not sent yet, for a button that sends everything at once. */

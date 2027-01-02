@@ -6,7 +6,6 @@ import kotlin.String
 import kotlin.collections.List
 import kotlin.collections.mutableListOf
 import kotlin.math.abs
-import kotlin.math.max
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -222,5 +221,3 @@ fun SessionExercise.describe(set: SessionSet): Pair<String, List<String>> {
     if (set.rpe.some) details += "RPE ${number(set.rpe!!)}"
     return main to details
 }
-
-internal fun positive(value: Double?) = value?.let { max(0.0, it) }

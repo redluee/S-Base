@@ -52,7 +52,7 @@ import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.Star
+import nl.sbase.core.ui.icons.Star
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.flow.filter

@@ -37,7 +37,7 @@ import com.composables.icons.lucide.FileCode
 import com.composables.icons.lucide.FilePen
 import com.composables.icons.lucide.FileSpreadsheet
 import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Layers
+import nl.sbase.core.ui.icons.Layers
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.SquareCheckBig

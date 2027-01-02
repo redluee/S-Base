@@ -1,5 +1,6 @@
 package nl.sbase.core.ui
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
@@ -8,15 +9,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
@@ -105,17 +110,42 @@ data class Entrance(
 }
 
 /**
- * Plays [entrance] once, when the element first appears, after [delay] ms. A row that scrolls out of a lazy list and back
- * does not play again. Give a [key] to play again for other content, such as another period of a chart.
+ * One look at a page or sheet. What came in during it does not come in again when it scrolls out of a lazy list and back, and what
+ * scrolls into view is there already, as on a web page that is there as a whole. The next look plays everything again.
+ */
+internal class Visit {
+    val id = next++
+    private var scrolledAt = 0L
+    val isScrolling get() = SystemClock.uptimeMillis() - scrolledAt < SCROLLING
+
+    val watch = object : NestedScrollConnection {
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (consumed.y != 0f) scrolledAt = SystemClock.uptimeMillis()
+            return Offset.Zero
+        }
+    }
+
+    private companion object {
+        const val SCROLLING = 120L
+        var next = 1
+    }
+}
+
+internal val LocalVisit = staticCompositionLocalOf { Visit() }
+
+/**
+ * Plays [entrance] when the element first appears in this visit of the page, after [delay] ms. Give a [key] to play again for other
+ * content, such as another period of a chart.
  */
 @Composable
 fun Modifier.enter(entrance: Entrance, delay: Int = 0, key: Any? = null): Modifier {
     val calm = Sb.reducedMotion
-    var done by rememberSaveable(key?.toString()) { mutableStateOf(false) }
-    val time = remember(key) { Animatable(if (done) 1f else 0f) }
-    LaunchedEffect(key) {
-        if (done) return@LaunchedEffect
-        done = true
+    val visit = LocalVisit.current
+    var seen by rememberSaveable(key?.toString()) { mutableIntStateOf(0) }
+    val time = remember(key, visit) { Animatable(if (seen == visit.id || visit.isScrolling) 1f else 0f) }
+    LaunchedEffect(key, visit) {
+        seen = visit.id
+        if (time.value >= 1f) return@LaunchedEffect
         if (calm) time.snapTo(1f) else time.animateTo(1f, tween(maxOf(entrance.millis, entrance.fadeMillis), delay, LinearEasing))
     }
     if (calm) return this

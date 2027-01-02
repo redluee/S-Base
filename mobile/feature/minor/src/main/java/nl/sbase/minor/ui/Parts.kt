@@ -1,5 +1,6 @@
 package nl.sbase.minor.ui
 
+import nl.sbase.core.ui.SbMenu
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,9 +59,6 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Github
-import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Square
@@ -139,7 +137,7 @@ internal fun StatusSelect(status: StoryStatus, onSelect: (StoryStatus) -> Unit, 
             Text(t(status.text).uppercase(), style = type(16, 600), color = color, maxLines = 1)
             Icon(Lucide.ChevronDown, null, Modifier.size(16.dp), tint = color)
         }
-        DarkMenu(open, { open = false }, StoryStatus.entries.map { option ->
+        SbMenu(open, { open = false }, StoryStatus.entries.map { option ->
             MenuItem(t(option.text), selected = option == status) {
                 if (option == StoryStatus.Done) haptics.confirm() else haptics.tick()
                 onSelect(option)
@@ -214,13 +212,6 @@ internal fun evidenceName(type: String) = when (type) {
     "document" -> "Document"
     "app" -> "Live URL"
     else -> "Link"
-}
-
-internal fun evidenceIcon(type: String): ImageVector = when (type) {
-    "github" -> Lucide.Github
-    "document" -> Lucide.FileText
-    "app" -> Lucide.Globe
-    else -> Lucide.Link
 }
 
 /** Pieces of evidence as small links. */

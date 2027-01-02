@@ -45,7 +45,7 @@ import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Layers
+import nl.sbase.core.ui.icons.Layers
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Presentation

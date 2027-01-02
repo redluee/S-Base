@@ -53,7 +53,7 @@ import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.LayoutGrid
-import com.composables.icons.lucide.ListChecks
+import nl.sbase.core.ui.icons.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.ZoomIn

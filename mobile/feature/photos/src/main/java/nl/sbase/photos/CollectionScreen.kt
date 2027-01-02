@@ -85,12 +85,6 @@ fun FavoritesScreen() = CollectionScreen(
     empty = { Nothing(t("photos.noFavoritesTitle"), Modifier.padding(horizontal = 16.dp), t("photos.noFavoritesText")) },
 )
 
-/** Photos outside any moment, from one day to another. */
-@Composable
-fun PeriodScreen(from: String, to: String) = CollectionScreen(
-    PhotoText.range(from, to), PhotosTab.Timeline, AssetQuery(from = minOf(from, to), to = maxOf(from, to)), empty = { Nothing(t("photos.emptyTitle"), Modifier.padding(horizontal = 16.dp)) },
-)
-
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(horizontal = 16.dp), style = Sb.type.text, color = Sb.colors.muted)
 

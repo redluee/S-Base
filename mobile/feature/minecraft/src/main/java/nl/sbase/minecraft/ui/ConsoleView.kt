@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowDown
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SendHorizontal
+import nl.sbase.core.ui.icons.SendHorizontal
 import com.composables.icons.lucide.Terminal
 import kotlinx.coroutines.launch
 import nl.sbase.core.net.ApiException

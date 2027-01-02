@@ -4,7 +4,13 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import com.composables.icons.lucide.ChevronDown
@@ -12,31 +18,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -49,8 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Camera
@@ -58,7 +52,6 @@ import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.File
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -91,39 +84,70 @@ fun rememberConfirm(): Confirm {
     return confirm
 }
 
-data class MenuItem(val text: String, val icon: ImageVector? = null, val danger: Boolean = false, val enabled: Boolean = true, val selected: Boolean = false, val onClick: () -> Unit)
+/** With [divided] there is a line above it. */
+data class MenuItem(
+    val text: String,
+    val icon: ImageVector? = null,
+    val danger: Boolean = false,
+    val enabled: Boolean = true,
+    val selected: Boolean = false,
+    val divided: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 /** The ⋮ button with actions behind it. */
 @Composable
-fun OverflowMenu(items: List<MenuItem>, label: String = t("app.more"), icon: ImageVector = Lucide.EllipsisVertical) {
+fun OverflowMenu(items: List<MenuItem>, label: String = t("app.more"), icon: ImageVector = Lucide.EllipsisVertical, tint: Color = Sb.colors.text) {
     var open by remember { mutableStateOf(false) }
     Box {
-        SbIconButton(icon, label, { open = true })
+        SbIconButton(icon, label, { open = true }, tint = tint)
         SbMenu(open, { open = false }, items)
     }
 }
 
+/** `cashflow/row-menu.tsx` in the modules with [FinPalette], the menus of lists and todo in the rest. */
 @Composable
 fun SbMenu(open: Boolean, onClose: () -> Unit, items: List<MenuItem>) {
+    if (!open) return
     val fin = Sb.isFin
-    DropdownMenu(
-        open, onClose, containerColor = if (fin) Sb.colors.raised else Tw.zinc900, shape = RoundedCornerShape(if (fin) 16.dp else 14.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+    Popover(
+        t("app.more"), null, onClose, if (fin) MenuZoom else MenuRise, if (fin) Sb.colors.raised else Sb.colors.sheet,
+        if (fin) Color.Transparent else Sb.colors.line, if (fin) 20.dp else 14.dp, gap = 4.dp,
     ) {
-        for (item in items) {
-            val color = if (item.danger) Sb.colors.danger else if (item.selected) Sb.colors.accent else Sb.colors.text
-            DropdownMenuItem(
-                text = { Text(item.text, style = Sb.type.text, color = color) },
-                onClick = {
+        Column(Modifier.widthIn(min = 224.dp).padding(horizontal = if (fin) 6.dp else 0.dp, vertical = if (fin) 6.dp else 4.dp)) {
+            for (item in items) {
+                if (item.divided) Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Sb.colors.line))
+                MenuRow(item, fin) {
                     onClose()
                     item.onClick()
-                },
-                leadingIcon = item.icon?.let { { Icon(it, null, Modifier.size(18.dp), tint = color) } },
-                enabled = item.enabled,
-                modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(10.dp))
-                    .background(if (item.selected) Sb.colors.accent.copy(alpha = 0.2f) else Color.Transparent).heightIn(min = 44.dp).widthIn(min = 192.dp),
-            )
+                }
+            }
         }
+    }
+}
+
+private val MenuZoom = Entrance(100, Motion.Ease, scaleX = 0.95f, scaleY = 0.95f)
+private val MenuRise = Entrance(160, Motion.EaseOut, y = 6.dp)
+
+@Composable
+private fun MenuRow(item: MenuItem, fin: Boolean, onPick: () -> Unit) {
+    val color = if (item.danger) Sb.colors.danger else if (item.selected) Sb.colors.accent else Sb.colors.text
+    val shape = RoundedCornerShape(if (fin) 12.dp else 0.dp)
+    val source = remember { MutableInteractionSource() }
+    val held by source.collectIsPressedAsState()
+    val fill = when {
+        held -> if (fin) Sb.colors.line else Sb.colors.text.copy(alpha = 0.06f)
+        item.selected -> Sb.colors.accent.copy(alpha = 0.2f)
+        else -> Color.Transparent
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(fill)
+            .clickable(source, null, item.enabled, role = Role.Button, onClick = onPick)
+            .heightIn(min = 44.dp).alpha(if (item.enabled) 1f else 0.5f).padding(horizontal = if (fin) 12.dp else 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (fin) 10.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (item.icon != null) Icon(item.icon, null, Modifier.size(16.dp), tint = if (item.danger || item.selected) color else Sb.colors.muted)
+        Text(item.text, style = Sb.type.text.copy(fontSize = 14.sp, fontWeight = if (fin) FontWeight.Medium else FontWeight.Normal), color = color)
     }
 }
 

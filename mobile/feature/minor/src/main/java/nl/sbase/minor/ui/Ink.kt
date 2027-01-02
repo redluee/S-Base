@@ -76,7 +76,7 @@ private val LightPalette: Palette = SignalPalette.copy(
     background = LightInk.background, surface = Color.White, raised = Color(0xFFEEEEEE), sheet = Color.White, inset = Color(0x0A000000),
     line = Color(0x1A000000), field = Color(0x1F000000), text = LightInk.white, muted = LightInk.zinc400, subtle = LightInk.zinc500,
     accent = LightInk.brand, onAccent = LightInk.zinc950, danger = Color(0xFFE7000B), dangerSurface = Color(0xFFFDECEC),
-    warning = LightInk.amber400, cardEdge = Color(0x1A000000),
+    warning = LightInk.amber400, cardEdge = Color(0x1A000000), bar = LightInk.zinc950, barLine = Color(0x1F000000),
 )
 
 internal val LocalInk = staticCompositionLocalOf { DarkInk }

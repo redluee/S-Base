@@ -29,7 +29,7 @@ import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Mail
 import com.composables.icons.lucide.MapPin
-import com.composables.icons.lucide.ReceiptText
+import nl.sbase.core.ui.icons.ReceiptText
 import com.composables.icons.lucide.ScrollText
 import com.composables.icons.lucide.Timer
 import com.composables.icons.lucide.Trash2

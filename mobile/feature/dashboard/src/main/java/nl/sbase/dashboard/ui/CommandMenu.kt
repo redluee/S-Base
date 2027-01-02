@@ -1,5 +1,7 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.ModuleBadge
+import nl.sbase.core.ui.Squircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,7 +61,7 @@ import com.composables.icons.lucide.ArrowUpRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Settings
+import nl.sbase.core.ui.icons.Settings
 import com.composables.icons.lucide.X
 import nl.sbase.core.app.AppModule
 import nl.sbase.core.text.t
@@ -148,7 +150,7 @@ private fun CommandRow(command: Command, first: Boolean, onClick: () -> Unit) {
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         val module = command.module
-        if (module != null) Badge(module, 32.dp)
+        if (module != null) ModuleBadge(module, size = 32.dp)
         else Box(Modifier.size(32.dp).background(Color.White.copy(alpha = 0.1f), Squircle(12.8.dp)), Alignment.Center) {
             Icon(if (command.href == "/sync") Lucide.RefreshCw else Lucide.Settings, null, Modifier.size(16.dp), tint = Sb.colors.text)
         }

@@ -28,7 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ClipboardPaste
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sparkles
+import nl.sbase.core.ui.icons.Sparkles
 import kotlinx.coroutines.launch
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.ApiException

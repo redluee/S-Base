@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Dumbbell
+import nl.sbase.core.ui.icons.Dumbbell
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings2
 import java.time.LocalDate

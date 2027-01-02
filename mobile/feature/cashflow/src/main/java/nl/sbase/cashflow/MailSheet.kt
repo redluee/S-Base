@@ -9,8 +9,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Paperclip
-import com.composables.icons.lucide.Send
+import nl.sbase.core.ui.icons.Paperclip
+import nl.sbase.core.ui.icons.Send
 import java.io.File
 import kotlin.String
 import kotlinx.coroutines.Dispatchers

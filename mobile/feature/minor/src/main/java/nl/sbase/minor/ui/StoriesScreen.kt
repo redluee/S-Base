@@ -24,8 +24,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowRight
-import com.composables.icons.lucide.Layers
-import com.composables.icons.lucide.ListChecks
+import nl.sbase.core.ui.icons.Layers
+import nl.sbase.core.ui.icons.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlinx.coroutines.flow.filter

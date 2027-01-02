@@ -49,8 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
-import com.composables.icons.lucide.Play
+import nl.sbase.core.ui.icons.Pause
+import nl.sbase.core.ui.icons.Play
 import com.composables.icons.lucide.Trash2
 import kotlin.Unit
 import kotlinx.coroutines.Dispatchers

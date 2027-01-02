@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PencilLine
+import nl.sbase.core.ui.icons.PencilLine
 import kotlin.Int
 import kotlin.String
 import nl.sbase.core.text.t

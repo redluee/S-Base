@@ -58,7 +58,7 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.Shuffle
+import nl.sbase.core.ui.icons.Shuffle
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import kotlin.math.abs

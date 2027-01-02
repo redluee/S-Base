@@ -41,9 +41,9 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.ListChecks
+import nl.sbase.core.ui.icons.ListChecks
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquare
+import nl.sbase.core.ui.icons.MessageSquare
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Fonts
 import nl.sbase.core.ui.Tw

@@ -49,10 +49,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Dumbbell
+import nl.sbase.core.ui.icons.Dumbbell
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.GitMerge
-import com.composables.icons.lucide.ListFilter
+import nl.sbase.core.ui.icons.ListFilter
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCcw
 import kotlinx.coroutines.flow.filter

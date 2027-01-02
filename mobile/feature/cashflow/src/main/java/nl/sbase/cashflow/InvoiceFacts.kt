@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.CalendarDays
-import com.composables.icons.lucide.Landmark
+import nl.sbase.core.ui.icons.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.UserRound
 import kotlin.Long
