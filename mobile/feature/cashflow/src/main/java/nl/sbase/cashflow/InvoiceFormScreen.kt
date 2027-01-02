@@ -3,6 +3,7 @@ package nl.sbase.cashflow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,9 +11,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -24,31 +27,38 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Mail
 import com.composables.icons.lucide.Send
 import com.composables.icons.lucide.Trash2
+import kotlin.String
+import kotlin.Suppress
 import kotlinx.coroutines.launch
+import kotlinx.serialization.serializer
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.AppJson
 import nl.sbase.core.store.DocState
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.FailureState
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.FinPalette
 import nl.sbase.core.ui.ListSkeleton
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.MenuItem
-import nl.sbase.core.ui.OverflowMenu
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbIconButton
@@ -122,6 +132,7 @@ private fun FormPage(form: InvoiceForm) {
     val saved = form.data.saved
     val isDraft = form.draft.status == Status.DRAFT
     val scroll = rememberScrollState()
+    val visit = remember { Visit() }
     var refused by remember { mutableStateOf(0) }
     LaunchedEffect(refused) { if (refused > 0 && "clientId" in form.data.errors) scroll.animateScrollTo(0) }
     BarRoom(84.dp)
@@ -155,16 +166,17 @@ private fun FormPage(form: InvoiceForm) {
     BackHandler(form.dirty) { close() }
 
     SbScreen(
-        saved?.invoiceNumber ?: t("Nieuwe factuur"), onBack = close,
+        saved?.invoiceNumber ?: t("Nieuwe factuur"),
         actions = {
-            SbIconButton(Lucide.Eye, t("PDF-voorbeeld"), { actions.preview(form.preview) })
-            if (saved != null) OverflowMenu(
+            SbIconButton(Lucide.Eye, t("PDF-voorbeeld"), { actions.preview(form.preview) }, fill = Sb.colors.raised, size = 44.dp, iconSize = 20.dp)
+            if (saved != null) Box(Modifier.padding(start = 8.dp)) { RowMenu(
                 listOfNotNull(
                     if (saved.status != Status.DRAFT || !isDraft) null else MenuItem(t("cashflow.markSent"), Lucide.Send) { save { actions.markSent(it) } },
                     if (isDraft) null else MenuItem(t("cashflow.saveAndMail"), Lucide.Mail) { save(true) { actions.mail(it) } },
                     MenuItem(t("Verwijderen"), Lucide.Trash2, danger = true) { actions.remove(saved) },
                 ),
-            )
+                saved.invoiceNumber, Sb.colors.raised,
+            ) }
         },
         bottom = {
             SaveBar(
@@ -178,16 +190,27 @@ private fun FormPage(form: InvoiceForm) {
             ) { save(true) { actions.mail(it) } }
         },
     ) { padding ->
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding()),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            ClientPart(form)
-            LinesPart(form)
-            SettingsPart(form)
+        CompositionLocalProvider(LocalVisit provides visit) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                if (saved?.status == Status.OVERDUE) StatusLabel(saved.status, Modifier.part(0))
+                ClientPart(form, Modifier.part(0))
+                LinesPart(form, Modifier.part(1))
+                SettingsPart(form, Modifier.part(2))
+            }
         }
     }
 }
+
+/** What is wrong with the invoice that is being changed, in the words of its status. */
+@Composable
+private fun StatusLabel(status: String, modifier: Modifier) =
+    Row(modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        RowIcon(Looks.status(status))
+        Text(statusWord(status), style = Sb.type.text.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Sb.colors.danger)
+    }
 
 /** The total with saving and, for a draft, sending: always in view. With large letters the total gets a line of its own. */
 @Composable
@@ -198,18 +221,20 @@ private fun SaveBar(total: Double, hasVat: Boolean, isDraft: Boolean, onSave: ()
 
     @Composable
     fun total() {
-        Text(label, style = Sb.type.tiny, color = Sb.colors.muted, maxLines = 1)
-        Amount(total, style = Sb.type.number.copy(fontSize = 18.sp), color = STRONG)
+        Hint(label)
+        Text(euro(total), style = figures(18).copy(lineHeight = 1.25.em), color = STRONG, maxLines = 1, softWrap = false)
     }
 
     @Composable
     fun buttons(modifier: Modifier) {
-        SbButton(t(if (isDraft) "cashflow.asDraft" else "Opslaan"), onSave, modifier, if (isDraft) ButtonKind.Outline else ButtonKind.Primary, compact = isDraft)
+        SbButton(t(if (isDraft) "cashflow.asDraft" else "Opslaan"), onSave, modifier, if (isDraft) ButtonKind.Default else ButtonKind.Primary, compact = true)
         if (isDraft) SbButton(t("Versturen"), onMail, modifier, ButtonKind.Primary, compact = true)
     }
 
+    val edge = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     Column(
-        Modifier.fillMaxWidth().background(Sb.colors.surface).imePadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().shadow(16.dp, edge, clip = false, ambientColor = Color.Black, spotColor = Color.Black).background(FinColors.glass, edge)
+            .imePadding().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (isTall) Row(

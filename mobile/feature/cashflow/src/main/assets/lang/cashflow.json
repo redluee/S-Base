@@ -8,7 +8,6 @@
   "cashflow.app.renumbered": "Factuur {old} heeft nummer {new} gekregen, want {old} was al in gebruik.",
   "cashflow.app.openElsewhere": "Openen in een andere app",
   "cashflow.app.page": "Pagina {page} van {pages}",
-  "cashflow.app.addReceipt": "Bon toevoegen",
   "cashflow.app.previousYear": "Vorig jaar",
   "cashflow.app.nextYear": "Volgend jaar",
   "cashflow.app.openPdf": "PDF bekijken en delen",
@@ -18,6 +17,5 @@
   "cashflow.app.mailOffline": "Je bent offline. De factuur staat klaar, versturen kan zodra je weer verbinding hebt.",
   "cashflow.app.notSaved": "Factuur {number} is niet opgeslagen: {reason}",
   "cashflow.app.skipped": "Overgeslagen nummers in {year}: {numbers}",
-  "cashflow.app.sortBy": "Volgorde",
   "cashflow.app.numberHint": "Het eerstvolgende nummer. Is het intussen al gebruikt, dan schuift het vanzelf op."
 }

@@ -1,34 +1,30 @@
 package nl.sbase.cashflow
 
 import android.util.Base64
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Paperclip
 import com.composables.icons.lucide.Send
 import java.io.File
+import kotlin.String
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.put
 import nl.sbase.core.app.Core
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.ApiException
 import nl.sbase.core.net.body
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
-import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbField
-import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberHaptics
 
@@ -113,34 +109,31 @@ internal fun MailSheet(opened: Invoice, reminder: Boolean, onEdit: (() -> Unit)?
             }
         }
     }
-    SbSheet(
-        onClose, title = t(if (reminder) "cashflow.sendReminder" else "cashflow.mailTitle"), unsaved = busy || to != null || subject != null || message != null,
+    Pane(
+        onClose, t(if (reminder) "cashflow.sendReminder" else "cashflow.mailTitle"), "${invoice.invoiceNumber} · ${invoice.clientName}",
+        unsaved = busy || to != null || subject != null || message != null,
+        footer = { close -> Answers(t(if (busy) "cashflow.sending" else "Versturen"), close, enabled = online && !busy, busy = busy, icon = Lucide.Send, onDo = ::send) },
     ) { _ ->
-        Hint("${invoice.invoiceNumber} · ${invoice.clientName} · ${euro(invoice.total)}")
         MissingList(invoiceWarnings(invoice), invoice, onEdit = onEdit ?: {
             onClose()
             navigate("/cashflow/invoices/new?edit=${invoice.id}")
         })
         earlierMail(invoice)?.let { Hint(it) }
-        SbField(
+        Field(
             address, { to = it }, t("Aan"), placeholder = t("naam@bedrijf.nl"), keyboard = Keys.email,
             error = if (checked && recipients == null) t("Vul een geldig e-mailadres in") else null,
         )
-        SbField(
+        Field(
             mail.subject, { subject = it }, t("Onderwerp"), keyboard = Keys.text, error = if (checked && mail.subject.isBlank()) t("cashflow.emailSubjectRequired") else null,
         )
-        SbField(
+        Field(
             mail.message, { message = it }, t("Bericht"), singleLine = false, minLines = 5, maxLines = 14, keyboard = Keys.long,
             error = if (checked && mail.message.isBlank()) t("cashflow.emailMessageRequired") else null,
         )
-        Group(fill = Sb.colors.inset) {
+        Group {
             LinkRow(pdfName(invoice.invoiceNumber), look = Look(Lucide.Paperclip, Hue.Sand), detail = t("cashflow.attachment")) { previewing = true }
         }
         if (!online) Hint(t("cashflow.app.mailOffline"))
-        SbButton(
-            t(if (busy) "cashflow.sending" else "Versturen"), ::send, Modifier.fillMaxWidth(), ButtonKind.Primary, Lucide.Send,
-            enabled = online && !busy, busy = busy,
-        )
     }
     if (previewing) DocumentDialog(t("PDF-voorbeeld"), { invoicePdf(core, invoice) }) { previewing = false }
 }

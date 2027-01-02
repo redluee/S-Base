@@ -1,24 +1,9 @@
 package nl.sbase.cashflow
 
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,34 +11,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import kotlin.Long
+import kotlin.String
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.serializer
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.ApiException
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.EmptyState
 import nl.sbase.core.ui.LocalNotices
-import nl.sbase.core.ui.ProgressBar
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SwipeAction
 import nl.sbase.core.ui.SwipeRow
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
-import nl.sbase.core.ui.tap
 
 @Composable
-fun ExpensesScreen(query: Query, bar: @Composable () -> Unit) {
+fun ExpensesScreen(query: Query) {
     val core = LocalCore.current
     val notices = LocalNotices.current
     val actions = rememberActions()
@@ -97,33 +76,33 @@ fun ExpensesScreen(query: Query, bar: @Composable () -> Unit) {
         }
     }
 
-    SectionScreen(t("Uitgaven"), bar, state, listOf(CashflowDocs.expenses, CashflowDocs.tradeNames), t("Nieuwe uitgave"), { form = 0 }, spacing = 0.dp) { all ->
-        if (all.isEmpty()) return@SectionScreen item { EmptyState(t("cashflow.noExpensesTitle"), text = t("cashflow.noExpensesText"), icon = Looks.expenses.icon) }
+    SectionScreen(t("Uitgaven"), state, listOf(CashflowDocs.expenses, CashflowDocs.tradeNames), t("Nieuwe uitgave"), { form = 0 }, spacing = 0.dp) { all ->
+        if (all.isEmpty()) return@SectionScreen item { Nothing(t("cashflow.noExpensesTitle"), t("cashflow.noExpensesText"), Looks.expenses, Modifier.part(0)) }
         item("find") {
             ListToolbar(
                 filters.query, { filters = filters.copy(query = it) }, t("cashflow.searchExpenses"), all.size,
                 expenseChoices(all, categories, names.data.orEmpty(), filters, year, usualYear) { filters = it }, { filters = ExpenseFilters() },
-                count("cashflow.expenseCount", found.size), Modifier.padding(bottom = 10.dp),
+                count("cashflow.expenseCount", found.size), Modifier.part(0),
             )
         }
         item("spent") {
-            Spent(totalLabel(filters, year), sumAmounts(found.map { it.amount }), remember(inScope) { byCategory(inScope) }, filters.category, lookOf) {
+            Spent(totalLabel(filters, year), sumAmounts(found.map { it.amount }), remember(inScope) { byCategory(inScope) }, filters.category, lookOf, Modifier.part(1).padding(top = 16.dp)) {
                 filters = filters.copy(category = it)
             }
         }
-        if (found.isEmpty()) item {
+        if (found.isEmpty()) item("nothing") {
             val onlySearched = filters.copy(query = "") == ExpenseFilters()
-            NoMatch(onlySearched) { filters = if (onlySearched) filters.copy(query = "") else ExpenseFilters() }
+            NoMatch(onlySearched, Modifier.part(2)) { filters = if (onlySearched) filters.copy(query = "") else ExpenseFilters() }
         }
         for (month in months) {
-            item("month-${month.key}") { GroupTitle(monthText(month.key), Modifier.padding(top = 14.dp, bottom = 8.dp), euro(month.total)) }
+            item("month-${month.key}") { GroupTitle(monthText(month.key), slides().part(2).padding(top = 22.dp, bottom = 8.dp), euro(month.total)) }
             itemsIndexed(month.expenses, { _, expense -> expense.id }) { index, expense ->
                 SwipeRow(
-                    Modifier.animateItem().groupRow(index, month.expenses.size), radius = 0.dp,
+                    slides().rowComesIn(index).groupRow(index, month.expenses.size), radius = 0.dp,
                     toLeft = SwipeAction(Lucide.Trash2, Sb.colors.danger, t("Verwijderen")) { remove(expense) },
                 ) {
                     ListRow(
-                        expense.description, expenseLine(expense), Modifier.background(Sb.colors.surface), value = euro(expense.amount),
+                        expense.description, expenseLine(expense), value = euro(expense.amount),
                         lead = { RowIcon(lookOf(expense.kind)) },
                     ) { opened = expense.id }
                 }
@@ -191,58 +170,4 @@ private fun expenseChoices(
             receipts.firstOrNull { it.first == filters.receipt }?.let { t(it.second) }, { onChange(filters.copy(receipt = "")) },
         ) { onChange(filters.copy(receipt = it)) },
     )
-}
-
-/** What was spent and what the money went to. A tap on a category shows only its expenses, a second tap all of them again. */
-@Composable
-private fun Spent(label: String, total: Double, groups: List<ExpenseGroup>, chosen: String, lookOf: (String) -> Look, onChoose: (String) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
-    val positive = groups.filter { it.total > 0 }
-    val highest = positive.maxOfOrNull { it.total } ?: 0.0
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Sb.colors.cardRadius)).background(Hue.Violet.color.copy(alpha = 0.12f)).padding(8.dp)) {
-        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, style = Sb.type.label, color = Sb.colors.subtle)
-            Amount(total, style = Sb.type.figure.copy(fontSize = 30.sp), color = STRONG)
-        }
-        if (positive.isNotEmpty()) Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 12.dp).fillMaxWidth().height(12.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            for (group in positive) {
-                val alpha by animateFloatAsState(if (chosen.isEmpty() || group.key == chosen) 1f else 0.25f, label = "part")
-                Box(Modifier.weight(group.total.toFloat()).fillMaxHeight().background(lookOf(group.key).hue.color.copy(alpha = alpha)))
-            }
-        }
-        if (groups.isNotEmpty()) {
-            Row(
-                Modifier.fillMaxWidth().tap { open = !open }.heightIn(min = 48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(t("cashflow.perCategory"), Modifier.weight(1f), style = Sb.type.label)
-                Icon(Lucide.ChevronDown, null, Modifier.size(18.dp).rotate(turn), tint = Sb.colors.muted)
-            }
-            AnimatedVisibility(open) {
-                Column {
-                    for (group in groups) {
-                        val active = group.key == chosen
-                        val look = lookOf(group.key)
-                        Row(
-                            Modifier.fillMaxWidth().tap { onChoose(if (active) "" else group.key) }
-                                .background(if (active) Sb.colors.text.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
-                                .semantics { selected = active }.heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RowIcon(look)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(group.key, Modifier.weight(1f), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(euro(group.total), style = Sb.type.number)
-                                }
-                                ProgressBar(if (highest > 0) (group.total / highest).coerceIn(0.0, 1.0).toFloat() else 0f, Modifier.fillMaxWidth().height(6.dp), color = look.hue.color)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }

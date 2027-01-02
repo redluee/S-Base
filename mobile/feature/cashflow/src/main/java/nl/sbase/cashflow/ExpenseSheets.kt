@@ -1,20 +1,17 @@
 package nl.sbase.cashflow
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Building2
 import com.composables.icons.lucide.Calendar
@@ -24,14 +21,13 @@ import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Tag
 import com.composables.icons.lucide.Trash2
 import java.time.LocalDate
+import kotlin.String
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.serializer
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.DayField
 import nl.sbase.core.ui.Dates
-import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbImage
-import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
@@ -42,31 +38,23 @@ internal fun ExpenseRecord(expense: Expense, look: Look, onClose: () -> Unit, on
     val core = LocalCore.current
     var showing by remember { mutableStateOf(false) }
     val receipt = expense.receiptPdfPath
-    SbSheet(onClose) { _ ->
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(look, size = 52.dp)
-            Column(Modifier.weight(1f)) {
-                Text(expense.description, style = Sb.type.heading)
-                Text(euro(expense.amount), style = Sb.type.number, color = Sb.colors.subtle)
-            }
-        }
+    Pane(onClose, expense.description, euro(expense.amount), { IconTile(look, size = 48.dp) }, footer = { EditButton(onEdit) }) { _ ->
         if (receipt != null && !isPdf(expense.receiptPdfName ?: receipt)) SbImage(
-            receipt, t("Bon bekijken"), Modifier.fillMaxWidth().height(180.dp).clip(GROUP_SHAPE).tap(shape = GROUP_SHAPE) { showing = true },
+            receipt, t("Bon bekijken"), Modifier.fillMaxWidth().height(180.dp).tap(shape = GROUP_SHAPE, scale = 0.96f) { showing = true },
         )
         Facts(
             listOf(
-                Fact(t("Datum"), dateText(expense.day, DateStyle.Long), icon = Lucide.Calendar),
+                Fact(t("Datum"), dateText(expense.day), icon = Lucide.Calendar),
                 Fact(t("Categorie"), expense.kind, icon = Lucide.Tag),
                 Fact(t("Handelsnaam"), expense.tradeNameDisplay, icon = Lucide.Building2),
                 Fact(t("cashflow.notes"), expense.notes, icon = Lucide.NotebookPen),
                 Fact(t("cashflow.receipt"), if (receipt == null) t("cashflow.noReceipt") else null, icon = Lucide.ReceiptText),
             ),
         )
-        Group(fill = Sb.colors.inset) {
+        Group {
             if (receipt != null) LinkRow(t("Bon bekijken"), look = Look(Lucide.ReceiptText, Hue.Violet)) { showing = true }
             LinkRow(t("Verwijderen"), look = Look(Lucide.Trash2, Hue.Danger), danger = true, chevron = false, onClick = onRemove)
         }
-        RecordFoot(onEdit)
     }
     if (showing && receipt != null) DocumentDialog(expense.description, { attachment(core, receipt, expense.receiptPdfName ?: t("Bon.pdf")) }) { showing = false }
 }
@@ -97,48 +85,54 @@ internal fun ExpenseSheet(
     val name = tradeNames.firstOrNull { it.id == typed.tradeNameId }
     val changed = typed != start || amount != amountText(expense?.amount) || receipt.file != startReceipt || category != start.kind || date != start.day || shared != null
 
-    SbSheet(onClose, title = t(if (expense == null) "Nieuwe uitgave" else "Uitgave bewerken"), unsaved = changed) { _ ->
-        AmountField(
-            amount, { amount = it }, t("cashflow.amount"),
-            error = if (checked && (value == null || value <= 0)) t("Bedrag is verplicht en moet groter zijn dan 0.") else null,
+    fun save() {
+        checked = true
+        if (typed.description.isBlank() || value == null || value <= 0 || isOwn && own.isBlank()) return haptics.reject()
+        val file = receipt.file
+        val after = typed.copy(
+            id = expense?.id ?: newRowId(), createdAt = expense?.createdAt ?: nowText(), description = typed.description.trim(), amount = value,
+            category = if (isOwn) own.trim() else category, date = momentOf(date), tradeNameDisplay = name?.displayName,
+            receiptPdfPath = file?.url, receiptPdfName = file?.name, notes = typed.notes.orEmpty().trim().ifEmpty { null },
         )
-        SbField(
+        actions.submit(*withUpload(file, CashflowChanges.saveExpense(after, expense)))
+        haptics.confirm()
+        onSaved(after)
+    }
+    Pane(onClose, t(if (expense == null) "Nieuwe uitgave" else "Uitgave bewerken"), unsaved = changed, footer = { close ->
+        Answers(t(if (expense == null) "cashflow.addExpense" else "Opslaan"), close, onDo = ::save)
+    }) { _ ->
+        Field(
             typed.description, { typed = typed.copy(description = it) }, t("Omschrijving"), placeholder = t("cashflow.expenseExample"), keyboard = Keys.last,
             error = if (checked && typed.description.isBlank()) t("Omschrijving van de uitgave is verplicht.") else null,
         )
-        DayField(date, { picked -> if (picked != null) day = picked.toString() }, t("Datum"))
-        if (date > today) Hint(t("cashflow.dateInFuture"))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AmountField(
+                amount, { amount = it }, t("cashflow.amount"), Modifier.weight(1f),
+                error = if (checked && (value == null || value <= 0)) t("Bedrag is verplicht en moet groter zijn dan 0.") else null,
+            )
+            DateField(
+                date, { picked -> if (picked != null) day = picked.toString() }, t("Datum"), Modifier.weight(1f),
+                hint = if (date > today) t("cashflow.dateInFuture") else null,
+            )
+        }
         PickField(t("Categorie"), category, options.map { Option(it, it) } + Option(OWN_CATEGORY, t("cashflow.ownCategoryOption"))) { category = it }
-        if (isOwn) SbField(
+        if (isOwn) Field(
             own, { own = it }, t("cashflow.ownCategory"), keyboard = Keys.last, error = if (checked && own.isBlank()) t("cashflow.ownCategoryRequired") else null,
         )
         AttachmentField(receipt.file, { receipt = ContractHolder(it) }, t("Bon / Factuur"), t("Bon.pdf"))
-        Group(fill = Sb.colors.inset) {
-            if (tradeNames.isNotEmpty()) Disclosure(t("Handelsnaam"), Looks.business, name?.displayName ?: t("cashflow.noTradeName")) {
+        Group {
+            if (tradeNames.isNotEmpty()) Disclosure(t("Handelsnaam"), name?.displayName ?: t("cashflow.noTradeName")) {
                 PickField(
                     t("Handelsnaam"), typed.tradeNameId?.toString().orEmpty(),
                     listOf(Option("", t("cashflow.noTradeName"))) + tradeNames.map { Option(it.id.toString(), it.displayName) },
                 ) { typed = typed.copy(tradeNameId = it.toLongOrNull()) }
             }
-            Disclosure(t("cashflow.notes"), Look(Lucide.NotebookPen, Hue.Cyan), typed.notes.orEmpty()) {
-                SbField(
+            Disclosure(t("cashflow.notes"), typed.notes.orEmpty()) {
+                Field(
                     typed.notes.orEmpty(), { typed = typed.copy(notes = it) }, t("cashflow.notes"), placeholder = t("cashflow.notesExample"),
                     singleLine = false, minLines = 2, keyboard = Keys.long,
                 )
             }
-        }
-        SaveButton(t(if (expense == null) "cashflow.addExpense" else "Opslaan")) {
-            checked = true
-            if (typed.description.isBlank() || value == null || value <= 0 || isOwn && own.isBlank()) return@SaveButton haptics.reject()
-            val file = receipt.file
-            val after = typed.copy(
-                id = expense?.id ?: newRowId(), createdAt = expense?.createdAt ?: nowText(), description = typed.description.trim(), amount = value,
-                category = if (isOwn) own.trim() else category, date = momentOf(date), tradeNameDisplay = name?.displayName,
-                receiptPdfPath = file?.url, receiptPdfName = file?.name, notes = typed.notes.orEmpty().trim().ifEmpty { null },
-            )
-            actions.submit(*withUpload(file, CashflowChanges.saveExpense(after, expense)))
-            haptics.confirm()
-            onSaved(after)
         }
     }
 }

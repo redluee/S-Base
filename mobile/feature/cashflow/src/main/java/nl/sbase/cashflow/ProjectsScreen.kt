@@ -1,17 +1,17 @@
 package nl.sbase.cashflow
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,33 +22,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.AlignLeft
 import com.composables.icons.lucide.Building2
-import com.composables.icons.lucide.CircleCheckBig
 import com.composables.icons.lucide.FilePlus
-import com.composables.icons.lucide.Hourglass
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.UserRound
+import kotlin.Long
+import kotlin.math.abs
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.EmptyState
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
 
 @Composable
-fun ProjectsScreen(query: Query, bar: @Composable () -> Unit) {
+fun ProjectsScreen(query: Query) {
     val core = LocalCore.current
     val store = core.store
     val state by rememberDoc(CashflowDocs.projects)
@@ -78,9 +83,9 @@ fun ProjectsScreen(query: Query, bar: @Composable () -> Unit) {
     }
 
     SectionScreen(
-        t("Projecten"), bar, state, listOf(CashflowDocs.projects, CashflowDocs.clients, CashflowDocs.tradeNames), t("Nieuw project"), { form = 0 }, spacing = 0.dp,
+        t("Projecten"), state, listOf(CashflowDocs.projects, CashflowDocs.clients, CashflowDocs.tradeNames), t("Nieuw project"), { form = 0 }, spacing = 0.dp,
     ) { all ->
-        if (all.isEmpty()) return@SectionScreen item { EmptyState(t("cashflow.noProjectsTitle"), text = t("cashflow.noProjectsText"), icon = Looks.projects.icon) }
+        if (all.isEmpty()) return@SectionScreen item { Nothing(t("cashflow.noProjectsTitle"), t("cashflow.noProjectsText"), Looks.projects, Modifier.part(0)) }
         item("find") {
             ListToolbar(
                 text, { text = it }, t("cashflow.searchProjects"), all.size,
@@ -90,14 +95,14 @@ fun ProjectsScreen(query: Query, bar: @Composable () -> Unit) {
                         if (clientId == null) null else client?.name ?: t("Klant"), { clientId = null },
                     ) { clientId = it.toLongOrNull() },
                 ),
-                clear, count("cashflow.projectCount", found.size), Modifier.padding(bottom = 10.dp),
+                clear, count("cashflow.projectCount", found.size), Modifier.part(0).padding(bottom = 20.dp),
             )
         }
-        if (found.isEmpty()) item { NoMatch(clientId == null, clear) }
+        if (found.isEmpty()) item("nothing") { NoMatch(clientId == null, Modifier.part(1), clear) }
         itemsIndexed(found, { _, project -> project.id }) { index, project ->
             val (late, open) = owed(project.totalOpen, project.totalOverdue)
             ListRow(
-                project.name, project.clientName, Modifier.animateItem().groupRow(index, found.size), value = late ?: open,
+                project.name, project.clientName, slides().rowComesIn(index).groupRow(index, found.size), value = late ?: open,
                 note = if (late != null) t("Te laat") else if (open != null) t("Openstaand") else null, noteDanger = late != null,
                 lead = { ClientAvatar(project.clientId, project.clientName) },
             ) { opened = project.id }
@@ -139,59 +144,62 @@ fun ProjectsScreen(query: Query, bar: @Composable () -> Unit) {
 private fun ProjectRecord(project: Project, onClose: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
     val navigate = LocalNavigate.current
     val path = "/cashflow/invoices?projectId=${project.id}"
-    SbSheet(onClose) { _ ->
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            ClientAvatar(project.clientId, project.clientName, size = 52.dp)
-            Text(project.name, Modifier.weight(1f), style = Sb.type.heading)
-        }
+    Pane(onClose, project.name, lead = { ClientAvatar(project.clientId, project.clientName, size = 56.dp) }, footer = { EditButton(onEdit) }) { _ ->
         owed(project.totalOpen, project.totalOverdue).late?.let { late -> Attention(t("cashflow.amountOverdue", "total" to late)) { navigate("$path&status=overdue") } }
         if (project.invoiceCount > 0) StatGrid(
             listOf(
-                Stat(Look(Lucide.CircleCheckBig, Hue.Green), t("Betaald"), project.totalBilled),
-                Stat(Look(Lucide.Hourglass, Hue.Yellow), t("Openstaand"), project.totalOpen),
+                Stat(Looks.status(Status.PAID), t("Betaald"), project.totalBilled),
+                Stat(OPEN_LOOK, t("Openstaand"), project.totalOpen),
             ),
-            fill = Sb.colors.inset,
         )
         Facts(
             listOf(
-                Fact(t("Klant"), project.clientName, icon = Lucide.UserRound) { navigate("/cashflow/clients?client=${project.clientId}") },
+                Fact(t("Klant"), project.clientName, icon = Lucide.UserRound),
                 Fact(t("Locatie"), project.location, icon = Lucide.MapPin),
                 Fact(t("Omschrijving"), project.description, icon = Lucide.AlignLeft),
                 Fact(t("Handelsnaam"), project.tradeNameDisplay, icon = Lucide.Building2),
             ),
         )
-        Group(fill = Sb.colors.inset) {
-            if (project.invoiceCount > 0) LinkRow(t("Facturen"), detail = project.invoiceCount.toString(), look = Looks.invoices) { navigate(path) }
+        Group {
+            LinkRow(t("Nieuwe factuur"), look = Look(Lucide.FilePlus, Hue.Green)) { navigate("/cashflow/invoices/new?projectId=${project.id}") }
+            if (project.invoiceCount > 0) LinkRow(t("Facturen"), end = project.invoiceCount.toString(), look = Looks.invoices) { navigate(path) }
             LinkRow(t("Verwijderen"), look = Look(Lucide.Trash2, Hue.Danger), danger = true, chevron = false, onClick = onRemove)
         }
-        RecordFoot(onEdit) { SbButton(t("Nieuwe factuur"), { navigate("/cashflow/invoices/new?projectId=${project.id}") }, it, ButtonKind.Primary, Lucide.FilePlus) }
     }
 }
 
 /** Asks what should happen to the invoices of a project before the project goes. */
 @Composable
-private fun DeleteProject(project: Project, onClose: () -> Unit, onDelete: (Boolean) -> Unit) {
+internal fun DeleteProject(project: Project, onClose: () -> Unit, onDelete: (Boolean) -> Unit) {
     var withInvoices by rememberSaveable { mutableStateOf(false) }
-    SbSheet(onClose, title = t("cashflow.deleteTitle", "name" to project.name)) { close ->
-        Text(t("cashflow.projectHasInvoices", "invoices" to count("cashflow.invoiceCount", project.invoiceCount)), style = Sb.type.text, color = Sb.colors.subtle)
-        Group(Modifier.selectableGroup(), Sb.colors.inset) {
+    Pane(onClose, t("cashflow.deleteTitle", "name" to project.name), footer = { close ->
+        Answers(t(if (withInvoices) "cashflow.deleteProjectAndInvoices" else "cashflow.deleteProject"), close, ButtonKind.Destroy) { onDelete(withInvoices) }
+    }) { _ ->
+        val style = Sb.type.text.copy(fontSize = 14.sp, lineHeight = 1.43.em)
+        Text(t("cashflow.projectHasInvoices", "invoices" to count("cashflow.invoiceCount", project.invoiceCount)), style = style, color = Sb.colors.subtle)
+        Group(Modifier.selectableGroup()) {
             for (choice in listOf(false, true)) Row(
-                Modifier.fillMaxWidth().selectable(withInvoices == choice, role = Role.RadioButton) { withInvoices = choice }.heightIn(min = 64.dp).padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                Modifier.rowTap(role = Role.RadioButton) { withInvoices = choice }.semantics { selected = withInvoices == choice }.heightIn(min = 64.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                RadioButton(
-                    withInvoices == choice, null, Modifier.size(24.dp),
-                    colors = RadioButtonDefaults.colors(if (choice) Sb.colors.danger else Sb.colors.accent, Sb.colors.muted),
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(t(if (choice) "cashflow.deleteInvoicesToo" else "cashflow.keepInvoices"), style = Sb.type.text.copy(fontWeight = FontWeight.Medium))
-                    Hint(if (choice) t("cashflow.deleteInvoicesTooText") else t("cashflow.keepInvoicesText", "client" to project.clientName))
+                RadioMark(withInvoices == choice, Modifier.padding(top = 2.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t(if (choice) "cashflow.deleteInvoicesToo" else "cashflow.keepInvoices"), style = style.copy(fontWeight = FontWeight.SemiBold))
+                    Text(
+                        if (choice) t("cashflow.deleteInvoicesTooText") else t("cashflow.keepInvoicesText", "client" to project.clientName), style = style,
+                        color = Sb.colors.muted,
+                    )
                 }
             }
         }
-        TwoButtons(
-            { SbButton(t("Annuleren"), close, it, ButtonKind.Outline) },
-            { SbButton(t(if (withInvoices) "cashflow.deleteProjectAndInvoices" else "cashflow.deleteProject"), { onDelete(withInvoices) }, it, ButtonKind.Danger, compact = withInvoices) },
-        )
+    }
+}
+
+@Composable
+private fun RadioMark(chosen: Boolean, modifier: Modifier) {
+    val color = if (chosen) Sb.colors.text else Sb.colors.muted
+    Box(modifier.size(16.dp).border(if (chosen) 2.dp else 1.5.dp, color, CircleShape), contentAlignment = Alignment.Center) {
+        if (chosen) Box(Modifier.size(8.dp).background(color, CircleShape))
     }
 }

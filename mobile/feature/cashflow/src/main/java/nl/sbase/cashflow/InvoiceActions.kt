@@ -9,7 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.error
 import java.time.LocalDate
+import kotlin.String
 import kotlinx.coroutines.launch
 import nl.sbase.core.app.Core
 import nl.sbase.core.app.LocalCore
@@ -19,12 +21,9 @@ import nl.sbase.core.ui.Actions
 import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.Confirm
 import nl.sbase.core.ui.Dates
-import nl.sbase.core.ui.DayField
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.Notices
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDocById
@@ -170,24 +169,19 @@ private fun IncompleteSheet(window: Window.Incomplete, onClose: () -> Unit, onEd
     val invoice = rememberCurrent(window.invoice)
     val warnings = invoiceWarnings(invoice)
     val complete = warnings.isEmpty()
-    SbSheet(onClose, title = t(if (complete) "cashflow.completeTitle" else "cashflow.incompleteTitle")) { close ->
-        Text(joined(invoice.invoiceNumber, invoice.clientName), style = Sb.type.text, color = Sb.colors.muted)
-        if (complete) Text(t("cashflow.completeText"), style = Sb.type.text)
+    Pane(onClose, t(if (complete) "cashflow.completeTitle" else "cashflow.incompleteTitle"), invoice.invoiceNumber, footer = { close ->
+        Answers(t(if (complete) window.label else window.anywayLabel), close, if (complete) ButtonKind.Primary else ButtonKind.Default) {
+            onClose()
+            window.run(invoice)
+        }
+    }) { close ->
+        if (complete) Text(t("cashflow.completeText"), style = Sb.type.text, color = Sb.colors.subtle)
         MissingList(warnings, invoice, onEdit = onEdit?.let {
             {
                 close()
                 it()
             }
         })
-        TwoButtons(
-            { SbButton(t("Annuleren"), close, it, ButtonKind.Outline) },
-            {
-                SbButton(t(if (complete) window.label else window.anywayLabel), {
-                    onClose()
-                    window.run(invoice)
-                }, it, if (complete) ButtonKind.Primary else ButtonKind.Outline, compact = true)
-            },
-        )
     }
 }
 
@@ -197,10 +191,12 @@ private fun PaidSheet(invoice: Invoice, onClose: () -> Unit, onPick: (LocalDate)
     val today = Dates.today()
     var day by rememberSaveable { mutableStateOf((invoice.datePaid?.let(::dayOf) ?: today).toString()) }
     val date = LocalDate.parse(day)
-    SbSheet(onClose, title = t("cashflow.paidTitle", "number" to invoice.invoiceNumber)) { _ ->
-        Text("${invoice.clientName} · ${euro(invoice.total)}", style = Sb.type.text, color = Sb.colors.muted)
-        DayField(date, { if (it != null) day = it.toString() }, t("Datum van betaling"), error = if (date > today) t("cashflow.paidInFuture") else null)
-        Hint(earlyPaymentHint(date, invoice.dateCreated) ?: t("cashflow.paidHint"))
-        SaveButton(t(if (invoice.datePaid == null) "Markeer als betaald" else "Opslaan"), enabled = date <= today) { onPick(date) }
+    Pane(onClose, t("cashflow.paidTitle", "number" to invoice.invoiceNumber), "${invoice.clientName} · ${euro(invoice.total)}", footer = { close ->
+        Answers(t(if (invoice.datePaid == null) "Markeer als betaald" else "Opslaan"), close, enabled = date <= today) { onPick(date) }
+    }) { _ ->
+        DateField(
+            date, { if (it != null) day = it.toString() }, t("Datum van betaling"), error = if (date > today) t("cashflow.paidInFuture") else null,
+            hint = earlyPaymentHint(date, invoice.dateCreated) ?: t("cashflow.paidHint"),
+        )
     }
 }

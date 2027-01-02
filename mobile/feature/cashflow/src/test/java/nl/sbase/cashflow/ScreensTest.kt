@@ -120,7 +120,7 @@ class ScreensTest {
     }
 
     @Test fun newForm() {
-        open("Klant", content = { InvoiceFormScreen(Query()) })
+        open(t("Zoek of selecteer klant"), content = { InvoiceFormScreen(Query()) })
         rule.shot("form-new")
     }
 
@@ -159,9 +159,11 @@ class ScreensTest {
         val core = open("Hosting", content = home(Section.Expenses))
         fun count() = kotlinx.coroutines.runBlocking { core.store.peek(CashflowDocs.expenses)!!.size }
         rule.onAllNodesWithText("Laptopstandaard").onFirst().performTouchInput { swipeLeft(startX = right - 5f, endX = left - 200f, durationMillis = 300) }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText(t("app.undo"), substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription(t("app.undo"), substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(13, count())
-        rule.onAllNodesWithText(t("app.undo"), substring = true).onFirst().performClick()
+        settle()
+        rule.shot("expense-swiped")
+        rule.onAllNodesWithContentDescription(t("app.undo"), substring = true).onFirst().performClick()
         rule.waitUntil(5_000) { count() == 14 }
         settle()
         assertEquals("the row is back", true, rule.onAllNodesWithText("Laptopstandaard").fetchSemanticsNodes().isNotEmpty())
@@ -176,10 +178,12 @@ class ScreensTest {
     }
 
     @Test fun monthTable() {
-        open("Per maand", content = home(Section.Overview))
-        rule.onAllNodesWithContentDescription(t("cashflow.showTable"), substring = true).onFirst().performClick()
+        open("Omzet minus uitgaven", content = home(Section.Overview))
+        assertEquals(1, rule.onAllNodesWithContentDescription("Per maand").fetchSemanticsNodes().size)
+        rule.onAllNodesWithText(t("cashflow.showTable")).onFirst().performClick()
         settle()
-        down()
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).onFirst().performTouchInput { swipeUp(bottom, bottom - 900f, 600) }
+        settle()
         rule.shot("month-table")
     }
 
@@ -187,8 +191,8 @@ class ScreensTest {
         sampleOffline()
         rule.onAllNodesWithText("Bakkerij De Korenbloem").onFirst().performClick()
         settle()
-        rule.onAllNodesWithText("Omschrijving").onFirst().performTextInput("Advies")
-        rule.onAllNodesWithText("Aantal").onFirst().performTextInput("2,5")
+        rule.onAllNodesWithContentDescription("Omschrijving").onFirst().performTextInput("Advies")
+        rule.onAllNodesWithContentDescription("Aantal").onFirst().performTextInput("2,5")
         settle()
         rule.shot("form-typed")
         rule.onAllNodesWithText("Als concept").onFirst().performClick()
@@ -196,14 +200,14 @@ class ScreensTest {
         rule.shot("form-saved")
         rule.waitUntil(5_000) { rule.waitForIdle(); offline.store.pending.value.isNotEmpty() }
         val made = kotlinx.coroutines.runBlocking { offline.store.peek(CashflowDocs.invoices)!!.first { it.id < 0 } }
-        assertEquals("${java.time.LocalDate.now().year}-001", made.invoiceNumber)
+        assertEquals(nextNumber(Sample().invoices.map { it.invoiceNumber }), made.invoiceNumber)
         assertEquals(206.25, made.total, 0.0)
     }
 
     private lateinit var offline: Core
     private fun sampleOffline() {
-        offline = open("Klant", content = { InvoiceFormScreen(Query()) })
-        rule.onAllNodesWithText("Klant").onFirst().performClick()
+        offline = open(t("Zoek of selecteer klant"), content = { InvoiceFormScreen(Query()) })
+        rule.onAllNodesWithContentDescription("Klant").onFirst().performClick()
         settle()
     }
 
@@ -269,6 +273,73 @@ class ScreensTest {
     fun smallInvoice() {
         open("Gemeente", content = { InvoiceScreen(99) })
         rule.shot("small-invoice")
+    }
+
+    private fun press(text: String) {
+        rule.onAllNodesWithText(text).onFirst().performClick()
+        settle()
+    }
+
+    /** What is on the screen this many milliseconds after [start]. */
+    private fun frames(name: String, vararg millis: Long, start: () -> Unit) {
+        rule.mainClock.autoAdvance = false
+        start()
+        var at = 0L
+        for (moment in millis) {
+            rule.mainClock.advanceTimeBy(moment - at)
+            at = moment
+            rule.shot("$name-$moment")
+        }
+        rule.mainClock.autoAdvance = true
+    }
+
+    @Test fun overviewComesIn() {
+        open("Gemeente", content = home(Section.Invoices))
+        frames("motion-overview", 100, 250, 500) { rule.onAllNodesWithText(t(Section.Overview.label)).onFirst().performClick() }
+    }
+
+    @Test fun otherYears() {
+        open("Omzet minus uitgaven", content = home(Section.Overview))
+        frames("motion-year", 100, 300) { rule.onAllNodesWithContentDescription(t("cashflow.app.previousYear")).onFirst().performClick() }
+        settle()
+        rule.shot("overview-last-year")
+        rule.onAllNodesWithText((java.time.LocalDate.now().year - 1).toString()).onFirst().performClick()
+        settle()
+        rule.shot("overview-years")
+    }
+
+    @Test fun moreSections() {
+        open("Omzet minus uitgaven", content = home(Section.Overview))
+        press(t("cashflow.nav.more"))
+        rule.shot("more")
+    }
+
+    @Test fun clientOrder() {
+        open("Gemeente", content = home(Section.Clients))
+        press(ClientSort.entries.first().label)
+        rule.shot("clients-sort")
+        press(ClientSort.entries.last().label)
+        rule.shot("clients-sorted")
+    }
+
+    @Test fun projectIsRemoved() {
+        open("Nieuwe website", content = { nl.sbase.core.ui.SbTheme(nl.sbase.core.ui.FinPalette) { DeleteProject(Sample().projects.first(), {}) {} } })
+        rule.shot("project-delete")
+        press(t("cashflow.deleteInvoicesToo"))
+        assertEquals(1, rule.onAllNodesWithText(t("cashflow.deleteProjectAndInvoices")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun overTheLimit() {
+        open("Studio Voorbeeld", Sample(overLimit = true), home(Section.Business))
+        rule.shot("business-over")
+        rule.onAllNodesWithText(t("cashflow.kor.howItWorks")).onFirst().performScrollTo().performClick()
+        settle()
+        rule.shot("business-kor-open")
+    }
+
+    @Test fun nothingFound() {
+        open("Niets gevonden", content = home(Section.Invoices, "q" to "bestaat niet"))
+        rule.shot("invoices-nothing")
     }
 
     @Test @Config(qualifiers = "nl-rNL-w1000dp-h700dp-240dpi")

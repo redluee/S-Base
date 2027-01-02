@@ -1,114 +1,146 @@
 package nl.sbase.cashflow
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SearchX
+import kotlin.Int
+import kotlin.Long
+import kotlin.String
+import kotlin.math.sign
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.EmptyState
-import nl.sbase.core.ui.HairLine
-import nl.sbase.core.ui.RollingNumber
+import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.tap
 
 val GROUP_SHAPE = RoundedCornerShape(20.dp)
 
-@Composable
-fun RowIcon(look: Look, modifier: Modifier = Modifier, size: Dp = 22.dp) =
-    Icon(look.icon, null, modifier.size(size), tint = look.hue.color)
+/** Rows are one tone lighter inside a window than on the page. */
+val LocalInWindow = staticCompositionLocalOf { false }
 
 @Composable
-fun IconTile(look: Look, modifier: Modifier = Modifier, size: Dp = 44.dp) {
-    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.34f)).background(look.hue.tint), contentAlignment = Alignment.Center) {
-        Icon(look.icon, null, Modifier.size(size * 0.5f), tint = look.hue.color)
+fun rowFill() = if (LocalInWindow.current) Sb.colors.inset else Sb.colors.surface
+
+@Composable
+fun RowIcon(look: Look, modifier: Modifier = Modifier, size: Dp = 22.dp) {
+    val tint by animateColorAsState(look.hue.color, tween(300, easing = Motion.InOut), label = "icon")
+    Box(modifier.size(size + 2.dp), contentAlignment = Alignment.Center) { Icon(look.icon, null, Modifier.size(size), tint = tint) }
+}
+
+/** An icon on a tile of its own colour. [solid] is for the one thing to do next. */
+@Composable
+fun IconTile(look: Look, modifier: Modifier = Modifier, size: Dp = 40.dp, solid: Boolean = false) {
+    val shape = RoundedCornerShape(if (size < 40.dp) 10.dp else if (size < 48.dp) 13.dp else 16.dp)
+    Box(modifier.size(size).clip(shape).background(if (solid) look.hue.color else look.hue.tint), contentAlignment = Alignment.Center) {
+        Icon(look.icon, null, Modifier.size(size * 0.5f), tint = if (solid) Sb.colors.onAccent else look.hue.color)
     }
 }
 
 @Composable
 fun ClientAvatar(id: Long, name: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val hue = clientHue(id)
-    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.34f)).background(hue.tint), contentAlignment = Alignment.Center) {
-        Text(initials(name), style = Sb.type.label.copy(fontWeight = FontWeight.Bold), color = hue.color, maxLines = 1)
+    Box(modifier.size(size).clip(CircleShape).background(clientHue(id).tint), contentAlignment = Alignment.Center) {
+        // A letter in a circle keeps its size, whatever the size of the text around it.
+        val letter = with(LocalDensity.current) { (if (size > 48.dp) 18.dp else if (size < 40.dp) 12.dp else 14.dp).toSp() }
+        Text(initials(name), style = Sb.type.number.copy(fontSize = letter, fontWeight = FontWeight.Bold), color = STRONG, maxLines = 1)
     }
 }
 
-/** An amount that rolls to its new value. */
+/** Figures in the font for numbers. */
 @Composable
-fun Amount(amount: Double, modifier: Modifier = Modifier, style: TextStyle = Sb.type.number, color: Color = Sb.colors.text) =
-    RollingNumber(euro(amount), modifier, style, color)
+fun figures(size: Int, weight: Int = 700) = Sb.type.number.copy(fontSize = size.sp, fontWeight = FontWeight(weight))
 
 /** The head of a group of rows: what they share, and their sum. */
 @Composable
 fun GroupTitle(text: String, modifier: Modifier = Modifier, total: String? = null) {
-    Row(
-        modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text.uppercase(), Modifier.weight(1f).semantics { heading() },
-            style = Sb.type.tiny.copy(letterSpacing = 0.9.sp), color = Sb.colors.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        if (total != null) Text(total, style = Sb.type.small.copy(fontFeatureSettings = "tnum"), color = Sb.colors.muted)
+    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        CapsTitle(text, Modifier.weight(1f))
+        if (total != null) Text(total, style = Sb.type.label.copy(fontFeatureSettings = "tnum"), color = Sb.colors.muted)
     }
 }
 
-/** Rows that belong together on one surface. */
 @Composable
-fun Group(modifier: Modifier = Modifier, fill: Color = Sb.colors.surface, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(GROUP_SHAPE).background(fill), content = content)
+fun CapsTitle(text: String, modifier: Modifier = Modifier) = Text(
+    text.uppercase(),
+    modifier.semantics {
+        heading()
+        contentDescription = text
+    },
+    style = Sb.type.label.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.08.em), color = Sb.colors.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+)
+
+/** A heading with the rows that belong to it. */
+@Composable
+fun Titled(title: String, modifier: Modifier = Modifier, total: String? = null, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GroupTitle(title, total = total)
+        content()
+    }
+
+/** Rows that belong together: each on its own surface, a thin gap in between. */
+@Composable
+fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().clip(GROUP_SHAPE), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
 
 /** The place of a row in its group, for rows that each are an item of a lazy list. */
-@Composable
 fun Modifier.groupRow(index: Int, count: Int): Modifier {
     val top = if (index == 0) 20.dp else 0.dp
     val bottom = if (index == count - 1) 20.dp else 0.dp
-    return clip(RoundedCornerShape(top, top, bottom, bottom)).background(Sb.colors.surface)
+    return padding(top = if (index == 0) 0.dp else 2.dp).clip(RoundedCornerShape(top, top, bottom, bottom))
+}
+
+/** A row lights up while it is held; it does not shrink, as its neighbours touch it. */
+@Composable
+fun Modifier.rowTap(enabled: Boolean = true, role: Role? = Role.Button, fill: Color = rowFill(), onLongPress: (() -> Unit)? = null, onTap: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val held by source.collectIsPressedAsState()
+    val shown by animateColorAsState(if (held) Sb.colors.raised else fill, tween(150, easing = Motion.InOut), label = "row")
+    return fillMaxWidth().background(shown).combinedClickable(source, null, enabled, role = role, onLongClick = onLongPress, onClick = onTap)
 }
 
 /** One thing in a list: name, one short line, an amount and one word. A press opens it. */
@@ -126,211 +158,91 @@ fun ListRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().tap(shape = RectangleShape, onLongPress = onLongPress, onTap = onClick)
-            .heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 11.dp),
-        horizontalArrangement = Arrangement.spacedBy(13.dp),
+        modifier.rowTap(onLongPress = onLongPress, onTap = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         lead()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (meta.isNotEmpty()) Text(
-                meta, style = Sb.type.small, color = if (metaDanger) Sb.colors.danger else Sb.colors.muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            Text(title, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold, lineHeight = 1.5.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (meta.isNotEmpty()) Text(meta, style = Sb.type.label, color = if (metaDanger) Sb.colors.danger else Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (value != null || note != null) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (value != null) Text(value, style = Sb.type.number, maxLines = 1)
-            if (note != null) Text(note, style = Sb.type.small, color = if (noteDanger) Sb.colors.danger else Sb.colors.muted, maxLines = 1)
+            if (value != null) Text(value, style = figures(16).copy(lineHeight = 1.5.em), maxLines = 1)
+            if (note != null) Text(note, style = Sb.type.label, color = if (noteDanger) Sb.colors.danger else Sb.colors.muted, maxLines = 1)
         }
     }
 }
 
-/** A row that leads somewhere or does something. */
+/** A row that leads somewhere or does something. [below] puts the detail under the label instead of after it; [end] is at the end of the row. */
 @Composable
 fun LinkRow(
     label: String,
     modifier: Modifier = Modifier,
     detail: String? = null,
+    end: String? = null,
     look: Look? = null,
-    danger: Boolean = false,
     chevron: Boolean = true,
+    danger: Boolean = false,
+    below: Boolean = false,
     onClick: () -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().tap(shape = RectangleShape, onTap = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(13.dp),
+        modifier.rowTap(onTap = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = if (below) 12.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (look != null) RowIcon(look)
-        Text(
-            label, Modifier.weight(1f), style = Sb.type.text.copy(fontWeight = FontWeight.Medium),
-            color = if (danger) Sb.colors.danger else Sb.colors.text,
-        )
-        if (detail != null) Text(detail, style = Sb.type.small, color = Sb.colors.muted)
-        if (chevron) Icon(Lucide.ChevronRight, null, Modifier.size(18.dp), tint = Sb.colors.muted)
-    }
-}
-
-data class Stat(
-    val look: Look,
-    val label: String,
-    val amount: Double? = null,
-    /** For what is not an amount of money. */
-    val value: String = "",
-    val note: String? = null,
-    val noteDanger: Boolean = false,
-    val count: String? = null,
-    val selected: Boolean? = null,
-    val onClick: (() -> Unit)? = null,
-) {
-    val text get() = amount?.let(::euro) ?: value
-}
-
-/** Figures that belong together on one surface, two next to each other. */
-@Composable
-fun StatGrid(stats: List<Stat>, modifier: Modifier = Modifier, fill: Color = Sb.colors.surface) {
-    val longest = stats.maxOf { it.text.length }
-    Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(Sb.colors.cardRadius)).background(fill).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        for (pair in stats.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (stat in pair) StatCell(stat, Modifier.weight(1f), longest)
-            if (pair.size == 1 && stats.size > 1) Box(Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-fun StatCell(stat: Stat, modifier: Modifier = Modifier, longest: Int = stat.text.length) {
-    val shape = RoundedCornerShape(16.dp)
-    val bar by animateFloatAsState(if (stat.selected == true) 1f else 0f, label = "chosen")
-    Column(
-        modifier
-            .then(if (stat.onClick != null) Modifier.tap(shape = shape, onTap = stat.onClick) else Modifier)
-            .then(if (stat.selected == true) Modifier.background(Color.White.copy(alpha = 0.07f), shape) else Modifier)
-            .then(if (stat.selected != null) Modifier.semantics { stateDescription = t(if (stat.selected) "cashflow.app.on" else "cashflow.app.off") } else Modifier)
-            .padding(horizontal = 11.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(stat.look.icon, null, Modifier.size(17.dp), tint = stat.look.hue.color)
-            Text(stat.label, Modifier.weight(1f), style = Sb.type.label, color = Sb.colors.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (stat.count != null) Text(stat.count, style = Sb.type.label, color = Sb.colors.muted)
-        }
-        // Figures are large already: two next to each other have no room to grow along with the letters.
-        val scale = LocalDensity.current.fontScale
-        // As large as the longest one next to it fits on one line of half a phone.
-        val size = when {
-            longest <= 10 -> 21.sp
-            longest <= 12 -> 18.sp
-            else -> 16.sp
-        }
-        RollingNumber(stat.text, style = Sb.type.number.copy(fontSize = size * (minOf(scale, 1.1f) / scale), fontWeight = FontWeight.Bold), color = STRONG)
-        if (stat.note != null) Text(stat.note, style = Sb.type.small, color = if (stat.noteDanger) Sb.colors.danger else Sb.colors.muted)
-        if (stat.selected != null) Box(
-            Modifier.fillMaxWidth(bar.coerceAtLeast(0.001f)).heightIn(min = 3.dp).clip(CircleShape).background(stat.look.hue.color.copy(alpha = bar)),
-        )
-    }
-}
-
-/** One line above everything else for what has to be dealt with, leading to where that is done. */
-@Composable
-fun Attention(text: String, modifier: Modifier = Modifier, soon: Boolean = false, onClick: () -> Unit) {
-    val ink = if (soon) Hue.Yellow.color else Sb.colors.danger
-    Row(
-        modifier.fillMaxWidth().tap(shape = RoundedCornerShape(16.dp), onTap = onClick)
-            .background(if (soon) ink.copy(alpha = 0.1f) else Sb.colors.dangerSurface).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Lucide.CircleAlert, null, Modifier.size(20.dp), tint = ink)
-        Text(text, Modifier.weight(1f), style = Sb.type.label, color = if (soon) Sb.colors.text else Color(0xFFF2D4CF))
-        Icon(Lucide.ChevronRight, null, Modifier.size(18.dp), tint = Sb.colors.muted)
-    }
-}
-
-/** A part that is folded with its value in view. It stays open by itself while [force] is true, such as for an error in it. */
-@Composable
-fun Disclosure(
-    label: String,
-    look: Look,
-    value: String,
-    modifier: Modifier = Modifier,
-    attention: String? = null,
-    force: Boolean = false,
-    startsOpen: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    var open by rememberSaveable { mutableStateOf(startsOpen) }
-    val isOpen = open || force
-    val turn by animateFloatAsState(if (isOpen) 180f else 0f, label = "chevron")
-    Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth()
-                .tap(shape = RectangleShape) { open = !isOpen }
-                .semantics { stateDescription = t(if (isOpen) "cashflow.app.opened" else "cashflow.app.folded") }
-                .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RowIcon(look)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(label, style = Sb.type.text.copy(fontWeight = FontWeight.Medium))
-                val shown = attention ?: value
-                if (!isOpen && shown.isNotEmpty()) Text(
-                    shown, style = Sb.type.small, color = if (attention != null) Sb.colors.danger else Sb.colors.muted,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Icon(Lucide.ChevronDown, null, Modifier.size(18.dp).rotate(turn), tint = Sb.colors.muted)
-        }
-        AnimatedVisibility(isOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Column(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).animateContentSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+        val style = Sb.type.text.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 1.4.em)
+        Column(Modifier.weight(1f)) {
+            val muted = Sb.colors.muted
+            Text(
+                buildAnnotatedString {
+                    append(label)
+                    if (detail != null && !below) withStyle(SpanStyle(muted, fontWeight = FontWeight.Medium)) { append(" · $detail") }
+                },
+                style = style, color = if (danger) Sb.colors.danger else Sb.colors.text,
             )
+            if (detail != null && below) Text(detail, style = Sb.type.label, color = muted)
         }
+        if (end != null) Text(end, style = Sb.type.small.copy(fontFeatureSettings = "tnum"), color = Sb.colors.muted)
+        if (chevron) Icon(Lucide.ChevronRight, null, Modifier.size(16.dp), tint = Sb.colors.muted)
     }
 }
 
-data class Fact(val label: String, val value: String?, val danger: Boolean = false, val icon: ImageVector? = null, val onClick: (() -> Unit)? = null)
-
-/** Label and value, one per line. What is empty is left out. */
+/** The quiet button that is only text, next to a heading or under a list. */
 @Composable
-fun Facts(facts: List<Fact>, modifier: Modifier = Modifier) {
-    val shown = facts.filterNot { it.value.isNullOrBlank() }
-    Column(modifier.fillMaxWidth()) {
-        shown.forEachIndexed { index, fact ->
-            if (index > 0) HairLine()
-            Row(
-                Modifier.fillMaxWidth().then(if (fact.onClick != null) Modifier.tap(onTap = fact.onClick) else Modifier)
-                    .heightIn(min = 48.dp).padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (fact.icon != null) Icon(fact.icon, null, Modifier.size(18.dp), tint = Sb.colors.muted)
-                Text(fact.label, Modifier.weight(0.8f), style = Sb.type.small, color = Sb.colors.muted)
-                Text(
-                    fact.value!!, Modifier.weight(1.4f), style = Sb.type.text.copy(fontWeight = FontWeight.Medium),
-                    color = if (fact.danger) Sb.colors.danger else if (fact.onClick != null) Sb.colors.accent else Sb.colors.text,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                )
-            }
-        }
+fun TextAction(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, after: Boolean = false, onClick: () -> Unit) = Row(
+    modifier.tap(shape = CircleShape, scale = 0.96f, onTap = onClick).heightIn(min = 44.dp).padding(horizontal = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    val sign = @Composable { if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = Sb.colors.subtle) }
+    if (!after) sign()
+    Text(text, style = Sb.type.text.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Sb.colors.subtle, maxLines = 1)
+    if (after) sign()
+}
+
+/** A page without anything on it yet, or a list in which nothing was found. */
+@Composable
+fun Nothing(title: String, text: String, look: Look, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) = Column(
+    modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
+) {
+    Box(Modifier.padding(bottom = 8.dp).comesIn(Entrance.Popped).size(80.dp).background(look.hue.tint, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(look.icon, null, Modifier.size(32.dp), tint = look.hue.color)
     }
+    Text(title, Modifier.semantics { heading() }, style = Sb.type.sheet.copy(fontSize = 20.sp, lineHeight = 1.25.em, textAlign = TextAlign.Center), color = STRONG)
+    Text(text, Modifier.widthIn(max = 384.dp), style = Sb.type.text.copy(textAlign = TextAlign.Center), color = Sb.colors.subtle)
+    if (action != null) Box(Modifier.padding(top = 12.dp)) { action() }
 }
 
 @Composable
-fun NoMatch(onlySearched: Boolean, onClear: () -> Unit) {
-    EmptyState(
-        t("cashflow.noMatchTitle"), icon = Lucide.SearchX,
-        text = t(if (onlySearched) "cashflow.noMatchSearchText" else "cashflow.noMatchText"),
-    ) { SbButton(t(if (onlySearched) "cashflow.clearSearch" else "Wis filters"), onClear) }
+fun NoMatch(onlySearched: Boolean, modifier: Modifier = Modifier, onClear: () -> Unit) {
+    Nothing(t("cashflow.noMatchTitle"), t(if (onlySearched) "cashflow.noMatchSearchText" else "cashflow.noMatchText"), Look(Lucide.SearchX, Hue.Grey), modifier) {
+        SbButton(t(if (onlySearched) "cashflow.clearSearch" else "Wis filters"), onClear, compact = true)
+    }
 }
 
 /** What goes with a field and is worth reading, such as a limit that is near. */
 @Composable
-fun Hint(text: String, modifier: Modifier = Modifier, danger: Boolean = false) =
-    Text(text, modifier, style = Sb.type.small, color = if (danger) Sb.colors.danger else Sb.colors.muted)
-
-val PAGE_PADDING = PaddingValues(horizontal = 16.dp)
+fun Hint(text: String, modifier: Modifier = Modifier, danger: Boolean = false, color: Color = if (danger) Sb.colors.danger else Sb.colors.muted) =
+    Text(text, modifier, style = Sb.type.label.copy(lineHeight = 1.4.em), color = color)

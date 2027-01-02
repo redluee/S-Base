@@ -1,34 +1,22 @@
 package nl.sbase.cashflow
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.AlignLeft
-import com.composables.icons.lucide.Building2
-import com.composables.icons.lucide.Hash
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MapPin
-import com.composables.icons.lucide.ScrollText
-import com.composables.icons.lucide.Timer
+import androidx.compose.ui.semantics.error
+import kotlin.Long
+import kotlin.String
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.serializer
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.AppJson
 import nl.sbase.core.store.Change
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbField
-import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberHaptics
 
@@ -37,11 +25,6 @@ fun <T> saver(serializer: KSerializer<T>): Saver<T, String> =
     Saver({ AppJson.encodeToString(serializer, it) }, { AppJson.decodeFromString(serializer, it) })
 
 private fun String.orNull() = trim().ifEmpty { null }
-
-/** The buttons under a form: one to save. */
-@Composable
-fun SaveButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    SbButton(text, onClick, modifier.fillMaxWidth().padding(top = 4.dp), ButtonKind.Primary, enabled = enabled)
 
 /** Adds or changes a client, on the page with clients and from inside an invoice or a project. */
 @Composable
@@ -68,49 +51,51 @@ fun ClientSheet(client: Client?, onClose: () -> Unit, name: String = "", onSaved
     val newName = onInvoices && typed.name.trim() != client?.name
     val changed = typed != start || rate != amountText(start.standardRate) || term != start.paymentTermDays.toString() || contract.file?.url != start.contractPdfPath
 
-    SbSheet(onClose, title = t(if (client == null) "Nieuwe klant" else "Klant bewerken"), unsaved = changed) { _ ->
-        SbField(
+    fun save() {
+        checked = true
+        if (wrongName || wrongEmail || wrongTerm || wrongRate) return haptics.reject()
+        val file = contract.file
+        val after = typed.copy(
+            id = client?.id ?: newRowId(), createdAt = client?.createdAt ?: nowText(), name = typed.name.trim(),
+            email = typed.email.orEmpty().orNull(), address = typed.address.orEmpty().orNull(), kvkNumber = typed.kvkNumber.orEmpty().orNull(),
+            standardRate = parseAmount(rate), paymentTermDays = days!!, contractPdfPath = file?.url, contractPdfName = file?.name,
+        )
+        actions.submit(*withUpload(file, CashflowChanges.saveClient(after, client)))
+        haptics.confirm()
+        onSaved(after)
+    }
+    Pane(onClose, t(if (client == null) "Nieuwe klant" else "Klant bewerken"), unsaved = changed, footer = { close ->
+        Answers(t(if (client == null) "Klant toevoegen" else "Opslaan"), close, onDo = ::save)
+    }) { _ ->
+        Field(
             typed.name, { typed = typed.copy(name = it) }, t("cashflow.name"), placeholder = t("Bedrijfsnaam of naam"), keyboard = Keys.name,
             error = if (checked && wrongName) t("Klantnaam is verplicht.") else null, hint = if (newName && !newAddress) t("cashflow.alsoOnInvoices") else null,
         )
-        SbField(
-            typed.email.orEmpty(), { typed = typed.copy(email = it) }, optional(t("cashflow.email")), placeholder = t("naam@bedrijf.nl"),
+        Field(
+            typed.email.orEmpty(), { typed = typed.copy(email = it) }, t("cashflow.email"), optional = true, placeholder = t("naam@bedrijf.nl"),
             keyboard = Keys.email, error = if (checked && wrongEmail) t("Vul een geldig e-mailadres in") else null, hint = t("cashflow.emailHint"),
         )
-        SbField(
-            typed.address.orEmpty(), { typed = typed.copy(address = it) }, optional(t("Adres")), placeholder = t("Straatnaam 1, 1234 AB Stad"),
+        Field(
+            typed.address.orEmpty(), { typed = typed.copy(address = it) }, t("Adres"), optional = true, placeholder = t("Straatnaam 1, 1234 AB Stad"),
             keyboard = Keys.name, hint = if (newAddress) t("cashflow.alsoOnInvoices") else null,
         )
-        Group(fill = Sb.colors.inset) {
+        Group {
             Disclosure(
-                t("cashflow.rateAndTerm"), Look(Lucide.Timer, Hue.Violet),
+                t("cashflow.rateAndTerm"),
                 joined(parseAmount(rate)?.let(::rateText) ?: t("cashflow.noRate"), days?.let(::termText)), force = checked && (wrongTerm || wrongRate),
             ) {
-                AmountField(rate, { rate = it }, optional(t("cashflow.hourlyRate")), unit = t("per uur"))
-                SbField(
+                AmountField(rate, { rate = it }, t("cashflow.hourlyRate"), optional = true, unit = t("per uur"))
+                Field(
                     term, { term = it.filter(Char::isDigit).take(3) }, t("cashflow.paymentTerm"), keyboard = Keys.digits, hint = t("cashflow.paymentTermHint"),
                     error = if (checked && wrongTerm) t("cashflow.paymentTermInvalid") else null,
                 )
             }
-            Disclosure(t("KVK-nummer"), Look(Lucide.Hash, Hue.Cyan), typed.kvkNumber.orEmpty()) {
-                SbField(typed.kvkNumber.orEmpty(), { typed = typed.copy(kvkNumber = it) }, t("KVK-nummer"), keyboard = Keys.digits)
+            Disclosure(t("KVK-nummer"), typed.kvkNumber.orEmpty()) {
+                Field(typed.kvkNumber.orEmpty(), { typed = typed.copy(kvkNumber = it) }, t("KVK-nummer"), keyboard = Keys.digits)
             }
-            Disclosure(t("Contract"), Look(Lucide.ScrollText, Hue.Sand), contract.file?.name.orEmpty()) {
-                AttachmentField(contract.file, { contract = ContractHolder(it) }, t("Contract"), t("Contract.pdf"), onlyPdf = true)
+            Disclosure(t("Contract"), contract.file?.name.orEmpty()) {
+                AttachmentField(contract.file, { contract = ContractHolder(it) }, t("Contract"), t("Contract.pdf"), onlyPdf = true, showLabel = false)
             }
-        }
-        SaveButton(t(if (client == null) "Klant toevoegen" else "Opslaan")) {
-            checked = true
-            if (wrongName || wrongEmail || wrongTerm || wrongRate) return@SaveButton haptics.reject()
-            val file = contract.file
-            val after = typed.copy(
-                id = client?.id ?: newRowId(), createdAt = client?.createdAt ?: nowText(), name = typed.name.trim(),
-                email = typed.email.orEmpty().orNull(), address = typed.address.orEmpty().orNull(), kvkNumber = typed.kvkNumber.orEmpty().orNull(),
-                standardRate = parseAmount(rate), paymentTermDays = days!!, contractPdfPath = file?.url, contractPdfName = file?.name,
-            )
-            actions.submit(*withUpload(file, CashflowChanges.saveClient(after, client)))
-            haptics.confirm()
-            onSaved(after)
         }
     }
 }
@@ -130,32 +115,34 @@ fun TradeNameSheet(tradeName: TradeName?, onClose: () -> Unit, onSaved: (TradeNa
     var typed by rememberSaveable(stateSaver = saver(TradeName.serializer())) { mutableStateOf(start) }
     var checked by rememberSaveable { mutableStateOf(false) }
     val wrong = typed.displayName.isBlank()
-    SbSheet(onClose, title = t(if (tradeName == null) "Nieuwe handelsnaam" else "Handelsnaam bewerken"), unsaved = typed != start) { _ ->
-        SbField(
+    fun save() {
+        checked = true
+        if (wrong) return haptics.reject()
+        val after = TradeName(
+            tradeName?.id ?: newRowId(), typed.displayName.trim(), typed.address.orEmpty().orNull(), typed.iban.orEmpty().orNull(),
+            typed.kvkNumber.orEmpty().orNull(), typed.vatNumber.orEmpty().orNull(), tradeName?.createdAt ?: nowText(), tradeName?.invoiceCount ?: 0,
+        )
+        actions.submit(CashflowChanges.saveTradeName(after, tradeName))
+        haptics.confirm()
+        onSaved(after)
+    }
+    Pane(onClose, t(if (tradeName == null) "Nieuwe handelsnaam" else "Handelsnaam bewerken"), unsaved = typed != start, footer = { close ->
+        Answers(t(if (tradeName == null) "Handelsnaam toevoegen" else "Opslaan"), close, onDo = ::save)
+    }) { _ ->
+        Field(
             typed.displayName, { typed = typed.copy(displayName = it) }, t("cashflow.name"), placeholder = t("bijv. Mijn Bedrijf"), keyboard = Keys.name,
             error = if (checked && wrong) t("Handelsnaam is verplicht.") else null,
         )
-        SbField(
-            typed.address.orEmpty(), { typed = typed.copy(address = it) }, optional(t("Adres")), placeholder = t("Straatnaam 1, 1234 AB Stad"),
+        Field(
+            typed.address.orEmpty(), { typed = typed.copy(address = it) }, t("Adres"), optional = true, placeholder = t("Straatnaam 1, 1234 AB Stad"),
             keyboard = Keys.name,
         )
-        SbField(
+        Field(
             typed.iban.orEmpty(), { typed = typed.copy(iban = it) }, t("IBAN"), placeholder = t("NL00 BANK 0000 0000 00"), keyboard = Keys.code,
             hint = t("cashflow.ibanHint"),
         )
-        SbField(typed.kvkNumber.orEmpty(), { typed = typed.copy(kvkNumber = it) }, optional(t("KVK-nummer")), keyboard = Keys.digits)
-        SbField(typed.vatNumber.orEmpty(), { typed = typed.copy(vatNumber = it) }, optional(t("BTW-nummer")), keyboard = Keys.code)
-        SaveButton(t(if (tradeName == null) "Handelsnaam toevoegen" else "Opslaan")) {
-            checked = true
-            if (wrong) return@SaveButton haptics.reject()
-            val after = TradeName(
-                tradeName?.id ?: newRowId(), typed.displayName.trim(), typed.address.orEmpty().orNull(), typed.iban.orEmpty().orNull(),
-                typed.kvkNumber.orEmpty().orNull(), typed.vatNumber.orEmpty().orNull(), tradeName?.createdAt ?: nowText(), tradeName?.invoiceCount ?: 0,
-            )
-            actions.submit(CashflowChanges.saveTradeName(after, tradeName))
-            haptics.confirm()
-            onSaved(after)
-        }
+        Field(typed.kvkNumber.orEmpty(), { typed = typed.copy(kvkNumber = it) }, t("KVK-nummer"), optional = true, keyboard = Keys.digits)
+        Field(typed.vatNumber.orEmpty(), { typed = typed.copy(vatNumber = it) }, t("BTW-nummer"), optional = true, keyboard = Keys.code)
     }
 }
 
@@ -178,40 +165,42 @@ fun ProjectSheet(
     val client = clients.firstOrNull { it.id == store.currentId(typed.clientId) }
     val tradeName = tradeNames.firstOrNull { it.id == typed.tradeNameId }
     val isFixed = project != null && project.invoiceCount > 0
-    SbSheet(onClose, title = t(if (project == null) "Nieuw project" else "Project bewerken"), unsaved = typed != start) { _ ->
-        SbField(
+    fun save() {
+        checked = true
+        if (typed.name.isBlank() || typed.clientId == 0L) return haptics.reject()
+        val after = typed.copy(
+            id = project?.id ?: newRowId(), name = typed.name.trim(), createdAt = project?.createdAt ?: nowText(),
+            description = typed.description.orEmpty().orNull(), location = typed.location.orEmpty().orNull(),
+            clientId = store.currentId(typed.clientId), clientName = client?.name ?: typed.clientName, clientEmail = client?.email,
+            tradeNameDisplay = tradeName?.displayName,
+        )
+        actions.submit(CashflowChanges.saveProject(after, project))
+        haptics.confirm()
+        onSaved(after)
+    }
+    Pane(onClose, t(if (project == null) "Nieuw project" else "Project bewerken"), unsaved = typed != start, footer = { close ->
+        Answers(t(if (project == null) "Project toevoegen" else "Opslaan"), close, onDo = ::save)
+    }) { _ ->
+        Field(
             typed.name, { typed = typed.copy(name = it) }, t("cashflow.name"), placeholder = t("cashflow.projectExample"), keyboard = Keys.last,
             error = if (checked && typed.name.isBlank()) t("Projectnaam is verplicht.") else null,
         )
-        if (isFixed) SbField(project!!.clientName, {}, t("Klant"), readOnly = true, hint = t("cashflow.projectClientFixed"))
+        if (isFixed) Field(project!!.clientName, {}, t("Klant"), readOnly = true, hint = t("cashflow.projectClientFixed"))
         else ClientPick(clients, client, if (checked && typed.clientId == 0L) t("Selecteer een klant.") else null, { newClient = it }) { typed = typed.copy(clientId = it.id) }
-        Group(fill = Sb.colors.inset) {
-            if (tradeNames.isNotEmpty()) Disclosure(t("Handelsnaam"), Look(Lucide.Building2, Hue.Sand), tradeName?.displayName ?: t("cashflow.noTradeName")) {
+        Group {
+            if (tradeNames.isNotEmpty()) Disclosure(t("Handelsnaam"), tradeName?.displayName ?: t("cashflow.noTradeName")) {
                 PickField(
                     t("Handelsnaam"), typed.tradeNameId?.toString().orEmpty(),
                     listOf(Option("", t("cashflow.noTradeName"))) + tradeNames.map { Option(it.id.toString(), it.displayName) },
                     hint = t("cashflow.projectTradeNameHint"),
                 ) { typed = typed.copy(tradeNameId = it.toLongOrNull()) }
             }
-            Disclosure(t("Locatie"), Look(Lucide.MapPin, Hue.Cyan), typed.location.orEmpty()) {
-                SbField(typed.location.orEmpty(), { typed = typed.copy(location = it) }, t("Locatie"), keyboard = Keys.last)
+            Disclosure(t("Locatie"), typed.location.orEmpty()) {
+                Field(typed.location.orEmpty(), { typed = typed.copy(location = it) }, t("Locatie"), keyboard = Keys.last)
             }
-            Disclosure(t("Omschrijving"), Look(Lucide.AlignLeft, Hue.Violet), typed.description.orEmpty()) {
-                SbField(typed.description.orEmpty(), { typed = typed.copy(description = it) }, t("Omschrijving"), singleLine = false, minLines = 3, keyboard = Keys.long)
+            Disclosure(t("Omschrijving"), typed.description.orEmpty()) {
+                Field(typed.description.orEmpty(), { typed = typed.copy(description = it) }, t("Omschrijving"), singleLine = false, minLines = 3, keyboard = Keys.long)
             }
-        }
-        SaveButton(t(if (project == null) "Project toevoegen" else "Opslaan")) {
-            checked = true
-            if (typed.name.isBlank() || typed.clientId == 0L) return@SaveButton haptics.reject()
-            val after = typed.copy(
-                id = project?.id ?: newRowId(), name = typed.name.trim(), createdAt = project?.createdAt ?: nowText(),
-                description = typed.description.orEmpty().orNull(), location = typed.location.orEmpty().orNull(),
-                clientId = store.currentId(typed.clientId), clientName = client?.name ?: typed.clientName, clientEmail = client?.email,
-                tradeNameDisplay = tradeName?.displayName,
-            )
-            actions.submit(CashflowChanges.saveProject(after, project))
-            haptics.confirm()
-            onSaved(after)
         }
     }
     newClient?.let { name ->
@@ -226,13 +215,5 @@ fun ProjectSheet(
 @Composable
 fun ClientPick(clients: List<Client>, chosen: Client?, error: String?, onCreate: (String) -> Unit, onPick: (Client) -> Unit) = PickField(
     t("Klant"), chosen?.id?.toString().orEmpty(), byRelevance(clients).map { Option(it.id.toString(), it.name, detail = it.address) },
-    error = error, createLabel = { if (it.isEmpty()) t("Nieuwe klant") else t("cashflow.addClientNamed", "name" to it) }, onCreate = onCreate,
+    error = error, placeholder = t("Zoek of selecteer klant"), createLabel = { if (it.isEmpty()) t("Nieuwe klant") else t("cashflow.addClientNamed", "name" to it) }, onCreate = onCreate,
 ) { id -> clients.firstOrNull { it.id.toString() == id }?.let(onPick) }
-
-/** Two buttons next to each other under a question. */
-@Composable
-fun TwoButtons(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) =
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        first(Modifier.weight(1f))
-        second(Modifier.weight(1f))
-    }

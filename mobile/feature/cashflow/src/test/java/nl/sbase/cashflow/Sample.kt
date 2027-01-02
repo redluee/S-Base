@@ -8,7 +8,7 @@ import nl.sbase.testkit.FakeServer
 import nl.sbase.testkit.json
 
 /** A made-up business as the server would answer it. */
-internal class Sample(today: LocalDate = LocalDate.now(), nearLimit: Boolean = false) {
+internal class Sample(today: LocalDate = LocalDate.now(), nearLimit: Boolean = false, overLimit: Boolean = false) {
     private val year = today.year
     val names = listOf(
         TradeName(1, "Studio Voorbeeld", "Dorpsstraat 1, 1000 AA Teststad", "NL00 BANK 0000 0000 00", "00000000", null, invoiceCount = 9),
@@ -60,14 +60,18 @@ internal class Sample(today: LocalDate = LocalDate.now(), nearLimit: Boolean = f
     val projects = about.mapIndexedNotNull { index, name ->
         name?.let { Project(index + 1L, it, "Een rustige site waar bezoekers snel vinden wat ze zoeken.", "Teststad", "$year-01-01 10:00:00", index + 1L, people[index], tradeNameId = 1, tradeNameDisplay = names[0].displayName, invoiceCount = of(index + 1L).size, totalBilled = 4300.0, totalOpen = 820.0) }
     }
+    /** All of them are in one year, or the list, which shows one year, would depend on the day the test runs. */
+    private val spentUntil = if (today.dayOfYear > 150) today else LocalDate.of(year - 1, 12, 20)
     val expenses = (0 until 14).map { index ->
         Expense(
             index + 1L, listOf("Treinkaartje Teststad", "Laptopstandaard", "Hosting", "Boek over typografie")[index % 4], 12.5 + index * 23.17,
-            listOf("Reiskosten", "Hardware", "Software", null)[index % 4], momentOf(today.minusDays(index * 11L + 1)), 1, names[0].displayName,
+            listOf("Reiskosten", "Hardware", "Software", null)[index % 4], momentOf(spentUntil.minusDays(index * 11L + 1)), 1, names[0].displayName,
             if (index % 3 == 0) "/uploads/cashflow/bon.pdf" else null, if (index % 3 == 0) "bon.pdf" else null, if (index == 0) "Retour, tweede klas" else null, "$year-01-01 10:00:00",
         )
     }
-    val kor = if (nearLimit) Kor(isChosen = true, years = listOf(KorYear(year, 17_800.0)), notice = KorNotice("near", year, 17_800.0), differentDrafts = 2) else Kor(isChosen = true, years = listOf(KorYear(year, 6_420.5)))
+    val kor = if (overLimit) Kor(
+        isChosen = true, years = listOf(KorYear(year, 20_475.24)), notice = KorNotice("over", year, 20_475.24, listOf(KorInvoice(99, "$year-014"))), differentDrafts = 2,
+    ) else if (nearLimit) Kor(isChosen = true, years = listOf(KorYear(year, 17_800.0)), notice = KorNotice("near", year, 17_800.0), differentDrafts = 2) else Kor(isChosen = true, years = listOf(KorYear(year, 6_420.5)))
 
     fun stats(year: Int) = YearStats(
         monthlyIncome = (1..12).map { month ->

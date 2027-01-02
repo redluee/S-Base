@@ -1,6 +1,5 @@
 package nl.sbase.cashflow
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -23,10 +22,15 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Mail
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Trash2
+import kotlin.Int
+import kotlin.Long
+import kotlin.String
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Dates
-import nl.sbase.core.ui.EmptyState
+import nl.sbase.core.ui.Gap
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.MenuItem
 import nl.sbase.core.ui.Sb
@@ -41,7 +45,7 @@ private val filterSaver = listSaver<InvoiceFilters, String>(
 )
 
 @Composable
-fun InvoicesScreen(query: Query, bar: @Composable () -> Unit) {
+fun InvoicesScreen(query: Query) {
     val store = LocalCore.current.store
     val navigate = LocalNavigate.current
     val state by rememberDoc(CashflowDocs.invoices)
@@ -69,32 +73,32 @@ fun InvoicesScreen(query: Query, bar: @Composable () -> Unit) {
     val list = rememberLazyListState()
 
     SectionScreen(
-        t("Facturen"), bar, state, listOf(CashflowDocs.invoices, CashflowDocs.clients, CashflowDocs.projects), t("Nieuwe factuur"),
+        t("Facturen"), state, listOf(CashflowDocs.invoices, CashflowDocs.clients, CashflowDocs.projects), t("Nieuwe factuur"),
         { navigate("/cashflow/invoices/new" + (filters.projectId?.let { "?projectId=$it" } ?: filters.clientId?.let { "?clientId=$it" }.orEmpty())) }, list, 0.dp,
     ) { all ->
         for (one in unsaved) item("unsaved-${one.seq}") {
-            Box(Modifier.padding(bottom = 10.dp)) {
-                Attention(t("cashflow.app.notSaved", "number" to one.invoice.invoiceNumber, "reason" to one.error)) { navigate("/cashflow/invoices/new?restore=${one.seq}") }
+            Attention(t("cashflow.app.notSaved", "number" to one.invoice.invoiceNumber, "reason" to one.error), Modifier.part(0).padding(bottom = 20.dp)) {
+                navigate("/cashflow/invoices/new?restore=${one.seq}")
             }
         }
-        if (all.isEmpty()) return@SectionScreen item { EmptyState(t("cashflow.noInvoicesTitle"), text = t("cashflow.noInvoicesText"), icon = Looks.invoices.icon) }
-        item("status") { StatusPanel(inScope, filters.status, Modifier.padding(bottom = 12.dp)) { filters = filters.copy(status = it) } }
+        if (all.isEmpty()) return@SectionScreen item { Nothing(t("cashflow.noInvoicesTitle"), t("cashflow.noInvoicesText"), Looks.invoices, Modifier.part(0)) }
+        item("status") { StatusPanel(inScope, filters.status, Modifier.part(0).padding(bottom = 20.dp)) { filters = filters.copy(status = it) } }
         item("find") {
             ListToolbar(
                 filters.query, { filters = filters.copy(query = it) }, t("cashflow.searchInvoices"), all.size,
                 invoiceChoices(all, clients.data.orEmpty(), projects.data.orEmpty(), filters) { filters = it },
                 { filters = InvoiceFilters(status = filters.status) },
-                joined(count("cashflow.invoiceCount", found.size), if (found.isEmpty()) null else euro(totalOf(found))), Modifier.padding(bottom = 6.dp),
+                joined(count("cashflow.invoiceCount", found.size), if (found.isEmpty()) null else euro(totalOf(found))), Modifier.part(1), saysResult = false,
             )
         }
-        if (found.isEmpty()) item { NoMatch(!filters.isNarrowed) { filters = if (filters.isNarrowed) InvoiceFilters() else filters.copy(query = "") } }
+        if (found.isEmpty()) item("nothing") { NoMatch(!filters.isNarrowed, Modifier.part(2)) { filters = if (filters.isNarrowed) InvoiceFilters() else filters.copy(query = "") } }
         if (filters.sort.isByDate) for (group in groups) {
             item("group-${group.month}") {
-                GroupTitle(group.month?.let(::monthText) ?: t("cashflow.drafts"), Modifier.padding(top = 10.dp, bottom = 8.dp), euro(group.total))
+                GroupTitle(group.month?.let(::monthText) ?: t("cashflow.drafts"), slides().part(2).padding(top = 22.dp, bottom = 8.dp), euro(group.total))
             }
             invoiceRows(group.rows, if (group.month == null) RowDate.Draft else RowDate.InMonth, actions, open)
         } else {
-            item("gap") { Box(Modifier.padding(top = 8.dp)) }
+            item("gap") { Gap(20.dp) }
             invoiceRows(found, if (filters.sort.by == "dueDate") RowDate.Due else RowDate.Invoice, actions, open)
         }
         val year = filters.year.ifEmpty { Dates.today().year.toString() }.toIntOrNull()
@@ -103,7 +107,7 @@ fun InvoicesScreen(query: Query, bar: @Composable () -> Unit) {
             val more = missing.size - 6
             Hint(
                 t("cashflow.app.skipped", "year" to year!!, "numbers" to missing.take(6).joinToString(", ") + if (more > 0) " (+$more)" else ""),
-                Modifier.padding(horizontal = 4.dp, vertical = 14.dp),
+                Modifier.part(3).padding(horizontal = 4.dp, vertical = 20.dp),
             )
         }
     }
@@ -114,7 +118,7 @@ private fun LazyListScope.invoiceRows(rows: List<InvoiceRow>, rowDate: RowDate, 
         var menu by remember { mutableStateOf(false) }
         val navigate = LocalNavigate.current
         val isOpen = isOpen(row.status)
-        Box(Modifier.animateItem().groupRow(index, rows.size)) {
+        Box(slides().rowComesIn(index).groupRow(index, rows.size)) {
             SwipeRow(
                 radius = 0.dp,
                 toRight = when {
@@ -124,7 +128,7 @@ private fun LazyListScope.invoiceRows(rows: List<InvoiceRow>, rowDate: RowDate, 
                 },
                 toLeft = if (!isReminder(row.status, row.total)) null
                 else SwipeAction(Lucide.Bell, Hue.Yellow.color, t("cashflow.sendReminder"), leaves = false) { actions.withAll(row) { actions.mail(it, reminder = true) } },
-            ) { InvoiceItem(row, Modifier.background(Sb.colors.surface), rowDate, onLongPress = { menu = true }) { open(row) } }
+            ) { InvoiceItem(row, rowDate = rowDate, onLongPress = { menu = true }) { open(row) } }
             SbMenu(
                 menu, { menu = false },
                 listOfNotNull(
@@ -147,7 +151,7 @@ private fun StatusPanel(rows: List<InvoiceRow>, chosen: String, modifier: Modifi
             val look = Looks.status(status)
             // Nothing late is good news: no red for it.
             val shown = if (status == Status.OVERDUE && own.isEmpty()) look.copy(hue = Hue.Grey) else look
-            Stat(shown, t(label), totalOf(own), count = own.size.toString(), selected = chosen == status) { onChoose(if (chosen == status) "" else status) }
+            Stat(shown, t(label), totalOf(own), count = own.size.toString(), selected = chosen == status, faint = own.isEmpty()) { onChoose(if (chosen == status) "" else status) }
         },
         modifier, BAND,
     )
@@ -181,7 +185,7 @@ private fun invoiceChoices(
             filters.year.ifEmpty { null }?.let(::yearLabel), { onChange(filters.copy(year = "")) },
         ) { onChange(filters.copy(year = it)) },
         Choice(
-            t("cashflow.app.sortBy"), filters.sort.name, Sort.entries.map { Option(it.name, t(it.label)) }, if (filters.sort == Sort.Newest) null else t(filters.sort.label),
+            t("Sorteer op"), filters.sort.name, Sort.entries.map { Option(it.name, t(it.label)) }, if (filters.sort == Sort.Newest) null else t(filters.sort.label),
             { onChange(filters.copy(sort = Sort.Newest)) },
         ) { onChange(filters.copy(sort = Sort.valueOf(it))) },
     )
