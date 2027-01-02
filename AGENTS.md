@@ -67,10 +67,11 @@ Backend routes and frontend views are structured around discrete domain modules:
 - **Language**: Backend code stays in English without comments. Frontend UI is in Dutch — all user-facing strings use `t()` from `@/lib/lang`.
 - **Design System**: Strict adherence to `DESIGN.md` ("The Signal Panel" aesthetic):
   - Pitch black background (`#000000`) with tonal card layering (Dark Slate `oklch(0.205 0 0)`), no default shadows.
-  - Signal Green (`#00e3a4`) used sparingly for active states / primary CTAs (≤10% of screen).
+  - The accent (`brand`, Signal Green `#00e3a4` until the user picks another) used sparingly for active states / primary CTAs (≤10% of screen).
   - Typography: Space Grotesk for display headers (1 per page rule), Epilogue sans for body and labels.
   - No nested cards, no gradient text fills, no colored border stripes.
   - Exception: the finance module follows its own design system in `frontend/src/app/finance/DESIGN.md` (tokens in `frontend/src/app/finance/finance.css`). Cashflow uses the same tokens, with its own rules for calm lists and forms in `frontend/src/app/cashflow/DESIGN.md`.
+- **Themes and accents**: every page works in the dark and the light theme and with any accent colour a user picks per module (`/settings`, `/api/appearance`, `backend/src/shared/appearance.ts`). Use tokens (`brand`, `text-on-brand`, `positive`, zinc, `fin-*`), never a hex value for a colour of the interface; what lies on a photo stays dark with `data-theme="dark"`. See "Themes and accents" in `DESIGN.md`. A new module also gets a colour in `IDENTITY_COLORS`.
 - **Responsive**: Every page must be fully functional and designed for both mobile (min 44×44px tap targets) and desktop. The base layer of `globals.css` gives plain controls their size on touch screens; utilities on the element win from it.
 - **Testing**: Run `bun run test` or `bun run test:all` before pushing. Backend tests use in-memory SQLite (`DB_PATH=:memory: bun test`).
 - Backend uses `bun:sqlite` with WAL pragma + foreign keys enabled.

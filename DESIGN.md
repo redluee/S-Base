@@ -79,7 +79,7 @@ components:
 
 S-Base reads like a monitor panel in a dim room — dark backgrounds, crisp bright data, and the brand green glowing only where it matters. The UI is a tool, not a showcase. Every pixel earns its place: thin borders define surfaces, the brand accent signals interaction, and typography carries hierarchy without decorative flourish.
 
-The system is dark by design choice (not by default) — the all-black background reduces glare during real-world use (cooking, browsing, quick data entry) and makes the brand green pop as a deliberate signal, not a background wash.
+The system is dark by default — the all-black background reduces glare during real-world use (cooking, browsing, quick data entry) and makes the brand green pop as a deliberate signal, not a background wash.
 
 **Key Characteristics:**
 - Dark background with layered card surfaces (tonal, not shadowed)
@@ -88,6 +88,8 @@ The system is dark by design choice (not by default) — the all-black backgroun
 - Glow shadows reserved for active/hover states only
 - Two-font system: Space Grotesk for display hierarchy, Epilogue sans for body and labels
 - Information density with breathing room
+
+Every user can switch to a light theme or follow the device, and pick their own accent, for the whole app and per module. This document describes the standard look: dark with Signal Green. See "Themes and accents" for how the rest follows from it.
 
 ## 2. Colors
 
@@ -111,12 +113,25 @@ A restrained palette. Black background, white text, one accent color. No seconda
 
 **The Signal Rarity Rule.** The brand green appears on ≤10% of any screen. Its scarcity is what gives it meaning. Active filters, selected ratings, and the primary CTA earn the green; everything else earns layered neutrals.
 
+### Themes and accents
+
+The choice is stored per user (`user_appearance`, `/api/appearance`) and set on `/settings` and in the user menu. Rules, presets and standard colours are in `backend/src/shared/appearance.ts`; the contrast maths is in `backend/src/shared/color.ts`.
+
+- `<html data-theme>` is `dark` or `light`. In `light` the tokens turn around (`frontend/src/app/theme.css`, and `theme-palette.css` from `scripts/theme-palette.ts`): `black` is a light grey page, `zinc-900` and `card` are white, `white` is near-black ink, and `red-400` is a dark red. The same classes therefore work in both themes.
+- Never write a hex value for the accent. Use `brand` (or `fin-accent`, `mov-accent`) and `text-on-brand` on top of it. The accent is light in the dark theme and dark in the light theme, and is moved in lightness until it reaches 4.5:1, so any colour a user picks stays readable.
+- Inside a module the accent is the user's colour for that module, otherwise their general colour, otherwise Signal Green.
+- What means "went well" or "is on" is `positive`, and money that comes in is `fin-income`: green under every accent.
+- What lies on a photo, a video or a poster does not turn around. Put `data-theme="dark"` on the smallest element that holds the image and its text, or use `always-white` and `always-black`. Viewers, stories and presentations stay dark as a whole.
+- A colour stored in data (a category, a list, a story type) goes through `readableColor()` (`frontend/src/lib/readable-color.ts`) before it is used as text or a line.
+- Backdrops use `--sb-backdrop`, glows `--sb-glow`. `light:` is for the rare exception that no token covers.
+- Check every change in both themes and with another accent than green.
+
 ### Module identity
 
-Every module has one identity colour (`accentColor` in `frontend/src/lib/modules.ts`) and one Lucide glyph (`frontend/src/components/module-icon.tsx`). They appear wherever a module is named: dashboard tiles, the command menu, the module header and the opening transition.
+Every module has one identity colour (`IDENTITY_COLORS` in `backend/src/shared/appearance.ts`; a user can replace it) and one Lucide glyph (`frontend/src/components/module-icon.tsx`). They appear wherever a module is named: dashboard tiles, the command menu, the module header and the opening transition.
 
 - All identity colours share the same lightness (oklch L ≈ 0.79) and differ only in hue, so no module looks more important than another. Todo keeps Signal Green; Pulse is neutral because it is about the system. A new module takes a free hue at that same lightness.
-- `ModuleBadge` is the only filled form: identity colour, dark glyph, squircle. Do not draw other module icons or give one module its own animation.
+- `ModuleBadge` is the only filled form: identity colour, a glyph that reads on it, squircle. Do not draw other module icons or give one module its own animation.
 - Text never takes the identity colour. Values and labels stay in the foreground and muted inks; the badge and the chart beside them carry the identity.
 
 ### Dashboard
@@ -160,7 +175,7 @@ Depth is conveyed through tonal layering, not shadows. Cards sit one step lighte
 
 ### Buttons
 - **Shape:** Rounded (0.625rem / rounded-lg). Consistent 2rem default height.
-- **Primary:** Brand green background (#00e3a4), dark text (#111). The single call-to-action per viewport.
+- **Primary:** `brand` background, `text-on-brand`. The single call-to-action per viewport.
 - **Default:** Light gray background (oklch 0.922), dark text. Secondary actions.
 - **Outline:** Transparent with border wire. Tertiary actions, cancel, and non-emphasized commands.
 - **Ghost:** Transparent, hover fills muted. Icon-only and toolbar actions.
