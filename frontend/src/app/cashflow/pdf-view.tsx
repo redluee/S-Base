@@ -51,7 +51,7 @@ export function PdfView({ source, label, className }: { source: string | Blob | 
         const canvas = document.createElement("canvas");
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
-        canvas.className = "block h-auto w-full rounded-md bg-white";
+        canvas.className = "block h-auto w-full rounded-md bg-always-white";
         await page.render({ canvas, viewport }).promise;
         if (!current) return;
         drawn.push(canvas);

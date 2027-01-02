@@ -47,7 +47,7 @@ export function TopClients({ clients, year }: { clients: CashflowClient[]; year:
                   <span className="flex items-center gap-2">
                     {/* In the colour the chart has for it. */}
                     <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-fin-raised">
-                      <span style={{ width: `${share}%` }} className={cn("block h-full origin-left animate-cf-widen rounded-full", isPlanned ? "bg-fin-acct-cyan" : "bg-fin-accent-deep")} />
+                      <span style={{ width: `${share}%` }} className={cn("block h-full origin-left animate-cf-widen rounded-full", isPlanned ? "bg-fin-acct-cyan" : "bg-fin-income-deep")} />
                     </span>
                     <span className="w-9 text-right text-xs font-medium text-fin-muted tabular-nums">{share}%</span>
                   </span>

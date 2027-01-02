@@ -42,14 +42,14 @@ Use these before making something new, so every screen keeps the same edges, siz
 | `document-window.tsx`, `pdf-view.tsx` | Contracts, receipts and invoices on screen (`lib/pdfjs.ts`) |
 
 ## Rules
-- Filled green is only for the one main action of a page and for where you are. Other colours come from `hues.ts` and go on icons and marks, never on words; only what needs attention colours its text (`fin-danger`).
+- Filled accent (green as standard) is only for the one main action of a page and for where you are. Other colours come from `hues.ts` and go on icons and marks, never on words; only what needs attention colours its text (`fin-danger`).
 - Order of the clients: `byRelevance` in `backend/src/shared/cashflow-clients.ts`, from the number of invoices (40%), income (30%), last invoice (20%) and when it was added (10%). Their figures come from `cashflow-client-stats.ts`; do not add them up again here.
 - A draft with a date counts as planned in the year of that date, also in a year to come. That is what the year switch of the overview goes up to.
 - Before something is added to a screen: is it always needed, needed after opening, or already there? See `DESIGN.md`.
 - Amounts are typed with a comma or a point through `parseAmount`; what cannot be read is an error at the field, never another number.
 - Status, late and payment terms come from `backend/src/shared/cashflow.ts`; do not derive them again here.
 - After a failed save the first wrong field gets the focus.
-- Chart colours are checked for colour blindness on `#161c1b`. The chart works by touch, mouse and arrow keys and has a table view.
+- Chart colours are checked for colour blindness on the dark card `#161c1b`. The chart works by touch, mouse and arrow keys and has a table view.
 - `cashflow-pdf-builder.tsx` makes the PDF for both the preview and the mail.
 - The backend keeps when an invoice and its last reminder were mailed (`mailedAt`, `remindedAt`). Which text a mail gets is in `invoices/email-text.ts`; whether it is a reminder is `isReminder` in the shared rules.
 - One word for one thing: "Versturen" for sending, "uiterste betaaldatum" for the due date, "Openstaand" for sent and not paid.

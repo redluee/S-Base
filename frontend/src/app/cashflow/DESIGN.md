@@ -26,7 +26,7 @@ These are measured on a phone of 390 x 844 (see "Fixed checks" in `AGENTS.md`):
 | Lines in a row | 2, cut off, never wrapped, so all rows are equally high (about 70 px) |
 | Things to press in a row | 1: the row itself |
 | First row of a list | above 330 px, or above 440 px below a card with figures; four whole rows are in view on the first screen |
-| Filled green | the one main action, and the place in the navigation |
+| Filled with the accent | the one main action, and the place in the navigation |
 | Large shapes (circles) in a background | 1 in the module: on the year card of the overview |
 | Cards for figures | 1 per screen: figures that belong together share one `StatPanel` |
 | Coloured text | only what needs attention (`fin-danger`) |
@@ -73,7 +73,7 @@ All in this folder. Use them instead of building one like it; a change to one of
 - Colour goes on icons, tiles, bars and marks. **Text stays in the text colours**; only `fin-danger` may colour a word.
 - `TINT` is an icon on a tint of itself, `INK` only the icon, `SOLID` a bar or what is chosen. At most one tinted card per page: the band with its figures, in the colour of the section (`BAND`). No gradients, no coloured edges.
 - Every icon stands next to a word, or has a name for who does not see it.
-- The chart uses income `fin-accent-deep`, open yellow, planned a dashed cyan outline, expenses violet. The order is checked for colour blindness on `#161c1b`.
+- The chart uses income `fin-income-deep` (green whatever the accent), open yellow, planned a dashed cyan outline, expenses violet. The order is checked for colour blindness on the dark card `#161c1b`.
 
 ## 5. Desktop
 

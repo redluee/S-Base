@@ -12,7 +12,7 @@ import { axisTicks, type MonthFigures, monthToShow } from "./month-figures";
 type SeriesKey = "income" | "open" | "planned" | "expenses";
 /** The same colours as in the rest of cashflow. What is only planned is an outline: there is no money yet. */
 const SERIES: { key: SeriesKey; label: string; mark: string }[] = [
-  { key: "income", label: "Omzet", mark: "bg-fin-accent-deep" },
+  { key: "income", label: "Omzet", mark: "bg-fin-income-deep" },
   { key: "open", label: "Openstaand", mark: "bg-fin-acct-yellow" },
   { key: "planned", label: "cashflow.planned", mark: "border-2 border-dashed border-fin-acct-cyan bg-fin-acct-cyan/12" },
   { key: "expenses", label: "Uitgaven", mark: "bg-fin-acct-violet" },

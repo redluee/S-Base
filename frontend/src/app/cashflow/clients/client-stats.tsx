@@ -10,7 +10,7 @@ import { CARD, SECTION_TITLE } from "../styles";
 const YEARS_SHOWN = 5;
 /** The same marks as in the chart of the overview. */
 const PARTS = [
-  { key: "paid", label: "Omzet", mark: "bg-fin-accent-deep" },
+  { key: "paid", label: "Omzet", mark: "bg-fin-income-deep" },
   { key: "open", label: "Openstaand", mark: "bg-fin-acct-yellow" },
   { key: "planned", label: "cashflow.planned", mark: "border-2 border-dashed border-fin-acct-cyan bg-fin-acct-cyan/12" },
 ] as const;
