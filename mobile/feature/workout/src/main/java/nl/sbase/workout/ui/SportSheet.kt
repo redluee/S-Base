@@ -81,6 +81,7 @@ import nl.sbase.workout.WorkoutChanges
 import nl.sbase.workout.WorkoutDocs
 import nl.sbase.workout.byDay
 import nl.sbase.workout.kindOf
+import nl.sbase.core.ui.Accents
 
 /**
  * Keeps track of sports for today or one of the days before, and changes the list of sports. Complete by itself, so the
@@ -144,8 +145,8 @@ private fun Week(day: LocalDate, kind: (LocalDate) -> DayKind, onPick: (LocalDat
         val date = today.minusDays(back.toLong())
         val on = date == day
         val quick = tween<Color>(150, easing = Motion.InOut)
-        val fill by animateColorAsState(if (on) WorkoutColor else Color.White.copy(alpha = 0.07f), quick, label = "day")
-        val ink = if (on) Tw.zinc950 else Sb.colors.text
+        val fill by animateColorAsState(if (on) WorkoutColor else Tw.white.copy(alpha = 0.07f), quick, label = "day")
+        val ink = if (on) Accents.inkOn(WorkoutColor) else Sb.colors.text
         Column(
             Modifier.weight(1f).tap(label = Dates.long(date), shape = RoundedCornerShape(12.dp)) {
                 haptics.tick()
@@ -208,10 +209,10 @@ fun SportToggles(sports: List<Sport>, logged: Set<Long>, editing: Boolean, onAdd
 
 @Composable
 private fun SportButton(name: String, icon: ImageVector, on: Boolean, color: Color, modifier: Modifier, quiet: Boolean = false, editing: Boolean = false, onTap: () -> Unit) {
-    val fill by animateColorAsState(if (on) color else if (quiet) Color.Transparent else Color.White.copy(alpha = 0.07f), tween(150, easing = Motion.InOut), label = "sport")
-    val ink = if (on) Tw.zinc950 else if (quiet) Sb.colors.muted else Sb.colors.text
+    val fill by animateColorAsState(if (on) color else if (quiet) Color.Transparent else Tw.white.copy(alpha = 0.07f), tween(150, easing = Motion.InOut), label = "sport")
+    val ink = if (on) Accents.inkOn(color) else if (quiet) Sb.colors.muted else Sb.colors.text
     Row(
-        modifier.tap(shape = RoundedCornerShape(12.dp), onTap = onTap).background(fill).then(if (quiet) Modifier.dashed(Color.White.copy(alpha = 0.25f), 12.dp) else Modifier)
+        modifier.tap(shape = RoundedCornerShape(12.dp), onTap = onTap).background(fill).then(if (quiet) Modifier.dashed(Tw.white.copy(alpha = 0.25f), 12.dp) else Modifier)
             .heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 8.dp).semantics { selected = on },
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -241,12 +242,12 @@ private fun SportForm(sport: Sport, others: List<Sport>, onBack: () -> Unit, onR
                     Modifier.tap(shape = RoundedCornerShape(12.dp)) {
                         if (name.isBlank() || (icon.isNotEmpty() && name == t("workout.sportIcon.$icon"))) name = if (key == "other") "" else t("workout.sportIcon.$key")
                         icon = key
-                    }.background(if (on) WorkoutColor else Color.White.copy(alpha = 0.07f)).height(48.dp).semantics {
+                    }.background(if (on) WorkoutColor else Tw.white.copy(alpha = 0.07f)).height(48.dp).semantics {
                         contentDescription = t("workout.sportIcon.$key")
                         selected = on
                     },
                     contentAlignment = Alignment.Center,
-                ) { Icon(SportIcons.of(key), null, Modifier.size(24.dp), tint = if (on) Tw.zinc950 else Sb.colors.text) }
+                ) { Icon(SportIcons.of(key), null, Modifier.size(24.dp), tint = if (on) Accents.inkOn(WorkoutColor) else Sb.colors.text) }
             }
         }
         SbField(
@@ -261,7 +262,7 @@ private fun SportForm(sport: Sport, others: List<Sport>, onBack: () -> Unit, onR
                 Modifier.graphicsLayer { alpha = if (ready) 1f else 0.5f }.tap(enabled = ready, shape = RoundedCornerShape(Sb.colors.controlRadius), onTap = ::save).background(WorkoutColor)
                     .heightIn(min = 44.dp).padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(t("Save"), style = css(14, 500), color = Tw.zinc950) }
+            ) { Text(t("Save"), style = css(14, 500), color = Accents.inkOn(WorkoutColor)) }
         }
     }
 }

@@ -377,7 +377,7 @@ class ScreensTest {
         rule.waitForIdle()
         rule.onAllNodes(isRoot()).let { roots ->
             val last = roots.fetchSemanticsNodes().lastIndex
-            roots[last].captureRoboImage("build/screenshots/$name.png")
+            roots[last].captureRoboImage(nl.sbase.testkit.shotPath(name))
         }
     }
 }

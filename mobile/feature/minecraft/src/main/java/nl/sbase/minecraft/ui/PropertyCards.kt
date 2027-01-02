@@ -70,7 +70,6 @@ import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.SbSwitch
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.tap
@@ -90,21 +89,21 @@ private val FADE = Entrance(150, Motion.Ease)
 internal fun SavedPill() {
     val shape = RoundedCornerShape(10.dp)
     Row(
-        Modifier.enter(FADE).clip(shape).background(Tw.emerald500.copy(alpha = 0.1f)).border(1.dp, Tw.emerald500.copy(alpha = 0.2f), shape).padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.enter(FADE).clip(shape).background(tw.emerald500.copy(alpha = 0.1f)).border(1.dp, tw.emerald500.copy(alpha = 0.2f), shape).padding(horizontal = 12.dp, vertical = 6.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        Icon(Lucide.Check, null, Modifier.size(14.dp), tint = Tw.emerald400)
-        Text(t("Saved successfully!"), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = Tw.emerald400)
+        Icon(Lucide.Check, null, Modifier.size(14.dp), tint = tw.emerald400)
+        Text(t("Saved successfully!"), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = tw.emerald400)
     }
 }
 
 @Composable
-internal fun RunningBanner() = Panel(padding = 16.dp, fill = Tw.amber500.copy(alpha = 0.1f), edge = Tw.amber500.copy(alpha = 0.2f)) {
+internal fun RunningBanner() = Panel(padding = 16.dp, fill = tw.amber500.copy(alpha = 0.1f), edge = tw.amber500.copy(alpha = 0.2f)) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(Lucide.TriangleAlert, null, Modifier.size(20.dp), tint = Tw.amber400)
+        Icon(Lucide.TriangleAlert, null, Modifier.size(20.dp), tint = tw.amber400)
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-            Text(t("Server is running"), style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = Tw.amber200)
-            Text(t("minecraft.properties.runningHint"), style = Sb.type.small, color = Tw.amber300.copy(alpha = 0.8f))
+            Text(t("Server is running"), style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = tw.amber200)
+            Text(t("minecraft.properties.runningHint"), style = Sb.type.small, color = tw.amber300.copy(alpha = 0.8f))
         }
     }
 }
@@ -118,10 +117,10 @@ internal fun Filter(section: String?, onSection: (String?) -> Unit, custom: Int,
         SectionTab("${t("Custom Properties")} ($custom)", Lucide.Plus, section == CUSTOM) { onSection(CUSTOM) }
     }
     SbField(
-        query, onQuery, t("Search properties..."), Modifier.fillMaxWidth(), placeholder = t("Search properties..."), showLabel = false, fill = Color.Black.copy(alpha = 0.4f),
+        query, onQuery, t("Search properties..."), Modifier.fillMaxWidth(), placeholder = t("Search properties..."), showLabel = false, fill = Mc.sunk(0.4f),
         keyboard = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-        leading = { Icon(Lucide.Search, null, Modifier.size(16.dp), tint = Tw.zinc500) },
-        trailing = if (query.isEmpty()) null else ({ SbIconButton(Lucide.X, t("app.clear"), { onQuery("") }, tint = Tw.zinc400, size = 40.dp, iconSize = 16.dp) }),
+        leading = { Icon(Lucide.Search, null, Modifier.size(16.dp), tint = tw.zinc500) },
+        trailing = if (query.isEmpty()) null else ({ SbIconButton(Lucide.X, t("app.clear"), { onQuery("") }, tint = tw.zinc400, size = 40.dp, iconSize = 16.dp) }),
     )
 }
 
@@ -133,7 +132,7 @@ private fun SectionTab(text: String, icon: ImageVector, chosen: Boolean, onTap: 
         .heightIn(min = 44.dp).padding(horizontal = 14.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
-    val ink = if (chosen) Tw.zinc950 else Tw.zinc400
+    val ink = if (chosen) Sb.colors.onAccent else tw.zinc400
     Icon(icon, null, Modifier.size(14.dp), tint = ink)
     Text(text, style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = ink, maxLines = 1)
 }
@@ -145,13 +144,13 @@ internal fun SectionCard(section: Section, content: @Composable ColumnScope.() -
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val color = when (section) {
-                Section.General -> Tw.sky400
+                Section.General -> tw.sky400
                 Section.Gameplay -> Sb.colors.accent
-                Section.World -> Tw.emerald400
+                Section.World -> Sb.colors.accent
                 Section.Performance -> Mc.indigo400
             }
             Icon(if (rules) Lucide.Gamepad2 else ICONS.getValue(section), null, Modifier.size(20.dp), tint = color)
-            Text(t(section.title), Modifier.semantics { heading() }, style = if (rules) Sb.type.title.copy(fontWeight = FontWeight.Bold) else cardTitle(), color = if (rules) Tw.zinc200 else Tw.zinc100)
+            Text(t(section.title), Modifier.semantics { heading() }, style = if (rules) Sb.type.title.copy(fontWeight = FontWeight.Bold) else cardTitle(), color = if (rules) tw.zinc200 else tw.zinc100)
         }
         if (!rules) Line(Mc.edge)
     }
@@ -163,24 +162,25 @@ internal fun SectionCard(section: Section, content: @Composable ColumnScope.() -
 internal fun CustomCard(keys: List<String>, count: Int, properties: Map<String, String>, enabled: Boolean, lock: Lock?, onChange: (String, String?) -> Unit) = Panel(gap = 24.dp) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Lucide.SlidersVertical, null, Modifier.size(20.dp), tint = Tw.purple400)
-            Text(t("Custom Properties"), Modifier.weight(1f).semantics { heading() }, style = cardTitle(), color = Tw.zinc100)
-            if (lock == null) Text(t("minecraft.properties.count", "count" to count), style = Sb.type.small, color = Tw.zinc400) else LockBadge(lock)
+            Icon(Lucide.SlidersVertical, null, Modifier.size(20.dp), tint = tw.purple400)
+            Text(t("Custom Properties"), Modifier.weight(1f).semantics { heading() }, style = cardTitle(), color = tw.zinc100)
+            if (lock == null) Text(t("minecraft.properties.count", "count" to count), style = Sb.type.small, color = tw.zinc400) else LockBadge(lock)
         }
         Line(Mc.edge)
     }
     AddForm(enabled) { key, value -> onChange(key, value) }
+    val edge = Mc.edge
     if (keys.isEmpty()) Box(
         Modifier.fillMaxWidth().drawBehind {
-            drawRoundRect(Mc.edge, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))))
+            drawRoundRect(edge, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))))
         }.padding(24.dp),
         Alignment.Center,
-    ) { Text(t("No custom properties added."), style = Sb.type.small, color = Tw.zinc500, textAlign = TextAlign.Center) }
+    ) { Text(t("No custom properties added."), style = Sb.type.small, color = tw.zinc500, textAlign = TextAlign.Center) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (key in keys) Column(Modifier.fillMaxWidth().well(0.4f, Mc.edge).padding(12.dp), Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(key, Modifier.weight(1f).clearAndSetSemantics { }, style = monoText(), color = Sb.colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                SbIconButton(Lucide.Trash2, "${t("Delete")} $key", { onChange(key, null) }, tint = Tw.zinc500, enabled = enabled, size = 44.dp, iconSize = 14.dp)
+                SbIconButton(Lucide.Trash2, "${t("Delete")} $key", { onChange(key, null) }, tint = tw.zinc500, enabled = enabled, size = 44.dp, iconSize = 14.dp)
             }
             SbField(
                 properties[key].orEmpty(), { onChange(key, it.take(256)) }, key, showLabel = false, enabled = enabled, textStyle = Sb.type.mono.copy(fontSize = 16.sp),
@@ -203,7 +203,7 @@ private fun AddForm(enabled: Boolean, onAdd: (String, String) -> Unit) = Column(
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Lucide.Plus, null, Modifier.size(14.dp), tint = Sb.colors.accent)
-        Text(t("Add Property"), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc200)
+        Text(t("Add Property"), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = tw.zinc200)
     }
     SbField(
         key, { typed -> key = typed.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it in "._-" }.take(64) }, t("Property Key (e.g. generate-settings)"),
@@ -227,7 +227,7 @@ internal fun DangerCard(slug: String, server: McServer?, online: Boolean) {
     var busy by remember { mutableStateOf(false) }
     Panel(gap = 24.dp, fill = Mc.rose950.copy(alpha = 0.2f), edge = Mc.rose500.copy(alpha = 0.3f)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Lucide.TriangleAlert, null, Modifier.size(20.dp), tint = Tw.rose400)
+            Icon(Lucide.TriangleAlert, null, Modifier.size(20.dp), tint = tw.rose400)
             Column(Modifier.weight(1f)) {
                 Text(t("Danger Zone"), Modifier.semantics { heading() }, style = cardTitle(), color = Mc.rose200)
                 Text(t("Irreversible actions that affect this server."), style = Sb.type.small, color = Mc.rose300.copy(alpha = 0.7f))
@@ -235,8 +235,8 @@ internal fun DangerCard(slug: String, server: McServer?, online: Boolean) {
         }
         Line(Mc.rose500.copy(alpha = 0.2f))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(t("Delete Server"), style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc100)
-            Text(t("Permanently remove this server from the overview and optionally delete world and configuration files."), style = Sb.type.small, color = Tw.zinc400)
+            Text(t("Delete Server"), style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = tw.zinc100)
+            Text(t("Permanently remove this server from the overview and optionally delete world and configuration files."), style = Sb.type.small, color = tw.zinc400)
             McButton(t("Delete Server"), { open = true }, Modifier.padding(top = 12.dp), Look.Wipe, Lucide.Trash2, enabled = online && server != null)
         }
     }

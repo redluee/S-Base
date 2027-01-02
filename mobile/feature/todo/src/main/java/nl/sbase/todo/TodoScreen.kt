@@ -1,5 +1,6 @@
 package nl.sbase.todo
 
+import nl.sbase.core.ui.Look
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -116,7 +117,8 @@ fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "", 
     val filter = remember(data, filterText) {
         TodoFilter.decoded(filterText).let { if (data == null) it else it.valid(data, core.store::currentId) }
     }
-    val lines = remember(data, filter, today) { data?.let { taskLines(it, filter, today) }.orEmpty() }
+    val light = Look.isLight
+    val lines = remember(data, filter, today, light) { data?.let { taskLines(it, filter, today) }.orEmpty() }
     val lineKeys = remember(lines) { keys.of(lines.map { it.task.id }) }
     val real = openId?.let { id -> remember(id) { core.store.realId(id) }.collectAsState(core.store.currentId(id)).value }
 

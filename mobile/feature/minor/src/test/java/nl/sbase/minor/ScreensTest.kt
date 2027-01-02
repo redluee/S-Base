@@ -1,5 +1,12 @@
 package nl.sbase.minor
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import nl.sbase.core.ui.ThemeChoice
+import nl.sbase.core.ui.Look
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -67,7 +74,8 @@ class ScreensTest {
             core.store.put(MinorDocs.peerHelp, if (filled) Sample.peerHelp else emptyList())
             core.store.put(MinorDocs.settings, if (filled) Sample.settings else Settings())
         }
-        compose.show(core, { went += it }, content)
+        // As MinorFeature puts every page in it.
+        compose.show(core, { went += it }) { Themed { content() } }
         if (ready != null) sees(ready)
         compose.waitForIdle()
     }
@@ -220,13 +228,28 @@ class ScreensTest {
         compose.shot("present-criteria")
     }
 
+    private fun light() = compose.runOnIdle { Look.show(Look.appearance.copy(theme = ThemeChoice.Light)) }
+
+    @Test fun `the button in the subnav switches the theme of the whole app`() {
+        show(ready = "Leeruitkomsten") { DashboardScreen() }
+        val light = Look.isLight
+        // The last one in a row that scrolls sideways; scrolling there would stay for the pictures of the other tests.
+        compose.onNodeWithContentDescription(if (light) "Donker thema" else "Licht thema").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { runBlocking { core.store.pending.first() }.isNotEmpty() }
+        val change = runBlocking { core.store.pending.first().single().change }
+        assertEquals("appearance.change", change.kind)
+        assertEquals(if (light) "dark" else "light", change.body?.get("theme")?.jsonPrimitive?.content)
+    }
+
     @Test fun `light theme`() {
-        show(ready = "Leeruitkomsten") { Themed(light = true) { DashboardScreen() } }
+        show(ready = "Leeruitkomsten") { DashboardScreen() }
+        light()
         compose.shot("light-dashboard")
     }
 
     @Test fun `light planning`() {
-        show(ready = "Chatbot") { Themed(light = true) { SprintScreen(2) } }
+        show(ready = "Chatbot") { SprintScreen(2) }
+        light()
         compose.shot("light-planning")
         tap(Sample.chat.title)
         compose.shot("light-story")

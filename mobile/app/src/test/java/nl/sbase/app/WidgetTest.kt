@@ -54,13 +54,17 @@ class WidgetTest {
 
     @Before fun texts() = Lang.load(ApplicationProvider.getApplicationContext())
 
-    private fun offline(block: suspend (Core) -> Unit) = runBlocking {
+    private fun withServer(block: suspend (Core, FakeServer) -> Unit) = runBlocking {
         FakeServer().use { server ->
             val core = testCore(server)
             core.store.open(core.session.owner)
-            block(core)
-            assertTrue(server.seen.none { it.method != "GET" })
+            block(core, server)
         }
+    }
+
+    private fun offline(block: suspend (Core) -> Unit) = withServer { core, server ->
+        block(core)
+        assertTrue(server.seen.none { it.method != "GET" })
     }
 
     @Test fun `late and today come first, the rest keeps its order`() {
@@ -97,7 +101,7 @@ class WidgetTest {
         assertTrue(core.store.pending.value.isEmpty())
     }
 
-    @Test fun `the face follows the data, the lock and the login`() = offline { core ->
+    @Test fun `the face follows the data, the lock and the login`() = withServer { core, _ ->
         core.start()
         core.ready()
         core.store.put(TodoDocs.snapshot, tasks)

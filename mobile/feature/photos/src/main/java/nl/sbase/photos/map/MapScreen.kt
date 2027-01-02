@@ -1,5 +1,6 @@
 package nl.sbase.photos.map
 
+import nl.sbase.photos.tw
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -74,7 +74,7 @@ fun MapScreen() {
                 WorldMap(used, placeId, { ids ->
                     group = ids
                     placeId = used.filter { it.id in ids }.maxByOrNull { it.count }?.id
-                }, Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(maxOf(288.dp, LocalConfiguration.current.screenHeightDp.dp * 0.55f)).clip(shape).border(1.dp, Color.White.copy(alpha = 0.1f), shape))
+                }, Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(maxOf(288.dp, LocalConfiguration.current.screenHeightDp.dp * 0.55f)).clip(shape).border(1.dp, tw.white.copy(alpha = 0.1f), shape))
             }
             if (inGroup.size > 1) full("group") {
                 Pills(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { contentDescription = t("photos.map.placesHere") }) {

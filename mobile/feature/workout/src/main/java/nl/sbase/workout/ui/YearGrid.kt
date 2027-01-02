@@ -46,6 +46,7 @@ import nl.sbase.workout.DayKind
 import nl.sbase.workout.Rest
 import nl.sbase.workout.Sport
 import nl.sbase.workout.kindOf
+import nl.sbase.core.ui.Tw
 
 private val CELL = 20.dp
 private val STEP = 23.dp
@@ -60,7 +61,7 @@ private fun DrawScope.cell(kind: DayKind, at: Offset, side: Float, accent: Color
         else -> accent
     }
     drawRoundRect(fill, at, Size(side, side), radius)
-    if (kind == DayKind.Both) drawCircle(Color.Black.copy(alpha = 0.75f), side * 0.2f, at + Offset(side / 2, side / 2))
+    if (kind == DayKind.Both) drawCircle(Tw.black.copy(alpha = 0.75f), side * 0.2f, at + Offset(side / 2, side / 2))
 }
 
 private fun DrawScope.outline(color: Color, at: Offset, side: Float, away: Float, width: Float) {

@@ -206,7 +206,7 @@ internal fun SoftInput(
         minLines = lines, keyboardOptions = keyboard, interactionSource = source, cursorBrush = SolidColor(Sb.colors.accent),
         decorationBox = { field ->
             Box(
-                Modifier.fillMaxWidth().clip(BoxShape).background(Color.White.copy(alpha = 0.05f)).border(2.dp, edge, BoxShape)
+                Modifier.fillMaxWidth().clip(BoxShape).background(Tw.white.copy(alpha = 0.05f)).border(2.dp, edge, BoxShape)
                     .heightIn(min = if (lines == 1) 44.dp else 90.dp).padding(horizontal = 12.dp, vertical = 9.dp),
                 contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {

@@ -1,5 +1,7 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.SbTheme
 import nl.sbase.core.ui.Popover
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -76,7 +78,7 @@ internal fun CoverMenu(store: CoverStore) {
     }
     Box {
         RoundButton(Lucide.Image, t("dashboard.cover.settings")) { open = true }
-        if (open) Popover(t("dashboard.cover.title"), 320.dp, { open = false }) {
+        if (open) SbTheme { Popover(t("dashboard.cover.title"), 320.dp, { open = false }) {
             val label = Sb.type.label.copy(letterSpacing = 0.em)
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -102,15 +104,15 @@ internal fun CoverMenu(store: CoverStore) {
                 }
                 Text(t("dashboard.app.coverOnly"), style = Sb.type.small.copy(fontWeight = label.fontWeight), color = Sb.colors.subtle)
             }
-        }
+        } }
     }
 }
 
 @Composable
 private fun Choice(name: String, chosen: Boolean, modifier: Modifier, icon: ImageVector? = null, onClick: () -> Unit) {
     val quick = tween<Color>(150, easing = Motion.InOut)
-    val fill by animateColorAsState(if (chosen) Sb.colors.text else Color.White.copy(alpha = 0.07f), quick, label = "choice")
-    val ink by animateColorAsState(if (chosen) Color.Black else Sb.colors.text, quick, label = "choiceInk")
+    val fill by animateColorAsState(if (chosen) Sb.colors.text else Tw.white.copy(alpha = 0.07f), quick, label = "choice")
+    val ink by animateColorAsState(if (chosen) Tw.black else Sb.colors.text, quick, label = "choiceInk")
     Row(
         modifier.clip(RoundedCornerShape(10.dp)).background(fill).clickable(null, null, role = Role.Button, onClick = onClick).semantics { selected = chosen }
             .heightIn(min = 44.dp).padding(horizontal = 8.dp),
@@ -126,6 +128,9 @@ private fun Choice(name: String, chosen: Boolean, modifier: Modifier, icon: Imag
 private fun Slide(name: String, value: Int, highest: Int, unit: String, onChange: (Int) -> Unit) = Column(Modifier.padding(bottom = 6.dp)) {
     val change by rememberUpdatedState(onChange)
     val accent = Sb.colors.accent
+    val light = Sb.colors.isLight
+    val track = if (light) Color(0xFFE6E6E9) else Color(0xFF3B3B3B)
+    val rim = if (light) Color(0xFF8A8A8F) else Color(0xFF858585)
     Row {
         val style = Sb.type.label.copy(letterSpacing = 0.em, lineHeight = 19.5.sp)
         Text(name, Modifier.weight(1f), style = style.copy(fontWeight = FontWeight.Normal), color = Sb.colors.muted)
@@ -162,10 +167,10 @@ private fun Slide(name: String, value: Int, highest: Int, unit: String, onChange
         val bar = 8.dp.toPx()
         val top = size.height / 2 - bar / 2
         val round = CornerRadius(bar / 2)
-        drawRoundRect(Color(0xFF3B3B3B), Offset(0f, top), Size(size.width, bar), round)
+        drawRoundRect(track, Offset(0f, top), Size(size.width, bar), round)
         drawRoundRect(accent, Offset(0f, top), Size(x, bar), round)
         val line = 1.dp.toPx()
-        drawRoundRect(Color(0xFF858585), Offset(line / 2, top + line / 2), Size(size.width - line, bar - line), round, Stroke(line))
+        drawRoundRect(rim, Offset(line / 2, top + line / 2), Size(size.width - line, bar - line), round, Stroke(line))
         drawCircle(accent, knob, Offset(x, size.height / 2))
     }
 }

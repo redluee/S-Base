@@ -94,13 +94,13 @@ fun SbField(
     val edge by animateColorAsState(
         when {
             error != null -> colors.danger.copy(alpha = 0.5f)
-            focused -> if (fin) colors.accent else Color(0xFF737373)
+            focused -> if (fin) colors.accent else colors.focus
             else -> colors.field
         },
         tween(150, easing = Motion.InOut), label = "fieldEdge",
     )
     val halo by animateColorAsState(
-        if (fin) Color.Transparent else if (error != null) colors.danger.copy(alpha = 0.4f) else if (focused) Color(0x80737373) else Color.Transparent,
+        if (fin) Color.Transparent else if (error != null) colors.danger.copy(alpha = 0.4f) else if (focused) colors.focus.copy(alpha = 0.5f) else Color.Transparent,
         tween(150, easing = Motion.InOut), label = "fieldHalo",
     )
     val radius = colors.controlRadius

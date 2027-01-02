@@ -24,6 +24,7 @@ import nl.sbase.core.store.Outbox
 import nl.sbase.core.store.OutboxDb
 import nl.sbase.core.store.Store
 import nl.sbase.core.text.Lang
+import nl.sbase.core.ui.Look
 
 /** One module of the app. Routes are the paths of the web app, so a link from there opens the same thing here. */
 interface Feature {
@@ -67,6 +68,7 @@ class Core(
     var onBlocked: () -> Unit = {}
 
     fun start() {
+        Look.start(context)
         Lang.load(context)
         scope.launch {
             session.credentials.map { session.owner }.distinctUntilChanged().collect { owner ->
@@ -75,6 +77,7 @@ class Core(
                 if (owner != null) sync.now()
             }
         }
+        Look.follow(store, scope)
         sync.start()
         scope.launch(Dispatchers.IO) { files.sweep() }
     }
@@ -87,7 +90,7 @@ class Core(
         return features.filter { Modules.byId(it.id)?.isOpenTo(account) ?: true }
     }
 
-    private fun neededDocs(): List<Doc<*>> = openFeatures().flatMap { it.prefetch() }
+    private fun neededDocs(): List<Doc<*>> = listOf(Look.document) + openFeatures().flatMap { it.prefetch() }
 
     private suspend fun neededDetails(): List<Doc<*>> = openFeatures().flatMap { it.prefetchDetails(store) }
 

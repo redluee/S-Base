@@ -38,6 +38,8 @@ import nl.sbase.workout.activeSeconds
 import nl.sbase.workout.clock
 import nl.sbase.workout.describe
 import nl.sbase.workout.nextSet
+import nl.sbase.core.ui.Look
+import androidx.compose.ui.graphics.toArgb
 
 /** Keeps the running workout in the notifications, with the clock, the rest and the next set, until it is finished. */
 class WorkoutService : Service() {
@@ -142,7 +144,7 @@ class WorkoutService : Service() {
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setSilent(true)
-        .setColor(0xFFFEA06E.toInt())
+        .setColor(Look.identity("workout", light = false).toArgb())
         .setCategory(NotificationCompat.CATEGORY_WORKOUT)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)

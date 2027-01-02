@@ -121,13 +121,13 @@ private fun look(kind: ButtonKind): ButtonLook {
         ButtonKind.Danger -> ButtonLook(Color.Transparent, colors.danger, colors.danger.copy(alpha = 0.45f))
         ButtonKind.Destroy -> ButtonLook(colors.danger, FinColors.dangerInk)
     } else when (kind) {
-        ButtonKind.Primary -> ButtonLook(colors.accent, Tw.zinc900)
-        ButtonKind.Light -> ButtonLook(Color(0xFFE5E5E5), Color(0xFF171717))
+        ButtonKind.Primary -> ButtonLook(colors.accent, colors.onAccent)
+        ButtonKind.Light -> if (colors.isLight) ButtonLook(Color(0xFF1D1D20), Color(0xFFFAFAFA)) else ButtonLook(Color(0xFFE5E5E5), Color(0xFF171717))
         ButtonKind.Default -> ButtonLook(colors.raised, colors.text)
         ButtonKind.Outline -> ButtonLook(colors.inset, colors.text, colors.field)
         ButtonKind.Ghost -> ButtonLook(Color.Transparent, colors.text)
-        ButtonKind.Danger -> ButtonLook(colors.danger.copy(alpha = 0.2f), colors.danger)
-        ButtonKind.Destroy -> ButtonLook(colors.danger, Tw.zinc950)
+        ButtonKind.Danger -> ButtonLook(colors.danger.copy(alpha = if (colors.isLight) 0.1f else 0.2f), colors.danger)
+        ButtonKind.Destroy -> ButtonLook(colors.danger, if (colors.isLight) Color.White else TwDark.zinc950)
     }
 }
 
@@ -155,7 +155,7 @@ fun SbButton(
             .graphicsLayer { alpha = if (enabled) 1f else if (fin) 0.4f else 0.5f }
             .clip(shape)
             .background(look.fill)
-            .then(if (pressed && !fin) Modifier.background(Color.White.copy(alpha = 0.06f)) else Modifier)
+            .then(if (pressed && !fin) Modifier.background(Sb.colors.text.copy(alpha = 0.06f)) else Modifier)
             .then(if (look.edge != null) Modifier.border(if (fin) 1.5.dp else 1.dp, look.edge, shape) else Modifier)
             .clickable(source, null, active, role = Role.Button, onClick = onClick)
             .padding(horizontal = if (fin) (if (compact) 18.dp else 20.dp) else if (compact) 12.dp else 16.dp, vertical = 8.dp),
@@ -349,16 +349,16 @@ fun SbSwitch(text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifi
 @Composable
 fun SwitchKnob(checked: Boolean, modifier: Modifier = Modifier) {
     val place by animateFloatAsState(if (checked) 1f else 0f, tween(150, easing = Motion.InOut), label = "switch")
-    val track by animateColorAsState(if (checked) Sb.colors.accent else Color.White.copy(alpha = 0.1f), tween(150, easing = Motion.InOut), label = "switchTrack")
+    val track by animateColorAsState(if (checked) Sb.colors.accent else Sb.colors.text.copy(alpha = if (Sb.colors.isLight) 0.28f else 0.1f), tween(150, easing = Motion.InOut), label = "switchTrack")
     Box(modifier.size(44.dp, 24.dp).background(track, CircleShape).padding(2.dp)) {
         Box(Modifier.size(20.dp).graphicsLayer { translationX = 20.dp.toPx() * place }.background(Color.White, CircleShape))
     }
 }
 
-/** App-icon style badge: the identity colour of the module with a dark glyph. */
+/** App-icon style badge: the identity colour of the module with a glyph that can be read on it. */
 @Composable
 fun ModuleBadge(module: AppModule, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val color = module.color
+    val (color, ink) = Look.badge(module.id, Sb.colors.isLight)
     val shine = remember(color) {
         Brush.verticalGradient(0f to lerp(color, Color.White, 0.14f), 0.45f to color, 1f to lerp(color, Color.Black, 0.12f))
     }
@@ -368,7 +368,7 @@ fun ModuleBadge(module: AppModule, modifier: Modifier = Modifier, size: Dp = 40.
             drawLine(Color.White.copy(alpha = 0.35f), Offset(this.size.width * 0.2f, 0.5.dp.toPx()), Offset(this.size.width * 0.8f, 0.5.dp.toPx()), 1.dp.toPx())
         },
         contentAlignment = Alignment.Center,
-    ) { Icon(module.icon, null, Modifier.size(size / 2), tint = Tw.zinc950) }
+    ) { Icon(module.icon, null, Modifier.size(size / 2), tint = ink) }
 }
 
 @Composable

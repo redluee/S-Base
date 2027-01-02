@@ -16,26 +16,41 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.unit.dp
+import nl.sbase.core.ui.FinColors
+import nl.sbase.core.ui.FinDark
+import nl.sbase.core.ui.FinPalette
+import nl.sbase.core.ui.Sb
 
 /** Colours of `frontend/src/app/finance/finance.css` that the shared palette does not have. */
 internal object Fin {
-    val out = Color(0xFF9AA6A3)
-    val transfer = Color(0xFFD9CBB0)
-    val budget = Color(0xFF10231E)
-    val budgetTrack = Color(0xFF1C3630)
-    val budgetLabel = Color(0xFF8FA9A1)
-    val budgetNote = Color(0xFFA3BAB3)
+    val out get() = if (FinPalette.isLight) Color(0xFF53615D) else Color(0xFF9AA6A3)
+    val transfer get() = if (FinPalette.isLight) Color(0xFF75581D) else Color(0xFFD9CBB0)
     val group = RoundedCornerShape(20.dp)
 
-    private val accounts = mapOf(
+    /** The budget surfaces wear a tint of the accent. The standard dark one has the values of the design. */
+    private val isStandard @Composable get() = !Sb.colors.isLight && Sb.colors.accent == FinDark.accent
+    val budget @Composable get() = if (isStandard) Color(0xFF10231E) else lerp(Sb.colors.surface, Sb.colors.accent, 0.09f)
+    val budgetTrack @Composable get() = if (isStandard) Color(0xFF1C3630) else lerp(Sb.colors.surface, Sb.colors.accent, 0.19f)
+    val budgetLabel @Composable get() = if (isStandard) Color(0xFF8FA9A1) else lerp(Sb.colors.subtle, Sb.colors.accent, 0.14f)
+    val budgetNote @Composable get() = if (isStandard) Color(0xFFA3BAB3) else lerp(FinColors.soft, Sb.colors.accent, 0.14f)
+
+    private val dark = mapOf(
         "green" to Color(0xFF00E3A4), "lime" to Color(0xFFA8EB3C), "yellow" to Color(0xFFFFD84A), "orange" to Color(0xFFFF9A3D),
         "pink" to Color(0xFFFF5FB0), "violet" to Color(0xFFA07CFF), "blue" to Color(0xFF4D9DFF), "cyan" to Color(0xFF2ED3F0),
     )
+    private val light = mapOf(
+        "green" to Color(0xFF007F5C), "lime" to Color(0xFF507B00), "yellow" to Color(0xFF8E6A00), "orange" to Color(0xFFB35400),
+        "pink" to Color(0xFFCB2B80), "violet" to Color(0xFF7449E6), "blue" to Color(0xFF1F6DD3), "cyan" to Color(0xFF007A92),
+    )
 
-    fun account(color: String) = accounts[color] ?: accounts.getValue("green")
+    fun account(color: String): Color {
+        val accounts = if (FinPalette.isLight) light else dark
+        return accounts[color] ?: accounts.getValue("green")
+    }
 }
 
 /** Shapes of `shapes.tsx` and `account-icon.tsx`, in a field of 24 by 24. */

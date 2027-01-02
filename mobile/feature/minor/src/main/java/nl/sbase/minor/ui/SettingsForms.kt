@@ -1,5 +1,6 @@
 package nl.sbase.minor.ui
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -130,7 +131,7 @@ internal fun TypeForm(type: StoryType, types: List<StoryType>, onClose: () -> Un
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Caption(t("Kleur"))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).background(ink.zinc950, Control).border(1.dp, ink.edge, Control).padding(4.dp).background(typeColor(type.copy(color = color)), Small))
+                Box(Modifier.size(44.dp).background(ink.zinc950, Control).border(1.dp, ink.edge, Control).padding(4.dp).background(ink.typeColor(type.copy(color = color)), Small))
                 Text(color, style = mono(12), color = ink.zinc400)
             }
             Flow(gap = 0.dp) {
@@ -138,9 +139,9 @@ internal fun TypeForm(type: StoryType, types: List<StoryType>, onClose: () -> Un
                     val isOn = option.equals(color, ignoreCase = true)
                     Box(
                         Modifier.size(44.dp).tap(label = "${t("Kleur")} $option", shape = Control) { color = option }.semantics { selected = isOn }.padding(6.dp)
-                            .background(typeColor(type.copy(color = option)), Control).border(2.dp, (if (isOn) ink.white else Color.Transparent).eased(), Control),
+                            .background(ink.typeColor(type.copy(color = option)), Control).border(2.dp, (if (isOn) ink.white else Color.Transparent).eased(), Control),
                         Alignment.Center,
-                    ) { if (isOn) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Color.Black) }
+                    ) { if (isOn) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Accents.inkOn(ink.typeColor(type.copy(color = option)))) }
                 }
             }
         }

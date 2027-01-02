@@ -99,7 +99,7 @@ private fun StatCell(stat: Stat, width: Dp) {
             // Figures are large already: two next to each other have no room to grow along with the letters.
             val scale = LocalDensity.current.fontScale
             val style = figures(24).copy(fontSize = ((width.value * 0.135f).coerceIn(15f, 24f) * minOf(scale, 1.1f) / scale).sp, lineHeight = 1.15.em, letterSpacing = (-0.015).em)
-            val color = if (stat.faint) Sb.colors.subtle else STRONG
+            val color = if (stat.faint) Sb.colors.subtle else FinColors.strong
             if (stat.amount != null) Amount(stat.amount, style = style, color = color) else Text(stat.value, style = style, color = color)
             if (stat.note != null) Text(stat.note, style = Sb.type.label, color = if (stat.noteDanger) Sb.colors.danger else Sb.colors.muted)
         }

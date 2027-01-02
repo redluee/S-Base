@@ -170,7 +170,7 @@ private fun Total(list: Subscriptions) {
 private fun MergeButton(count: Int, modifier: Modifier, onClick: () -> Unit) {
     val isReady = count >= 2
     Box(
-        modifier.arrive(Entrance.Rise).dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = 0.5f), offset = DpOffset(0.dp, 16.dp)))
+        modifier.arrive(Entrance.Rise).dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = if (Sb.colors.isLight) 0.16f else 0.5f), offset = DpOffset(0.dp, 16.dp)))
             .tap(isReady, shape = CircleShape, onTap = onClick).background(if (isReady) Sb.colors.accent else Sb.colors.line).height(52.dp).padding(horizontal = 26.dp),
         contentAlignment = Alignment.Center,
     ) {

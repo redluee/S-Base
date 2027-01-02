@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.TwDark
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
@@ -108,6 +109,7 @@ internal fun TrendLine(points: List<Long>, label: String, color: Color, modifier
 @Composable
 internal fun Bars(values: List<Double>, label: String, color: Color, modifier: Modifier = Modifier) {
     val entrance = LocalTileEntrance.current
+    val stub = Tw.white.copy(alpha = 0.1f)
     Spacer(modifier.fillMaxSize().semantics { contentDescription = label }.drawWithCache {
         val highest = maxOf(1.0, values.maxOrNull() ?: 0.0)
         val gap = 4.dp.toPx()
@@ -120,7 +122,7 @@ internal fun Bars(values: List<Double>, label: String, color: Color, modifier: M
         }
         onDrawBehind {
             bars.forEachIndexed { index, bar ->
-                val fill = if (values[index] <= 0) Color.White.copy(alpha = 0.1f) else if (index == values.lastIndex) color else color.copy(alpha = 0.45f)
+                val fill = if (values[index] <= 0) stub else if (index == values.lastIndex) color else color.copy(alpha = 0.45f)
                 scale(1f, entrance.at(200 + 25 * index, 600, Motion.Expo), Offset(0f, size.height)) { drawPath(bar, fill) }
             }
         }
@@ -131,7 +133,7 @@ internal fun Bars(values: List<Double>, label: String, color: Color, modifier: M
 internal fun Ring(progress: Float, side: Dp, label: String, color: Color) = Canvas(Modifier.size(side).semantics { contentDescription = label }) {
     val unit = size.width / 44
     val stroke = Stroke(5 * unit, cap = StrokeCap.Round)
-    drawCircle(Color.White.copy(alpha = 0.1f), 18 * unit, style = Stroke(5 * unit))
+    drawCircle(Tw.white.copy(alpha = 0.1f), 18 * unit, style = Stroke(5 * unit))
     if (progress > 0) drawArc(color, -90f, 360 * progress.coerceAtMost(1f), false, Offset(4 * unit, 4 * unit), Size(36 * unit, 36 * unit), style = stroke)
 }
 
@@ -142,7 +144,7 @@ internal fun Meter(label: String, percent: Int, color: Color) {
             Text(label, Modifier.weight(1f), style = Sb.type.small, color = Sb.colors.muted)
             Text("$percent%", style = Sb.type.small.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"), color = Sb.colors.text)
         }
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f))) {
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Tw.white.copy(alpha = 0.1f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(percent.coerceIn(0, 100) / 100f).background(if (percent >= 90) Sb.colors.danger else color, CircleShape))
         }
     }
@@ -174,7 +176,7 @@ internal fun PosterFan(posters: List<Poster>, limit: Int, height: Dp, color: Col
                     )
                 }
                 poster.posterPath?.let { SbImage(TMDB_IMAGES + it, null, Modifier.fillMaxSize()) }
-                Box(Modifier.fillMaxSize().border(1.dp, Color.Black.copy(alpha = 0.6f), shape))
+                Box(Modifier.fillMaxSize().border(1.dp, Tw.black.copy(alpha = 0.6f), shape))
             }
         }
     }
@@ -182,22 +184,23 @@ internal fun PosterFan(posters: List<Poster>, limit: Int, height: Dp, color: Col
 
 private const val TMDB_IMAGES = "https://image.tmdb.org/t/p/w342"
 
-/** A sheet of paper that sticks out of the tile. */
+/** A sheet of paper that sticks out of the tile; paper is light in both themes. */
 @Composable
 internal fun PagePeek(color: Color, modifier: Modifier = Modifier) {
     Row(
-        modifier.requiredSize(96.dp, 144.dp).graphicsLayer { rotationZ = -7f }.clip(RoundedCornerShape(10.dp)).background(Tw.zinc100).padding(12.dp),
+        modifier.requiredSize(96.dp, 144.dp).graphicsLayer { rotationZ = -7f }.clip(RoundedCornerShape(10.dp)).background(TwDark.zinc100)
+            .then(if (Sb.colors.isLight) Modifier.border(1.dp, Color.Black.copy(alpha = 0.2f), RoundedCornerShape(10.dp)) else Modifier).padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
             Box(Modifier.size(20.dp).background(color, CircleShape))
-            Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).background(Tw.zinc400, CircleShape))
-            for (share in listOf(1f, 0.8f, 1f, 0.6f)) PaperLine(share, Tw.zinc300)
+            Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).background(TwDark.zinc400, CircleShape))
+            for (share in listOf(1f, 0.8f, 1f, 0.6f)) PaperLine(share, TwDark.zinc300)
         }
         Column(Modifier.width(20.dp).padding(top = 4.dp), Arrangement.spacedBy(6.dp)) {
             PaperLine(1f, color)
-            PaperLine(1f, Tw.zinc300)
-            PaperLine(0.66f, Tw.zinc300)
+            PaperLine(1f, TwDark.zinc300)
+            PaperLine(0.66f, TwDark.zinc300)
         }
     }
 }
@@ -219,7 +222,7 @@ internal fun StatusDot(online: Boolean, color: Color) = Box(Modifier.size(8.dp))
             alpha = 1 - at
         }.background(color.copy(alpha = 0.6f), CircleShape))
     }
-    Box(Modifier.fillMaxSize().background(if (online) color else Color.White.copy(alpha = 0.25f), CircleShape))
+    Box(Modifier.fillMaxSize().background(if (online) color else Tw.white.copy(alpha = 0.25f), CircleShape))
 }
 
 private val PING = CubicBezierEasing(0f, 0f, 0.2f, 1f)

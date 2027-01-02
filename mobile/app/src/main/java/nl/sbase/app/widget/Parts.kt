@@ -32,9 +32,15 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import nl.sbase.app.routeIntent
 import nl.sbase.core.text.t
+import nl.sbase.core.ui.Look
+import nl.sbase.core.ui.Palette
 import nl.sbase.core.ui.SignalPalette
 
-internal val colors = SignalPalette
+/** The theme of the app. A widget redraws as a whole when that changes, see [Surfaces]. */
+internal val colors: Palette get() = SignalPalette
+
+/** The accent that the user chose for the module of a widget. */
+internal fun accent(module: String): Color = Look.accent(module)
 
 internal fun style(
     color: Color = colors.text,

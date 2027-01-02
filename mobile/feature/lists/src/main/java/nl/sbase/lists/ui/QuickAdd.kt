@@ -1,5 +1,6 @@
 package nl.sbase.lists.ui
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -50,7 +51,6 @@ import nl.sbase.core.ui.Origin
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbSheet
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.lists.ItemInput
@@ -152,7 +152,7 @@ private fun AddField(text: String, hint: String, color: Color, focus: FocusReque
         )
         val ready = text.isNotBlank()
         SbIconButton(
-            Lucide.ArrowUp, t("lists.add.submit"), onSubmit, Modifier.padding(bottom = 2.dp).graphicsLayer { alpha = if (ready) 1f else 0.3f }, tint = Tw.zinc950, fill = color,
+            Lucide.ArrowUp, t("lists.add.submit"), onSubmit, Modifier.padding(bottom = 2.dp).graphicsLayer { alpha = if (ready) 1f else 0.3f }, tint = Accents.inkOn(color), fill = color,
             enabled = ready, size = 44.dp, iconSize = 20.dp,
         )
     }
@@ -168,7 +168,7 @@ private fun Recognised(input: ItemInput?) {
     )
     if (facts.isEmpty()) return
     FlowRow(Modifier.enter(Entrance.FadeUp), horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(t("lists.app.recognised"), style = Sb.type.small, color = Sb.colors.muted.copy(alpha = 0.7f))
+        Text(t("lists.app.recognised"), style = Sb.type.small, color = if (Sb.colors.isLight) Sb.colors.muted else Sb.colors.muted.copy(alpha = 0.7f))
         for ((icon, fact) in facts) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(14.dp), tint = Sb.colors.muted)
             Text(fact, style = Sb.type.small, color = Sb.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -141,7 +141,7 @@ private fun YearStepper(year: Int, range: IntRange, modifier: Modifier, onChange
         step(-1, "cashflow.app.previousYear", Lucide.ChevronLeft)
         Box(Modifier.weight(1f).height(44.dp).clipToBounds().tap(shape = CircleShape, scale = 0.96f) { choosing = true }, contentAlignment = Alignment.Center) {
             val swipe = Entrance.Swipe.let { it.copy(x = it.x * direction) }
-            key(year) { Text(year.toString(), Modifier.then(if (direction == 0) Modifier else Modifier.comesIn(swipe, always = true)), style = figures(18), color = STRONG) }
+            key(year) { Text(year.toString(), Modifier.then(if (direction == 0) Modifier else Modifier.comesIn(swipe, always = true)), style = figures(18), color = FinColors.strong) }
         }
         step(1, "cashflow.app.nextYear", Lucide.ChevronRight)
     }
@@ -193,7 +193,7 @@ private fun YearPanel(year: Int, currentYear: Int, stats: YearStats, modifier: M
                 Icon(look.icon, null, Modifier.size(18.dp), tint = look.hue.color)
                 Text(t(if (isFuture) "cashflow.plannedIn" else "cashflow.result", "year" to year), Modifier.semantics { heading() }, style = Sb.type.label, color = BAND_NOTE)
             }
-            Amount(if (isFuture) stats.totalPlanned else stats.netProfit12m, style = Sb.type.figure, color = STRONG)
+            Amount(if (isFuture) stats.totalPlanned else stats.netProfit12m, style = Sb.type.figure, color = FinColors.strong)
             Hint(if (isFuture) plannedNote else t("Omzet minus uitgaven"), color = BAND_NOTE)
         }
         if (cells.isNotEmpty()) StatGrid(cells, Modifier.padding(top = 4.dp), Color.Transparent) else Gap(16.dp)

@@ -1,5 +1,8 @@
 package nl.sbase.photos.viewer
 
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.SbTheme
+import nl.sbase.photos.tw
 import nl.sbase.photos.filled
 import kotlinx.coroutines.isActive
 import androidx.compose.animation.core.Animatable
@@ -64,7 +67,6 @@ import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbImage
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.photos.Asset
@@ -88,7 +90,10 @@ fun StoryPlayer(stories: List<Story>, start: Int, onClose: () -> Unit) {
 }
 
 @Composable
-internal fun StoryContent(stories: List<Story>, start: Int, close: () -> Unit, onGo: (String) -> Unit) {
+internal fun StoryContent(stories: List<Story>, start: Int, close: () -> Unit, onGo: (String) -> Unit) = SbTheme(SignalDark) { Playing(stories, start, close, onGo) }
+
+@Composable
+private fun Playing(stories: List<Story>, start: Int, close: () -> Unit, onGo: (String) -> Unit) {
     var state by remember { mutableStateOf(StoryState(story = start)) }
     var muted by remember { mutableStateOf(true) }
     var drag by remember { mutableStateOf(Offset.Zero) }
@@ -174,7 +179,7 @@ internal fun StoryContent(stories: List<Story>, start: Int, close: () -> Unit, o
                 )
                 if (story.eventId != null) Box(
                     Modifier.heightIn(min = 44.dp).clip(CircleShape).background(Color.White).tap(shape = CircleShape, scale = 1f) { onGo("/photos/event/${story.eventId}") }.padding(horizontal = 20.dp), Alignment.Center,
-                ) { Text(t("photos.viewEvent"), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Tw.zinc900) }
+                ) { Text(t("photos.viewEvent"), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = tw.zinc900) }
             }
         }
     }
@@ -193,7 +198,7 @@ private fun StoryTop(story: Story, state: StoryState, asset: Asset, muted: Boole
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(start = 4.dp)) {
             Text(story.title, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(story.subtitle, style = Sb.type.small, color = Tw.zinc200, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(story.subtitle, style = Sb.type.small, color = tw.zinc200, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         SbIconButton((if (state.paused) Lucide.Play else Lucide.Pause).filled, t(if (state.paused) "photos.play" else "photos.pause"), onPause, tint = Color.White, size = 44.dp, iconSize = 20.dp)
         if (asset.isVideo) SbIconButton(if (muted) Lucide.VolumeX else Lucide.Volume2, t(if (muted) "photos.unmute" else "photos.mute"), onMute, tint = Color.White, size = 44.dp, iconSize = 20.dp)

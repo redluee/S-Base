@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.map
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbImage
-import nl.sbase.core.ui.Tw
 import nl.sbase.photos.Review
 import nl.sbase.photos.faceUrl
 
@@ -74,7 +73,7 @@ internal fun ReviewStack(cards: List<ReviewCard>, landed: Int) {
                 Face(known.faceId, Modifier.graphicsLayer { alpha = visible })
             }
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = bump(landing.value, 0.25f, 0.6f) }.border(3.dp, Sb.colors.accent, RoundedCornerShape(14.dp)).padding(8.dp), Alignment.BottomEnd) {
-                Box(Modifier.size(24.dp).clip(CircleShape).background(Sb.colors.accent), Alignment.Center) { Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Tw.zinc950) }
+                Box(Modifier.size(24.dp).clip(CircleShape).background(Sb.colors.accent), Alignment.Center) { Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Sb.colors.onAccent) }
             }
         }
         Box(Modifier.weight(1f).aspectRatio(1f)) {

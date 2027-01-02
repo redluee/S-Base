@@ -146,15 +146,15 @@ private fun ShutdownBadge(schedule: Shutdown) {
     val isActive = schedule.enabled && !schedule.isBlocked
     val style = Sb.type.small.copy(fontWeight = FontWeight.Medium)
     Row(
-        (if (isActive) Modifier.background(Sb.colors.accent.copy(alpha = 0.15f), CircleShape) else Modifier.border(1.dp, Border, CircleShape))
+        (if (isActive) Modifier.background(Sb.colors.positive.copy(alpha = 0.15f), CircleShape) else Modifier.border(1.dp, Border, CircleShape))
             .padding(horizontal = 10.dp, vertical = 2.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        if (isActive) Box(Modifier.size(6.dp).background(Sb.colors.accent, CircleShape))
+        if (isActive) Box(Modifier.size(6.dp).background(Sb.colors.positive, CircleShape))
         else if (schedule.enabled) Icon(Lucide.ShieldAlert, null, Modifier.size(12.dp), tint = Sb.colors.text)
         Text(
             t(if (isActive) "Active" else if (schedule.enabled) "Blocked" else "Disabled"), style = style,
-            color = if (isActive) Sb.colors.accent else if (schedule.enabled) Sb.colors.text else Sb.colors.muted,
+            color = if (isActive) Sb.colors.positive else if (schedule.enabled) Sb.colors.text else Sb.colors.muted,
         )
     }
 }

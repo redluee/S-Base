@@ -50,5 +50,7 @@ dependencies {
 tasks.withType<Test>().configureEach {
     maxHeapSize = "1536m"
     systemProperty("robolectric.graphicsMode", "NATIVE")
+    // `-Plook=light -Paccent=#ff6b5e` runs the screens in another look.
+    for (name in listOf("look", "accent")) providers.gradleProperty(name).orNull?.let { systemProperty("sbase.$name", it) }
     System.getenv("SBASE_TEST_URL")?.let { environment("SBASE_TEST_URL", it) }
 }

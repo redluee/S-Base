@@ -14,22 +14,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbImage
 
 /** Tokens of `movies.css` that the Finance palette does not have. */
 object Mov {
-    val amber = Color(0xFFFFB547)
-    val pink = Color(0xFFFF6FB0)
+    val amber @Composable get() = if (Sb.colors.isLight) Color(0xFFA06000) else Color(0xFFFFB547)
+    val pink @Composable get() = if (Sb.colors.isLight) Color(0xFFC4287A) else Color(0xFFFF6FB0)
     val chip = Color(0xBF0E1211)
-    val light = Color(0xFFE6EBEA)
-    val lightInk = Color(0xFF0E1211)
-    private val inks = listOf(Color(0xFF4DA3FF), pink, amber, Color(0xFFC6F25B), Color(0xFF8B6CFF))
-    private val canvases = listOf(Color(0xFF152338), Color(0xFF2E1825), Color(0xFF2E2414), Color(0xFF222914), Color(0xFF1F1A38))
-    val bars = listOf(inks[1], inks[0], inks[2], inks[3], inks[4])
+    val light @Composable get() = if (Sb.colors.isLight) Color(0xFF17201D) else Color(0xFFE6EBEA)
+    val lightInk @Composable get() = if (Sb.colors.isLight) Color(0xFFF1F4F3) else Color(0xFF0E1211)
 
-    fun ink(palette: Rules.Palette) = inks[palette.ordinal]
+    /** The drawn poster stays dark in both themes, as a picture does. */
+    private val artInks = listOf(Color(0xFF4DA3FF), Color(0xFFFF6FB0), Color(0xFFFFB547), Color(0xFFC6F25B), Color(0xFF8B6CFF))
+    private val lightInks = listOf(Color(0xFF1F6DD3), Color(0xFFC4287A), Color(0xFFA06000), Color(0xFF4F7A00), Color(0xFF6A45E0))
+    private val canvases = listOf(Color(0xFF152338), Color(0xFF2E1825), Color(0xFF2E2414), Color(0xFF222914), Color(0xFF1F1A38))
+    private val inks @Composable get() = if (Sb.colors.isLight) lightInks else artInks
+    val bars @Composable get() = inks.let { listOf(it[1], it[0], it[2], it[3], it[4]) }
+
+    fun artInk(palette: Rules.Palette) = artInks[palette.ordinal]
     fun canvas(palette: Rules.Palette) = canvases[palette.ordinal]
-    fun ink(tconst: String) = ink(Rules.art(tconst).palette)
+    @Composable
+    fun ink(tconst: String) = inks[Rules.art(tconst).palette.ordinal]
 }
 
 /**
@@ -46,7 +52,7 @@ fun FilmArt(film: Film, modifier: Modifier = Modifier, size: String = "w342", ba
 }
 
 private fun DrawScope.drawArt(seed: Rules.ArtSeed, banner: Boolean) {
-    val ink = Mov.ink(seed.palette)
+    val ink = Mov.artInk(seed.palette)
     drawRect(Mov.canvas(seed.palette))
     val disc = if (banner) size.height * 1.9f else size.width * 1.5f
     val left = when {

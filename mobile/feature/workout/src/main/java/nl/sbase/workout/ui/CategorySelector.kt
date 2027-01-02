@@ -93,11 +93,11 @@ fun CategorySelector(kind: ExerciseKind, onChange: (ExerciseKind) -> Unit, modif
 private fun KindPill(
     text: String, icon: ImageVector, on: Boolean, iconTint: Color? = null, more: Boolean = false, muted: Boolean = false, onTap: (() -> Unit)?,
 ) {
-    val ink = if (on) Tw.zinc900 else if (muted) Sb.colors.muted else Sb.colors.text
+    val ink = if (on) Sb.colors.onAccent else if (muted) Sb.colors.muted else Sb.colors.text
     Row(
         Modifier.then(if (onTap != null) Modifier.tap(shape = CircleShape, onTap = onTap) else Modifier)
-            .background(if (on) Sb.colors.accent else Color.White.copy(alpha = 0.05f), CircleShape)
-            .border(1.dp, if (on) Sb.colors.accent else Color.White.copy(alpha = 0.16f), CircleShape).heightIn(min = 36.dp).padding(horizontal = 12.dp),
+            .background(if (on) Sb.colors.accent else Tw.white.copy(alpha = 0.05f), CircleShape)
+            .border(1.dp, if (on) Sb.colors.accent else Tw.white.copy(alpha = 0.16f), CircleShape).heightIn(min = 36.dp).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(14.dp), tint = if (on) ink else iconTint ?: ink)

@@ -68,16 +68,16 @@ internal class StatusLook(val fill: Color, val ink: Color)
 /** `recipe-status.ts`: the small label, and the chosen button. */
 @Composable
 private fun badgeLook(status: String) = when (status) {
-    "success" -> StatusLook(Sb.colors.accent.copy(alpha = 0.2f), Sb.colors.accent)
-    "needs tweak" -> StatusLook(Color(0x4D7B3306), Tw.amber400)
+    "success" -> StatusLook(Sb.colors.positive.copy(alpha = if (Sb.colors.isLight) 0.1f else 0.2f), Sb.colors.positive)
+    "needs tweak" -> StatusLook(if (Sb.colors.isLight) Tw.amber500.copy(alpha = 0.12f) else Color(0x4D7B3306), Tw.amber400)
     "failure" -> StatusLook(Sb.colors.danger.copy(alpha = 0.1f), Sb.colors.danger)
     "archived" -> StatusLook(Tw.zinc800, Tw.zinc400)
-    else -> StatusLook(Sb.colors.muted, Color.Black)
+    else -> StatusLook(Sb.colors.muted, Tw.black)
 }
 
 @Composable
 private fun chosenLook(status: String) = when (status) {
-    "success" -> StatusLook(Sb.colors.accent, Tw.zinc900)
+    "success" -> StatusLook(Sb.colors.positive, Sb.colors.onAccent)
     "needs tweak" -> StatusLook(Color(0xFFE17100), Color.Black)
     "failure" -> StatusLook(Sb.colors.danger, Color.White)
     else -> badgeLook(status)
@@ -134,7 +134,7 @@ internal fun FilterPill(text: String, selected: Boolean, count: Int = 0, onClick
     val quick = tween<Color>(150, easing = Motion.InOut)
     val fill by animateColorAsState(if (selected) Sb.colors.accent else Color.Transparent, quick, label = "filter")
     val edge by animateColorAsState(if (selected) Sb.colors.accent else Sb.colors.line, quick, label = "filterEdge")
-    val ink by animateColorAsState(if (selected) Tw.zinc900 else Sb.colors.muted, quick, label = "filterInk")
+    val ink by animateColorAsState(if (selected) Sb.colors.onAccent else Sb.colors.muted, quick, label = "filterInk")
     val style = Sb.type.small.copy(fontWeight = FontWeight.Medium, lineHeight = 1.2.em)
     Row(
         Modifier.tap(shape = CircleShape, scale = 1f, onTap = onClick).background(fill, CircleShape).border(1.dp, edge, CircleShape)

@@ -62,9 +62,10 @@ import com.composables.icons.lucide.Zap
 import kotlinx.coroutines.delay
 import nl.sbase.core.ui.MoreIcons
 import nl.sbase.core.ui.Sb
+import nl.sbase.core.ui.Look
 
 /** The colour of the module. */
-val WorkoutColor = Color(0xFFFEA06E)
+val WorkoutColor: Color get() = Look.identity("workout")
 
 fun workoutIcon(key: String): ImageVector = when (key) {
     "biceps" -> Lucide.BicepsFlexed

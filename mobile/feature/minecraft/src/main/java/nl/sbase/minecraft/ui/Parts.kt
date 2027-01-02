@@ -1,5 +1,10 @@
 package nl.sbase.minecraft.ui
 
+import nl.sbase.core.ui.TwScale
+import nl.sbase.core.ui.TwLight
+import nl.sbase.core.ui.TwDark
+import nl.sbase.core.ui.Accents
+import androidx.compose.runtime.ReadOnlyComposable
 import nl.sbase.core.ui.LastKnown
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -69,7 +74,6 @@ import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbModal
 import nl.sbase.core.ui.SelectField
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.tap
 import nl.sbase.minecraft.Identity
@@ -77,23 +81,32 @@ import nl.sbase.minecraft.MinecraftApi
 import nl.sbase.minecraft.MinecraftDocs
 import nl.sbase.minecraft.cleanTypedSlug
 
+/** The scale of the palette around the caller, so that the console and the map stay dark all over. */
+internal val tw: TwScale @Composable @ReadOnlyComposable get() = if (Sb.colors.isLight) TwLight else TwDark
+
 /** Tailwind colours that only this module uses. */
 internal object Mc {
-    val sky500 = Color(0xFF00A6F4)
-    val sky950 = Color(0xFF052F4A)
-    val cyan950 = Color(0xFF053345)
-    val red200 = Color(0xFFFFC9C9)
-    val red950 = Color(0xFF460809)
-    val rose200 = Color(0xFFFFCCD3)
-    val rose300 = Color(0xFFFFA1AD)
-    val rose500 = Color(0xFFFF2056)
-    val rose600 = Color(0xFFEC003F)
-    val rose950 = Color(0xFF4D0218)
-    val indigo400 = Color(0xFF7C86FF)
-    /** The background of the console and of the map. */
+    private val isLight @Composable @ReadOnlyComposable get() = Sb.colors.isLight
+
+    @Composable @ReadOnlyComposable private fun themed(dark: Long, light: Long) = Color(if (isLight) light else dark)
+
+    val sky500 @Composable @ReadOnlyComposable get() = themed(0xFF00A6F4, 0xFF0069A8)
+    val sky950 @Composable @ReadOnlyComposable get() = themed(0xFF052F4A, 0xFFDFF2FE)
+    val cyan950 @Composable @ReadOnlyComposable get() = themed(0xFF053345, 0xFFCEFAFE)
+    val red200 @Composable @ReadOnlyComposable get() = themed(0xFFFFC9C9, 0xFF82181A)
+    val red950 @Composable @ReadOnlyComposable get() = themed(0xFF460809, 0xFFFFE2E2)
+    val rose200 @Composable @ReadOnlyComposable get() = themed(0xFFFFCCD3, 0xFF8B0836)
+    val rose300 @Composable @ReadOnlyComposable get() = themed(0xFFFFA1AD, 0xFF9C0034)
+    val rose500 @Composable @ReadOnlyComposable get() = themed(0xFFFF2056, 0xFFC9003B)
+    val rose950 @Composable @ReadOnlyComposable get() = themed(0xFF4D0218, 0xFFFFE4E6)
+    val indigo400 @Composable @ReadOnlyComposable get() = themed(0xFF7C86FF, 0xFF432DD7)
+    /** The background of the console and of the map, which stay dark. */
     val screen = Color(0xFF0C0C0C)
-    val edge = Color.White.copy(alpha = 0.1f)
-    val thin = Color.White.copy(alpha = 0.05f)
+    val edge @Composable @ReadOnlyComposable get() = tw.white.copy(alpha = 0.1f)
+    val thin @Composable @ReadOnlyComposable get() = tw.white.copy(alpha = 0.05f)
+
+    /** What lies deeper than its card: black on black, a light tonal block on white. */
+    @Composable @ReadOnlyComposable fun sunk(alpha: Float) = if (isLight) Sb.colors.inset else Color.Black.copy(alpha = alpha)
 }
 
 @Composable
@@ -110,21 +123,36 @@ internal fun stamp(value: String?): String = Dates.moment(value)?.atZone(Dates.z
 
 /** A card of this module: `rounded-2xl bg-zinc-900 border-white/10`. */
 @Composable
-internal fun Panel(modifier: Modifier = Modifier, padding: Dp = 24.dp, gap: Dp = 0.dp, fill: Color = Tw.zinc900, edge: Color = Mc.edge, content: @Composable ColumnScope.() -> Unit) {
+internal fun Panel(modifier: Modifier = Modifier, padding: Dp = 24.dp, gap: Dp = 0.dp, fill: Color = tw.zinc900, edge: Color = Mc.edge, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(modifier.fillMaxWidth().clip(shape).background(fill).border(1.dp, edge, shape).padding(padding), Arrangement.spacedBy(gap), content = content)
 }
 
 /** A part of a card that is darker than the card. */
+@Composable
 internal fun Modifier.well(alpha: Float = 0.2f, edge: Color = Mc.thin): Modifier =
-    clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = alpha)).border(1.dp, edge, RoundedCornerShape(14.dp))
+    clip(RoundedCornerShape(14.dp)).background(Mc.sunk(alpha)).border(1.dp, edge, RoundedCornerShape(14.dp))
 
 @Composable
 internal fun Line(color: Color = Mc.thin) = Box(Modifier.fillMaxWidth().height(1.dp).background(color))
 
-internal enum class Look(val fill: Color, val ink: Color, val edge: Color, val weight: Int) {
-    Brand(Color.Unspecified, Tw.zinc950, Color.Transparent, 700), Emerald(Tw.emerald500, Tw.zinc950, Color.Transparent, 500),
-    Dark(Tw.zinc900, Tw.zinc200, Mc.edge, 600), Raised(Tw.zinc800, Tw.zinc200, Color.Transparent, 600), Wipe(Mc.rose600, Color.White, Color.Transparent, 700),
+internal enum class Look(val weight: Int) {
+    Brand(700), Dark(600), Raised(600), Wipe(700);
+
+    val fill: Color
+        @Composable get() = when (this) {
+            Brand -> Sb.colors.accent
+            Dark -> tw.zinc900
+            Raised -> tw.zinc800
+            Wipe -> Color(0xFFEC003F)
+        }
+    val ink: Color
+        @Composable get() = when (this) {
+            Brand -> Sb.colors.onAccent
+            Dark, Raised -> tw.zinc200
+            Wipe -> Color.White
+        }
+    val edge: Color @Composable get() = if (this == Dark) Mc.edge else Color.Transparent
 }
 
 /** The links and buttons that have their own colours in this module. The others are an `SbButton`. */
@@ -146,7 +174,7 @@ internal fun McButton(
         modifier.graphicsLayer {
             alpha = if (enabled && !busy) 1f else 0.5f
             translationY = if (pressed) 1.dp.toPx() else 0f
-        }.clip(shape).background(if (look == Look.Brand) Sb.colors.accent else look.fill).border(1.dp, look.edge, shape)
+        }.clip(shape).background(look.fill).border(1.dp, look.edge, shape)
             .clickable(source, null, enabled && !busy, role = Role.Button, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
@@ -176,11 +204,11 @@ internal fun IconTile(icon: ImageVector, size: Dp, color: Color, ink: Color = co
 @Composable
 internal fun StatusBadge(online: Boolean, text: String = t(if (online) "Online" else "Offline"), large: Boolean = false, small: Boolean = false) {
     val shape = RoundedCornerShape(if (large || small) 10.dp else 8.dp)
-    val color = if (online) Tw.emerald400 else Tw.zinc400
+    val color = if (online) tw.emerald400 else tw.zinc400
     val wide = large || small
     Row(
-        Modifier.clip(shape).background(if (online) Tw.emerald500.copy(alpha = 0.1f) else Tw.zinc800)
-            .border(1.dp, if (online) Tw.emerald500.copy(alpha = 0.2f) else if (wide) Mc.edge else Mc.thin, shape)
+        Modifier.clip(shape).background(if (online) tw.emerald500.copy(alpha = 0.1f) else tw.zinc800)
+            .border(1.dp, if (online) tw.emerald500.copy(alpha = 0.2f) else if (wide) Mc.edge else Mc.thin, shape)
             .padding(horizontal = if (wide) 12.dp else 8.dp, vertical = if (wide) 6.dp else 4.dp),
         Arrangement.spacedBy(if (wide) 8.dp else 6.dp), Alignment.CenterVertically,
     ) {
@@ -199,7 +227,7 @@ internal fun rememberPulse(on: Boolean): State<Float>? =
 @Composable
 private fun StatusDot(online: Boolean, size: Dp) {
     val pulse = rememberPulse(online)
-    Box(Modifier.size(size).graphicsLayer { alpha = pulse?.value ?: 1f }.background(if (online) Tw.emerald400 else Tw.zinc500, CircleShape))
+    Box(Modifier.size(size).graphicsLayer { alpha = pulse?.value ?: 1f }.background(if (online) tw.emerald400 else tw.zinc500, CircleShape))
 }
 
 private val PULSE = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)
@@ -216,15 +244,15 @@ internal fun monoText(size: Int = 11) = Sb.type.mono.copy(fontSize = size.sp, li
 internal fun Tag(text: String, color: Color? = null, edge: Boolean = true, weight: Int = 700) {
     val shape = RoundedCornerShape(8.dp)
     Text(
-        text, Modifier.clip(shape).background(color?.copy(alpha = 0.1f) ?: if (edge) Tw.zinc800 else Color.Black.copy(alpha = 0.4f))
+        text, Modifier.clip(shape).background(color?.copy(alpha = 0.1f) ?: if (edge) tw.zinc800 else Mc.sunk(0.4f))
             .border(1.dp, if (!edge) Color.Transparent else color?.copy(alpha = 0.2f) ?: Mc.thin, shape).padding(horizontal = 8.dp, vertical = 4.dp),
-        style = tinyText(weight), color = color ?: if (edge) Tw.zinc300 else Tw.zinc400, maxLines = 1,
+        style = tinyText(weight), color = color ?: if (edge) tw.zinc300 else tw.zinc400, maxLines = 1,
     )
 }
 
 @Composable
 internal fun EngineTags(engine: String, version: String) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Tag(t(if (engine == "fabric") "Fabric" else "Vanilla").uppercase(), if (engine == "fabric") Tw.amber400 else Tw.emerald400)
+    Tag(t(if (engine == "fabric") "Fabric" else "Vanilla").uppercase(), if (engine == "fabric") tw.amber400 else tw.emerald400)
     if (version.isNotEmpty()) Tag("V$version")
 }
 
@@ -233,30 +261,30 @@ internal fun EngineTags(engine: String, version: String) = Row(horizontalArrange
 internal fun Facts(vararg facts: @Composable () -> Unit) = FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(4.dp)) {
     facts.forEachIndexed { index, fact ->
         fact()
-        if (index < facts.lastIndex) Text("•", style = Sb.type.small, color = Tw.zinc400)
+        if (index < facts.lastIndex) Text("•", style = Sb.type.small, color = tw.zinc400)
     }
 }
 
 /** What a part shows when there is nothing in it. */
 @Composable
 internal fun NothingHere(icon: ImageVector, text: String, modifier: Modifier = Modifier, more: @Composable () -> Unit = {}) =
-    Panel(modifier, 48.dp, fill = Tw.zinc900.copy(alpha = 0.5f)) {
-        Icon(icon, null, Modifier.align(Alignment.CenterHorizontally).size(48.dp), tint = Tw.zinc600)
-        Text(text, Modifier.fillMaxWidth().padding(top = 16.dp), style = Sb.type.title, color = Tw.zinc400, textAlign = TextAlign.Center)
+    Panel(modifier, 48.dp, fill = tw.zinc900.copy(alpha = 0.5f)) {
+        Icon(icon, null, Modifier.align(Alignment.CenterHorizontally).size(48.dp), tint = tw.zinc600)
+        Text(text, Modifier.fillMaxWidth().padding(top = 16.dp), style = Sb.type.title, color = tw.zinc400, textAlign = TextAlign.Center)
         more()
     }
 
 /** One of a row of tabs with an icon. [solid] fills the chosen one with the accent. */
 @Composable
 internal fun IconTab(text: String, icon: ImageVector?, chosen: Boolean, modifier: Modifier = Modifier, solid: Boolean = false, count: Int? = null, onTap: () -> Unit) = Row(
-    modifier.clip(RoundedCornerShape(10.dp)).background(if (!chosen) Color.Transparent else if (solid) Sb.colors.accent else Tw.zinc800)
+    modifier.clip(RoundedCornerShape(10.dp)).background(if (!chosen) Color.Transparent else if (solid) Sb.colors.accent else tw.zinc800)
         .tap(role = Role.Tab, scale = 1f, onTap = onTap).semantics { selected = chosen }.heightIn(min = 44.dp).padding(horizontal = 12.dp),
     Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
-    val ink = if (!chosen) Tw.zinc400 else if (solid) Tw.zinc950 else Sb.colors.accent
+    val ink = if (!chosen) tw.zinc400 else if (solid) Sb.colors.onAccent else Sb.colors.accent
     if (icon != null) Icon(icon, null, Modifier.size(14.dp), tint = ink)
     Text(text, if (solid) Modifier.weight(1f, fill = false) else Modifier, style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    if (count != null) Text("$count", Modifier.background(Color.Black.copy(alpha = 0.3f), CircleShape).padding(horizontal = 8.dp, vertical = 1.dp), style = tinyText(700), color = ink)
+    if (count != null) Text("$count", Modifier.background(Mc.sunk(0.3f), CircleShape).padding(horizontal = 8.dp, vertical = 1.dp), style = tinyText(700), color = ink)
 }
 
 /** A dialog in the middle with its own title, as the web has in this module. */
@@ -302,14 +330,14 @@ internal fun VersionAndEngine(chosen: () -> String, onVersion: (String) -> Unit,
     Column {
         FieldLabel(t("Engine"))
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            for ((option, color) in listOf("vanilla" to Tw.emerald500, "fabric" to Tw.amber500)) {
+            for ((option, color) in listOf("vanilla" to tw.emerald500, "fabric" to tw.amber500)) {
                 val on = engine == option
                 val shape = RoundedCornerShape(10.dp)
                 Box(
                     Modifier.weight(1f).heightIn(min = 44.dp).clip(shape).background(if (on) color else Sb.colors.inset).border(1.dp, if (on) color else Sb.colors.field, shape)
                         .tap(role = Role.RadioButton, scale = 1f) { onEngine(option) }.semantics { selected = on },
                     Alignment.Center,
-                ) { Text(t(if (option == "fabric") "Fabric" else "Vanilla"), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = if (on) Tw.zinc950 else Color.White) }
+                ) { Text(t(if (option == "fabric") "Fabric" else "Vanilla"), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = if (on) Accents.inkOn(color) else tw.white) }
             }
         }
     }

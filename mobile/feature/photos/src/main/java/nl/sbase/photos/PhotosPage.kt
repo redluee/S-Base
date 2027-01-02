@@ -50,7 +50,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 import nl.sbase.photos.upload.UploadPill
 import nl.sbase.photos.upload.UploadSheet
@@ -94,7 +93,7 @@ private fun PhotosNav(active: PhotosTab?, query: String, onUpload: () -> Unit) {
                     Modifier.heightIn(min = 44.dp).clip(shape).background(if (here) Sb.colors.raised else Color.Transparent)
                         .tap(role = Role.Tab, shape = shape, scale = 1f) { navigate(tab.path) }.semantics { selected = here }.padding(horizontal = 10.dp),
                     Alignment.Center,
-                ) { Text(t(tab.key), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = if (here) Color.White else Tw.zinc300, maxLines = 1) }
+                ) { Text(t(tab.key), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = if (here) tw.white else tw.zinc300, maxLines = 1) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -109,7 +108,7 @@ private fun SearchBox(start: String, modifier: Modifier) {
     val navigate = LocalNavigate.current
     val focus = LocalFocusManager.current
     var text by rememberSaveable(start) { mutableStateOf(start) }
-    val style = Sb.type.text.copy(fontSize = 16.sp, color = Color.White)
+    val style = Sb.type.text.copy(fontSize = 16.sp, color = tw.white)
     BasicTextField(
         text, { text = it.take(200) }, modifier.semantics { contentDescription = t("photos.search") }, singleLine = true, textStyle = style, cursorBrush = SolidColor(Sb.colors.accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -119,12 +118,12 @@ private fun SearchBox(start: String, modifier: Modifier) {
         }),
         decorationBox = { field ->
             Row(
-                Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 14.dp),
+                Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp)).background(tw.white.copy(alpha = 0.1f)).padding(horizontal = 14.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
-                Icon(Lucide.Search, null, Modifier.size(18.dp), tint = Tw.zinc400)
+                Icon(Lucide.Search, null, Modifier.size(18.dp), tint = tw.zinc400)
                 Box(Modifier.weight(1f)) {
-                    if (text.isEmpty()) Text(t("photos.searchPlaceholder"), style = style, color = Tw.zinc400, maxLines = 1, softWrap = false)
+                    if (text.isEmpty()) Text(t("photos.searchPlaceholder"), style = style, color = tw.zinc400, maxLines = 1, softWrap = false)
                     field()
                 }
             }

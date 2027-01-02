@@ -97,7 +97,7 @@ class WidgetPictureTest {
         )
         shadowOf(Looper.getMainLooper()).idle()
         File("build/screenshots").mkdirs()
-        File("build/screenshots/$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(nl.sbase.testkit.shotPath(name)).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return texts(frame)
     }
 

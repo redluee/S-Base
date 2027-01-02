@@ -1,11 +1,17 @@
 package nl.sbase.cashflow
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.composables.icons.lucide.AppWindow
 import com.composables.icons.lucide.Armchair
 import com.composables.icons.lucide.BadgePercent
 import com.composables.icons.lucide.Briefcase
+import nl.sbase.core.ui.FinColors
+import nl.sbase.core.ui.FinDark
+import nl.sbase.core.ui.FinPalette
+import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.icons.Building2
 import com.composables.icons.lucide.Car
 import com.composables.icons.lucide.CircleAlert
@@ -28,25 +34,31 @@ import com.composables.icons.lucide.TrainFront
 import com.composables.icons.lucide.Users
 
 /** The colours of cashflow, see `hues.ts`. They are for icons, bars and marks, never for text. */
-enum class Hue(val color: Color, private val strength: Float = 0.16f) {
-    Green(Color(0xFF00E3A4)),
-    Lime(Color(0xFFA8EB3C)),
-    Yellow(Color(0xFFFFD84A)),
-    Pink(Color(0xFFFF5FB0), 0.18f),
-    Violet(Color(0xFFA07CFF), 0.2f),
-    Cyan(Color(0xFF2ED3F0)),
-    Sand(Color(0xFFD9CBB0)),
-    Grey(Color(0xFFB4BEBB)),
-    Danger(Color(0xFFFF8A7A), 0.18f);
+enum class Hue(private val dark: Long, private val light: Long, private val strength: Float = 0.16f) {
+    Green(0xFF00E3A4, 0xFF007F5C),
+    Lime(0xFFA8EB3C, 0xFF507B00),
+    Yellow(0xFFFFD84A, 0xFF8E6A00),
+    Pink(0xFFFF5FB0, 0xFFCB2B80, 0.18f),
+    Violet(0xFFA07CFF, 0xFF7449E6, 0.2f),
+    Cyan(0xFF2ED3F0, 0xFF007A92),
+    Sand(0xFFD9CBB0, 0xFF75581D),
+    Grey(0xFFB4BEBB, 0xFF465450),
+    Danger(0xFFFF8A7A, 0xFFAE2F1C, 0.18f);
 
-    val tint get() = if (this == Grey) Color(0xFF1F2725) else color.copy(alpha = strength)
+    val color get() = Color(if (FinPalette.isLight) light else dark)
+    val tint get() = if (this == Grey) FinPalette.raised else color.copy(alpha = strength)
+
+    /** What is drawn on the colour itself. */
+    val ink get() = if (FinPalette.isLight) Color.White else Color(0xFF04231A)
 }
 
-val INCOME = Color(0xFF00B884)
-val BAND = Color(0xFF10231E)
-val BAND_TRACK = Color(0xFF1C3630)
-val BAND_NOTE = Color(0xFFA3BAB3)
-val STRONG = Color(0xFFF1F5F4)
+/** The green of money that came in, a step deeper for bars. */
+val INCOME get() = if (FinPalette.isLight) Color(0xFF006649) else Color(0xFF00B884)
+
+/** The band with the figures wears a tint of the accent. The standard dark one has the values of the design. */
+private val isStandard @Composable get() = !Sb.colors.isLight && Sb.colors.accent == FinDark.accent
+val BAND @Composable get() = if (isStandard) Color(0xFF10231E) else lerp(Sb.colors.surface, Sb.colors.accent, 0.09f)
+val BAND_NOTE @Composable get() = if (isStandard) Color(0xFFA3BAB3) else lerp(FinColors.soft, Sb.colors.accent, 0.14f)
 
 data class Look(val icon: ImageVector, val hue: Hue)
 

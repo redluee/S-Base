@@ -55,7 +55,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.OriginAnchor
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.anchor
 import nl.sbase.core.ui.pressable
 import nl.sbase.core.ui.rememberHaptics
@@ -106,7 +105,7 @@ internal fun GlowFab(label: String, hidden: Boolean, anchor: OriginAnchor, onCli
         }.size(56.dp).anchor(anchor).background(accent, CircleShape)
             .clickable(source, null, enabled = !hidden, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { Icon(Lucide.Plus, null, Modifier.size(24.dp), tint = Tw.zinc900) }
+    ) { Icon(Lucide.Plus, null, Modifier.size(24.dp), tint = Sb.colors.onAccent) }
 }
 
 /** `headerButton` of `motion/copy-button.tsx`. */

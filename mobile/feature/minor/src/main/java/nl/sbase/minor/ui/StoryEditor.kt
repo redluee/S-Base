@@ -198,7 +198,7 @@ private fun OutcomePicker(selected: List<Int>, onChange: (List<Int>) -> Unit) = 
             Row(
                 Modifier.tap(shape = Control, role = Role.Checkbox) { onChange((if (isOn) selected - number else selected + number).sorted()) }
                     .semantics { toggleableState = if (isOn) ToggleableState.On else ToggleableState.Off }
-                    .background((if (isOn) ink.brand.copy(alpha = 0.15f) else ink.zinc950).eased(), Control)
+                    .background((if (isOn) ink.chosen(0.15f) else ink.zinc950).eased(), Control)
                     .border(1.dp, (if (isOn) ink.brand.copy(alpha = 0.4f) else ink.edge).eased(), Control).heightIn(min = 44.dp).padding(horizontal = 12.dp),
                 Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
             ) {

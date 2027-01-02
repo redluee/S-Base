@@ -1,5 +1,6 @@
 package nl.sbase.minor.present
 
+import nl.sbase.minor.ui.tw
 import android.service.quicksettings.Tile
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -63,7 +64,6 @@ import nl.sbase.core.ui.Entrance
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbImage
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.tap
 import nl.sbase.minor.ACCEPTANCE
@@ -101,6 +101,7 @@ internal fun OverviewWindow(sprint: SprintFull, stories: List<Story>, types: Lis
         onClose()
         onPick(index)
     }
+    val ink = LocalInk.current
     Window(onClose, t("Presentatie Overzicht ({count} dia's)", "count" to last + 1), Lucide.LayoutGrid, width = 896.dp, padding = 24.dp, gap = 12.dp) {
         Line(color = LocalInk.current.edge)
         LazyVerticalGrid(
@@ -108,18 +109,18 @@ internal fun OverviewWindow(sprint: SprintFull, stories: List<Story>, types: Lis
         ) {
             items(last + 1) { index ->
                 val story = stories.getOrNull(index - 1)
-                Tile(index == current, story?.let { typeColor(storyType(it.storyTypeCode, types)) }, { pick(index) }) {
+                Tile(index == current, story?.let { ink.typeColor(storyType(it.storyTypeCode, types)) }, { pick(index) }) {
                     if (story == null) {
-                        Text("${two(index + 1)}. ${t(if (index == 0) "Intro" else "Afsluiting")}", style = mono(10), color = Tw.zinc400)
+                        Text("${two(index + 1)}. ${t(if (index == 0) "Intro" else "Afsluiting")}", style = mono(10), color = tw.zinc400)
                         TileTitle(if (index == 0) sprintName(sprint.head) else t("Vragen & Feedback"))
-                        Text(if (index == 0) sprint.sprintNumber else t("Q&A"), Modifier.padding(top = 2.dp), style = mono(11), color = Tw.zinc400)
+                        Text(if (index == 0) sprint.sprintNumber else t("Q&A"), Modifier.padding(top = 2.dp), style = mono(11), color = tw.zinc400)
                     } else {
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                            Text("${two(index + 1)}.", style = mono(10), color = Tw.zinc400)
+                            Text("${two(index + 1)}.", style = mono(10), color = tw.zinc400)
                             TypeBadge(storyType(story.storyTypeCode, types), name = true)
                         }
                         TileTitle(story.title)
-                        Text(story.storyNumber.orEmpty(), Modifier.padding(top = 2.dp), style = mono(10), color = Tw.zinc500, maxLines = 1)
+                        Text(story.storyNumber.orEmpty(), Modifier.padding(top = 2.dp), style = mono(10), color = tw.zinc500, maxLines = 1)
                     }
                 }
             }
@@ -146,7 +147,7 @@ private fun Tile(isCurrent: Boolean, accent: Color?, onClick: () -> Unit, conten
 internal fun CriteriaWindow(story: Story, type: StoryType, onClose: () -> Unit) {
     val minor = rememberMinorActions()
     val ink = LocalInk.current
-    val color = ink.readable(typeColor(type))
+    val color = ink.readable(ink.typeColor(type))
     Window(onClose, t("Criteria"), width = 768.dp, padding = 20.dp, gap = 20.dp, fixed = true, head = {
         Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
             Flow(gap = 8.dp) {
@@ -181,7 +182,7 @@ internal fun CriteriaWindow(story: Story, type: StoryType, onClose: () -> Unit) 
                     Text(t(criteriaTitle(part)), Modifier.weight(1f), style = type(14, 700), color = Color.White)
                     Text(
                         "${items.count { it.isCompleted }} / ${items.size} ${t("voltooid")}",
-                        Modifier.background(typeColor(type).copy(alpha = 0.125f), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp), style = mono(12, 700), color = color,
+                        Modifier.background(ink.typeColor(type).copy(alpha = 0.125f), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp), style = mono(12, 700), color = color,
                     )
                 }
                 CriteriaList(items, color) { item, done -> minor.submit(MinorChanges.toggleCriterion(item, done)) }

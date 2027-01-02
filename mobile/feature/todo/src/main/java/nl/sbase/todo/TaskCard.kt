@@ -207,9 +207,10 @@ internal fun TaskCard(task: TodoTask, data: TodoSnapshot, motion: CardMotion, ro
     }
     val pulls = remember(motion) { pullToClose(motion) { motion.release(it, fromRow(), density) } }
 
+    val veil = if (Sb.colors.isLight) Sb.colors.backdrop else Color.Black.copy(alpha = 0.5f)
     Box(Modifier.fillMaxSize()) {
         Box(
-            Modifier.fillMaxSize().graphicsLayer { alpha = motion.veil }.background(Color.Black.copy(alpha = 0.5f))
+            Modifier.fillMaxSize().graphicsLayer { alpha = motion.veil }.background(veil)
                 .pointerInput(Unit) { detectTapGestures { close() } },
         )
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp), contentAlignment = Alignment.BottomCenter) {

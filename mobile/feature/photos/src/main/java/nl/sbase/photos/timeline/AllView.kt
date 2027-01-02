@@ -1,5 +1,6 @@
 package nl.sbase.photos.timeline
 
+import nl.sbase.photos.tw
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -36,7 +37,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -57,7 +57,6 @@ import nl.sbase.core.store.DocState
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.photos.Asset
 import nl.sbase.photos.AssetQuery
@@ -160,8 +159,8 @@ internal fun PhotoGridScope.library(library: Library, selection: Selection, onRe
 internal fun GroupTitle(text: String, photos: List<Asset>, selection: Selection, note: String = "", first: Boolean = false) = Row(
     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (first) 0.dp else 20.dp).height(if (first) 36.dp else 44.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
 ) {
-    Text(text, Modifier.semantics { heading() }, style = Sb.type.title.copy(fontSize = 15.2.sp, fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1)
-    Text(note, Modifier.weight(1f), style = Sb.type.title.copy(fontWeight = FontWeight.Normal), color = Tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(text, Modifier.semantics { heading() }, style = Sb.type.title.copy(fontSize = 15.2.sp, fontWeight = FontWeight.SemiBold), color = tw.white, maxLines = 1)
+    Text(note, Modifier.weight(1f), style = Sb.type.title.copy(fontWeight = FontWeight.Normal), color = tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (selection.isActive && photos.isNotEmpty()) TextLink(t("photos.select"), { selection.toggleAll(photos) })
 }
 
@@ -205,7 +204,7 @@ internal fun BoxScope.FastScroller(grid: LazyListState, places: MonthPlaces, hea
                 if (dragging != null && month != null) Text(
                     PhotoText.month(month), Modifier.clip(CircleShape).background(Sb.colors.accent).padding(horizontal = 14.dp, vertical = 8.dp), style = Sb.type.label, color = Sb.colors.onAccent, softWrap = false,
                 )
-                Box(Modifier.padding(end = 4.dp).width(6.dp).height(44.dp).clip(CircleShape).background(if (dragging != null) Sb.colors.accent else Color.White.copy(alpha = 0.6f)))
+                Box(Modifier.padding(end = 4.dp).width(6.dp).height(44.dp).clip(CircleShape).background(if (dragging != null) Sb.colors.accent else tw.white.copy(alpha = 0.6f)))
             }
         }
     }

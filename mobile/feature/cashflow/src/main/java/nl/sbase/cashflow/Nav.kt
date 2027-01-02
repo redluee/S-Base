@@ -60,6 +60,7 @@ import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.pressable
 import nl.sbase.core.ui.rememberHaptics
 
@@ -87,7 +88,7 @@ fun CashflowNav(current: Section, modifier: Modifier = Modifier, onChoose: (Sect
     BarRoom(NAV_ROOM - 4.dp)
     BoxWithConstraints(
         modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).widthIn(max = 480.dp).fillMaxWidth()
-            .floating().background(FinColors.glass, CircleShape).border(1.dp, Color.White.copy(alpha = 0.06f), CircleShape).padding(6.dp)
+            .floating(Sb.colors.isLight).background(FinColors.glass, CircleShape).border(1.dp, Tw.white.copy(alpha = 0.06f), CircleShape).padding(6.dp)
             .semantics { contentDescription = t("cashflow.nav.label") },
     ) {
         val cell = maxWidth / (main.size + 1)
@@ -142,10 +143,10 @@ private fun MoreSections(onClose: () -> Unit, onChoose: (Section) -> Unit) = Pan
 }
 
 /** The soft shadow under what floats over a page: `0 16px 40px rgb(0 0 0 / 50%)`. */
-private fun Modifier.floating() = drawBehind {
+private fun Modifier.floating(isLight: Boolean) = drawBehind {
     val paint = Paint().apply {
         color = android.graphics.Color.TRANSPARENT
-        setShadowLayer(20.dp.toPx(), 0f, 16.dp.toPx(), 0x80000000.toInt())
+        setShadowLayer(20.dp.toPx(), 0f, 16.dp.toPx(), if (isLight) 0x29141428 else 0x80000000.toInt())
     }
     drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, size.height / 2, size.height / 2, paint) }
 }

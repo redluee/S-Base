@@ -1,5 +1,7 @@
 package nl.sbase.photos.map
 
+import nl.sbase.core.ui.Look
+import nl.sbase.photos.tw
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -76,7 +78,6 @@ import kotlinx.coroutines.launch
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.photos.AssetImage
@@ -93,7 +94,7 @@ import nl.sbase.photos.project
 import nl.sbase.photos.zoomMap
 
 /** `oklch(0.13 0 0)`, which is not among the colours of the app. */
-private val sea = Color(0xFF080808)
+private val sea: Color get() = if (Look.isLight) Color(0xFFD2DDE5) else Color(0xFF080808)
 
 /** The world, drawn by the app itself: no map service ever learns where the photos were taken. */
 @Composable
@@ -165,7 +166,7 @@ fun WorldMap(places: List<Place>, selected: String?, onSelect: (List<String>) ->
         val now = view
         val shapes = levels
         val land = Sb.colors.surface
-        val border = Color.White.copy(alpha = 0.15f)
+        val border = tw.white.copy(alpha = 0.15f)
         if (now != null && shapes != null) Canvas(Modifier.fillMaxSize()) {
             val level = shapes.first { now.scale <= it.maxScale }
             val corner = now.toWorld(Offset.Zero)
@@ -205,8 +206,8 @@ fun WorldMap(places: List<Place>, selected: String?, onSelect: (List<String>) ->
 private fun MapButton(icon: ImageVector, label: String, onTap: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Box(
-        Modifier.size(44.dp).clip(shape).background(Sb.colors.surface).border(1.dp, Color.White.copy(alpha = 0.1f), shape).tap(shape = shape, scale = 1f, onTap = onTap).semantics { contentDescription = label }, Alignment.Center,
-    ) { Icon(icon, null, Modifier.size(20.dp), tint = Color.White) }
+        Modifier.size(44.dp).clip(shape).background(Sb.colors.surface).border(1.dp, tw.white.copy(alpha = 0.1f), shape).tap(shape = shape, scale = 1f, onTap = onTap).semantics { contentDescription = label }, Alignment.Center,
+    ) { Icon(icon, null, Modifier.size(20.dp), tint = tw.white) }
 }
 
 @Composable
@@ -215,11 +216,11 @@ private fun PinMark(cluster: Cluster, place: Place?, selected: Boolean, at: Offs
         .semantics { contentDescription = t("photos.map.pin", "place" to place?.name.orEmpty(), "count" to cluster.count) }
         .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onTap),
 ) {
-    Box(Modifier.fillMaxSize().clip(CircleShape).background(Sb.colors.raised).border(2.dp, if (selected) Sb.colors.accent else Color.White, CircleShape).padding(2.dp).clip(CircleShape)) {
+    Box(Modifier.fillMaxSize().clip(CircleShape).background(Sb.colors.raised).border(2.dp, if (selected) Sb.colors.accent else tw.white, CircleShape).padding(2.dp).clip(CircleShape)) {
         place?.cover?.let { AssetImage(it, Modifier.fillMaxSize()) }
     }
     Box(
-        Modifier.align(Alignment.TopEnd).wrapContentSize(Alignment.TopEnd, unbounded = true).offset(8.dp, (-4).dp).height(20.dp).widthIn(min = 24.dp).clip(CircleShape).background(Color.White).padding(horizontal = 6.dp),
+        Modifier.align(Alignment.TopEnd).wrapContentSize(Alignment.TopEnd, unbounded = true).offset(8.dp, (-4).dp).height(20.dp).widthIn(min = 24.dp).clip(CircleShape).background(tw.white).padding(horizontal = 6.dp),
         Alignment.Center,
-    ) { Text(cluster.count.toString(), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = Tw.zinc950, maxLines = 1) }
+    ) { Text(cluster.count.toString(), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = tw.zinc950, maxLines = 1) }
 }

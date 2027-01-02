@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.map
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.LocalNavigate
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.tap
@@ -166,7 +165,7 @@ private fun GroupHead(sprint: Sprint?, count: Int, onOpen: () -> Unit) {
         Row(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Tag(
                 sprint?.sprintNumber ?: t("Concept"), color = if (sprint == null) ink.amber400 else ink.white,
-                fill = if (sprint == null) Tw.amber500.copy(alpha = 0.1f) else ink.zinc800, edge = if (sprint == null) Tw.amber500.copy(alpha = 0.3f) else ink.edge,
+                fill = if (sprint == null) tw.amber500.copy(alpha = 0.1f) else ink.zinc800, edge = if (sprint == null) tw.amber500.copy(alpha = 0.3f) else ink.edge,
                 size = 12, horizontal = 10.dp, vertical = 4.dp,
             )
             Text(sprint?.let(::sprintName) ?: t("Concept Stories / Backlog"), Modifier.weight(1f, fill = false), style = type(16, 700), color = ink.white)

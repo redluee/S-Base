@@ -1,5 +1,6 @@
 package nl.sbase.lists.ui
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -55,7 +56,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.lists.Entity
@@ -84,9 +84,9 @@ internal fun OptionsSection(item: ListItem, color: Color) {
     Column {
         Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             FieldLabel(t("lists.wishlist.optionsTitle"), Modifier.semantics { heading() })
-            if (options.isNotEmpty()) Text(options.size.toString(), style = Sb.type.small, color = Sb.colors.muted.copy(alpha = 0.6f))
+            if (options.isNotEmpty()) Text(options.size.toString(), style = Sb.type.small, color = if (Sb.colors.isLight) Sb.colors.muted else Sb.colors.muted.copy(alpha = 0.6f))
         }
-        Text(t("lists.wishlist.optionsHint"), Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp), style = Sb.type.small, color = Sb.colors.muted.copy(alpha = 0.8f))
+        Text(t("lists.wishlist.optionsHint"), Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp), style = Sb.type.small, color = if (Sb.colors.isLight) Sb.colors.muted else Sb.colors.muted.copy(alpha = 0.8f))
         val state = rememberLazyListState()
         LazyRow(
             Modifier.outset(start = 16.dp, end = 16.dp), state, PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
@@ -107,7 +107,8 @@ private fun OptionCard(option: ListOption, all: List<ListOption>, color: Color, 
     val look = optionLook(option, all)
     val chosen = look == OptionLook.Chosen
     val slow = tween<Color>(if (Sb.reducedMotion) 0 else 300, easing = Motion.InOut)
-    val strength by animateFloatAsState(if (look == OptionLook.Dimmed || look == OptionLook.Rejected) 0.55f else 1f, if (Sb.reducedMotion) snap() else tween(300, easing = Motion.InOut), label = "option")
+    val faded = if (Sb.colors.isLight) 0.85f else 0.55f
+    val strength by animateFloatAsState(if (look == OptionLook.Dimmed || look == OptionLook.Rejected) faded else 1f, if (Sb.reducedMotion) snap() else tween(300, easing = Motion.InOut), label = "option")
     val fill by animateColorAsState(if (chosen) color.copy(alpha = 0.1f) else Sb.colors.text.copy(alpha = 0.04f), slow, label = "optionFill")
     val edge by animateColorAsState(if (chosen) color else Sb.colors.text.copy(alpha = 0.06f), slow, label = "optionEdge")
     var open by rememberSaveable { mutableStateOf(false) }
@@ -125,7 +126,7 @@ private fun OptionCard(option: ListOption, all: List<ListOption>, color: Color, 
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (chosen) Box(
                 Modifier.padding(top = 12.dp).size(16.dp).background(color, CircleShape).semantics { contentDescription = t("lists.wishlist.chosen") }, contentAlignment = Alignment.Center,
-            ) { Icon(BoldCheck, null, Modifier.size(12.dp), tint = Tw.zinc900) }
+            ) { Icon(BoldCheck, null, Modifier.size(12.dp), tint = Accents.inkOn(color)) }
             val rejected = look == OptionLook.Rejected
             LineField(
                 option.shownTitle, t("lists.wishlist.optionTitle"), { actions.patch(Entity.OPTIONS, option.id, "title" to it) }, Modifier.weight(1f),
@@ -149,7 +150,7 @@ private fun OptionCard(option: ListOption, all: List<ListOption>, color: Color, 
             if (chosen) Choice(t("lists.wishlist.unchoose"), Lucide.Undo2, Modifier.weight(1f), quiet.copy(alpha = 0.08f)) { set(Verdict.OPEN) }
             else {
                 val rejected = look == OptionLook.Rejected
-                Choice(t("lists.wishlist.choose"), Lucide.Check, Modifier.weight(1f), color, Tw.zinc900) { set(Verdict.CHOSEN) }
+                Choice(t("lists.wishlist.choose"), Lucide.Check, Modifier.weight(1f), color, Accents.inkOn(color)) { set(Verdict.CHOSEN) }
                 Choice(
                     t(if (rejected) "lists.wishlist.restore" else "lists.wishlist.reject"), if (rejected) Lucide.Undo2 else Lucide.Ban, Modifier.weight(1f), quiet.copy(alpha = 0.06f),
                 ) { set(if (rejected) Verdict.OPEN else Verdict.REJECTED) }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -23,6 +24,7 @@ import nl.sbase.app.App
 import nl.sbase.app.AppLock
 import nl.sbase.core.app.Core
 import nl.sbase.core.ui.Dates
+import nl.sbase.core.ui.Look
 import nl.sbase.todo.TodoDocs
 import nl.sbase.workout.WorkoutDocs
 
@@ -45,6 +47,10 @@ class Surfaces(private val context: Context, private val core: Core) {
         check()
         todo.filterNotNull().onEach { redraw(TodoWidget()) }.launchIn(core.scope)
         sport.filterNotNull().onEach { redraw(SportWidget()) }.launchIn(core.scope)
+        Look.changes.drop(1).onEach {
+            if (todoUsed.value) redraw(TodoWidget())
+            if (sportUsed.value) redraw(SportWidget())
+        }.launchIn(core.scope)
     }
 
     private suspend fun redraw(widget: GlanceAppWidget) {

@@ -7,7 +7,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 /** The whole screen, with the sheet that is open on it. */
 internal fun ComposeContentTestRule.sheetShot(name: String) {
     waitForIdle()
-    captureScreenRoboImage("build/screenshots/$name.png")
+    captureScreenRoboImage(nl.sbase.testkit.shotPath(name))
 }
 
 internal fun ComposeContentTestRule.onAllNodesWithTextCount(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().size

@@ -101,12 +101,13 @@ private fun ClientFigures(client: Client, share: Int?) {
     }
 }
 
-private class YearPart(val label: String, val color: Color, val amount: (ClientYear) -> Double) {
+private class YearPart(val label: String, private val tone: () -> Color, val amount: (ClientYear) -> Double) {
+    val color get() = tone()
     val isPlanned = label == "cashflow.planned"
 }
 
 private val PARTS = listOf(
-    YearPart("Omzet", INCOME, ClientYear::paid), YearPart("Openstaand", Hue.Yellow.color, ClientYear::open), YearPart("cashflow.planned", Hue.Cyan.color, ClientYear::planned),
+    YearPart("Omzet", { INCOME }, ClientYear::paid), YearPart("Openstaand", { Hue.Yellow.color }, ClientYear::open), YearPart("cashflow.planned", { Hue.Cyan.color }, ClientYear::planned),
 )
 
 /** What a client brought in per year, with what is still open or planned behind it. */

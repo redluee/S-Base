@@ -1,5 +1,8 @@
 package nl.sbase.dashboard.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
 import nl.sbase.core.ui.grain
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -40,11 +43,18 @@ private fun model(photo: CoverPhoto, file: File?): Any? = when (photo) {
     CoverPhoto.None -> null
 }
 
-/** The photo behind the greeting, fading into the black of the page so text on it stays readable. */
+/** How much of the bottom of a photo turns into the light page. */
+internal val COVER_FADE = 144.dp
+
+/** The photo behind the greeting, fading into the page. Behind text it stays dark in both themes, so the text stays readable. */
 @Composable
 internal fun CoverView(store: CoverStore, modifier: Modifier = Modifier) {
     val cover = store.cover
-    Box(modifier.clipToBounds()) {
+    val onPhoto = cover.photo != CoverPhoto.None
+    val page = Sb.colors.background
+    val toLight = onPhoto && Sb.colors.isLight
+    val ground = if (onPhoto) Color.Black else page
+    Box(modifier.clipToBounds().then(if (onPhoto) Modifier.background(Color.Black) else Modifier)) {
         model(cover.photo, store.file(cover))?.let { image ->
             key(image) {
                 var ready by remember { mutableStateOf(false) }
@@ -61,9 +71,16 @@ internal fun CoverView(store: CoverStore, modifier: Modifier = Modifier) {
         }
         Box(
             Modifier.fillMaxSize()
-                .background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.7f to Color.Transparent))
-                .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.4f to Color.Black.copy(alpha = 0.35f), 0.95f to Color.Black))
+                .background(Brush.horizontalGradient(0f to ground.copy(alpha = 0.55f), 0.7f to ground.copy(alpha = 0f)))
+                .background(
+                    Brush.verticalGradient(
+                        0f to ground.copy(alpha = 0.45f), 0.4f to ground.copy(alpha = if (toLight) 0.5f else 0.35f), 0.95f to ground.copy(alpha = if (toLight) 0.35f else 1f),
+                    ),
+                )
                 .grain(fades = true),
+        )
+        if (toLight) Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(COVER_FADE).background(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page))),
         )
     }
 }

@@ -126,7 +126,7 @@ fun ExerciseBlock(
         })
         Targets(draft, onChange, detailed)
         if (button != null) Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.03f)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.white.copy(alpha = 0.03f)))
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 if (onCancel != null) SbButton(t("Cancel"), onCancel, kind = ButtonKind.Outline)
                 SbButton(button, {
@@ -228,7 +228,7 @@ private fun Targets(draft: ExerciseDraft, onChange: (ExerciseDraft) -> Unit, det
                 Small(draft.distance, { onChange(draft.copy(distance = decimalInput(it))) }, t("Distance"), Modifier.weight(1f), "0,0", KeyboardType.Decimal)
                 Box(
                     Modifier.tap(label = t("Toggle distance unit"), shape = RoundedCornerShape(8.dp)) { onChange(draft.copy(inMeters = !draft.inMeters)) }
-                        .background(Color.White.copy(alpha = 0.05f)).border(1.dp, SoftLine, RoundedCornerShape(8.dp)).size(44.dp),
+                        .background(Tw.white.copy(alpha = 0.05f)).border(1.dp, SoftLine, RoundedCornerShape(8.dp)).size(44.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(if (draft.inMeters) "m" else "km", style = css(12, 600), color = Sb.colors.muted) }
             }
@@ -281,8 +281,8 @@ private fun TrackChip(text: String, on: Boolean, onTap: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     val quick = tween<Color>(150, easing = Motion.InOut)
     val accent = Sb.colors.accent
-    val fill by animateColorAsState(if (on) accent.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.05f), quick, label = "track")
-    val edge by animateColorAsState(if (on) accent.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f), quick, label = "trackEdge")
+    val fill by animateColorAsState(if (on) accent.copy(alpha = 0.15f) else Tw.white.copy(alpha = 0.05f), quick, label = "track")
+    val edge by animateColorAsState(if (on) accent.copy(alpha = 0.5f) else Tw.white.copy(alpha = 0.08f), quick, label = "trackEdge")
     Row(
         Modifier.tap(shape = shape, onTap = onTap).background(fill).border(1.dp, edge, shape).heightIn(min = 44.dp).padding(horizontal = 16.dp)
             .semantics { selected = on },

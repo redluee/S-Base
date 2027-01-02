@@ -68,7 +68,6 @@ import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Fonts
 import nl.sbase.core.ui.MenuItem
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.minor.Criterion
@@ -97,7 +96,7 @@ internal fun SprintBadge(status: SprintStatus) {
 /** `story-type-badge.tsx`, in its sizes `sm` and `md`. */
 @Composable
 internal fun TypeBadge(type: StoryType, modifier: Modifier = Modifier, name: Boolean = false, large: Boolean = false) {
-    val color = typeColor(type)
+    val color = LocalInk.current.typeColor(type)
     Tag(
         if (name) type.name else type.code, modifier, LocalInk.current.readable(color), color.copy(alpha = 0.125f), color.copy(alpha = 0.25f),
         if (large) 12 else 10, !name, if (name) 600 else 700, Control, if (large) 10.dp else 6.dp, if (large) 4.dp else 2.dp,
@@ -123,8 +122,8 @@ internal fun StatusSelect(status: StoryStatus, onSelect: (StoryStatus) -> Unit, 
     val ink = LocalInk.current
     val color = statusColor(status).eased()
     val tint = when (status) {
-        StoryStatus.Done -> Tw.emerald500
-        StoryStatus.InProgress -> Tw.amber500
+        StoryStatus.Done -> tw.emerald500
+        StoryStatus.InProgress -> tw.amber500
         StoryStatus.Todo -> null
     }
     Box(modifier) {
@@ -242,7 +241,7 @@ internal fun Banner(icon: ImageVector?, color: Color, tint: Color, modifier: Mod
 
 @Composable
 internal fun Warning(icon: ImageVector?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Banner(icon, LocalInk.current.amber400, Tw.amber500, modifier, LocalInk.current.amber300, content)
+    Banner(icon, LocalInk.current.amber400, tw.amber500, modifier, LocalInk.current.amber300, content)
 
 /** The button that copies a thing and then shows for a moment that it did. */
 @Composable

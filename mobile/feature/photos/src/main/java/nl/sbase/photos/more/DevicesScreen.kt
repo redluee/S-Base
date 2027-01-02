@@ -1,5 +1,6 @@
 package nl.sbase.photos.more
 
+import nl.sbase.photos.tw
 import kotlinx.coroutines.isActive
 import android.content.Intent
 import android.net.Uri
@@ -30,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -165,7 +165,7 @@ private fun PairingCard() {
     val code = pairing
     val expired = code != null && countdown(code.expiresAt, now) == "0:00"
     val shape = RoundedCornerShape(18.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Sb.colors.surface).border(1.dp, Color.White.copy(alpha = 0.1f), shape).padding(20.dp), Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(Sb.colors.surface).border(1.dp, tw.white.copy(alpha = 0.1f), shape).padding(20.dp), Arrangement.spacedBy(16.dp)) {
         Text(t("photos.devices.intro"), style = Sb.type.text, color = Sb.colors.muted)
         if (code != null && !expired && server != null) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             QrCode(pairingUri(server, code.code), t("photos.devices.qrLabel"), Modifier.size(224.dp).clip(RoundedCornerShape(14.dp)))

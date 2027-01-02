@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
@@ -113,7 +112,7 @@ private fun TemplateHead(template: Template, busy: Boolean, onExport: () -> Unit
     if (!template.description.isNullOrBlank()) Text(template.description, Modifier.padding(top = 4.dp), style = css(14), color = Sb.colors.muted)
     FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val about = listOf(exerciseCount(template.exercises.size)) + listOfNotNull(template.targetMuscleGroups?.ifBlank { null }, template.estimatedTime?.let { "$it min" })
-        for (text in about) Tag(text, color = Sb.colors.muted, fill = Color.White.copy(alpha = 0.05f), edge = SoftLine)
+        for (text in about) Tag(text, color = Sb.colors.muted, fill = Tw.white.copy(alpha = 0.05f), edge = SoftLine)
     }
     var shared by remember { mutableStateOf(false) }
     LaunchedEffect(shared) {

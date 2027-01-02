@@ -1,5 +1,6 @@
 package nl.sbase.photos.viewer
 
+import nl.sbase.photos.tw
 import java.time.LocalTime
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -62,7 +63,6 @@ import nl.sbase.core.ui.SbDialog
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbImage
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.tap
@@ -118,12 +118,12 @@ internal fun DetailsBody(asset: Asset, detail: Detail?, onGo: (String) -> Unit) 
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
             Text(PhotoText.shortDay(taken), Modifier.semantics { heading() }, style = Sb.type.heading.copy(fontSize = 18.sp), color = Color.White)
-            Text(t("photos.atTime", "time" to PhotoText.time(taken)), style = Sb.type.text, color = Tw.zinc400)
+            Text(t("photos.atTime", "time" to PhotoText.time(taken)), style = Sb.type.text, color = tw.zinc400)
         }
         SbIconButton(Lucide.Pencil, t("photos.editDate"), { dating = true }, tint = Color.White, size = 44.dp, iconSize = 16.dp)
     }
     Part(t("photos.place"), 6.dp) {
-        Text(place?.name ?: t("photos.noPlaceYet"), Modifier.padding(bottom = 8.dp), style = Sb.type.text, color = Tw.zinc300)
+        Text(place?.name ?: t("photos.noPlaceYet"), Modifier.padding(bottom = 8.dp), style = Sb.type.text, color = tw.zinc300)
         ActionButton(t(if (place != null) "photos.changePlace" else "photos.addPlace"), { placing = true }, icon = Lucide.MapPin)
     }
     if (!detail?.faces.isNullOrEmpty()) Part(t("photos.peopleInPhoto"), 8.dp) {
@@ -145,7 +145,7 @@ internal fun DetailsBody(asset: Asset, detail: Detail?, onGo: (String) -> Unit) 
     }
     Column {
         val about = listOfNotNull(detail?.camera, "${asset.width} × ${asset.height}".takeIf { asset.isReady }, detail?.size?.let(PhotoText::bytes)).joinToString(" · ")
-        for (line in listOfNotNull(detail?.name ?: asset.name, about, asset.guestName?.let { t("photos.addedBy", "name" to it) })) Text(line, style = Sb.type.small.copy(lineHeight = 1.625.em), color = Tw.zinc400)
+        for (line in listOfNotNull(detail?.name ?: asset.name, about, asset.guestName?.let { t("photos.addedBy", "name" to it) })) Text(line, style = Sb.type.small.copy(lineHeight = 1.625.em), color = tw.zinc400)
     }
 
     if (placing) PlaceSheet({ placing = false }) { photos.place(listOf(asset.copy(place = place)), it) }
@@ -160,7 +160,7 @@ private fun FaceChip(faceId: String?, name: String, unsure: Boolean = false, sel
 ) {
     FaceAvatar(faceId, null, 36.dp)
     Text(name, style = Sb.type.text, color = Color.White)
-    if (unsure) Text("?", style = Sb.type.text, color = Tw.zinc400)
+    if (unsure) Text("?", style = Sb.type.text, color = tw.zinc400)
 }
 
 /** First the day, then the time. Seconds stay as they were: they keep the photos of one minute in order. */

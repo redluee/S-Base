@@ -46,7 +46,6 @@ import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
@@ -113,7 +112,7 @@ private fun NoServers(full: Boolean, navigate: (String) -> Unit) = NothingHere(
 ) {
     if (full) FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), itemVerticalAlignment = Alignment.CenterVertically) {
         Way(t("Create your first server")) { navigate("$HOME/new") }
-        Text("•", style = Sb.type.text, color = Tw.zinc600)
+        Text("•", style = Sb.type.text, color = tw.zinc600)
         Way(t("Import Server")) { navigate("$HOME/import") }
     }
 }
@@ -126,14 +125,14 @@ private fun Way(text: String, onTap: () -> Unit) = Box(Modifier.heightIn(min = 4
 @Composable
 private fun ServerCard(server: McServer, onOpen: () -> Unit, onStart: (() -> Unit)?, busy: Boolean) {
     val shape = RoundedCornerShape(18.dp)
-    val colors = remember { listOf(Mc.sky950.copy(alpha = 0.4f), Tw.zinc900.copy(alpha = 0.8f), Mc.cyan950.copy(alpha = 0.3f)) }
+    val colors = listOf(Mc.sky950.copy(alpha = 0.4f), tw.zinc900.copy(alpha = 0.8f), Mc.cyan950.copy(alpha = 0.3f))
     Box(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(colors)).border(1.dp, Mc.edge, shape).tap(shape = shape, scale = 1f, onTap = onOpen)) {
         Column(Modifier.padding(20.dp), Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                IconTile(Lucide.Gamepad2, 40.dp, Mc.sky500, Tw.sky400, glow = 8.dp)
+                IconTile(Lucide.Gamepad2, 40.dp, Mc.sky500, tw.sky400, glow = 8.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(server.displayName, Modifier.semantics { heading() }, style = Sb.type.heading.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = Tw.zinc100)
-                    Text(server.slug, style = Sb.type.small, color = Tw.zinc400)
+                    Text(server.displayName, Modifier.semantics { heading() }, style = Sb.type.heading.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = tw.zinc100)
+                    Text(server.slug, style = Sb.type.small, color = tw.zinc400)
                 }
                 StatusBadge(server.online, if (busy) t("minecraft.app.starting") else t(if (server.online) "Online" else "Offline"))
             }
@@ -141,7 +140,7 @@ private fun ServerCard(server: McServer, onOpen: () -> Unit, onStart: (() -> Uni
         }
         if (onStart != null) SbIconButton(
             Lucide.Play, t("minecraft.app.startServer", "name" to server.displayName), onStart, Modifier.align(Alignment.BottomEnd).padding(8.dp),
-            tint = Tw.emerald400, enabled = !busy, size = 44.dp, iconSize = 16.dp,
+            tint = tw.emerald400, enabled = !busy, size = 44.dp, iconSize = 16.dp,
         )
     }
 }

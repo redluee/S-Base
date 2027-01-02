@@ -43,7 +43,6 @@ import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Lucide
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 
 internal val Small = RoundedCornerShape(4.dp)
@@ -80,11 +79,12 @@ internal fun Push(
     val ground = fill ?: when (look) {
         Look.Brand -> ink.brand
         Look.Grey -> ink.zinc800
-        Look.Amber -> Tw.amber500
+        Look.Amber -> tw.amber500
         else -> Color.Transparent
     }
     val tint = color ?: when (look) {
-        Look.Brand, Look.Amber -> ink.zinc950
+        Look.Brand -> Sb.colors.onAccent
+        Look.Amber -> ink.zinc950
         Look.Grey -> ink.zinc200
         Look.Plain -> ink.zinc400
         Look.Red -> ink.red400

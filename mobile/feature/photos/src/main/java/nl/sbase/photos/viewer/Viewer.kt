@@ -65,6 +65,8 @@ import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbImage
+import nl.sbase.core.ui.SbTheme
+import nl.sbase.core.ui.SignalDark
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.photos.Asset
@@ -109,6 +111,11 @@ internal fun keepShown(before: List<Asset>, now: List<Asset>, gone: Set<String>)
 @Composable
 internal fun ViewerContent(
     source: List<Asset>, startId: String, chrome: Boolean, onChrome: (Boolean) -> Unit, close: () -> Unit, onEnd: () -> Unit = {}, onShow: (String) -> Unit = {},
+) = SbTheme(SignalDark) { Pages(source, startId, chrome, onChrome, close, onEnd, onShow) }
+
+@Composable
+private fun Pages(
+    source: List<Asset>, startId: String, chrome: Boolean, onChrome: (Boolean) -> Unit, close: () -> Unit, onEnd: () -> Unit, onShow: (String) -> Unit,
 ) {
     val photos = rememberPhotoActions()
     val haptics = rememberHaptics()

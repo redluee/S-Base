@@ -51,6 +51,7 @@ import nl.sbase.core.ui.SbScreen
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.workout.Workouts
+import nl.sbase.core.ui.Tw
 
 enum class WorkoutTab(val path: String, val label: String, val icon: ImageVector) {
     Workouts("/workouts", "Workouts", Lucide.Dumbbell),
@@ -102,7 +103,7 @@ private fun Subnav(tab: WorkoutTab, onSelect: (WorkoutTab) -> Unit) {
         for (item in WorkoutTab.entries) {
             val here = item == tab
             val quick = tween<Color>(150, easing = Motion.Out)
-            val fill by animateColorAsState(if (here) SoftLine else Color.White.copy(alpha = 0f), quick, label = "tab")
+            val fill by animateColorAsState(if (here) SoftLine else Tw.white.copy(alpha = 0f), quick, label = "tab")
             val ink by animateColorAsState(if (here) Sb.colors.accent else Sb.colors.muted, quick, label = "tabInk")
             val name = t(item.label)
             Box(

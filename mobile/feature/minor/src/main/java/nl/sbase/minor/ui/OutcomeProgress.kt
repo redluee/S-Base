@@ -72,7 +72,7 @@ internal fun OutcomeProgress(stats: DashboardStats) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Total(t("Officieel behaald"), official.total, ink.brand)
-                Total(t("Prognose"), projected.total, ink.emerald400)
+                Total(t("Prognose"), projected.total, ink.brand)
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TwoBars(official.total.toFloat() / TOTAL_REQUIRED_PASSES, projected.total.toFloat() / TOTAL_REQUIRED_PASSES)
@@ -125,7 +125,7 @@ private fun TwoBars(certain: Float, expected: Float) {
                 )
             }
             bar(maybe.value, ink.brand.copy(alpha = 0.2f))
-            for (ring in 1..3) bar(sure.value, Color(0xFF00E3A4).copy(alpha = 0.1f), ring * 2.dp.toPx())
+            for (ring in 1..3) bar(sure.value, ink.brand.copy(alpha = 0.1f), ring * 2.dp.toPx())
             bar(sure.value, ink.brand)
         },
     )
@@ -139,8 +139,8 @@ private fun OutcomeTile(outcome: LearningOutcome, count: Int, expected: Int, mod
     val pending = expected > count
     val (fill, edge, color) = when {
         isMet -> Triple(ink.brand.copy(alpha = 0.1f), ink.brand.copy(alpha = 0.3f), ink.brand)
-        willBeMet -> Triple(ink.emerald950.copy(alpha = 0.2f), Tw.emerald500.copy(alpha = 0.3f), ink.zinc200)
-        pending -> Triple(ink.zinc950.copy(alpha = 0.6f), Tw.emerald500.copy(alpha = 0.2f), ink.zinc300)
+        willBeMet -> Triple(ink.brand.copy(alpha = 0.04f), ink.brand.copy(alpha = 0.3f), ink.zinc200)
+        pending -> Triple(ink.zinc950.copy(alpha = 0.6f), ink.brand.copy(alpha = 0.2f), ink.zinc300)
         else -> Triple(ink.zinc950.copy(alpha = 0.4f), ink.faint, ink.zinc400)
     }
     Row(
@@ -150,7 +150,7 @@ private fun OutcomeTile(outcome: LearningOutcome, count: Int, expected: Int, mod
     ) {
         if (isMet) Icon(Lucide.Check, null, Modifier.size(14.dp), tint = ink.brand)
         else Box(
-            Modifier.size(6.dp).drawBehind { if (pending) drawCircle(Color(0x3334D399), size.minDimension) }.background(if (pending) ink.emerald400 else ink.zinc600, CircleShape),
+            Modifier.size(6.dp).drawBehind { if (pending) drawCircle(ink.brand.copy(alpha = 0.2f), size.minDimension) }.background(if (pending) ink.brand else ink.zinc600, CircleShape),
         )
         Text("LU ${outcome.number}", Modifier.weight(1f), style = mono(12, 600), color = color)
         Text(buildAnnotatedString {

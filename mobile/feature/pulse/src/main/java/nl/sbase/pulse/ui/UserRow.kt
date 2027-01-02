@@ -1,5 +1,6 @@
 package nl.sbase.pulse.ui
 
+import nl.sbase.core.ui.Tw
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -139,7 +140,7 @@ internal fun UserRow(user: PulseUser, now: Instant, isSelf: Boolean, isOpen: Boo
                 Icon(Lucide.ChevronDown, null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = Sb.colors.muted)
             }
         }
-        if (isOpen) Column(Modifier.background(Color.Black.copy(alpha = 0.3f))) {
+        if (isOpen) Column(Modifier.background(if (Sb.colors.isLight) Sb.colors.inset else Color.Black.copy(alpha = 0.3f))) {
             Line()
             Column(Modifier.padding(horizontal = 16.dp, vertical = 20.dp), Arrangement.spacedBy(24.dp)) {
                 Address(user) {
@@ -197,7 +198,7 @@ private fun Address(user: PulseUser, onSave: (String) -> Unit) = Part(Lucide.Mai
             )
             Box(
                 Modifier.size(48.dp, 44.dp).tap(shape = Small, onTap = save).background(Sb.colors.accent).semantics { contentDescription = t("Opslaan") }, Alignment.Center,
-            ) { Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Color(0xFF111111)) }
+            ) { Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Sb.colors.onAccent) }
             Box(
                 Modifier.size(48.dp, 44.dp).tap(shape = Small) { typing = false }.semantics { contentDescription = t("Sluiten") }, Alignment.Center,
             ) { Icon(Lucide.X, null, Modifier.size(16.dp), tint = Sb.colors.muted) }
@@ -272,8 +273,8 @@ private fun Access(text: String, isOn: Boolean, detail: String? = null, onToggle
     ) {
         val box = RoundedCornerShape(4.dp)
         Box(
-            Modifier.size(16.dp).then(if (isOn) Modifier.background(accent, box) else Modifier.border(1.dp, Color.White.copy(alpha = 0.25f), box)), Alignment.Center,
-        ) { if (isOn) Icon(Lucide.Check, null, Modifier.size(12.dp), tint = Color(0xFF111111)) }
+            Modifier.size(16.dp).then(if (isOn) Modifier.background(accent, box) else Modifier.border(1.dp, Tw.white.copy(alpha = 0.25f), box)), Alignment.Center,
+        ) { if (isOn) Icon(Lucide.Check, null, Modifier.size(12.dp), tint = Sb.colors.onAccent) }
         Text(text, style = Sb.type.text, color = ink)
         if (detail != null) Text(detail, style = Sb.type.small.copy(fontFamily = Fonts.mono), color = ink.copy(alpha = ink.alpha * 0.6f))
     }

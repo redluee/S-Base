@@ -78,12 +78,14 @@ import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.rememberHaptics
 
-internal class Series(val label: String, val color: Color, val value: (MonthFigures) -> Double)
+internal class Series(val label: String, private val tone: () -> Color, val value: (MonthFigures) -> Double) {
+    val color get() = tone()
+}
 
-private val INCOME_SERIES = Series("Omzet", INCOME, MonthFigures::income)
-private val OPEN_SERIES = Series("Openstaand", Hue.Yellow.color, MonthFigures::open)
-internal val PLANNED_SERIES = Series("cashflow.planned", Hue.Cyan.color, MonthFigures::planned)
-private val EXPENSE_SERIES = Series("Uitgaven", Hue.Violet.color, MonthFigures::expenses)
+private val INCOME_SERIES = Series("Omzet", { INCOME }, MonthFigures::income)
+private val OPEN_SERIES = Series("Openstaand", { Hue.Yellow.color }, MonthFigures::open)
+internal val PLANNED_SERIES = Series("cashflow.planned", { Hue.Cyan.color }, MonthFigures::planned)
+private val EXPENSE_SERIES = Series("Uitgaven", { Hue.Violet.color }, MonthFigures::expenses)
 
 /** What one month is drawn from: on top of each other from the bottom up, and next to that what went out. */
 private val BARS = listOf(INCOME_SERIES, OPEN_SERIES, PLANNED_SERIES, EXPENSE_SERIES)

@@ -1,5 +1,8 @@
 package nl.sbase.minor.present
 
+import nl.sbase.minor.ui.tw
+import nl.sbase.minor.ui.LocalInk
+import nl.sbase.core.ui.SystemIcons
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -60,7 +63,6 @@ import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
@@ -108,6 +110,7 @@ fun PresentationScreen(id: Long) {
     val state by rememberDocById(id, MinorDocs::sprint)
     val types by rememberDoc(MinorDocs.types)
     Themed(light = false) {
+        SystemIcons(onLight = false)
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             Loaded(state, { actions.refresh(MinorDocs.sprint(core.store.currentId(id))) }) { Show(it, types.data ?: DEFAULT_STORY_TYPES) }
         }
@@ -118,7 +121,6 @@ private enum class Open { Overview, Criteria, Editor }
 
 /** How long the controls stay after the last touch. */
 private const val IDLE = 3500L
-private val BRAND = Color(0xFF00E3A4)
 
 @Composable
 private fun Show(sprint: SprintFull, types: List<StoryType>) {
@@ -137,7 +139,8 @@ private fun Show(sprint: SprintFull, types: List<StoryType>) {
     var controls by remember { mutableStateOf(true) }
     var touched by remember { mutableIntStateOf(0) }
     val story = stories.getOrNull(index - 1)
-    val accent = story?.let { typeColor(storyType(it.storyTypeCode, types)) } ?: BRAND
+    val ink = LocalInk.current
+    val accent = story?.let { ink.typeColor(storyType(it.storyTypeCode, types)) } ?: ink.brand
     val focus = remember { FocusRequester() }
     fun go(slide: Int) {
         touched++
@@ -195,9 +198,9 @@ private fun Show(sprint: SprintFull, types: List<StoryType>) {
             AnimatedVisibility(controls, enter = fadeIn(fade), exit = fadeOut(fade)) {
                 BottomBar(index, last, accent, ::go, { open = Open.Overview }) {
                     if (story == null) return@BottomBar
-                    BarButton(Lucide.ListChecks, t("Acceptatie- & Kwaliteitscriteria bekijken (C)"), if (open == Open.Criteria) BRAND else null) { open = Open.Criteria }
+                    BarButton(Lucide.ListChecks, t("Acceptatie- & Kwaliteitscriteria bekijken (C)"), if (open == Open.Criteria) ink.brand else null) { open = Open.Criteria }
                     BarButton(Lucide.PenLine, t("Show & Tell content bewerken")) { open = Open.Editor }
-                    if (written.isNotEmpty()) BarButton(Lucide.StickyNote, t("Presentator notities tonen/verbergen"), if (notes) Tw.amber400 else null) {
+                    if (written.isNotEmpty()) BarButton(Lucide.StickyNote, t("Presentator notities tonen/verbergen"), if (notes) tw.amber400 else null) {
                         touched++
                         notes = !notes
                     }

@@ -29,7 +29,6 @@ import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.SquareCheckBig
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Dates
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.minor.LearningOutcome
@@ -89,15 +88,15 @@ private fun Passed(outcome: LearningOutcome, isOn: Boolean, onChange: (Boolean) 
             if (isOn) haptics.tick() else haptics.confirm()
             onChange(!isOn)
         }.semantics { toggleableState = if (isOn) ToggleableState.On else ToggleableState.Off }
-            .background((if (isOn) Tw.emerald500.copy(alpha = 0.1f) else ink.zinc950.copy(alpha = 0.6f)).eased(), Inner)
-            .border(1.dp, (if (isOn) Tw.emerald500.copy(alpha = 0.3f) else ink.faint).eased(), Inner).padding(12.dp),
+            .background((if (isOn) tw.emerald500.copy(alpha = 0.1f) else ink.zinc950.copy(alpha = 0.6f)).eased(), Inner)
+            .border(1.dp, (if (isOn) tw.emerald500.copy(alpha = 0.3f) else ink.faint).eased(), Inner).padding(12.dp),
         Arrangement.spacedBy(10.dp),
     ) {
         Icon(if (isOn) Lucide.SquareCheckBig else Lucide.Square, null, Modifier.padding(top = 2.dp).size(16.dp), tint = (if (isOn) ink.emerald400 else ink.zinc500).eased())
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("LU ${outcome.number}: ${t(outcome.short)}", style = type(12, 600), color = color)
-                if (isOn) Text("V", Modifier.background(Tw.emerald500.copy(alpha = 0.2f), Small).padding(horizontal = 6.dp), style = type(10, 700), color = ink.emerald300)
+                if (isOn) Text("V", Modifier.background(tw.emerald500.copy(alpha = 0.2f), Small).padding(horizontal = 6.dp), style = type(10, 700), color = ink.emerald300)
             }
             Text(
                 t(if (isOn) "Voldoende toegekend door docent" else "Nog niet als voldoende gemarkeerd"), Modifier.padding(top = 2.dp), style = type(10), color = ink.zinc500,

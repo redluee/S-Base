@@ -130,11 +130,11 @@ private fun Hero(scene: Scene, report: Report, values: List<Long>?, scrub: Scrub
         if (budget != null) Column(Modifier.arrive(Entrance(520, Motion.FinOut)).padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val isOver = budget.left < 0
             Eyebrow(t(if (isOver) "finance.overview.budgetOver" else "finance.overview.budgetLeft"), small = true)
-            CountingFigure(rememberTween(budget.left), Num.amount.copy(lineHeight = 1.em), color = if (isOver) FinColors.dangerText else Sb.colors.accent)
+            CountingFigure(rememberTween(budget.left), Num.amount.copy(lineHeight = 1.em), color = if (isOver) FinColors.dangerText else FinColors.income)
         }
         val change = if (isScrubbing) dayChange(report, index) else report.netCents
         if (change != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Glyph(Shapes.triangle, if (change >= 0) Sb.colors.accent else Sb.colors.muted, Modifier.size(12.dp).graphicsLayer { scaleY = if (change >= 0) 1f else -1f })
+            Glyph(Shapes.triangle, if (change >= 0) FinColors.income else Sb.colors.muted, Modifier.size(12.dp).graphicsLayer { scaleY = if (change >= 0) 1f else -1f })
             Text(Money.signed(if (isScrubbing) change else net.value), style = Say.name.copy(fontFeatureSettings = "tnum"))
             Text(if (isScrubbing) t("finance.overview.thatDay") else label, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Sb.colors.muted)
         }
@@ -172,7 +172,7 @@ private fun FlowCard(label: String, cents: Long?, format: (Long) -> String, inco
         ).background(Sb.colors.surface),
     ) {
         val hasArrow = cents != null && maxWidth - 32.dp > 160.dp
-        if (income) Ghost(Shapes.circle, Sb.colors.accent.copy(alpha = 0.16f), 150.dp, Alignment.BottomStart, (-44).dp, 64.dp)
+        if (income) Ghost(Shapes.circle, FinColors.income.copy(alpha = 0.16f), 150.dp, Alignment.BottomStart, (-44).dp, 64.dp)
         else Ghost(Shapes.square, Fin.out.copy(alpha = 0.13f), 128.dp, Alignment.BottomEnd, 40.dp, 56.dp)
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
             Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {

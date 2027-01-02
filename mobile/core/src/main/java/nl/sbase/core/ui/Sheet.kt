@@ -1,6 +1,7 @@
 package nl.sbase.core.ui
 
 import android.view.WindowManager
+import androidx.core.view.WindowCompat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -102,9 +103,12 @@ fun FullWindow(onDismiss: () -> Unit, blur: Dp = 0.dp, content: @Composable () -
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         val radius = with(LocalDensity.current) { blur.roundToPx() }
+        val view = LocalView.current
+        val isLight = Sb.colors.isLight
         SideEffect {
             window?.run {
                 setWindowAnimations(0)
+                WindowCompat.getInsetsController(this, view).isAppearanceLightNavigationBars = isLight
                 setDimAmount(0f)
                 if (radius > 0) {
                     addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
@@ -202,7 +206,7 @@ fun SbSheet(
             val room = if (fin) maxHeight * 0.88f - BELOW else maxHeight * 0.85f
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = backdrop.value }
-                    .background(if (fin) Color(0xB8040706) else colors.background.copy(alpha = 0.6f))
+                    .background(colors.backdrop)
                     .pointerInput(Unit) { detectTapGestures { leave() } },
             )
             val radius = if (fin) 28.dp else 18.dp
@@ -350,7 +354,7 @@ fun SbDialog(
 fun SbModal(onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     FullWindow(onDismiss, blur = 4.dp) {
         Box(modifier.fillMaxSize().enter(Entrance(200, Motion.Ease)), Alignment.Center) {
-            Box(Modifier.fillMaxSize().background(Sb.colors.background.copy(alpha = 0.8f)).pointerInput(Unit) { detectTapGestures { onDismiss() } })
+            Box(Modifier.fillMaxSize().background(if (Sb.colors.isLight) Sb.colors.backdrop else Sb.colors.background.copy(alpha = 0.8f)).pointerInput(Unit) { detectTapGestures { onDismiss() } })
             Box(Modifier.imePadding().navigationBarsPadding().padding(16.dp).pointerInput(Unit) { detectTapGestures { } }) { content() }
         }
     }

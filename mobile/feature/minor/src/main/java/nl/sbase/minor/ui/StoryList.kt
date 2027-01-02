@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Entrance
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.tap
 import nl.sbase.minor.CRITERION_TYPES
@@ -59,7 +58,7 @@ internal fun StoryMetrics(stories: List<Story>) {
     val done = count(StoryStatus.Done)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Pair2({ Metric(t("Totaal Stories"), stories.size, ink.white, if (concepts > 0) "($concepts ${t("concept")})" else "", ink.amber400, it) }) {
-            Metric(t("User Stories (US)"), count("US"), ink.emerald300, modifier = it, tint = Tw.emerald500, label = ink.emerald400)
+            Metric(t("User Stories (US)"), count("US"), ink.emerald300, modifier = it, tint = tw.emerald500, label = ink.emerald400)
         }
         Pair2({ Metric(t("Research (RS)"), count("RS"), if (ink.isLight) ink.orange400 else ORANGE_300, modifier = it, tint = Orange500, label = ink.orange400) }) {
             Metric(t("Learning (LS)"), count("LS"), ink.purple300, modifier = it, tint = Purple500, label = ink.purple400)
@@ -128,7 +127,7 @@ private fun OutcomeChoice(text: String, isOn: Boolean, onClick: () -> Unit) {
     val ink = LocalInk.current
     Box(
         Modifier.tap(shape = Control, role = Role.RadioButton, onTap = onClick).semantics { selected = isOn }
-            .background((if (isOn) ink.brand.copy(alpha = 0.2f) else ink.zinc950).eased(), Control)
+            .background((if (isOn) ink.chosen(0.2f) else ink.zinc950).eased(), Control)
             .border(1.dp, (if (isOn) ink.brand.copy(alpha = 0.4f) else ink.faint).eased(), Control).heightIn(min = 44.dp).padding(horizontal = 10.dp),
         Alignment.Center,
     ) { Text(text, style = mono(11, 600), color = (if (isOn) ink.brand else ink.zinc400).eased()) }
@@ -146,7 +145,7 @@ internal fun StoryCard(story: Story, type: StoryType, sprint: Sprint?, isOpen: B
             Flow(Modifier.weight(1f), 8.dp, 4.dp) {
                 TypeBadge(type)
                 story.storyNumber?.takeIf { it.isNotEmpty() }?.let { NumberBadge(it) }
-                if (sprint == null) Tag(t("Concept"), color = ink.amber400, edge = Tw.amber500.copy(alpha = 0.2f), size = 12, weight = 600)
+                if (sprint == null) Tag(t("Concept"), color = ink.amber400, edge = tw.amber500.copy(alpha = 0.2f), size = 12, weight = 600)
                 else Row(
                     Modifier.tap(shape = Small, label = sprintName(sprint)) { onSprint(sprint.id) }.heightIn(min = 44.dp).background(ink.zinc950, Small).border(1.dp, ink.edge, Small)
                         .padding(horizontal = 8.dp),

@@ -54,7 +54,6 @@ import com.composables.icons.lucide.Zap
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbField
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 import nl.sbase.minecraft.Collector
 import nl.sbase.minecraft.DEFAULT_JAVA_ARGS
@@ -87,12 +86,12 @@ internal fun MemoryPicker(line: String, engine: String, onChange: (String) -> Un
                         val chosen = if (size == null) args.custom != null else args.custom == null && args.gigabytes == size
                         Tile(chosen, enabled, Modifier.weight(1f).fillMaxHeight(), 10.dp, { if (size == null) byHand() else set(args.copy(gigabytes = size, custom = null)) }) {
                             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                                Text(if (size == null) t("Custom") else "$size GB", style = Sb.type.text.copy(fontFamily = Sb.type.display.fontFamily, fontWeight = FontWeight.Bold), color = Tw.zinc100)
+                                Text(if (size == null) t("Custom") else "$size GB", style = Sb.type.text.copy(fontFamily = Sb.type.display.fontFamily, fontWeight = FontWeight.Bold), color = tw.zinc100)
                                 if (size == null) Icon(Lucide.Sparkles, null, Modifier.size(12.dp), tint = Sb.colors.accent)
                                 else MEMORY_TAGS[size]?.let { SizeTag(t(it), chosen, size == 4) }
                             }
-                            if (size == null) Text(t("Custom Java Args"), style = tinyText(400), color = Tw.zinc400)
-                            else Text("-Xmx${size}G", style = monoText(10), color = Tw.zinc400)
+                            if (size == null) Text(t("Custom Java Args"), style = tinyText(400), color = tw.zinc400)
+                            else Text("-Xmx${size}G", style = monoText(10), color = tw.zinc400)
                         }
                     }
                 }
@@ -110,10 +109,10 @@ internal fun MemoryPicker(line: String, engine: String, onChange: (String) -> Un
                     Tile(chosen, enabled, Modifier.fillMaxWidth(), 12.dp, { if (way == null) byHand() else set(args.copy(collector = way, custom = null)) }) {
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                             if (way == Collector.Aikar) Icon(Lucide.ShieldCheck, null, Modifier.size(14.dp), tint = Sb.colors.accent)
-                            Text(t(way?.title ?: "Custom"), Modifier.weight(1f), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc100)
+                            Text(t(way?.title ?: "Custom"), Modifier.weight(1f), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = tw.zinc100)
                             way?.badge?.let { CollectorTag(t(it), if (way == Collector.Aikar) Sb.colors.accent else Mc.sky500) }
                         }
-                        Text(t(way?.text ?: "Custom Java Args"), Modifier.padding(top = 2.dp), style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal), color = Tw.zinc400)
+                        Text(t(way?.text ?: "Custom Java Args"), Modifier.padding(top = 2.dp), style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal), color = tw.zinc400)
                     }
                 }
             }
@@ -134,17 +133,17 @@ internal fun MemoryPicker(line: String, engine: String, onChange: (String) -> Un
 private fun Head(icon: ImageVector, title: String, now: String, text: String) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(16.dp), tint = Sb.colors.accent)
-        Text(title, Modifier.weight(1f), style = Sb.type.text.copy(fontWeight = FontWeight.Medium, lineHeight = 1.2.em), color = Tw.zinc100)
-        Text(now, Modifier.widthIn(max = 104.dp), style = monoText(), color = Tw.zinc400)
+        Text(title, Modifier.weight(1f), style = Sb.type.text.copy(fontWeight = FontWeight.Medium, lineHeight = 1.2.em), color = tw.zinc100)
+        Text(now, Modifier.widthIn(max = 104.dp), style = monoText(), color = tw.zinc400)
     }
-    Text(text, style = Sb.type.small, color = Tw.zinc400)
+    Text(text, style = Sb.type.small, color = tw.zinc400)
 }
 
 @Composable
 private fun Tile(chosen: Boolean, enabled: Boolean, modifier: Modifier, padding: Dp, onTap: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Column(
-        modifier.heightIn(min = 44.dp).clip(shape).background(if (chosen) Sb.colors.accent.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.3f))
+        modifier.heightIn(min = 44.dp).clip(shape).background(if (chosen) Sb.colors.accent.copy(alpha = 0.15f) else Mc.sunk(0.3f))
             .border(1.dp, if (chosen) Sb.colors.accent else Mc.edge, shape).tap(enabled, role = Role.RadioButton, shape = shape, scale = 1f, onTap = onTap).semantics { selected = chosen }.padding(padding),
         Arrangement.spacedBy(2.dp, Alignment.CenterVertically), content = content,
     )
@@ -153,8 +152,8 @@ private fun Tile(chosen: Boolean, enabled: Boolean, modifier: Modifier, padding:
 @Composable
 private fun SizeTag(text: String, chosen: Boolean, recommended: Boolean) = Text(
     text,
-    Modifier.clip(RoundedCornerShape(4.dp)).background(if (chosen) Sb.colors.accent else if (recommended) Sb.colors.accent.copy(alpha = 0.2f) else Tw.zinc800).padding(horizontal = 6.dp, vertical = 2.dp),
-    style = tinyText(700).copy(fontSize = 9.sp), color = if (chosen) Tw.zinc950 else if (recommended) Sb.colors.accent else Tw.zinc400, maxLines = 1,
+    Modifier.clip(RoundedCornerShape(4.dp)).background(if (chosen) Sb.colors.accent else if (recommended) Sb.colors.accent.copy(alpha = 0.2f) else tw.zinc800).padding(horizontal = 6.dp, vertical = 2.dp),
+    style = tinyText(700).copy(fontSize = 9.sp), color = if (chosen) Sb.colors.onAccent else if (recommended) Sb.colors.accent else tw.zinc400, maxLines = 1,
 )
 
 @Composable
@@ -167,29 +166,31 @@ private fun CollectorTag(text: String, color: Color) = Text(
 private fun Preview(args: JavaArgs, engine: String) = Column(Modifier.fillMaxWidth().well(0.5f, Mc.edge).padding(12.dp), Arrangement.spacedBy(8.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Lucide.Terminal, null, Modifier.size(12.dp), tint = Sb.colors.accent)
-        Text(t("Launch Command Preview"), Modifier.weight(1f), style = Sb.type.tiny.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc400)
+        Text(t("Launch Command Preview"), Modifier.weight(1f), style = Sb.type.tiny.copy(fontWeight = FontWeight.SemiBold), color = tw.zinc400)
         val active = if (args.custom != null) null else when (args.collector) {
             Collector.Aikar -> Lucide.ShieldCheck to "Aikar Flags Active"
             Collector.Zgc -> Lucide.Zap to "GenZGC Active"
             Collector.Standard -> null
         }
         if (active != null) {
-            val color = if (args.collector == Collector.Zgc) Tw.sky400 else Sb.colors.accent
+            val color = if (args.collector == Collector.Zgc) tw.sky400 else Sb.colors.accent
             Icon(active.first, null, Modifier.size(12.dp), tint = color)
             Text(t(active.second), style = tinyText(500), color = color)
         }
     }
     val brand = Sb.colors.accent
-    val command = remember(args, engine, brand) {
+    val green = tw.emerald400
+    val blue = tw.sky400
+    val command = remember(args, engine, brand, green, blue) {
         buildAnnotatedString {
-            withStyle(SpanStyle(Tw.emerald400, fontWeight = FontWeight.Bold)) { append("java ") }
+            withStyle(SpanStyle(green, fontWeight = FontWeight.Bold)) { append("java ") }
             withStyle(SpanStyle(brand.copy(alpha = 0.9f))) { append(args.line().ifEmpty { DEFAULT_JAVA_ARGS }) }
-            withStyle(SpanStyle(Tw.sky400)) { append(" -jar ${jarName(engine)} nogui") }
+            withStyle(SpanStyle(blue)) { append(" -jar ${jarName(engine)} nogui") }
         }
     }
     val shape = RoundedCornerShape(10.dp)
     Text(
-        command, Modifier.fillMaxWidth().clip(shape).background(Color.Black.copy(alpha = 0.6f)).border(1.dp, Mc.thin, shape).heightIn(max = 112.dp).verticalScroll(rememberScrollState()).padding(10.dp),
-        style = monoText(), color = Tw.zinc300,
+        command, Modifier.fillMaxWidth().clip(shape).background(Mc.sunk(0.6f)).border(1.dp, Mc.thin, shape).heightIn(max = 112.dp).verticalScroll(rememberScrollState()).padding(10.dp),
+        style = monoText(), color = tw.zinc300,
     )
 }

@@ -75,7 +75,6 @@ import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbScreen
 import nl.sbase.core.ui.SelectField
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
@@ -154,8 +153,8 @@ private val FADE = Entrance(150, Motion.Ease)
 private fun StepChips(step: Int, steps: List<String>) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     steps.forEachIndexed { index, name ->
         val spec = tween<Color>(if (Sb.reducedMotion) 0 else 150, easing = Motion.InOut)
-        val fill by animateColorAsState(if (index <= step) Sb.colors.accent else Tw.zinc800, spec, label = "fill")
-        val ink by animateColorAsState(if (index <= step) Tw.zinc950 else Tw.zinc400, spec, label = "ink")
+        val fill by animateColorAsState(if (index <= step) Sb.colors.accent else tw.zinc800, spec, label = "fill")
+        val ink by animateColorAsState(if (index <= step) Sb.colors.onAccent else tw.zinc400, spec, label = "ink")
         val around = t("minecraft.app.step", "step" to index + 1, "count" to steps.size)
         Text(
             "${index + 1}. $name",
@@ -319,40 +318,43 @@ private fun FilesStep(files: Map<Folder, List<LocalFile>>, onChange: (Map<Folder
         for (one in Folder.entries) IconTab("${one.title} (.${one.extension})", if (one == Folder.Mods) Lucide.Puzzle else null, folder == one) { folder = one }
     }
     DropBox(t(if (folder == Folder.Mods) "Upload Mods (.jar)" else if (folder == Folder.Datapacks) "Upload Datapacks (.zip)" else "Upload Resourcepacks (.zip)"), pick)
-    Text("${t("Files")} (${chosen.size})".uppercase(), style = Sb.type.small.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.025.em), color = Tw.zinc400)
+    Text("${t("Files")} (${chosen.size})".uppercase(), style = Sb.type.small.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.025.em), color = tw.zinc400)
     if (chosen.isEmpty()) Box(Modifier.fillMaxWidth().well().padding(16.dp), Alignment.Center) {
-        Text(t("No files added to this template yet."), style = Sb.type.small, color = Tw.zinc500, textAlign = TextAlign.Center)
+        Text(t("No files added to this template yet."), style = Sb.type.small, color = tw.zinc500, textAlign = TextAlign.Center)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (file in chosen) Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Tw.zinc800.copy(alpha = 0.6f)).border(1.dp, Mc.thin, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(tw.zinc800.copy(alpha = 0.6f)).border(1.dp, Mc.thin, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(file.name, style = monoText(12), color = Tw.zinc200)
-                Text(fileSize(File(core.store.uploads, file.token).length()), style = tinyText(400), color = Tw.zinc500)
+                Text(file.name, style = monoText(12), color = tw.zinc200)
+                Text(fileSize(File(core.store.uploads, file.token).length()), style = tinyText(400), color = tw.zinc500)
             }
             SbIconButton(Lucide.Trash2, "${t("Delete")}: ${file.name}", {
                 api.forget(file)
                 onChange(files + (folder to chosen - file))
-            }, tint = Tw.red400, size = 44.dp, iconSize = 16.dp)
+            }, tint = tw.red400, size = 44.dp, iconSize = 16.dp)
         }
     }
 }
 
 /** Where files are picked: a dashed box, as the web has for dropping them. */
 @Composable
-private fun DropBox(title: String, onTap: () -> Unit) = Column(
-    Modifier.fillMaxWidth().drawBehind {
-        val line = 2.dp.toPx()
-        drawRoundRect(
-            Mc.edge, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(17.dp.toPx()),
-            Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-        )
-    }.tap(shape = RoundedCornerShape(18.dp), scale = 1f, onTap = onTap).padding(24.dp),
-    Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
-) {
-    Icon(Lucide.Upload, null, Modifier.size(32.dp), tint = Tw.zinc500)
-    Text(title, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc200, textAlign = TextAlign.Center)
-    Text(t("minecraft.app.pickFiles"), style = Sb.type.small, color = Tw.zinc500, textAlign = TextAlign.Center)
+private fun DropBox(title: String, onTap: () -> Unit) {
+    val edge = Mc.edge
+    Column(
+        Modifier.fillMaxWidth().drawBehind {
+            val line = 2.dp.toPx()
+            drawRoundRect(
+                edge, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(17.dp.toPx()),
+                Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+            )
+        }.tap(shape = RoundedCornerShape(18.dp), scale = 1f, onTap = onTap).padding(24.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
+    ) {
+        Icon(Lucide.Upload, null, Modifier.size(32.dp), tint = tw.zinc500)
+        Text(title, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = tw.zinc200, textAlign = TextAlign.Center)
+        Text(t("minecraft.app.pickFiles"), style = Sb.type.small, color = tw.zinc500, textAlign = TextAlign.Center)
+    }
 }

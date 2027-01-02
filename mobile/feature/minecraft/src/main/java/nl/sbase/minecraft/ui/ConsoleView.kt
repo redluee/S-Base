@@ -1,5 +1,7 @@
 package nl.sbase.minecraft.ui
 
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.SbTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -57,7 +59,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.rememberOnline
@@ -71,12 +72,12 @@ internal val PANEL_HEIGHT = 500.dp
 /** The line at the top of a box that scrolls by itself. */
 @Composable
 internal fun PanelHead(icon: ImageVector, title: String, count: String? = null) = Column {
-    Row(Modifier.fillMaxWidth().background(Tw.zinc900).heightIn(min = 44.dp).padding(12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.size(16.dp), tint = Tw.zinc400)
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc400)
+    Row(Modifier.fillMaxWidth().background(tw.zinc900).heightIn(min = 44.dp).padding(12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(16.dp), tint = tw.zinc400)
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = tw.zinc400)
         if (count != null) Text(
-            count, Modifier.clip(RoundedCornerShape(4.dp)).background(Tw.zinc800).padding(horizontal = 8.dp, vertical = 2.dp),
-            style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc300,
+            count, Modifier.clip(RoundedCornerShape(4.dp)).background(tw.zinc800).padding(horizontal = 8.dp, vertical = 2.dp),
+            style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = tw.zinc300,
         )
     }
     Line(Mc.edge)
@@ -84,7 +85,11 @@ internal fun PanelHead(icon: ImageVector, title: String, count: String? = null) 
 
 /** The last lines of the log. Follows along unless the user scrolled up. */
 @Composable
-internal fun ConsoleView(slug: String, lines: List<String>, running: Boolean, full: Boolean, modifier: Modifier = Modifier) {
+internal fun ConsoleView(slug: String, lines: List<String>, running: Boolean, full: Boolean, modifier: Modifier = Modifier) =
+    SbTheme(SignalDark) { Log(slug, lines, running, full, modifier) }
+
+@Composable
+private fun Log(slug: String, lines: List<String>, running: Boolean, full: Boolean, modifier: Modifier) {
     val actions = rememberActions()
     val haptics = rememberHaptics()
     val api = rememberApi()
@@ -118,7 +123,7 @@ internal fun ConsoleView(slug: String, lines: List<String>, running: Boolean, fu
     Column(modifier.fillMaxWidth().height(PANEL_HEIGHT).clip(shape).background(Mc.screen).border(1.dp, Mc.edge, shape)) {
         PanelHead(Lucide.Terminal, t("Console"))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (lines.isEmpty()) Text(t("minecraft.app.noLines"), Modifier.align(Alignment.Center), style = Sb.type.small, color = Tw.zinc500)
+            if (lines.isEmpty()) Text(t("minecraft.app.noLines"), Modifier.align(Alignment.Center), style = Sb.type.small, color = tw.zinc500)
             SelectionContainer {
                 LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(16.dp), reverseLayout = true, verticalArrangement = Arrangement.Top) {
                     items(lines.asReversed()) { line -> Text(line, Modifier.fillMaxWidth(), style = monoText().copy(lineHeight = 1.375.em), color = colorOf(line)) }
@@ -126,15 +131,15 @@ internal fun ConsoleView(slug: String, lines: List<String>, running: Boolean, fu
             }
             if (!atEnd) SbIconButton(
                 Lucide.ArrowDown, t("minecraft.app.toEnd"), { scope.launch { list.animateScrollToItem(0) } },
-                Modifier.align(Alignment.BottomEnd).padding(8.dp), fill = Tw.zinc800, size = 44.dp, iconSize = 16.dp,
+                Modifier.align(Alignment.BottomEnd).padding(8.dp), fill = tw.zinc800, size = 44.dp, iconSize = 16.dp,
             )
         }
         Line(Mc.edge)
-        Column(Modifier.fillMaxWidth().background(Tw.zinc900).padding(8.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().background(tw.zinc900).padding(8.dp), Arrangement.spacedBy(8.dp)) {
             if (canType) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
                 for (text in (sent.take(5) + SUGGESTIONS).distinct()) Box(
                     Modifier.heightIn(min = 44.dp).tap(scale = 1f) { command = text }, Alignment.Center,
-                ) { Text(text.trim(), Modifier.clip(RoundedCornerShape(8.dp)).background(Tw.zinc800).padding(horizontal = 10.dp, vertical = 6.dp), style = monoText(), color = Tw.zinc300) }
+                ) { Text(text.trim(), Modifier.clip(RoundedCornerShape(8.dp)).background(tw.zinc800).padding(horizontal = 10.dp, vertical = 6.dp), style = monoText(), color = tw.zinc300) }
             }
             SbField(
                 command, { command = it.take(500) }, t("Type a command..."), Modifier.fillMaxWidth(), placeholder = t("Type a command..."), showLabel = false, enabled = canType,
@@ -149,7 +154,7 @@ internal fun ConsoleView(slug: String, lines: List<String>, running: Boolean, fu
 
 @Composable
 private fun colorOf(line: String): Color = when {
-    "ERROR" in line || "FATAL" in line || "Exception" in line -> Tw.red400
-    "WARN" in line -> Tw.amber300
-    else -> Tw.zinc300
+    "ERROR" in line || "FATAL" in line || "Exception" in line -> tw.red400
+    "WARN" in line -> tw.amber300
+    else -> tw.zinc300
 }

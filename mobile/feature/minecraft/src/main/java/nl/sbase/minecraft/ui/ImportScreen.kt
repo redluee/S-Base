@@ -62,7 +62,6 @@ import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberOnline
@@ -120,8 +119,8 @@ fun ImportScreen() {
             Arrangement.spacedBy(32.dp),
         ) {
             LastKnown(found)
-            Text(t("Import an existing Minecraft server folder from the host machine"), style = Sb.type.small, color = Tw.zinc400)
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Tw.zinc900).border(1.dp, Mc.edge, RoundedCornerShape(14.dp)).padding(4.dp)) {
+            Text(t("Import an existing Minecraft server folder from the host machine"), style = Sb.type.small, color = tw.zinc400)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(tw.zinc900).border(1.dp, Mc.edge, RoundedCornerShape(14.dp)).padding(4.dp)) {
                 IconTab(t("Scan servers directory"), Lucide.FolderSearch, !byHand, Modifier.weight(1f), solid = true, count = found.data?.size?.takeIf { it > 0 }) { byHand = false }
                 IconTab(t("Custom path"), Lucide.HardDrive, byHand, Modifier.weight(1f), solid = true) { byHand = true }
             }
@@ -132,18 +131,18 @@ fun ImportScreen() {
                     actions = KeyboardActions { inspect() },
                 )
                 McButton(t(if (looking) "Inspecting..." else "Inspect folder"), ::inspect, icon = Lucide.Search, enabled = online && folder.isNotBlank(), busy = looking)
-                Text(t("Enter the absolute file system path of the existing Minecraft server folder on your server."), style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal), color = Tw.zinc500)
+                Text(t("Enter the absolute file system path of the existing Minecraft server folder on your server."), style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal), color = tw.zinc500)
             } else Panel(padding = 20.dp, gap = 16.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("Detected unlinked servers"), Modifier.weight(1f).semantics { heading() }, style = Sb.type.text.copy(fontWeight = FontWeight.Bold), color = Tw.zinc200)
+                    Text(t("Detected unlinked servers"), Modifier.weight(1f).semantics { heading() }, style = Sb.type.text.copy(fontWeight = FontWeight.Bold), color = tw.zinc200)
                     SbButton(t("Search"), { actions.refresh(MinecraftDocs.found) }, kind = ButtonKind.Outline, compact = true, busy = found.refreshing, enabled = online)
                 }
                 val rows = found.data
                 if (rows.isNullOrEmpty()) Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), Alignment.Center) {
                     when {
-                        rows != null -> Text(t("No unlinked servers found in servers directory"), style = Sb.type.small, color = Tw.zinc500, textAlign = TextAlign.Center)
-                        found.isLoading -> Spin(24.dp, Tw.zinc500)
-                        else -> Text(found.error?.userMessage().orEmpty(), style = Sb.type.small, color = Tw.red400, textAlign = TextAlign.Center)
+                        rows != null -> Text(t("No unlinked servers found in servers directory"), style = Sb.type.small, color = tw.zinc500, textAlign = TextAlign.Center)
+                        found.isLoading -> Spin(24.dp, tw.zinc500)
+                        else -> Text(found.error?.userMessage().orEmpty(), style = Sb.type.small, color = tw.red400, textAlign = TextAlign.Center)
                     }
                 }
                 for (item in rows.orEmpty()) FoundCard(item, item.serverDir == folder) { apply(item.inspection, item.suggestedSlug) }
@@ -151,7 +150,7 @@ fun ImportScreen() {
             inspection?.let { InspectionCard(it) }
             Panel(gap = 24.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(t("Configure & Import"), Modifier.semantics { heading() }, style = Sb.type.text.copy(fontWeight = FontWeight.Bold), color = Tw.zinc100)
+                    Text(t("Configure & Import"), Modifier.semantics { heading() }, style = Sb.type.text.copy(fontWeight = FontWeight.Bold), color = tw.zinc100)
                     Line(Mc.edge)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { IdentityFields(identity) { identity = it } }
@@ -182,18 +181,18 @@ fun ImportScreen() {
 private fun FoundCard(item: Found, chosen: Boolean, onPick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(if (chosen) Sb.colors.accent.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.3f))
+        Modifier.fillMaxWidth().clip(shape).background(if (chosen) Sb.colors.accent.copy(alpha = 0.1f) else Mc.sunk(0.3f))
             .border(1.dp, if (chosen) Sb.colors.accent.copy(alpha = 0.5f) else Mc.thin, shape).tap(role = Role.RadioButton, shape = shape, scale = 1f, onTap = onPick)
             .semantics { selected = chosen }.padding(16.dp),
         Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(item.inspection.detectedDisplayName ?: item.folderName, style = Sb.type.text.copy(fontWeight = FontWeight.Bold), color = Tw.zinc100)
-                Text(item.folderName, style = monoText(), color = Tw.zinc400)
+                Text(item.inspection.detectedDisplayName ?: item.folderName, style = Sb.type.text.copy(fontWeight = FontWeight.Bold), color = tw.zinc100)
+                Text(item.folderName, style = monoText(), color = tw.zinc400)
             }
             if (chosen) Box(Modifier.size(20.dp).background(Sb.colors.accent, CircleShape), Alignment.Center) {
-                Icon(Lucide.Check, t("minecraft.app.chosen"), Modifier.size(14.dp), tint = Tw.zinc950)
+                Icon(Lucide.Check, t("minecraft.app.chosen"), Modifier.size(14.dp), tint = Sb.colors.onAccent)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,15 +204,15 @@ private fun FoundCard(item: Found, chosen: Boolean, onPick: () -> Unit) {
 
 @Composable
 private fun InspectionCard(result: Inspection) {
-    val color = if (result.isValid) Tw.emerald500 else Tw.red500
-    val ink = if (result.isValid) Tw.emerald400 else Tw.red400
-    Panel(padding = 16.dp, gap = 12.dp, fill = (if (result.isValid) Tw.emerald950 else Mc.red950).copy(alpha = 0.2f), edge = color.copy(alpha = 0.3f)) {
+    val color = if (result.isValid) tw.emerald500 else tw.red500
+    val ink = if (result.isValid) tw.emerald400 else tw.red400
+    Panel(padding = 16.dp, gap = 12.dp, fill = (if (result.isValid) tw.emerald950 else Mc.red950).copy(alpha = 0.2f), edge = color.copy(alpha = 0.3f)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(if (result.isValid) Lucide.CircleCheck else Lucide.CircleAlert, null, Modifier.size(16.dp), tint = ink)
             Text(t(if (result.isValid) "Valid server folder" else "Invalid server folder"), style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = ink, maxLines = 1)
-            Text(result.serverDir, Modifier.weight(1f), style = monoText(), color = Tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(result.serverDir, Modifier.weight(1f), style = monoText(), color = tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (!result.isValid) result.error?.let { Text(t(it), style = Sb.type.small, color = Tw.red300) }
+        if (!result.isValid) result.error?.let { Text(t(it), style = Sb.type.small, color = tw.red300) }
         else {
             Line()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -231,5 +230,5 @@ private fun InspectionCard(result: Inspection) {
 @Composable
 private fun Fact(icon: ImageVector, text: String, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     Icon(icon, null, Modifier.size(14.dp), tint = Sb.colors.accent)
-    Text(text, style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal), color = Tw.zinc300)
+    Text(text, style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal), color = tw.zinc300)
 }

@@ -1,5 +1,6 @@
 package nl.sbase.photos.timeline
 
+import nl.sbase.photos.tw
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.background
@@ -59,7 +60,6 @@ import nl.sbase.core.ui.MenuItem
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbMenu
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.tap
@@ -165,7 +165,7 @@ fun PhotosScreen(startZoom: String? = null, startMonth: String? = null, upload: 
 private fun Flashbacks(stories: List<Story>, onOpen: (Int) -> Unit) = Column(Modifier.padding(top = 12.dp, bottom = 36.dp).semantics { contentDescription = t("photos.flashbacks") }) {
     Text(
         t("photos.flashbacksOf", "date" to PhotoText.dayMonth(Dates.today().toString())), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).semantics { heading() },
-        style = Sb.type.title.copy(fontWeight = FontWeight.SemiBold), color = Color.White,
+        style = Sb.type.title.copy(fontWeight = FontWeight.SemiBold), color = tw.white,
     )
     BoxWithConstraints {
         val least = minOf(270.dp, maxWidth * 0.74f)
@@ -178,7 +178,7 @@ private fun Flashbacks(stories: List<Story>, onOpen: (Int) -> Unit) = Column(Mod
             itemsIndexed(stories, { _, story -> story.id }) { index, story ->
                 CoverCard(story.assets.first(), Modifier.size(width, 210.dp).tap(shape = RoundedCornerShape(14.dp), scale = 1f) { onOpen(index) }) {
                     Text(story.title, style = Sb.type.heading, color = Color.White)
-                    Text(story.subtitle, Modifier.padding(top = 4.dp), style = Sb.type.text, color = Tw.zinc200, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(story.subtitle, Modifier.padding(top = 4.dp), style = Sb.type.text, color = tw.zinc200, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -192,7 +192,7 @@ private fun Toolbar(zoom: TimelineZoom, months: List<MonthCount>, month: String?
     Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Sb.colors.surface).padding(4.dp).semantics { contentDescription = t("photos.zoomLevel") }) {
         for (option in TimelineZoom.entries) {
             val here = option == zoom
-            Choice(t("photos.zoom.${option.key}"), here, if (here) Color.White else Color.Transparent, if (here) Tw.zinc950 else Tw.zinc300, 16.dp) { onZoom(option) }
+            Choice(t("photos.zoom.${option.key}"), here, if (here) tw.white else Color.Transparent, if (here) tw.zinc950 else tw.zinc300, 16.dp) { onZoom(option) }
         }
     }
     if (months.isNotEmpty()) MonthJump(months, month, onMonth)
@@ -214,8 +214,8 @@ private fun MonthJump(months: List<MonthCount>, month: String?, onPick: (String?
                 .semantics { contentDescription = t("photos.jumpToMonth") }.padding(start = 16.dp, end = 12.dp),
             Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
         ) {
-            Text(months.firstOrNull { it.month == month }?.let(::label) ?: t("photos.allMonths"), style = Sb.type.text.copy(fontSize = 16.sp), color = Color.White)
-            Icon(Lucide.ChevronDown, null, Modifier.size(16.dp), tint = Color.White)
+            Text(months.firstOrNull { it.month == month }?.let(::label) ?: t("photos.allMonths"), style = Sb.type.text.copy(fontSize = 16.sp), color = tw.white)
+            Icon(Lucide.ChevronDown, null, Modifier.size(16.dp), tint = tw.white)
         }
         SbMenu(
             open, { open = false },
@@ -231,7 +231,7 @@ private fun YearMonths(months: List<MonthCount>, month: String, onPick: (String)
 ) {
     for (entry in months) if (entry.month.take(4) == month.take(4)) {
         val here = entry.month == month
-        Choice(PhotoText.month(entry.month).substringBefore(' ').replaceFirstChar { it.uppercase() }, here, if (here) Sb.colors.raised else Color.Transparent, if (here) Color.White else Tw.zinc400, 12.dp) { onPick(entry.month) }
+        Choice(PhotoText.month(entry.month).substringBefore(' ').replaceFirstChar { it.uppercase() }, here, if (here) Sb.colors.raised else Color.Transparent, if (here) tw.white else tw.zinc400, 12.dp) { onPick(entry.month) }
     }
 }
 
@@ -249,7 +249,7 @@ internal fun PhotoGridScope.years(state: DocState<List<YearCount>>, onRetry: () 
             inset = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Text(year.year, style = Sb.type.heading.copy(fontSize = 36.sp, lineHeight = 1.em), color = Color.White)
-            Text(PhotoText.count(year.count), Modifier.padding(top = 4.dp), style = Sb.type.text, color = Tw.zinc200)
+            Text(PhotoText.count(year.count), Modifier.padding(top = 4.dp), style = Sb.type.text, color = tw.zinc200)
         }
     }
 }

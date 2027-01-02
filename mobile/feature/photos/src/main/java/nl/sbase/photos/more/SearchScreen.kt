@@ -1,5 +1,6 @@
 package nl.sbase.photos.more
 
+import nl.sbase.photos.tw
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -112,7 +113,7 @@ private fun Colors(query: String, onSearch: (String) -> Unit) = FlowRow(
 ) {
     for (color in PHOTO_COLORS) Box(
         Modifier.size(44.dp).semantics { contentDescription = color.key }.tap(shape = CircleShape, scale = 1f) { onSearch(withColor(query, color.key)) }, Alignment.Center,
-    ) { Box(Modifier.size(36.dp).border(2.dp, Color.White.copy(alpha = 0.25f), CircleShape).padding(4.dp).clip(CircleShape).background(Color(color.color))) }
+    ) { Box(Modifier.size(36.dp).border(2.dp, tw.white.copy(alpha = 0.25f), CircleShape).padding(4.dp).clip(CircleShape).background(Color(color.color))) }
 }
 
 /** People and places of the user, one tap away. The web has no such list. */

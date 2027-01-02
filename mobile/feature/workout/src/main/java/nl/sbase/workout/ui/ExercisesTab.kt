@@ -85,6 +85,7 @@ import nl.sbase.workout.label
 import nl.sbase.workout.normalizeCategory
 import nl.sbase.workout.searchable
 import nl.sbase.workout.top
+import nl.sbase.core.ui.Tw
 
 /** Everything the user ever did, by name, kind and equipment. */
 internal fun filtered(all: List<ExerciseItem>, query: String, category: String?, equipment: String?): List<ExerciseItem> {
@@ -214,7 +215,7 @@ fun MergeSheet(source: String, onClose: () -> Unit, onDone: (String) -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(t("Source exercise"), style = css(12, 500), color = Sb.colors.muted)
                 Text(
-                    source, Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(10.dp)).border(1.dp, Sb.colors.line, RoundedCornerShape(10.dp)).padding(12.dp),
+                    source, Modifier.fillMaxWidth().background(Tw.white.copy(alpha = 0.05f), RoundedCornerShape(10.dp)).border(1.dp, Sb.colors.line, RoundedCornerShape(10.dp)).padding(12.dp),
                     style = css(14, 500),
                 )
             }
@@ -241,7 +242,7 @@ fun MergeSheet(source: String, onClose: () -> Unit, onDone: (String) -> Unit = {
             }
             Text(
                 t("All templates and workout history for the source exercise will be migrated to the target exercise."),
-                Modifier.background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(10.dp)).padding(12.dp), style = css(11), color = Sb.colors.muted,
+                Modifier.background(Tw.white.copy(alpha = 0.05f), RoundedCornerShape(10.dp)).padding(12.dp), style = css(11), color = Sb.colors.muted,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 SbButton(t("Cancel"), onClose, kind = ButtonKind.Outline)

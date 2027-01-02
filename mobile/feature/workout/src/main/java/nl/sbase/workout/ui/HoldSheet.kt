@@ -165,7 +165,7 @@ private fun HoldTimer(hold: Hold, workouts: Workouts, onFinish: (Int) -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 clock(if (target != null) target - elapsed else elapsed), Modifier.graphicsLayer { alpha = if (hold.isRunning) 1f else 0.6f },
-                style = css(60, 700, tabular = true, height = 60).copy(letterSpacing = (-1.5).sp), color = if (expired) accent else Color.White, maxLines = 1,
+                style = css(60, 700, tabular = true, height = 60).copy(letterSpacing = (-1.5).sp), color = if (expired) accent else Sb.colors.text, maxLines = 1,
             )
             Icon(if (hold.isRunning) PauseFilled else PlayFilled, null, Modifier.size(20.dp), tint = if (hold.isRunning) Tw.zinc500 else Tw.zinc300)
         }
@@ -186,9 +186,9 @@ private fun HoldTimer(hold: Hold, workouts: Workouts, onFinish: (Int) -> Unit) {
 
 @Composable
 private fun RowScope.SaveTime(seconds: Int, isTarget: Boolean, nextSide: Boolean, brand: Boolean, onTap: () -> Unit) {
-    val ink = if (brand) Color.Black else Tw.zinc300
+    val ink = if (brand) Sb.colors.onAccent else Tw.zinc300
     Row(
-        Modifier.weight(1f).tap(shape = BoxShape, onTap = onTap).background(if (brand) Sb.colors.accent else Color.White.copy(alpha = 0.05f))
+        Modifier.weight(1f).tap(shape = BoxShape, onTap = onTap).background(if (brand) Sb.colors.accent else Tw.white.copy(alpha = 0.05f))
             .then(if (brand) Modifier else Modifier.border(1.dp, SoftLine, BoxShape)).heightIn(min = 56.dp)
             .semantics { contentDescription = "${t(if (nextSide) "Next side" else "Save")} (${clock(seconds)})" }.padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
@@ -205,9 +205,9 @@ private fun Sides(hold: Hold, onSelect: (Int) -> Unit) = Row(Modifier.width(160.
     for (side in 1..2) {
         val here = side == hold.side
         val done = side <= hold.sidesDone
-        val ink = if (done) Sb.colors.accent else if (here) Color.White else Tw.zinc500
+        val ink = if (done) Sb.colors.accent else if (here) Sb.colors.text else Tw.zinc500
         Row(
-            Modifier.weight(1f).height(44.dp).tap(shape = CircleShape, scale = 1f) { onSelect(side) }.background(if (here) Color.White.copy(alpha = 0.15f) else Color.Transparent)
+            Modifier.weight(1f).height(44.dp).tap(shape = CircleShape, scale = 1f) { onSelect(side) }.background(if (here) Tw.white.copy(alpha = 0.15f) else Color.Transparent)
                 .semantics {
                     contentDescription = "${t("Side")} $side"
                     selected = here

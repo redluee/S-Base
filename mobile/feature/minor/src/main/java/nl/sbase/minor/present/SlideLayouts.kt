@@ -1,5 +1,6 @@
 package nl.sbase.minor.present
 
+import nl.sbase.minor.ui.tw
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,6 @@ import com.composables.icons.lucide.SquareArrowOutUpRight
 import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.SbImage
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 import nl.sbase.minor.Story
 import nl.sbase.minor.ui.Control
@@ -75,7 +75,7 @@ internal fun SlideContent(
             }
         }) { Demo(slide.websites.firstOrNull(), color, onOpen) }
         "media" -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            if (slide.bullets.isNotEmpty()) Panel(shape = Inner, fill = Tw.zinc900.copy(alpha = 0.7f)) { Points(slide.bullets.take(4), slide.steps, color, false) }
+            if (slide.bullets.isNotEmpty()) Panel(shape = Inner, fill = tw.zinc900.copy(alpha = 0.7f)) { Points(slide.bullets.take(4), slide.steps, color, false) }
             for (pair in slide.images.chunked(if (wide) 2 else 1)) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (image in pair) Box(Modifier.weight(1f)) { Picture(image, Inner, 192.dp, onImage) }
             }
@@ -102,7 +102,7 @@ private fun Halves(wide: Boolean, ratio: Float, left: @Composable () -> Unit, ri
 
 @Composable
 private fun Points(items: List<String>, steps: Boolean, color: Color, large: Boolean) = Column(verticalArrangement = Arrangement.spacedBy(if (large) 16.dp else 12.dp)) {
-    if (items.isEmpty()) Text(t("Geen punten opgegeven."), style = type(14).copy(fontStyle = FontStyle.Italic), color = Tw.zinc500)
+    if (items.isEmpty()) Text(t("Geen punten opgegeven."), style = type(14).copy(fontStyle = FontStyle.Italic), color = tw.zinc500)
     items.forEachIndexed { index, item ->
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (steps) Box(
@@ -119,7 +119,7 @@ private fun shortUrl(url: String) = url.replace(Regex("^https?://", RegexOption.
 
 @Composable
 private fun WebsiteCard(site: SlideLink, color: Color, large: Boolean, onOpen: (SlideLink) -> Unit) = Row(
-    Modifier.fillMaxWidth().tap(shape = Outer) { onOpen(site) }.background(Tw.zinc900.copy(alpha = 0.85f), Outer).border(1.dp, color.copy(alpha = 0.25f), Outer)
+    Modifier.fillMaxWidth().tap(shape = Outer) { onOpen(site) }.background(tw.zinc900.copy(alpha = 0.85f), Outer).border(1.dp, color.copy(alpha = 0.25f), Outer)
         .padding(if (large) 16.dp else 12.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
@@ -128,24 +128,24 @@ private fun WebsiteCard(site: SlideLink, color: Color, large: Boolean, onOpen: (
     ) { Icon(Lucide.Globe, null, Modifier.size(if (large) 20.dp else 16.dp), tint = color) }
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
         Text(site.title, style = type(if (large) 14 else 12, 700), color = Color.White)
-        Text(shortUrl(site.url), style = mono(11), color = Tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(shortUrl(site.url), style = mono(11), color = tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    Icon(Lucide.SquareArrowOutUpRight, null, Modifier.padding(start = 8.dp).size(if (large) 18.dp else 16.dp), tint = Tw.zinc400)
+    Icon(Lucide.SquareArrowOutUpRight, null, Modifier.padding(start = 8.dp).size(if (large) 18.dp else 16.dp), tint = tw.zinc400)
 }
 
 @Composable
 private fun DocumentCard(file: SlideLink, color: Color, large: Boolean, onOpen: (SlideLink) -> Unit) = Row(
-    Modifier.fillMaxWidth().tap(shape = Inner) { onOpen(file) }.background(Tw.zinc900.copy(alpha = 0.9f), Inner).border(1.dp, color.copy(alpha = 0.21f), Inner)
+    Modifier.fillMaxWidth().tap(shape = Inner) { onOpen(file) }.background(tw.zinc900.copy(alpha = 0.9f), Inner).border(1.dp, color.copy(alpha = 0.21f), Inner)
         .padding(if (large) 16.dp else 14.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Text(file.title, Modifier.weight(1f), style = type(if (large) 14 else 12, 600), color = Color.White)
-    Icon(Lucide.SquareArrowOutUpRight, null, Modifier.size(if (large) 18.dp else 16.dp), tint = Tw.zinc400)
+    Icon(Lucide.SquareArrowOutUpRight, null, Modifier.size(if (large) 18.dp else 16.dp), tint = tw.zinc400)
 }
 
 @Composable
 private fun Picture(image: SlideLink, shape: RoundedCornerShape, height: Dp, onImage: (SlideLink) -> Unit) = Column(
-    Modifier.fillMaxWidth().tap(label = t("Afbeelding vergroten"), shape = shape) { onImage(image) }.clip(shape).background(Tw.zinc950).border(1.dp, Color(0x1AFFFFFF), shape),
+    Modifier.fillMaxWidth().tap(label = t("Afbeelding vergroten"), shape = shape) { onImage(image) }.clip(shape).background(tw.zinc950).border(1.dp, Color(0x1AFFFFFF), shape),
 ) {
     SbImage(
         image.url, image.title.ifEmpty { t("Afbeelding vergroten") }, Modifier.fillMaxWidth().heightIn(min = 140.dp, max = height).padding(8.dp), ContentScale.Fit,
@@ -153,7 +153,7 @@ private fun Picture(image: SlideLink, shape: RoundedCornerShape, height: Dp, onI
     if (image.title.isNotEmpty()) {
         Line(color = Color(0x1AFFFFFF))
         Text(
-            image.title, Modifier.fillMaxWidth().background(Tw.zinc900.copy(alpha = 0.9f)).padding(10.dp), style = type(12), color = Tw.zinc300, textAlign = TextAlign.Center,
+            image.title, Modifier.fillMaxWidth().background(tw.zinc900.copy(alpha = 0.9f)).padding(10.dp), style = type(12), color = tw.zinc300, textAlign = TextAlign.Center,
         )
     }
 }
@@ -162,21 +162,21 @@ private fun Picture(image: SlideLink, shape: RoundedCornerShape, height: Dp, onI
 private fun Demo(site: SlideLink?, color: Color, onOpen: (SlideLink) -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     Column(
-        Modifier.fillMaxWidth().background(Tw.zinc900.copy(alpha = 0.9f), shape).border(1.dp, if (site != null) color.copy(alpha = 0.3f) else Color(0x1AFFFFFF), shape)
+        Modifier.fillMaxWidth().background(tw.zinc900.copy(alpha = 0.9f), shape).border(1.dp, if (site != null) color.copy(alpha = 0.3f) else Color(0x1AFFFFFF), shape)
             .padding(32.dp),
         Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(64.dp).background(color.copy(alpha = 0.125f), Outer), Alignment.Center) { Icon(Lucide.Globe, null, Modifier.size(32.dp), tint = color) }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(site?.title ?: t("Bekijk live applicatie"), style = type(20, 700), color = Color.White, textAlign = TextAlign.Center)
-            if (site != null) Text(site.url, style = mono(12), color = Tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (site != null) Text(site.url, style = mono(12), color = tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (site != null) Row(
             Modifier.tap(shape = Inner) { onOpen(site) }.background(color, Inner).heightIn(min = 44.dp).padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp),
             Alignment.CenterVertically,
         ) {
-            Text(t("Website openen"), style = type(14, 700), color = Tw.zinc950)
-            Icon(Lucide.ExternalLink, null, Modifier.size(16.dp), tint = Tw.zinc950)
+            Text(t("Website openen"), style = type(14, 700), color = tw.zinc950)
+            Icon(Lucide.ExternalLink, null, Modifier.size(16.dp), tint = tw.zinc950)
         }
     }
 }

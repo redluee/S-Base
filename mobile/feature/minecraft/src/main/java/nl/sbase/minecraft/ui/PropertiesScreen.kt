@@ -38,7 +38,6 @@ import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Poll
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
@@ -123,7 +122,7 @@ fun PropertiesScreen(slug: String) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), list, PaddingValues(top = 16.dp, bottom = room.calculateBottomPadding()), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 item("head") {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("$slug/server.properties", style = monoText(12), color = Tw.zinc400)
+                        Text("$slug/server.properties", style = monoText(12), color = tw.zinc400)
                         if (saved > 0) SavedPill()
                         button(Modifier)
                     }

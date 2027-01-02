@@ -1,5 +1,7 @@
 package nl.sbase.photos.upload
 
+import androidx.compose.ui.graphics.Color
+import nl.sbase.photos.tw
 import androidx.compose.foundation.lazy.items
 import android.Manifest
 import android.net.Uri
@@ -34,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -61,7 +62,6 @@ import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbSwitch
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 import nl.sbase.photos.ActionButton
 import nl.sbase.photos.PhotoDialog
@@ -124,9 +124,9 @@ internal fun UploadBody(
     val summary = UploadSummary.of(items)
     LazyColumn(Modifier.fillMaxWidth()) {
         item("pick") {
-            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).dashedEdge().padding(horizontal = 16.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(t("app.photos.pickTitle"), Modifier.padding(bottom = 6.dp), style = Sb.type.title.copy(fontWeight = FontWeight.SemiBold), color = Color.White, textAlign = TextAlign.Center)
-                Text(t("photos.uploadExplanation"), Modifier.padding(bottom = 16.dp), style = Sb.type.text, color = Tw.zinc400, textAlign = TextAlign.Center)
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).dashedEdge(tw.white.copy(alpha = 0.35f)).padding(horizontal = 16.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(t("app.photos.pickTitle"), Modifier.padding(bottom = 6.dp), style = Sb.type.title.copy(fontWeight = FontWeight.SemiBold), color = tw.white, textAlign = TextAlign.Center)
+                Text(t("photos.uploadExplanation"), Modifier.padding(bottom = 16.dp), style = Sb.type.text, color = tw.zinc400, textAlign = TextAlign.Center)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionButton(t("app.photos.choose"), onPick, tone = Tone.Primary, icon = Lucide.Upload)
                     ActionButton(t("photos.chooseFiles"), onBrowse, icon = Lucide.FolderUp)
@@ -137,8 +137,8 @@ internal fun UploadBody(
         if (items.isNotEmpty()) item("summary") {
             Column(Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 if (!online) Text(t("photos.offline"), style = Sb.type.text, color = Sb.colors.danger)
-                Text(t("photos.uploadSummary", "done" to summary.done, "pending" to summary.open, "duplicates" to summary.duplicates, "failed" to summary.failed), style = Sb.type.text, color = Tw.zinc300)
-                if (summary.open > 0) Text("${PhotoText.bytes(summary.sent)} / ${PhotoText.bytes(summary.size)}", style = Sb.type.text, color = Tw.zinc400)
+                Text(t("photos.uploadSummary", "done" to summary.done, "pending" to summary.open, "duplicates" to summary.duplicates, "failed" to summary.failed), style = Sb.type.text, color = tw.zinc300)
+                if (summary.open > 0) Text("${PhotoText.bytes(summary.sent)} / ${PhotoText.bytes(summary.size)}", style = Sb.type.text, color = tw.zinc400)
             }
             FlowRow(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                 if (items.any { it.state == UploadState.Error }) ActionButton(t("photos.retry"), onRetry, tone = Tone.Outline)
@@ -150,9 +150,9 @@ internal fun UploadBody(
     }
 }
 
-private fun Modifier.dashedEdge() = drawBehind {
+private fun Modifier.dashedEdge(color: Color) = drawBehind {
     val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
-    drawRoundRect(Color.White.copy(alpha = 0.35f), cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash))
+    drawRoundRect(color, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash))
 }
 
 @Composable
@@ -172,18 +172,18 @@ private fun UploadRow(item: UploadItem, onCancel: (String) -> Unit) = Column {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
             if (isError) {
-                Text(item.name, style = Sb.type.text, color = Color.White)
+                Text(item.name, style = Sb.type.text, color = tw.white)
                 Text(status, style = Sb.type.text, color = Sb.colors.danger)
             } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(item.name, Modifier.weight(1f), style = Sb.type.text, color = Color.White)
-                Text(status, style = Sb.type.text, color = Tw.zinc400)
+                Text(item.name, Modifier.weight(1f), style = Sb.type.text, color = tw.white)
+                Text(status, style = Sb.type.text, color = tw.zinc400)
             }
-            val fill = if (item.state == UploadState.Done || canStop && item.state != UploadState.Unsupported) Sb.colors.accent else Tw.zinc500
-            Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f))) {
+            val fill = if (item.state == UploadState.Done || canStop && item.state != UploadState.Unsupported) Sb.colors.accent else tw.zinc500
+            Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(tw.white.copy(alpha = 0.1f))) {
                 Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(fill))
             }
         }
-        if (canStop) SbIconButton(Lucide.X, t("photos.cancelFile", "name" to item.name), { onCancel(item.id) }, tint = Color.White, size = 44.dp, iconSize = 16.dp)
+        if (canStop) SbIconButton(Lucide.X, t("photos.cancelFile", "name" to item.name), { onCancel(item.id) }, tint = tw.white, size = 44.dp, iconSize = 16.dp)
     }
 }
 
@@ -200,7 +200,7 @@ fun UploadPill(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun UploadPillBody(summary: UploadSummary, online: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) = Row(
-    modifier.heightIn(min = 48.dp).clip(CircleShape).background(Sb.colors.surface).border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape).tap(shape = CircleShape, scale = 1f, onTap = onOpen).padding(horizontal = 16.dp),
+    modifier.heightIn(min = 48.dp).clip(CircleShape).background(Sb.colors.surface).border(1.dp, tw.white.copy(alpha = 0.2f), CircleShape).tap(shape = CircleShape, scale = 1f, onTap = onOpen).padding(horizontal = 16.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     Icon(Lucide.Upload, null, Modifier.size(16.dp), tint = Sb.colors.accent)
@@ -210,6 +210,6 @@ internal fun UploadPillBody(summary: UploadSummary, online: Boolean, onOpen: () 
             !online -> t("photos.uploadPaused", "count" to summary.open)
             else -> t("photos.uploadingProgress", "count" to summary.open, "percent" to summary.percent)
         },
-        style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Color.White,
+        style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = tw.white,
     )
 }

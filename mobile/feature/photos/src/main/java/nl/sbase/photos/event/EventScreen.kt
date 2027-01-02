@@ -1,5 +1,6 @@
 package nl.sbase.photos.event
 
+import nl.sbase.photos.tw
 import nl.sbase.photos.timeline.GroupTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +64,6 @@ import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
@@ -200,7 +200,7 @@ fun EventScreen(key: String) {
             }
         }
         "merge" -> PhotoDialog(close, t("photos.mergeEvent"), scrolls = false) {
-            Text(t("photos.mergeHint"), Modifier.padding(bottom = 12.dp), style = Sb.type.text, color = Tw.zinc400)
+            Text(t("photos.mergeHint"), Modifier.padding(bottom = 12.dp), style = Sb.type.text, color = tw.zinc400)
             EventList({ other ->
                 core.scope.launch { core.store.submit(PhotoChanges.merge(event, other, core.store.peek(PhotoDocs.assets(AssetQuery(eventId = other.id)))?.assets.orEmpty())) }
                 notices.say(t("photos.eventMerged"))
@@ -208,7 +208,7 @@ fun EventScreen(key: String) {
             }, without = id)
         }
         "split" -> PhotoDialog(close, t("photos.splitEvent")) {
-            Text(t("photos.splitHint"), Modifier.padding(bottom = 12.dp), style = Sb.type.text, color = Tw.zinc400)
+            Text(t("photos.splitHint"), Modifier.padding(bottom = 12.dp), style = Sb.type.text, color = tw.zinc400)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (day in days.drop(1)) ActionButton(t("photos.splitFrom", "date" to PhotoText.shortDay(day.date)), {
                     sheet = null
@@ -229,7 +229,7 @@ private fun Hero(event: Event, onRename: (String) -> Unit) {
     CoverCard(
         event.cover, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).fillMaxWidth().height(340.dp).clip(RoundedCornerShape(18.dp)), heroShade,
     ) {
-        Text(PhotoText.range(event.startAt, event.endAt), style = Sb.type.text, color = Tw.zinc200)
+        Text(PhotoText.range(event.startAt, event.endAt), style = Sb.type.text, color = tw.zinc200)
         BasicTextField(
             draft ?: title, { draft = it.take(120) },
             Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics { contentDescription = t("photos.eventName") }.onFocusChanged {
@@ -250,7 +250,7 @@ private fun Hero(event: Event, onRename: (String) -> Unit) {
                 ) { field() }
             },
         )
-        Text(event.places.joinToString(", "), style = Sb.type.text.copy(fontSize = 15.2.sp), color = Tw.zinc200)
+        Text(event.places.joinToString(", "), style = Sb.type.text.copy(fontSize = 15.2.sp), color = tw.zinc200)
     }
 }
 
@@ -261,7 +261,7 @@ private fun Suggestion(event: Event, onDismissed: () -> Unit) {
         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Sb.colors.surface).padding(12.dp),
         Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(t("photos.belongsTogether"), Modifier.weight(1f).widthIn(min = 180.dp), style = Sb.type.text, color = Tw.zinc300)
+        Text(t("photos.belongsTogether"), Modifier.weight(1f).widthIn(min = 180.dp), style = Sb.type.text, color = tw.zinc300)
         ActionButton(t("photos.keepEvent"), { answer.keep(PhotoText.title(event)) }, tone = Tone.Primary, icon = Lucide.Check)
         ActionButton(t("photos.noEvent"), {
             answer.dismiss()
@@ -276,6 +276,6 @@ private fun People(people: List<PersonRef>, onPick: (String) -> Unit) = FlowRow(
         Modifier.heightIn(min = 44.dp).tap(scale = 1f) { onPick(person.name.orEmpty()) }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         FaceAvatar(person.faceId, person.name, 36.dp)
-        Text(person.name.orEmpty(), style = Sb.type.text, color = Color.White)
+        Text(person.name.orEmpty(), style = Sb.type.text, color = tw.white)
     }
 }

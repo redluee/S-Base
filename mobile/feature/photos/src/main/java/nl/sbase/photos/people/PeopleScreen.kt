@@ -1,5 +1,6 @@
 package nl.sbase.photos.people
 
+import nl.sbase.photos.tw
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -120,7 +120,7 @@ private fun PersonCard(person: Person, modifier: Modifier, onOpen: () -> Unit) =
 ) {
     Box(Modifier.widthIn(max = 112.dp).fillMaxWidth().aspectRatio(1f).clip(CircleShape).background(Sb.colors.raised)) {
         if (person.faceId != null) SbImage(faceUrl(person.faceId), null, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape))
+        Box(Modifier.fillMaxSize().border(1.dp, tw.white.copy(alpha = 0.1f), CircleShape))
     }
     Text(person.name ?: t("photos.people.who"), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
     Text(PhotoText.count(person.count), style = Sb.type.small, color = Sb.colors.muted, maxLines = 1)

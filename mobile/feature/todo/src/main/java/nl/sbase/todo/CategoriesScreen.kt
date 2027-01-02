@@ -213,7 +213,7 @@ private fun CategoryList(data: TodoSnapshot, actions: TodoActions, onView: (Mana
         Text(t("todo.manage.newCategory"), style = Sb.type.text.copy(fontSize = 15.sp), color = Sb.colors.muted)
     }
     if (shown.size > 1) Text(
-        t("todo.manage.reorderHint"), Modifier.fillMaxWidth().padding(horizontal = 4.dp), style = Sb.type.small, color = Sb.colors.muted.copy(alpha = 0.8f), textAlign = TextAlign.Center,
+        t("todo.manage.reorderHint"), Modifier.fillMaxWidth().padding(horizontal = 4.dp), style = Sb.type.small, color = if (Sb.colors.isLight) Sb.colors.muted else Sb.colors.muted.copy(alpha = 0.8f), textAlign = TextAlign.Center,
     )
 }
 

@@ -138,7 +138,7 @@ class ScreensTest {
         rule.onNodeWithText("Verzameling").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Films")
         rule.waitForIdle()
-        rule.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/lists-new.png")
+        rule.onAllNodes(isRoot()).onLast().captureRoboImage(nl.sbase.testkit.shotPath("lists-new"))
         rule.onNodeWithText("Maak lijstje").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("0 open, 0 klaar").fetchSemanticsNodes().isNotEmpty() }
     }

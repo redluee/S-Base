@@ -129,7 +129,7 @@ private fun TodoHeader(board: TodoBoard) = Row(
     }
     Box(GlanceModifier.size(48.dp).clickable(open("/todo?add=1")), contentAlignment = Alignment.Center) {
         Box(GlanceModifier.size(36.dp).background(colors.raised).cornerRadius(18.dp), contentAlignment = Alignment.Center) {
-            Image(ImageProvider(R.drawable.ic_add), t("todo.add"), GlanceModifier.size(20.dp))
+            Image(ImageProvider(R.drawable.ic_add), t("todo.add"), GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(ColorProvider(accent("todo"))))
         }
     }
 }
@@ -153,14 +153,14 @@ private fun TaskLine(row: TodoRow, wide: Boolean) = Row(
     }
     if (row.flagged && wide) Image(
         ImageProvider(R.drawable.ic_widget_flag), t("todo.row.flagged"), GlanceModifier.padding(start = 6.dp).size(20.dp, 14.dp),
-        colorFilter = ColorFilter.tint(ColorProvider(colors.accent)),
+        colorFilter = ColorFilter.tint(ColorProvider(accent("todo"))),
     )
 }
 
 private val DueTone.color: Color
     get() = when (this) {
         DueTone.Overdue -> colors.danger
-        DueTone.Today -> colors.accent
+        DueTone.Today -> accent("todo")
         DueTone.Soon -> colors.text
         DueTone.Later -> colors.muted
     }

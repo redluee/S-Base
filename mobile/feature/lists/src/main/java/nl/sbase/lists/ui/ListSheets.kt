@@ -1,5 +1,6 @@
 package nl.sbase.lists.ui
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -186,7 +187,7 @@ private fun MainButton(text: String, color: Color, enabled: Boolean, onClick: ()
     Modifier.padding(top = 12.dp).outset(start = 4.dp, end = 4.dp).fillMaxWidth().tap(enabled = enabled, shape = CircleShape, onTap = onClick).graphicsLayer { alpha = if (enabled) 1f else 0.3f }
         .background(color, CircleShape).heightIn(min = 44.dp),
     contentAlignment = Alignment.Center,
-) { Text(text, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Tw.zinc950) }
+) { Text(text, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Accents.inkOn(color)) }
 
 /** Without [onPick] it only tells what the list is; the style cannot change afterwards. */
 @Composable
@@ -230,7 +231,7 @@ private fun Appearance(color: String, icon: String, onColor: (String) -> Unit, o
                     Box(Modifier.pressable(source, 0.9f).size(28.dp).background(tone, CircleShape), contentAlignment = Alignment.Center) {
                         if (name == color) {
                             Box(Modifier.requiredSize(36.dp).border(2.dp, ring, CircleShape))
-                            Icon(BoldCheck, null, Modifier.size(14.dp), tint = Tw.zinc950)
+                            Icon(BoldCheck, null, Modifier.size(14.dp), tint = Accents.inkOn(tone))
                         }
                     }
                 }

@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,7 +64,6 @@ import nl.sbase.core.ui.HairLine
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
@@ -91,7 +89,7 @@ fun EventList(onPick: (Event) -> Unit, modifier: Modifier = Modifier, without: S
     val shown = events.filter { it.id != without }
     LazyColumn(modifier.fillMaxWidth()) {
         if (header != null) item("header") { header() }
-        if (shown.isEmpty() && more == null) item("none") { Text(t("photos.noEvents"), Modifier.padding(vertical = 12.dp), style = Sb.type.text, color = Tw.zinc400) }
+        if (shown.isEmpty() && more == null) item("none") { Text(t("photos.noEvents"), Modifier.padding(vertical = 12.dp), style = Sb.type.text, color = tw.zinc400) }
         items(shown, { it.id }) { event -> PickRow(PhotoText.title(event), PhotoText.range(event.startAt, event.endAt), 56.dp) { onPick(event) } }
         if (more != null) item("more") { LaunchedEffect(events.size) { more() } }
     }
@@ -101,8 +99,8 @@ fun EventList(onPick: (Event) -> Unit, modifier: Modifier = Modifier, without: S
 private fun PickRow(title: String, detail: String, height: Dp, onTap: () -> Unit) = Column(Modifier.fillMaxWidth()) {
     HairLine()
     Column(Modifier.fillMaxWidth().heightIn(min = height).tap(shape = RectangleShape, scale = 1f, onTap = onTap).padding(vertical = 8.dp), Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-        Text(title, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (detail.isNotEmpty()) Text(detail, style = Sb.type.small, color = Tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = tw.white, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (detail.isNotEmpty()) Text(detail, style = Sb.type.small, color = tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -121,7 +119,7 @@ fun MoveSheet(assets: List<Asset>, photos: PhotoActions, onClose: () -> Unit, on
         EventList({ event -> finish { photos.move(assets, event.id) } }) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 SbField(
-                    title, { title = it.take(120) }, t("photos.newEventName"), Modifier.weight(1f), placeholder = t("photos.newEventName"), showLabel = false, fill = Color.Black,
+                    title, { title = it.take(120) }, t("photos.newEventName"), Modifier.weight(1f), placeholder = t("photos.newEventName"), showLabel = false, fill = tw.black,
                     keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), actions = KeyboardActions(onDone = { make() }),
                 )
                 ActionButton(t("photos.create"), ::make, tone = Tone.Primary, enabled = title.isNotBlank())
@@ -187,7 +185,7 @@ fun SelectionBar(selection: Selection, photos: PhotoActions, modifier: Modifier 
     }
     val shape = RoundedCornerShape(18.dp)
     FlowRow(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp).widthIn(max = 448.dp).fillMaxWidth().clip(shape).background(Sb.colors.surface).border(1.dp, Color.White.copy(alpha = 0.15f), shape)
+        modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp).widthIn(max = 448.dp).fillMaxWidth().clip(shape).background(Sb.colors.surface).border(1.dp, tw.white.copy(alpha = 0.15f), shape)
             .pointerInput(Unit) { detectTapGestures { } }.padding(4.dp).semantics { contentDescription = t("photos.selectionActions") },
         Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(4.dp),
     ) {
@@ -195,7 +193,7 @@ fun SelectionBar(selection: Selection, photos: PhotoActions, modifier: Modifier 
         Box(Modifier.height(44.dp).padding(end = 8.dp), Alignment.Center) {
             Text(
                 t("photos.selectedCount", "count" to assets.size), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Color.White, maxLines = 1,
+                style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = tw.white, maxLines = 1,
             )
         }
         val allFavorite = assets.isNotEmpty() && assets.all { it.favorite }
@@ -215,4 +213,4 @@ fun SelectionBar(selection: Selection, photos: PhotoActions, modifier: Modifier 
 }
 
 @Composable
-private fun BarButton(icon: ImageVector, label: String, onTap: () -> Unit) = SbIconButton(icon, label, onTap, tint = Color.White, size = 44.dp, iconSize = 20.dp)
+private fun BarButton(icon: ImageVector, label: String, onTap: () -> Unit) = SbIconButton(icon, label, onTap, tint = tw.white, size = 44.dp, iconSize = 20.dp)

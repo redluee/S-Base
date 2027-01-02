@@ -46,6 +46,7 @@ import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.workout.BodyChart
 import nl.sbase.workout.Measurement
 import nl.sbase.workout.number
+import nl.sbase.core.ui.Tw
 
 private const val WIDE = 600f
 private const val HIGH = 240f
@@ -96,7 +97,7 @@ fun BodyLines(chart: BodyChart, rows: List<Measurement>, colors: List<Color>) {
         fun y(value: Double) = (HIGH - EDGE - ((value - range.start) / (range.endInclusive - range.start)).toFloat() * (HIGH - EDGE * 2)) * unit
         fun x(index: Int) = (EDGE + index.toFloat() / rows.lastIndex.coerceAtLeast(1) * (WIDE - EDGE * 2)) * unit
         listOf(range.endInclusive, (range.endInclusive + range.start) / 2, range.start).forEachIndexed { index, value ->
-            drawLine(Color.White.copy(alpha = if (index == 2) 0.15f else 0.08f), Offset(EDGE * unit, y(value)), Offset((WIDE - EDGE) * unit, y(value)), 1.dp.toPx(), pathEffect = dash.takeIf { index < 2 })
+            drawLine(Tw.white.copy(alpha = if (index == 2) 0.15f else 0.08f), Offset(EDGE * unit, y(value)), Offset((WIDE - EDGE) * unit, y(value)), 1.dp.toPx(), pathEffect = dash.takeIf { index < 2 })
             val words = measurer.measure(number(value, 1), label)
             drawText(words, topLeft = Offset((EDGE - 8) * unit - words.size.width, y(value) - words.size.height / 2))
         }
@@ -117,7 +118,7 @@ fun BodyLines(chart: BodyChart, rows: List<Measurement>, colors: List<Color>) {
             values.forEachIndexed { index, value ->
                 if (value == null) return@forEachIndexed
                 val grown = if (index == last) seen else 0f
-                drawCircle(Color.Black, (5.25f + 1.5f * grown) * unit, Offset(x(index), y(value)))
+                drawCircle(Tw.black, (5.25f + 1.5f * grown) * unit, Offset(x(index), y(value)))
                 drawCircle(colors[line], (3.75f + 1.5f * grown) * unit, Offset(x(index), y(value)))
             }
         }
@@ -128,7 +129,7 @@ fun BodyLines(chart: BodyChart, rows: List<Measurement>, colors: List<Color>) {
             val at = Offset((x(last) - box.width / 2).coerceIn(0f, size.width - box.width), y(highest) - box.height - 8.dp.toPx())
             val round = CornerRadius(6.dp.toPx())
             drawRoundRect(card, at, box, round, alpha = seen)
-            drawRoundRect(Color.White.copy(alpha = 0.15f), at, box, round, Stroke(1.dp.toPx()), alpha = seen)
+            drawRoundRect(Tw.white.copy(alpha = 0.15f), at, box, round, Stroke(1.dp.toPx()), alpha = seen)
             drawText(words, topLeft = at + Offset(8.dp.toPx(), 5.dp.toPx()), alpha = seen)
         }
     }

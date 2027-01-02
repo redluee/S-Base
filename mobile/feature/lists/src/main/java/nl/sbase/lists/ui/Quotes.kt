@@ -1,5 +1,8 @@
 package nl.sbase.lists.ui
 
+import nl.sbase.core.ui.SystemIcons
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.SbTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -157,7 +160,13 @@ private val STEP = 48.dp
 
 /** One quote at a time on a black page. Swiping goes on for ever. `collection/quote-reader.tsx` */
 @Composable
-internal fun QuoteReader(reading: Reading, onClose: () -> Unit, onEdit: (String) -> Unit) {
+internal fun QuoteReader(reading: Reading, onClose: () -> Unit, onEdit: (String) -> Unit) = SbTheme(SignalDark) {
+    SystemIcons(onLight = false)
+    DarkReader(reading, onClose, onEdit)
+}
+
+@Composable
+private fun DarkReader(reading: Reading, onClose: () -> Unit, onEdit: (String) -> Unit) {
     val here = LocalHere.current
     val core = LocalCore.current
     val context = LocalContext.current
@@ -171,7 +180,7 @@ internal fun QuoteReader(reading: Reading, onClose: () -> Unit, onEdit: (String)
     if (quotes.isEmpty()) return LaunchedEffect(Unit) { onClose() }
     val at = quotes.indexOfFirst { it.id == current }.coerceAtLeast(0)
     val quote = quotes[at]
-    val color = here.index.list(quote.listId)?.tone ?: Sb.colors.accent
+    val color = here.index.list(quote.listId)?.let { ListLook.color(it.color, light = false) } ?: Sb.colors.accent
     val step by rememberUpdatedState { by: Int ->
         haptics.tick()
         current = quotes[(at + by + quotes.size) % quotes.size].id

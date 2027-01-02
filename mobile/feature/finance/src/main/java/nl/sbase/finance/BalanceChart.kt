@@ -268,7 +268,7 @@ private fun DayCard(date: LocalDate, balance: Long, rows: List<Transaction>?, mo
                         Text(row.name.ifBlank { row.description }, Modifier.weight(1f), style = small, color = FinColors.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             Money.signed(row.amountCents), style = small.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                            color = if (row.amountCents > 0) Sb.colors.accent else FinColors.soft, maxLines = 1,
+                            color = if (row.amountCents > 0) FinColors.income else FinColors.soft, maxLines = 1,
                         )
                     }
                     if (rows.size > 3) Text(t("finance.overview.more", "count" to rows.size - 3), style = small, color = Sb.colors.muted)

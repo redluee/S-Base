@@ -1,5 +1,9 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.TwScale
+import nl.sbase.core.ui.TwDark
+import nl.sbase.core.ui.SbTheme
+import nl.sbase.core.ui.Look
 import nl.sbase.core.ui.Popover
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -78,6 +82,9 @@ import nl.sbase.core.ui.tap
 import nl.sbase.dashboard.CoverStore
 import nl.sbase.dashboard.Signal
 
+/** Tailwind in the theme around the caller, which over the photo is dark in the light theme as well. */
+private val tw: TwScale @Composable get() = if (Sb.colors.isLight) Tw else TwDark
+
 internal val HEADER = 80.dp
 private val CONTROL = 44.dp
 
@@ -100,15 +107,15 @@ internal fun TopRow(account: Account, hasTiles: Boolean, editing: Boolean, cover
                 }
                 CoverMenu(covers)
                 Box {
-                    val color = if (account.isImpersonated) Tw.amber500 else Sb.colors.accent
+                    val color = if (account.isImpersonated) tw.amber500 else Sb.colors.accent
                     RoundControl(t("common.accountMenu", "username" to account.username), { menu = true }) {
                         Box(
                             Modifier.size(24.dp).background(color.copy(alpha = if (account.isImpersonated) 0.15f else 0.1f), CircleShape)
                                 .border(1.dp, color.copy(alpha = if (account.isImpersonated) 0.4f else 0.2f), CircleShape),
                             Alignment.Center,
-                        ) { Icon(Lucide.User, null, Modifier.size(14.dp), tint = if (account.isImpersonated) Tw.amber400 else color) }
+                        ) { Icon(Lucide.User, null, Modifier.size(14.dp), tint = if (account.isImpersonated) tw.amber400 else color) }
                     }
-                    if (menu) AccountMenu(account) { menu = false }
+                    if (menu) SbTheme { AccountMenu(account) { menu = false } }
                 }
             }
         }
@@ -117,7 +124,7 @@ internal fun TopRow(account: Account, hasTiles: Boolean, editing: Boolean, cover
 
 @Composable
 internal fun RoundButton(icon: ImageVector, label: String, on: Boolean = false, onClick: () -> Unit) {
-    val ink by animateColorAsState(if (on) Sb.colors.accent else Tw.zinc300, tween(150, easing = Motion.InOut), label = "control")
+    val ink by animateColorAsState(if (on) Sb.colors.accent else tw.zinc300, tween(150, easing = Motion.InOut), label = "control")
     RoundControl(label, onClick, on) { Icon(icon, null, Modifier.size(18.dp), tint = ink) }
 }
 
@@ -125,8 +132,9 @@ internal fun RoundButton(icon: ImageVector, label: String, on: Boolean = false, 
 @Composable
 private fun RoundControl(label: String, onClick: () -> Unit, on: Boolean = false, content: @Composable () -> Unit) {
     val edge by animateColorAsState(if (on) Sb.colors.accent else Sb.colors.line, tween(150, easing = Motion.InOut), label = "controlEdge")
+    val zinc900 = tw.zinc900
     Box(
-        Modifier.size(CONTROL).tap(shape = CircleShape, scale = 1f, onTap = onClick).background(Tw.zinc900).border(1.dp, edge, CircleShape)
+        Modifier.size(CONTROL).tap(shape = CircleShape, scale = 1f, onTap = onClick).background(zinc900).border(1.dp, edge, CircleShape)
             .semantics {
                 contentDescription = label
                 if (on) stateDescription = t("dashboard.layout.hint")
@@ -141,7 +149,7 @@ private fun RoundSyncHint() = Box(
     Modifier.layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = CONTROL.roundToPx(), maxHeight = CONTROL.roundToPx()))
         layout(if (placeable.width > 0) placeable.width + 8.dp.roundToPx() else 0, placeable.height) { placeable.place(0, 0) }
-    }.background(Tw.zinc900, CircleShape).border(1.dp, Sb.colors.line, CircleShape),
+    }.background(tw.zinc900, CircleShape).border(1.dp, Sb.colors.line, CircleShape),
 ) { SyncHint() }
 
 /** `components/user-menu.tsx`, with the pages that only the app has. */
@@ -193,7 +201,9 @@ private fun MenuRow(icon: ImageVector, text: String, color: Color, onClick: () -
 /** The sign of S-Base, from `frontend/public/logo.svg`. */
 @Composable
 private fun Logo() {
-    val color = Color(0xFF00BFA5)
+    val dark = !Sb.colors.isLight
+    // On the photo in the light theme the sign is that of the dark theme.
+    val color = if (!dark || !Look.isLight) Look.mark() else if (Look.APP in Look.appearance.accents) Look.accent(null, false) else Color(0xFF00BFA5)
     Canvas(Modifier.size(48.dp, 18.dp).semantics { contentDescription = "S-Base" }) {
         val unit = size.width / 256f
         val y = size.height / 2
@@ -207,7 +217,7 @@ private fun Logo() {
 @Composable
 internal fun Greeting(arrival: Arrival, greeting: String, date: String, width: Dp, room: Dp, bottom: Dp, signals: @Composable () -> Unit) =
     Column(Modifier.heightIn(min = room).fillMaxWidth().padding(bottom = bottom), Arrangement.Bottom) {
-        Text(date, Modifier.arrives(arrival, Entrance.Heading, 0), style = Sb.type.text.copy(fontWeight = FontWeight.Medium, lineHeight = 20.sp), color = Tw.zinc200)
+        Text(date, Modifier.arrives(arrival, Entrance.Heading, 0), style = Sb.type.text.copy(fontWeight = FontWeight.Medium, lineHeight = 20.sp), color = tw.zinc200)
         val size = (width.value * 0.055f).coerceIn(34f, 60f)
         Text(
             greeting, Modifier.padding(top = 6.dp, bottom = 16.dp).trimmed(size.sp).arrives(arrival, Entrance.Heading, 40).semantics { heading() },
@@ -243,11 +253,11 @@ internal fun Signals(signals: List<Signal>, modifier: Modifier, edge: Dp, onOpen
             var bounds by remember { mutableStateOf(Rect.Zero) }
             Row(
                 Modifier.onGloballyPositioned { bounds = it.boundsInWindow() }.clip(CircleShape).clickable(null, null, role = Role.Button) { onOpen(signal.module, bounds) }
-                    .background(Color.Black.copy(alpha = 0.65f)).border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape)
+                    .background(tw.black.copy(alpha = 0.65f)).border(1.dp, tw.white.copy(alpha = 0.15f), CircleShape)
                     .heightIn(min = 44.dp).padding(start = 14.dp, end = 16.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
-                Icon(module.icon, null, Modifier.size(16.dp), tint = if (signal.urgent) Sb.colors.danger else module.color)
+                Icon(module.icon, null, Modifier.size(16.dp), tint = if (signal.urgent) Sb.colors.danger else Look.identity(module.id, Sb.colors.isLight))
                 Text(signal.text, style = Sb.type.label.copy(letterSpacing = 0.em), maxLines = 1)
             }
         }

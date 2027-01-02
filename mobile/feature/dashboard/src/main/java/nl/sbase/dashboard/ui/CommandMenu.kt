@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.ModuleBadge
 import nl.sbase.core.ui.Squircle
 import androidx.compose.foundation.background
@@ -85,8 +86,9 @@ internal fun CommandMenu(modules: List<AppModule>, onClose: () -> Unit, onOpen: 
     val list = rememberLazyListState()
     val name = t("dashboard.search.open")
     LaunchedEffect(query) { list.scrollToItem(0) }
+    val veil = if (Sb.colors.isLight) Sb.colors.backdrop else Color.Black.copy(alpha = 0.8f)
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
-        Box(Modifier.fillMaxSize().enter(Entrance(200, Motion.Out)).background(Color.Black.copy(alpha = 0.8f)).pointerInput(Unit) { detectTapGestures { onClose() } })
+        Box(Modifier.fillMaxSize().enter(Entrance(200, Motion.Out)).background(veil).pointerInput(Unit) { detectTapGestures { onClose() } })
         val shape = RoundedCornerShape(18.dp)
         val pick: (Command) -> Unit = {
             onClose()
@@ -151,7 +153,7 @@ private fun CommandRow(command: Command, first: Boolean, onClick: () -> Unit) {
     ) {
         val module = command.module
         if (module != null) ModuleBadge(module, size = 32.dp)
-        else Box(Modifier.size(32.dp).background(Color.White.copy(alpha = 0.1f), Squircle(12.8.dp)), Alignment.Center) {
+        else Box(Modifier.size(32.dp).background(Tw.white.copy(alpha = 0.1f), Squircle(12.8.dp)), Alignment.Center) {
             Icon(if (command.href == "/sync") Lucide.RefreshCw else Lucide.Settings, null, Modifier.size(16.dp), tint = Sb.colors.text)
         }
         Column(Modifier.weight(1f)) {

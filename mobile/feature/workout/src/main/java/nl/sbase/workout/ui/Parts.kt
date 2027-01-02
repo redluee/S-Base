@@ -71,9 +71,9 @@ internal val CardShape = RoundedCornerShape(28.dp)
 internal val BoxShape = RoundedCornerShape(16.dp)
 
 /** `bg-white/[0.06]`, and the ring of the same strength. */
-internal val Soft = Color.White.copy(alpha = 0.06f)
-internal val Softer = Color.White.copy(alpha = 0.04f)
-internal val SoftLine = Color.White.copy(alpha = 0.1f)
+internal val Soft: Color get() = Tw.white.copy(alpha = 0.06f)
+internal val Softer: Color get() = Tw.white.copy(alpha = 0.04f)
+internal val SoftLine: Color get() = Tw.white.copy(alpha = 0.1f)
 
 /** A Tailwind text size with its own line height. */
 @Composable
@@ -146,7 +146,7 @@ internal fun PillButton(
     label: String? = null,
 ) {
     val color = ink ?: when (kind) {
-        PillKind.Brand -> Tw.zinc900
+        PillKind.Brand -> Sb.colors.onAccent
         PillKind.Danger, PillKind.DangerOutline -> Sb.colors.danger
         PillKind.Soft -> Sb.colors.accent
         else -> Sb.colors.text

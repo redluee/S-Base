@@ -169,7 +169,7 @@ internal fun StepNumber(number: Int, size: Dp, modifier: Modifier = Modifier) {
 private fun IngredientTable(ingredients: List<RecipeIngredient>, modifier: Modifier) {
     val shape = RoundedCornerShape(Sb.colors.cardRadius)
     Column(modifier.fillMaxWidth().clip(shape).border(1.dp, Sb.colors.line, shape)) {
-        TableRow(Modifier.background(Sb.colors.accent.copy(alpha = 0.2f)), t("Ingredients"), t("Quantity"), t("Unit"), Color.White, Color.White)
+        TableRow(Modifier.background(Sb.colors.accent.copy(alpha = 0.2f)), t("Ingredients"), t("Quantity"), t("Unit"), Sb.colors.text, Sb.colors.text)
         Box(Modifier.fillMaxWidth().height(1.dp).background(Sb.colors.accent))
         ingredients.forEachIndexed { index, ingredient ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Sb.colors.line.copy(alpha = 0.05f)))

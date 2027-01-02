@@ -1,5 +1,9 @@
 package nl.sbase.todo
 
+import nl.sbase.core.ui.hex
+import nl.sbase.core.ui.Look
+import nl.sbase.core.ui.Accents
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -34,7 +38,13 @@ val TodoPalette = linkedMapOf(
 
 private val Uncategorised = Color(0xFF00E3A4)
 
-fun todoColor(name: String?): Color = TodoPalette[name] ?: Uncategorised
+private val onLight by lazy { (TodoPalette.values + Uncategorised).associateWith { hex(Accents.readable("#%06x".format(it.toArgb() and 0xFFFFFF), true)) } }
+
+/** The stored colour, darkened in the light theme so that it can be read as text, as `readableColor` of the web. */
+fun todoColor(name: String?): Color {
+    val stored = TodoPalette[name] ?: Uncategorised
+    return if (Look.isLight) onLight.getValue(stored) else stored
+}
 
 fun taskColor(task: TodoTask, categories: List<TodoCategory>): Color =
     todoColor(categories.firstOrNull { it.id == task.categoryId }?.color)

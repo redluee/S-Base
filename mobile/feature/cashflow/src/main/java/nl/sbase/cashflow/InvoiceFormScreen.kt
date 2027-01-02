@@ -222,7 +222,7 @@ private fun SaveBar(total: Double, hasVat: Boolean, isDraft: Boolean, onSave: ()
     @Composable
     fun total() {
         Hint(label)
-        Text(euro(total), style = figures(18).copy(lineHeight = 1.25.em), color = STRONG, maxLines = 1, softWrap = false)
+        Text(euro(total), style = figures(18).copy(lineHeight = 1.25.em), color = FinColors.strong, maxLines = 1, softWrap = false)
     }
 
     @Composable
@@ -232,8 +232,9 @@ private fun SaveBar(total: Double, hasVat: Boolean, isDraft: Boolean, onSave: ()
     }
 
     val edge = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val shade = Color.Black.copy(alpha = if (Sb.colors.isLight) 0.4f else 1f)
     Column(
-        Modifier.fillMaxWidth().shadow(16.dp, edge, clip = false, ambientColor = Color.Black, spotColor = Color.Black).background(FinColors.glass, edge)
+        Modifier.fillMaxWidth().shadow(16.dp, edge, clip = false, ambientColor = shade, spotColor = shade).background(FinColors.glass, edge)
             .imePadding().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

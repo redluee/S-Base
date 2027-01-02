@@ -93,7 +93,7 @@ internal fun AddButton(anchor: OriginAnchor, enabled: Boolean, onClick: () -> Un
             Alignment.Center,
         ) {
             Box(Modifier.size(28.dp).pressable(source, 0.95f).anchor(anchor).background(Sb.colors.accent, CircleShape), Alignment.Center) {
-                val ink = Tw.zinc950
+                val ink = Sb.colors.onAccent
                 Canvas(Modifier.size(16.dp)) {
                     val arm = size.width * 7 / 24
                     val stroke = size.width * 2.5f / 24
@@ -136,7 +136,7 @@ private fun VisibilityRow(choice: Visibility, chosen: Boolean, color: Color, onC
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (pressed) Color.White.copy(alpha = 0.07f) else Color.Transparent)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (pressed) Tw.white.copy(alpha = 0.07f) else Color.Transparent)
             .clickable(source, null, role = Role.RadioButton, onClick = onClick).semantics { selected = chosen }.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 4.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {

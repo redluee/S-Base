@@ -1,5 +1,11 @@
 package nl.sbase.photos
 
+import nl.sbase.core.ui.TwScale
+import nl.sbase.core.ui.TwLight
+import nl.sbase.core.ui.TwDark
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.SbTheme
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -67,9 +73,11 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbModal
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.tap
+
+/** The Tailwind scale of the palette around the caller, so that what stays dark, such as the viewer or a cover, is dark all over. */
+internal val tw: TwScale @Composable @ReadOnlyComposable get() = if (Sb.colors.isLight) TwLight else TwDark
 
 /** `shared/icon-button.tsx`: the buttons of this module, which are not those of the other modules. */
 enum class Tone { Primary, Neutral, Outline, Danger }
@@ -82,18 +90,18 @@ fun ActionButton(
     val pressed by source.collectIsPressedAsState()
     val shape = RoundedCornerShape(10.dp)
     val ink = when (tone) {
-        Tone.Primary -> Tw.zinc950
+        Tone.Primary -> Sb.colors.onAccent
         Tone.Danger -> Sb.colors.danger
-        else -> Color.White
+        else -> tw.white
     }
     val fill = when (tone) {
         Tone.Primary -> Sb.colors.accent
-        Tone.Neutral -> if (pressed) Tw.zinc700 else Sb.colors.raised
-        Tone.Outline -> Color.White.copy(alpha = if (pressed) 0.1f else 0f)
+        Tone.Neutral -> if (pressed) tw.zinc700 else Sb.colors.raised
+        Tone.Outline -> tw.white.copy(alpha = if (pressed) 0.1f else 0f)
         Tone.Danger -> Sb.colors.danger.copy(alpha = if (pressed) 0.1f else 0f)
     }
     val edge = when (tone) {
-        Tone.Outline -> Color.White.copy(alpha = 0.2f)
+        Tone.Outline -> tw.white.copy(alpha = 0.2f)
         Tone.Danger -> Sb.colors.danger.copy(alpha = 0.5f)
         else -> Color.Transparent
     }
@@ -111,7 +119,7 @@ fun ActionButton(
 
 /** An underlined link with a touch area of 44dp. */
 @Composable
-fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Color.White) = Box(
+fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = tw.white) = Box(
     modifier.heightIn(min = 44.dp).tap(shape = RoundedCornerShape(4.dp), scale = 1f, role = Role.Button, onTap = onClick), Alignment.CenterStart,
 ) { Text(text, style = Sb.type.text, color = color, textDecoration = TextDecoration.Underline) }
 
@@ -124,11 +132,11 @@ fun PhotoDialog(onClose: () -> Unit, title: String, scrolls: Boolean = true, uns
         val shape = RoundedCornerShape(18.dp)
         val limit = LocalConfiguration.current.screenHeightDp.dp * 0.85f
         Column(
-            Modifier.widthIn(max = 512.dp).fillMaxWidth().heightIn(max = limit).clip(shape).background(Sb.colors.surface).border(1.dp, Color.White.copy(alpha = 0.1f), shape).padding(16.dp),
+            Modifier.widthIn(max = 512.dp).fillMaxWidth().heightIn(max = limit).clip(shape).background(Sb.colors.surface).border(1.dp, tw.white.copy(alpha = 0.1f), shape).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f).semantics { heading() }, style = Sb.type.heading, color = Color.White)
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = Sb.type.heading, color = tw.white)
                 SbIconButton(Lucide.X, t("photos.close"), ::leave, size = 44.dp, iconSize = 20.dp)
             }
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)) { content(onClose) }
@@ -138,7 +146,7 @@ fun PhotoDialog(onClose: () -> Unit, title: String, scrolls: Boolean = true, uns
 
 /** `shared/states.tsx` */
 @Composable
-fun Loading(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().padding(vertical = 40.dp), Alignment.Center) { Spinner(24.dp, Tw.zinc400) }
+fun Loading(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().padding(vertical = 40.dp), Alignment.Center) { Spinner(24.dp, tw.zinc400) }
 
 @Composable
 fun Spinner(size: Dp, color: Color, modifier: Modifier = Modifier) {
@@ -156,17 +164,19 @@ fun LoadFailed(error: ApiException?, onRetry: () -> Unit, modifier: Modifier = M
 @Composable
 fun Nothing(title: String, modifier: Modifier = Modifier, text: String? = null, action: (@Composable () -> Unit)? = null) =
     Column(modifier.widthIn(max = 380.dp).padding(vertical = 40.dp), Arrangement.spacedBy(8.dp), Alignment.Start) {
-        Text(title, Modifier.semantics { heading() }, style = Sb.type.heading.copy(fontSize = 18.sp), color = Color.White)
-        if (text != null) Text(text, style = Sb.type.text, color = Tw.zinc400)
+        Text(title, Modifier.semantics { heading() }, style = Sb.type.heading.copy(fontSize = 18.sp), color = tw.white)
+        if (text != null) Text(text, style = Sb.type.text, color = tw.zinc400)
         if (action != null) Box(Modifier.padding(top = 8.dp)) { action() }
     }
 
 /** A photo with words over its darker lower part. */
 @Composable
-fun CoverCard(asset: Asset?, modifier: Modifier = Modifier, shade: Brush = photoShade, inset: PaddingValues = PaddingValues(16.dp), words: @Composable ColumnScope.() -> Unit) = Box(modifier) {
-    if (asset != null) AssetImage(asset, Modifier.fillMaxSize(), "screen") else Box(Modifier.fillMaxSize().background(Sb.colors.raised))
-    Box(Modifier.fillMaxSize().background(shade))
-    Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(inset), content = words)
+fun CoverCard(asset: Asset?, modifier: Modifier = Modifier, shade: Brush = photoShade, inset: PaddingValues = PaddingValues(16.dp), words: @Composable ColumnScope.() -> Unit) = SbTheme(SignalDark) {
+    Box(modifier) {
+        if (asset != null) AssetImage(asset, Modifier.fillMaxSize(), "screen") else Box(Modifier.fillMaxSize().background(Sb.colors.raised))
+        Box(Modifier.fillMaxSize().background(shade))
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(inset), content = words)
+    }
 }
 
 /** The same icon with its shape filled, which Lucide has no icons for. */
@@ -192,7 +202,7 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier) = Text(text, mod
 /** A round choice with an edge. */
 @Composable
 fun OutlinePill(text: String, onTap: () -> Unit, chosen: Boolean = false) = Box(
-    Modifier.heightIn(min = 44.dp).clip(CircleShape).background(if (chosen) Sb.colors.raised else Color.Transparent).border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape)
+    Modifier.heightIn(min = 44.dp).clip(CircleShape).background(if (chosen) Sb.colors.raised else Color.Transparent).border(1.dp, tw.white.copy(alpha = 0.1f), CircleShape)
         .tap(shape = CircleShape, scale = 1f, onTap = onTap).semantics { selected = chosen }.padding(horizontal = 16.dp),
     Alignment.Center,
 ) { Text(text, style = Sb.type.text) }

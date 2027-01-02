@@ -125,7 +125,7 @@ private fun LowBoard(board: SportBoard, wide: Boolean) = Row(
     Spacer(GlanceModifier.width(8.dp))
     Box(GlanceModifier.size(48.dp).clickable(tap(board)), contentAlignment = Alignment.Center) {
         Box(
-            GlanceModifier.size(40.dp).background(if (board.done) colors.accent else colors.raised).cornerRadius(20.dp),
+            GlanceModifier.size(40.dp).background(if (board.done) accent("workout") else colors.raised).cornerRadius(20.dp),
             contentAlignment = Alignment.Center,
         ) { SportIcon(board, describe(board)) }
     }
@@ -138,7 +138,7 @@ private fun HighBoard(board: SportBoard) = Column(
     Marks(board, GlanceModifier.fillMaxWidth(), 14.dp, letters = true)
     Spacer(GlanceModifier.height(10.dp))
     Row(
-        GlanceModifier.fillMaxWidth().height(48.dp).background(if (board.done) colors.accent else colors.raised)
+        GlanceModifier.fillMaxWidth().height(48.dp).background(if (board.done) accent("workout") else colors.raised)
             .cornerRadius(colors.controlRadius).clickable(tap(board)).padding(horizontal = 8.dp)
             .semantics { contentDescription = describe(board) },
         verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally,
@@ -197,4 +197,4 @@ private val DayMark.picture
     }
 
 private val DayMark.color
-    get() = if (kind == DayKind.Rest) colors.subtle else Modules.byId("workout")?.color ?: colors.accent
+    get() = if (kind == DayKind.Rest) colors.subtle else Modules.byId("workout")?.color ?: accent("workout")

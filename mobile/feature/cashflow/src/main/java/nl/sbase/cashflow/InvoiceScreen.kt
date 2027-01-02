@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.icons.Bell
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
@@ -108,7 +109,7 @@ internal fun PageHead(title: String, subtitle: String?, modifier: Modifier = Mod
     modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, Modifier.semantics { heading() }, style = Sb.type.display.copy(fontFeatureSettings = "tnum"), color = STRONG)
+        Text(title, Modifier.semantics { heading() }, style = Sb.type.display.copy(fontFeatureSettings = "tnum"), color = FinColors.strong)
         if (!subtitle.isNullOrEmpty()) Text(subtitle, style = Sb.type.text.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 1.4.em), color = Sb.colors.muted)
     }
     actions()
@@ -166,7 +167,7 @@ private fun AmountCard(invoice: Invoice, actions: InvoiceActions, edit: () -> Un
             key(invoice.status) { IconTile(Looks.status(invoice.status), Modifier.comesIn(Entrance.Popped), 48.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val style = Sb.type.text.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 1.43.em, lineBreak = LineBreak.Heading)
-                Amount(invoice.total, style = Sb.type.figure.copy(fontSize = 30.sp, lineHeight = 1.1.em, letterSpacing = (-0.02).em), color = STRONG)
+                Amount(invoice.total, style = Sb.type.figure.copy(fontSize = 30.sp, lineHeight = 1.1.em, letterSpacing = (-0.02).em), color = FinColors.strong)
                 Text(statusLine(invoice), style = style, color = if (isLate) Sb.colors.danger else Sb.colors.muted)
                 if (isLate && invoice.remindedAt != null) Text(t("cashflow.lastReminded", "date" to dateText(invoice.remindedAt, DateStyle.Long)), style = style, color = Sb.colors.muted)
             }

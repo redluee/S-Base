@@ -54,10 +54,12 @@ import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.Entrance
 import nl.sbase.core.ui.FailureState
 import nl.sbase.core.ui.FinColors
+import nl.sbase.core.ui.FinDark
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbScreen
+import nl.sbase.core.ui.SbTheme
 import nl.sbase.core.ui.Skeleton
 import nl.sbase.core.ui.currentModule
 import nl.sbase.core.ui.rememberDoc
@@ -104,7 +106,9 @@ private fun Page(film: Film, detail: Detail?, mark: Mark, refreshing: Boolean, f
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 Box(Modifier.fillMaxWidth()) {
                     FilmArt(film, Modifier.fillMaxWidth().height(340.dp), "w1280", banner = true)
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(144.dp).background(Brush.verticalGradient(listOf(Sb.colors.background.copy(alpha = 0f), Sb.colors.background))))
+                    // On a light page dark ink needs the page itself under the year, so the fade is done there.
+                    val full = if (Sb.colors.isLight) 0.6f else 1f
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(144.dp).background(Brush.verticalGradient(0f to Sb.colors.background.copy(alpha = 0f), full to Sb.colors.background)))
                     TopButtons(film, mark, actions)
                 }
                 Column(Modifier.pulledUp(56.dp).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -162,16 +166,19 @@ private fun TopButtons(film: Film, mark: Mark, actions: MovieActions) {
     val core = LocalCore.current
     val context = LocalContext.current
     val haptics = rememberHaptics()
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
-        RoundButton(t("movies.detail.share"), {
-            val year = film.year?.let { " ($it)" }.orEmpty()
-            core.files.shareText(context, "${film.title}$year\nhttps://www.imdb.com/title/${film.tconst}/")
-        }, fill = Mov.chip) { Icon(Lucide.Share2, null, Modifier.size(18.dp), tint = Sb.colors.text) }
-        if (mark.isWatched) HeartButton(t("movies.favourite.label"), mark.favourite, Mov.chip, 22.dp) { actions.submit(Changes.favourite(film, mark, !mark.favourite)) }
-        else RoundButton(t(if (mark.dismissed) "movies.detail.undismiss" else "movies.detail.dismiss"), {
-            haptics.tick()
-            actions.submit(if (mark.dismissed) Changes.undismiss(film, mark) else Changes.dismiss(film, mark))
-        }, fill = Mov.chip) { Icon(if (mark.dismissed) Glyphs.show else Glyphs.hide, null, Modifier.size(20.dp), tint = Sb.colors.text) }
+    // They lie on the picture, which stays dark.
+    SbTheme(FinDark) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
+            RoundButton(t("movies.detail.share"), {
+                val year = film.year?.let { " ($it)" }.orEmpty()
+                core.files.shareText(context, "${film.title}$year\nhttps://www.imdb.com/title/${film.tconst}/")
+            }, fill = Mov.chip) { Icon(Lucide.Share2, null, Modifier.size(18.dp), tint = Sb.colors.text) }
+            if (mark.isWatched) HeartButton(t("movies.favourite.label"), mark.favourite, Mov.chip, 22.dp) { actions.submit(Changes.favourite(film, mark, !mark.favourite)) }
+            else RoundButton(t(if (mark.dismissed) "movies.detail.undismiss" else "movies.detail.dismiss"), {
+                haptics.tick()
+                actions.submit(if (mark.dismissed) Changes.undismiss(film, mark) else Changes.dismiss(film, mark))
+            }, fill = Mov.chip) { Icon(if (mark.dismissed) Glyphs.show else Glyphs.hide, null, Modifier.size(20.dp), tint = Sb.colors.text) }
+        }
     }
 }
 

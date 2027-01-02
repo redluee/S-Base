@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -49,9 +48,12 @@ import com.composables.icons.lucide.Upload
 import com.composables.icons.lucide.Users
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.LocalNavigate
+import nl.sbase.core.ui.Look
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.SbScreen
+import nl.sbase.core.ui.ThemeChoice
 import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.tap
 
 /** The pages of the module, as in `frontend/src/app/minor/subnav.tsx`. */
@@ -70,13 +72,13 @@ private val place = ScrollState(0)
 @Composable
 private fun Subnav(current: Place) {
     val navigate = LocalNavigate.current
-    val context = LocalContext.current
+    val actions = rememberActions()
     val ink = LocalInk.current
     Column(Modifier.background(ink.background.copy(alpha = 0.6f))) {
         Row(Modifier.horizontalScroll(place).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            for (item in Place.entries) Choice(t(item.text), item == current, { navigate(item.href) }, item.icon, ink.emerald400, Tw.emerald500)
+            for (item in Place.entries) Choice(t(item.text), item == current, { navigate(item.href) }, item.icon, ink.brand)
             Box(
-                Modifier.size(44.dp).tap(shape = Control) { MinorTheme.set(context, !ink.isLight) }.border(1.dp, ink.edge, Control)
+                Modifier.size(44.dp).tap(shape = Control) { actions.submit(Look.themeChange(if (ink.isLight) ThemeChoice.Dark else ThemeChoice.Light)) }.border(1.dp, ink.edge, Control)
                     .semantics { contentDescription = t(if (ink.isLight) "Dark theme" else "Light theme") },
                 Alignment.Center,
             ) { Icon(if (ink.isLight) Lucide.Moon else Lucide.Sun, null, Modifier.size(16.dp), tint = ink.zinc400) }
@@ -100,9 +102,10 @@ internal fun Choice(
     iconSize: Dp = 16.dp,
 ) {
     val ink = (if (isOn) color else off).eased()
+    val light = LocalInk.current.isLight
     Row(
         Modifier.heightIn(min = 44.dp).tap(shape = shape, role = Role.Tab, onTap = onClick).semantics { selected = isOn }
-            .background(tint.copy(alpha = if (isOn) 0.15f else 0f).eased(), shape).border(1.dp, tint.copy(alpha = if (isOn) 0.3f else 0f).eased(), shape)
+            .background(tint.copy(alpha = if (!isOn) 0f else if (light) 0.07f else 0.15f).eased(), shape).border(1.dp, tint.copy(alpha = if (isOn) 0.3f else 0f).eased(), shape)
             .heightIn(min = 44.dp).padding(horizontal = padding),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {

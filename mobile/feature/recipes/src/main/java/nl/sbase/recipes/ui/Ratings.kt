@@ -110,7 +110,7 @@ fun RatingPicker(value: Int?, onChange: (Int?) -> Unit, modifier: Modifier = Mod
 private fun RatingButton(rating: Int, lit: Boolean, pressed: Boolean, modifier: Modifier) {
     val quick = tween<Color>(150, easing = Motion.InOut)
     val fill by animateColorAsState(if (lit) Sb.colors.accent else Tw.zinc800, quick, label = "rating")
-    val ink by animateColorAsState(if (lit) Tw.zinc900 else Tw.zinc300, quick, label = "ratingInk")
+    val ink by animateColorAsState(if (lit) Sb.colors.onAccent else Tw.zinc300, quick, label = "ratingInk")
     val size by animateFloatAsState(if (pressed && !Sb.reducedMotion) 0.96f else 1f, tween(150, easing = Motion.InOut), label = "ratingPress")
     Box(
         modifier.heightIn(min = 44.dp).graphicsLayer {
@@ -128,6 +128,9 @@ fun RatingSlider(value: Int?, onChange: (Int?) -> Unit, modifier: Modifier = Mod
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onChange)
     val accent = Sb.colors.accent
+    // The range track of a browser in each colour scheme.
+    val track = if (Sb.colors.isLight) Color(0xFFEFEFEF) else Color(0xFF3B3B3B)
+    val rim = if (Sb.colors.isLight) Color(0xFFB2B2B2) else Color(0xFF858585)
     fun choose(x: Float, width: Int, thumb: Float) {
         val rating = Math.round((x - thumb) / (width - 2 * thumb) * 10).coerceIn(0, 10)
         if (rating == current) return
@@ -149,8 +152,8 @@ fun RatingSlider(value: Int?, onChange: (Int?) -> Unit, modifier: Modifier = Mod
         val bar = 8.dp.toPx()
         val at = thumb + (size.width - 2 * thumb) * (value ?: 5) / 10
         val top = center.y - bar / 2
-        drawRoundRect(Color(0xFF3B3B3B), Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2))
-        drawRoundRect(Color(0xFF858585), Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2), Stroke(1.dp.toPx()))
+        drawRoundRect(track, Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2))
+        drawRoundRect(rim, Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2), Stroke(1.dp.toPx()))
         drawRoundRect(accent, Offset(0f, top), Size(at, bar), CornerRadius(bar / 2))
         drawCircle(accent, thumb, Offset(at, center.y))
     }

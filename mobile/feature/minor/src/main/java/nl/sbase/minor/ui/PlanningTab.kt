@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.SwipeAction
 import nl.sbase.core.ui.SwipeRow
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.minor.MinorChanges
 import nl.sbase.minor.SprintFull
@@ -186,8 +185,8 @@ private fun CriteriaCount(done: Int, all: Int) {
     val label = t("{done} van {total} criteria voltooid", "done" to done, "total" to all)
     Row(
         Modifier.semantics(mergeDescendants = true) { contentDescription = label }
-            .background(if (done == all) Tw.emerald500.copy(alpha = 0.1f) else ink.zinc950, RoundedCornerShape(6.dp))
-            .border(1.dp, if (done == all) Tw.emerald500.copy(alpha = 0.2f) else ink.faint, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+            .background(if (done == all) tw.emerald500.copy(alpha = 0.1f) else ink.zinc950, RoundedCornerShape(6.dp))
+            .border(1.dp, if (done == all) tw.emerald500.copy(alpha = 0.2f) else ink.faint, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
         Icon(Lucide.SquareCheckBig, null, Modifier.size(12.dp), tint = color)

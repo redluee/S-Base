@@ -1,5 +1,6 @@
 package nl.sbase.minor.present
 
+import nl.sbase.minor.ui.tw
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -42,7 +43,6 @@ import com.composables.icons.lucide.X
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 import nl.sbase.minor.SprintFull
 import nl.sbase.minor.ui.Control
@@ -82,7 +82,7 @@ internal fun TopBar(sprint: SprintFull, onOverview: () -> Unit, onTurn: () -> Un
     )) Box(
         Modifier.size(44.dp).tap(shape = Control, onTap = press).background(Color(0xCC18181B), Control).border(1.dp, Edge, Control).semantics { contentDescription = label },
         Alignment.Center,
-    ) { Icon(icon, null, Modifier.size(14.dp), tint = Tw.zinc300) }
+    ) { Icon(icon, null, Modifier.size(14.dp), tint = tw.zinc300) }
 }
 
 @Composable
@@ -95,7 +95,7 @@ internal fun BottomBar(index: Int, last: Int, accent: Color, onGo: (Int) -> Unit
         Text(buildAnnotatedString {
             withStyle(SpanStyle(color = accent)) { append(two(index + 1)) }
             append(" / ${two(last + 1)}")
-        }, style = mono(12, 700), color = Tw.zinc300)
+        }, style = mono(12, 700), color = tw.zinc300)
     }
     BarButton(Lucide.ChevronRight, t("Volgende dia"), null, 20.dp, index < last) { onGo(index + 1) }
     more()
@@ -109,18 +109,18 @@ internal fun BarButton(icon: ImageVector, label: String, on: Color? = null, size
     Modifier.size(44.dp).alpha(if (enabled) 1f else 0.3f).tap(enabled, shape = Inner, onTap = onClick)
         .background((on?.copy(alpha = 0.15f) ?: Color.Transparent).eased(), Inner).semantics { contentDescription = label },
     Alignment.Center,
-) { Icon(icon, null, Modifier.size(size), tint = (on ?: if (size > 16.dp) Tw.zinc300 else Tw.zinc400).eased()) }
+) { Icon(icon, null, Modifier.size(size), tint = (on ?: if (size > 16.dp) tw.zinc300 else tw.zinc400).eased()) }
 
 @Composable
 internal fun Notes(text: String, onClose: () -> Unit) = Row(
     Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).widthIn(max = 768.dp).fillMaxWidth().background(Color(0xE60D0A02), Inner)
-        .background(Tw.amber500.copy(alpha = 0.1f), Inner).border(1.dp, Tw.amber500.copy(alpha = 0.3f), Inner).padding(start = 14.dp, top = 14.dp, bottom = 14.dp),
+        .background(tw.amber500.copy(alpha = 0.1f), Inner).border(1.dp, tw.amber500.copy(alpha = 0.3f), Inner).padding(start = 14.dp, top = 14.dp, bottom = 14.dp),
     Arrangement.spacedBy(10.dp),
 ) {
-    Icon(Lucide.StickyNote, null, Modifier.padding(top = 2.dp).size(16.dp), tint = Tw.amber400)
+    Icon(Lucide.StickyNote, null, Modifier.padding(top = 2.dp).size(16.dp), tint = tw.amber400)
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-        Text("${t("Presentator notities")}:", style = type(12, 700), color = Tw.amber300)
-        Text(text, style = type(12, line = 19.5), color = Tw.amber200)
+        Text("${t("Presentator notities")}:", style = type(12, 700), color = tw.amber300)
+        Text(text, style = type(12, line = 19.5), color = tw.amber200)
     }
-    Glyph(Lucide.X, t("Sluiten"), onClose, tint = Tw.amber400)
+    Glyph(Lucide.X, t("Sluiten"), onClose, tint = tw.amber400)
 }

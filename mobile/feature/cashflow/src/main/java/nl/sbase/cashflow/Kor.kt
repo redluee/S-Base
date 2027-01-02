@@ -75,7 +75,7 @@ private fun korFull(state: KorState) = when (state) {
 @Composable
 private fun Meter(meter: KorMeter) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Amount(meter.turnover, Modifier.alignByBaseline().padding(end = 12.dp), figures(20), STRONG)
+        Amount(meter.turnover, Modifier.alignByBaseline().padding(end = 12.dp), figures(20), FinColors.strong)
         Hint(t("cashflow.kor.ofLimit", "limit" to whole(KOR_LIMIT), "year" to meter.year), Modifier.alignByBaseline())
     }
     ShareBar(meter.share, meter.hue.color, height = 12.dp)
@@ -130,7 +130,7 @@ internal fun KorCard(kor: Kor, drafts: Int, modifier: Modifier) {
             ) {
                 IconTile(Look(Looks.kor.icon, if (kor.usesKor) meter.hue else Hue.Sand), size = 48.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(t("cashflow.kor.question"), Modifier.semantics { heading() }, style = figures(18).copy(lineHeight = 1.25.em), color = STRONG)
+                    Text(t("cashflow.kor.question"), Modifier.semantics { heading() }, style = figures(18).copy(lineHeight = 1.25.em), color = FinColors.strong)
                     Hint(t("cashflow.kor.inFull"))
                 }
                 LargeSwitch(kor.usesKor)
@@ -166,7 +166,7 @@ internal fun KorCard(kor: Kor, drafts: Int, modifier: Modifier) {
 @Composable
 private fun LargeSwitch(checked: Boolean) {
     val place by animateFloatAsState(if (checked) 1f else 0f, tween(150, easing = Motion.InOut), label = "switch")
-    val track by animateColorAsState(if (checked) Sb.colors.accent else Color.White.copy(alpha = 0.1f), tween(150, easing = Motion.InOut), label = "track")
+    val track by animateColorAsState(if (checked) Sb.colors.accent else if (Sb.colors.isLight) FinColors.ring else Color.White.copy(alpha = 0.1f), tween(150, easing = Motion.InOut), label = "track")
     Box(Modifier.size(56.dp, 32.dp).background(track, CircleShape).padding(2.dp)) {
         Box(Modifier.size(28.dp).graphicsLayer { translationX = 24.dp.toPx() * place }.background(Color.White, CircleShape))
     }

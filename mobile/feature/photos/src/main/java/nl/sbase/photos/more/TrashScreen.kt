@@ -1,5 +1,6 @@
 package nl.sbase.photos.more
 
+import nl.sbase.photos.tw
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -153,11 +153,11 @@ private fun TrashTile(asset: Asset, selection: Selection, modifier: Modifier, on
 private fun PickedBar(selection: Selection, onRestore: () -> Unit, onPurge: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(18.dp)
     Row(
-        modifier.navigationBarsPadding().padding(8.dp).clip(shape).background(Sb.colors.surface).border(1.dp, Color.White.copy(alpha = 0.15f), shape).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+        modifier.navigationBarsPadding().padding(8.dp).clip(shape).background(Sb.colors.surface).border(1.dp, tw.white.copy(alpha = 0.15f), shape).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
-        SbIconButton(Lucide.X, t("photos.clearSelection"), selection::clear, tint = Color.White, size = 44.dp, iconSize = 20.dp)
-        Text(t("photos.selectedCount", "count" to selection.assets.size), Modifier.padding(end = 8.dp), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Color.White)
-        SbIconButton(Lucide.Undo2, t("photos.trashPage.restore"), onRestore, tint = Color.White, size = 44.dp, iconSize = 20.dp)
+        SbIconButton(Lucide.X, t("photos.clearSelection"), selection::clear, tint = tw.white, size = 44.dp, iconSize = 20.dp)
+        Text(t("photos.selectedCount", "count" to selection.assets.size), Modifier.padding(end = 8.dp), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = tw.white)
+        SbIconButton(Lucide.Undo2, t("photos.trashPage.restore"), onRestore, tint = tw.white, size = 44.dp, iconSize = 20.dp)
         SbIconButton(Lucide.Trash2, t("photos.trashPage.purge"), onPurge, tint = Sb.colors.danger, size = 44.dp, iconSize = 20.dp)
     }
 }

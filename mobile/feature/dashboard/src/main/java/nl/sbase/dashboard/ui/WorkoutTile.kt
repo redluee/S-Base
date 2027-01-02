@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -75,9 +76,10 @@ internal fun WorkoutTile(module: AppModule, look: TileLook, glance: WorkoutGlanc
     val enabled = !look.editing
     val today = Dates.today()
     val gap = Arrangement.spacedBy(8.dp)
+    val ink = Accents.inkOn(module.color)
     val dots: @Composable (Modifier) -> Unit = { WeekDots(glance, today, module.color, enabled, it, actions::sports) }
     val quick: @Composable (Modifier, Boolean) -> Unit = { modifier, stacked ->
-        Action(modifier, t("Quick start"), t("Quick start"), Lucide.Zap, stacked, enabled, starter.busy == 0L, module.color, INK, INK) { starter.start(null) }
+        Action(modifier, t("Quick start"), t("Quick start"), Lucide.Zap, stacked, enabled, starter.busy == 0L, module.color, ink, ink) { starter.start(null) }
     }
     val sport: @Composable (Modifier, Shape) -> Unit = { modifier, shape -> SportButton(glance, today, module.color, enabled, actions, modifier, shape) }
     Column(Modifier.fillMaxSize().padding(PAD)) {
@@ -112,13 +114,12 @@ internal fun WorkoutTile(module: AppModule, look: TileLook, glance: WorkoutGlanc
     }
 }
 
-private val INK = Tw.zinc950
 private val ROUNDED = RoundedCornerShape(18.dp)
 
 @Composable
 private fun Start(template: TemplateItem, modifier: Modifier, stacked: Boolean, enabled: Boolean, starter: WorkoutStarter, color: Color) = Action(
     modifier, template.name, t("dashboard.workout.start", "name" to template.name), workoutIcon(template.shownIcon), stacked, enabled, starter.busy == template.templateId,
-    Color.White.copy(alpha = 0.07f), Sb.colors.text, color,
+    Tw.white.copy(alpha = 0.07f), Sb.colors.text, color,
 ) { starter.start(template.templateId) }
 
 /** [stacked] has the sign above the name, for the narrow columns of a wide tile. */
@@ -143,8 +144,9 @@ private fun Pill(text: String?, label: String, enabled: Boolean, busy: Boolean, 
     modifier.height(44.dp).tap(enabled && !busy, shape = CircleShape, onTap = onClick).background(color).semantics { contentDescription = label },
     Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
-    if (busy) Busy(INK) else Icon(Lucide.Zap, null, Modifier.size(18.dp), tint = INK)
-    if (text != null) Text(text, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = INK, maxLines = 1)
+    val ink = Accents.inkOn(color)
+    if (busy) Busy(ink) else Icon(Lucide.Zap, null, Modifier.size(18.dp), tint = ink)
+    if (text != null) Text(text, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = ink, maxLines = 1)
 }
 
 /** `LoaderCircle` that turns once a second. */
@@ -176,18 +178,21 @@ private fun WeekDots(glance: WorkoutGlance, today: LocalDate, color: Color, enab
 
 /** `week-dots.tsx`: a filled dot for a workout, a ring for a sport, both in one for both, and a speck for rest. */
 @Composable
-private fun Dot(kind: DayKind, isToday: Boolean, color: Color) = Canvas(Modifier.size(12.dp)) {
-    val line = 1.5.dp.toPx()
-    fun ring(inner: Float) {
-        drawCircle(color, (size.width - line) / 2, style = Stroke(line))
-        drawCircle(color, inner.dp.toPx() / 2)
-    }
-    when (kind) {
-        DayKind.Workout -> drawCircle(color, 5.dp.toPx())
-        DayKind.Sport -> ring(4f)
-        DayKind.Both -> ring(6f)
-        DayKind.Rest -> if (isToday) drawCircle(Color.White.copy(alpha = 0.5f), 4.5.dp.toPx(), style = Stroke(1.dp.toPx()))
-        else drawCircle(Color.White.copy(alpha = 0.25f), 2.dp.toPx())
+private fun Dot(kind: DayKind, isToday: Boolean, color: Color) {
+    val rest = Tw.white
+    Canvas(Modifier.size(12.dp)) {
+        val line = 1.5.dp.toPx()
+        fun ring(inner: Float) {
+            drawCircle(color, (size.width - line) / 2, style = Stroke(line))
+            drawCircle(color, inner.dp.toPx() / 2)
+        }
+        when (kind) {
+            DayKind.Workout -> drawCircle(color, 5.dp.toPx())
+            DayKind.Sport -> ring(4f)
+            DayKind.Both -> ring(6f)
+            DayKind.Rest -> if (isToday) drawCircle(rest.copy(alpha = 0.5f), 4.5.dp.toPx(), style = Stroke(1.dp.toPx()))
+            else drawCircle(rest.copy(alpha = 0.25f), 2.dp.toPx())
+        }
     }
 }
 
@@ -210,7 +215,7 @@ private fun SportButton(glance: WorkoutGlance, today: LocalDate, color: Color, e
                 haptics.confirm()
                 submit.submit(WorkoutChanges.logSport(sport.sportId, sport.name, today))
             }
-        }.background(Color.White.copy(alpha = 0.07f)).then(if (logged != null) Modifier.border(1.5.dp, color, shape) else Modifier)
+        }.background(Tw.white.copy(alpha = 0.07f)).then(if (logged != null) Modifier.border(1.5.dp, color, shape) else Modifier)
             .semantics { contentDescription = label },
         Alignment.Center,
     ) { Icon(if (logged != null) Lucide.Check else sport?.let { SportIcons.of(it.icon) } ?: Lucide.Plus, null, Modifier.size(20.dp), tint = color) }

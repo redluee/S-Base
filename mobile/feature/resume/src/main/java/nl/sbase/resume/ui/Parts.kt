@@ -87,10 +87,11 @@ import nl.sbase.resume.DESCRIPTION_ADVISED
 import nl.sbase.resume.Entry
 import nl.sbase.resume.Profile
 import nl.sbase.resume.StepRange
+import nl.sbase.core.ui.Look
 
-internal val Fuchsia = Color(0xFFF4A8FF)
-private val FuchsiaFill = Color(0xFFE12AFB)
-internal val Edge = Color.White.copy(alpha = 0.2f)
+/** `--module-resume`: the identity colour of the module. */
+internal val Identity: Color get() = Look.identity("resume")
+internal val Edge: Color get() = Tw.white.copy(alpha = if (Look.isLight) 0.15f else 0.2f)
 internal val Panel = RoundedCornerShape(18.dp)
 internal val Rounded = RoundedCornerShape(14.dp)
 internal val Small = RoundedCornerShape(10.dp)
@@ -119,7 +120,7 @@ internal fun Subnav(current: Place) {
     }
 }
 
-/** A choice that turns purple when it is on. [hasEdge] also draws the edge of one that is off. */
+/** A choice that takes the colour of the module when it is on. [hasEdge] also draws the edge of one that is off. */
 @Composable
 internal fun Option(
     text: String,
@@ -133,9 +134,9 @@ internal fun Option(
     role: Role = Role.RadioButton,
 ) {
     val spec = tween<Color>(if (Sb.reducedMotion) 0 else 150, easing = Motion.InOut)
-    val ink by animateColorAsState(if (isOn) Fuchsia else Tw.zinc400, spec, label = "ink")
-    val fill by animateColorAsState(FuchsiaFill.copy(alpha = if (isOn) 0.15f else 0f), spec, label = "fill")
-    val edge by animateColorAsState(if (isOn) FuchsiaFill.copy(alpha = 0.3f) else if (hasEdge) Edge else FuchsiaFill.copy(alpha = 0f), spec, label = "edge")
+    val ink by animateColorAsState(if (isOn) Identity else Tw.zinc400, spec, label = "ink")
+    val fill by animateColorAsState(Identity.copy(alpha = if (!isOn) 0f else if (Sb.colors.isLight) 0.07f else 0.15f), spec, label = "fill")
+    val edge by animateColorAsState(if (isOn) Identity.copy(alpha = 0.3f) else if (hasEdge) Edge else Identity.copy(alpha = 0f), spec, label = "edge")
     Row(
         modifier.tap(role = role, shape = shape, onTap = onClick).semantics { selected = isOn }.background(fill).border(1.dp, edge, shape)
             .heightIn(min = 44.dp).padding(horizontal = 12.dp),
@@ -218,8 +219,8 @@ internal fun GreenButton(text: String, onClick: () -> Unit, modifier: Modifier =
         .heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 8.dp),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
-    if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = Tw.zinc950)
-    Text(text, style = semiBold, color = Tw.zinc950)
+    if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = Sb.colors.onAccent)
+    Text(text, style = semiBold, color = Sb.colors.onAccent)
 }
 
 /** A button with only an edge. */
@@ -253,10 +254,11 @@ internal fun IconAction(icon: ImageVector, label: String, onClick: () -> Unit, e
 /** The browser's checkbox with the green of the app. [onChange] is left out when the row around it is the control. */
 @Composable
 internal fun Tick(checked: Boolean, size: Dp, modifier: Modifier = Modifier) = Box(
-    modifier.size(size).background(if (checked) Sb.colors.accent else Color(0xFF3B3B3B), RoundedCornerShape(3.dp))
-        .then(if (checked) Modifier else Modifier.border(1.dp, Color(0xFF858585), RoundedCornerShape(3.dp))),
+    modifier.size(size)
+        .background(if (checked) Sb.colors.accent else if (Sb.colors.isLight) Color.White else Color(0xFF3B3B3B), RoundedCornerShape(3.dp))
+        .then(if (checked) Modifier else Modifier.border(1.dp, if (Sb.colors.isLight) Color(0xFF767676) else Color(0xFF858585), RoundedCornerShape(3.dp))),
     Alignment.Center,
-) { if (checked) Icon(Lucide.Check, null, Modifier.size(size * 0.85f), tint = Tw.zinc950) }
+) { if (checked) Icon(Lucide.Check, null, Modifier.size(size * 0.85f), tint = Sb.colors.onAccent) }
 
 @Composable
 internal fun TickRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit, size: Dp, style: TextStyle, gap: Dp) = Row(
@@ -275,6 +277,9 @@ internal fun StepSlider(label: String, range: StepRange, value: Int, text: (Int)
     val done by rememberUpdatedState(onDone)
     val isMirrored by rememberUpdatedState(mirrored)
     val accent = Sb.colors.accent
+    // The range track of a browser in each colour scheme.
+    val track = if (Sb.colors.isLight) Color(0xFFEFEFEF) else Color(0xFF3B3B3B)
+    val rim = if (Sb.colors.isLight) Color(0xFFB2B2B2) else Color(0xFF858585)
     fun place(x: Float, width: Int, thumb: Float) {
         val at = ((x - thumb) / (width - 2 * thumb)).coerceIn(0f, 1f).let { if (isMirrored) 1 - it else it }
         val next = range.snap(range.min + at * (range.max - range.min))
@@ -316,8 +321,8 @@ internal fun StepSlider(label: String, range: StepRange, value: Int, text: (Int)
             val part = (amount - range.min) / (range.max - range.min).toFloat()
             val at = thumb + (size.width - 2 * thumb) * if (mirrored) 1 - part else part
             val top = center.y - bar / 2
-            drawRoundRect(Color(0xFF3B3B3B), Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2))
-            drawRoundRect(Color(0xFF858585), Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2), Stroke(1.dp.toPx()))
+            drawRoundRect(track, Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2))
+            drawRoundRect(rim, Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2), Stroke(1.dp.toPx()))
             drawRoundRect(accent, Offset(if (mirrored) at else 0f, top), Size(if (mirrored) size.width - at else at, bar), CornerRadius(bar / 2))
             drawCircle(accent, thumb, Offset(at, center.y))
         }
@@ -328,7 +333,7 @@ internal fun StepSlider(label: String, range: StepRange, value: Int, text: (Int)
 @Composable
 internal fun linked(before: String, link: String, after: String = "", onClick: () -> Unit) = buildAnnotatedString {
     append(before)
-    withLink(LinkAnnotation.Clickable(link, TextLinkStyles(SpanStyle(Fuchsia, textDecoration = TextDecoration.Underline))) { onClick() }) { append(link) }
+    withLink(LinkAnnotation.Clickable(link, TextLinkStyles(SpanStyle(Identity, textDecoration = TextDecoration.Underline))) { onClick() }) { append(link) }
     append(after)
 }
 

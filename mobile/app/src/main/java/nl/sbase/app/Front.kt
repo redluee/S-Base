@@ -43,6 +43,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import nl.sbase.core.text.t
+import nl.sbase.core.ui.Look
 import nl.sbase.core.ui.Sb
 
 /** The page before S-Base is open, as `app/page.tsx`: rings with a glow around what is asked. */
@@ -80,15 +81,13 @@ private val RINGS = listOf(512 to 0.05f, 384 to 0.1f, 256 to 0.15f)
 
 /** The sign of S-Base, from `frontend/public/logo.svg`. */
 @Composable
-internal fun Mark(modifier: Modifier = Modifier) = Canvas(modifier.size(128.dp, 48.dp)) {
+internal fun Mark(modifier: Modifier = Modifier, color: Color = Look.mark()) = Canvas(modifier.size(128.dp, 48.dp)) {
     val unit = size.width / 256f
     val y = size.height / 2
-    drawCircle(MARK, 24.5f * unit, Offset(60f * unit, y), style = Stroke(19f * unit))
-    drawCircle(MARK, 34f * unit, Offset(196f * unit, y))
-    drawRect(MARK, Offset(93f * unit, y - 8f * unit), Size(102f * unit, 16f * unit))
+    drawCircle(color, 24.5f * unit, Offset(60f * unit, y), style = Stroke(19f * unit))
+    drawCircle(color, 34f * unit, Offset(196f * unit, y))
+    drawRect(color, Offset(93f * unit, y - 8f * unit), Size(102f * unit, 16f * unit))
 }
-
-private val MARK = Color(0xFF00BFA5)
 
 /** The sign, the welcome and a card with the fields of this step; [below] is for what else can be done. */
 @Composable

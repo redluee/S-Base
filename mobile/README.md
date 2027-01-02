@@ -15,6 +15,7 @@ cd mobile
 ./gradlew :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk
 ./gradlew testDebugUnitTest         # unit tests of every module
 ./gradlew :feature:todo:testDebugUnitTest -Proborazzi.test.record=true   # also writes build/screenshots
+./gradlew :feature:todo:testDebugUnitTest -Proborazzi.test.record=true -Plook=light -Paccent=#ff6b5e   # the same in another look
 ```
 
 Tests named `Live…` talk to a real backend and are skipped without `SBASE_TEST_URL`. They write data: point it at a

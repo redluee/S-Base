@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -59,12 +60,15 @@ internal fun ToastPill(toasts: Toasts, modifier: Modifier = Modifier) {
     key(id) {
         Row(
             modifier.semantics { liveRegion = LiveRegionMode.Polite }.arrive(Entrance.Rise).widthIn(max = 480.dp)
-                .dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = 0.5f), offset = DpOffset(0.dp, 16.dp)))
+                .dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = if (Sb.colors.isLight) 0.16f else 0.5f), offset = DpOffset(0.dp, 16.dp)))
                 .background(Mov.light, CircleShape).padding(start = 14.dp, top = 12.dp, end = 20.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(24.dp).background(Sb.colors.accent, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Glyphs.check, null, Modifier.size(14.dp), tint = Sb.colors.onAccent)
+            // The pill is dark in the light theme, so the accent on it is a pale one there.
+            val isLight = Sb.colors.isLight
+            val mark = if (isLight) lerp(Color.White, Sb.colors.accent, 0.45f) else Sb.colors.accent
+            Box(Modifier.size(24.dp).background(mark, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Glyphs.check, null, Modifier.size(14.dp), tint = if (isLight) Mov.light else Sb.colors.onAccent)
             }
             Text(text, style = Say.note.copy(fontWeight = FontWeight.SemiBold), color = Mov.lightInk)
         }

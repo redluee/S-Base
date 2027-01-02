@@ -30,7 +30,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,12 +125,12 @@ private fun ProgressPage(data: ExerciseProgress, firstEquipment: String?, paddin
         item("filters") {
             Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (item in ProgressRange.entries) ChoicePill(t(item.label), item == range, { range = item }, fill = Sb.colors.accent, ink = Tw.zinc950, idle = Soft)
+                    for (item in ProgressRange.entries) ChoicePill(t(item.label), item == range, { range = item }, fill = Sb.colors.accent, ink = Sb.colors.onAccent, idle = Soft)
                 }
                 if (used.size + (if (without) 1 else 0) > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChoicePill(t("All"), equipment == null, { equipment = null }, size = 12, padding = 14.dp, fill = Color.White.copy(alpha = 0.15f), idle = Soft)
+                    ChoicePill(t("All"), equipment == null, { equipment = null }, size = 12, padding = 14.dp, fill = Tw.white.copy(alpha = 0.15f), idle = Soft)
                     for (item in used + listOfNotNull(WITHOUT.takeIf { without }))
-                        ChoicePill(t(item), equipment == item, { equipment = item }, size = 12, padding = 14.dp, fill = Color.White.copy(alpha = 0.15f), idle = Soft)
+                        ChoicePill(t(item), equipment == item, { equipment = item }, size = 12, padding = 14.dp, fill = Tw.white.copy(alpha = 0.15f), idle = Soft)
                 }
             }
         }
@@ -184,7 +183,7 @@ private fun ChartCard(sessions: List<ProgressSession>, metrics: List<Metric>, me
     val summary = remember(sessions, metric) { progressSummary(sessions, metric) }
     fun day(index: Int) = Dates.day(sessions[index].startedAt)?.let(Dates::short).orEmpty()
     if (metrics.size > 1) Row(Modifier.padding(bottom = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (item in metrics) ChoicePill(t(item.tab), item == metric, { onMetric(item) }, fill = Color.White.copy(alpha = 0.15f), idle = Soft)
+        for (item in metrics) ChoicePill(t(item.tab), item == metric, { onMetric(item) }, fill = Tw.white.copy(alpha = 0.15f), idle = Soft)
     }
     Text(t(metric.headline), style = css(12), color = Sb.colors.muted)
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {

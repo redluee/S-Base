@@ -321,7 +321,7 @@ private fun AddSubtask(task: TodoTask, actions: TodoActions) {
 private fun SubtaskSelection(subtasks: List<TodoSubtask>, onClose: () -> Unit) {
     var chosen by remember { mutableStateOf(emptySet<Long>()) }
     val picked = subtasks.filter { it.id in chosen }
-    val (accent, edge) = Sb.colors.accent to Sb.colors.muted.copy(alpha = 0.6f)
+    val (accent, edge) = Sb.colors.accent to if (Sb.colors.isLight) Sb.colors.muted else Sb.colors.muted.copy(alpha = 0.6f)
     Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -346,7 +346,7 @@ private fun SubtaskSelection(subtasks: List<TodoSubtask>, onClose: () -> Unit) {
                     Box(
                         Modifier.size(20.dp).background(if (on) accent else Color.Transparent, shape).border(1.dp, if (on) accent else edge, shape),
                         contentAlignment = Alignment.Center,
-                    ) { if (on) Icon(BoldCheck, null, Modifier.size(14.dp), tint = Color.Black) }
+                    ) { if (on) Icon(BoldCheck, null, Modifier.size(14.dp), tint = Sb.colors.onAccent) }
                 }
                 Text(
                     subtask.title, Modifier.padding(vertical = 10.dp), color = if (subtask.done) Sb.colors.muted else Sb.colors.text,

@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -179,8 +178,8 @@ private fun ItemDialog(
             Arrangement.spacedBy(14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(t(if (isNew) "Toevoegen" else "Bewerken"), style = Sb.type.title.copy(fontWeight = FontWeight.Bold), color = Color.White)
-                Box(Modifier.border(1.dp, Color.White.copy(alpha = 0.1f), Small)) { IconAction(Lucide.X, t("Sluiten"), onClose) }
+                Text(t(if (isNew) "Toevoegen" else "Bewerken"), style = Sb.type.title.copy(fontWeight = FontWeight.Bold), color = Sb.colors.text)
+                Box(Modifier.border(1.dp, Tw.white.copy(alpha = 0.1f), Small)) { IconAction(Lucide.X, t("Sluiten"), onClose) }
             }
             Entry(title, { title = it.take(200) }, t(if (isJob) "Functie" else "Opleiding"), error = required.takeIf { tried && title.isBlank() }, keyboard = sentences)
             Entry(

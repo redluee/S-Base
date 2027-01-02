@@ -12,6 +12,7 @@
     <string name="widget_sport_detail">Je laatste zeven dagen, met één tik voor je sport van vandaag</string>
     <color name="ic_background">#111111</color>
     <color name="black">#000000</color>
+    <color name="page_light">#F3F3F5</color>
 
     <style name="Theme.SBase" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/black</item>
@@ -22,6 +23,10 @@
         <item name="windowSplashScreenBackground">@color/black</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.SBase</item>
+    </style>
+    <style name="Theme.SBase.Splash.Light">
+        <item name="windowSplashScreenBackground">@color/page_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_light</item>
     </style>
     <string name="open_statement">Importeren in Financiën</string>
 </resources>

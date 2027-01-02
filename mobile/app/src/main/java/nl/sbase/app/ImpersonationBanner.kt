@@ -47,12 +47,11 @@ import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.TwDark
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberOnline
 import nl.sbase.core.ui.tap
-
-private val AMBER = Color(0xFFFEF3C6)
 
 /** `components/impersonation-banner.tsx`: above every page while an administrator looks as someone else. */
 @Composable
@@ -82,7 +81,7 @@ internal fun ImpersonationBanner(account: Account) {
                             )
                         }
                     },
-                    Modifier.weight(1f, fill = false), style = letters.copy(fontWeight = FontWeight.Medium), color = AMBER,
+                    Modifier.weight(1f, fill = false), style = letters.copy(fontWeight = FontWeight.Medium), color = if (Sb.colors.isLight) Tw.amber200 else Color(0xFFFEF3C6),
                 )
             }
             Row(
@@ -93,11 +92,11 @@ internal fun ImpersonationBanner(account: Account) {
                         api.me()
                         navigate("/pulse")
                     }
-                }.background(Tw.amber500).heightIn(min = 44.dp).padding(horizontal = 12.dp),
+                }.background(TwDark.amber500).heightIn(min = 44.dp).padding(horizontal = 12.dp),
                 Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
             ) {
-                if (busy) Turning() else Icon(Lucide.ArrowRightLeft, null, Modifier.size(12.dp), tint = Tw.zinc950)
-                Text(t(if (busy) "Returning to admin..." else "Stop impersonation"), style = letters.copy(fontWeight = FontWeight.Bold), color = Tw.zinc950)
+                if (busy) Turning() else Icon(Lucide.ArrowRightLeft, null, Modifier.size(12.dp), tint = TwDark.zinc950)
+                Text(t(if (busy) "Returning to admin..." else "Stop impersonation"), style = letters.copy(fontWeight = FontWeight.Bold), color = TwDark.zinc950)
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.amber500.copy(alpha = 0.3f)))
@@ -107,5 +106,5 @@ internal fun ImpersonationBanner(account: Account) {
 @Composable
 private fun Turning() {
     val turn = rememberInfiniteTransition(label = "busy").animateFloat(0f, 360f, infiniteRepeatable(tween(1_000, easing = LinearEasing)), label = "turn")
-    Icon(Lucide.LoaderCircle, null, Modifier.size(12.dp).graphicsLayer { rotationZ = turn.value }, tint = Tw.zinc950)
+    Icon(Lucide.LoaderCircle, null, Modifier.size(12.dp).graphicsLayer { rotationZ = turn.value }, tint = TwDark.zinc950)
 }

@@ -1,5 +1,6 @@
 package nl.sbase.photos.timeline
 
+import nl.sbase.photos.tw
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +53,6 @@ import nl.sbase.core.ui.Gap
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbField
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
@@ -146,12 +146,12 @@ internal fun PhotoGridScope.moments(
 }
 
 @Composable
-private fun ChapterTitle(date: String, note: String? = null, dot: Color = Tw.zinc500) = Row(
+private fun ChapterTitle(date: String, note: String? = null, dot: Color = tw.zinc500) = Row(
     Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
-    Text(date, Modifier.semantics { heading() }, style = Sb.type.title.copy(fontSize = 15.2.sp, fontWeight = FontWeight.SemiBold), color = Color.White)
-    if (note != null) Text(note, style = Sb.type.text, color = Tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(date, Modifier.semantics { heading() }, style = Sb.type.title.copy(fontSize = 15.2.sp, fontWeight = FontWeight.SemiBold), color = tw.white)
+    if (note != null) Text(note, style = Sb.type.text, color = tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
@@ -160,7 +160,7 @@ private fun EventChapter(range: String, event: Event, preview: List<Asset>, onOp
     val cover = event.cover ?: preview.firstOrNull()
     val rest = preview.filter { it.id != cover?.id }.take(3)
     Column(Modifier.padding(bottom = 40.dp)) {
-        ChapterTitle(range, dot = Color.White)
+        ChapterTitle(range, dot = tw.white)
         Column(
             Modifier.padding(horizontal = 16.dp).semantics { contentDescription = t("photos.openEvent", "title" to title) }
                 .tap(shape = RoundedCornerShape(14.dp), scale = 1f, onLongPress = onShare, onTap = onOpen),
@@ -168,7 +168,7 @@ private fun EventChapter(range: String, event: Event, preview: List<Asset>, onOp
         ) {
             CoverCard(cover, Modifier.fillMaxWidth().height(270.dp)) {
                 Text(title, style = Sb.type.heading.copy(fontSize = 24.sp, lineHeight = 1.25.em), color = Color.White)
-                Text(listOf(event.places.joinToString(", "), PhotoText.count(event.count)).filter { it.isNotEmpty() }.joinToString(" · "), Modifier.padding(top = 8.dp), style = Sb.type.text, color = Tw.zinc200)
+                Text(listOf(event.places.joinToString(", "), PhotoText.count(event.count)).filter { it.isNotEmpty() }.joinToString(" · "), Modifier.padding(top = 8.dp), style = Sb.type.text, color = tw.zinc200)
             }
             // The first of three, and each of two, has a row of its own.
             val rows = if (rest.size == 3) listOf(rest.take(1), rest.drop(1)) else rest.map { listOf(it) }
@@ -181,9 +181,9 @@ private fun EventChapter(range: String, event: Event, preview: List<Asset>, onOp
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
-                    for (person in event.people.take(5)) FaceAvatar(person.faceId, person.name, 32.dp, Modifier.border(2.dp, Color.Black, CircleShape))
+                    for (person in event.people.take(5)) FaceAvatar(person.faceId, person.name, 32.dp, Modifier.border(2.dp, Sb.colors.background, CircleShape))
                 }
-                Text(event.people.mapNotNull { it.name }.joinToString(", "), Modifier.padding(start = 10.dp), style = Sb.type.text, color = Tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(event.people.mapNotNull { it.name }.joinToString(", "), Modifier.padding(start = 10.dp), style = Sb.type.text, color = tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             ActionButton(t(if (event.shared) "photos.shared" else "photos.share"), onShare, tone = Tone.Outline, icon = Lucide.ExternalLink)
         }
@@ -204,8 +204,8 @@ private fun SuggestionChapter(range: String, event: Event, preview: List<Asset>,
             }
         }
         Column(Modifier.padding(20.dp)) {
-            Text(t("photos.belongsTogether"), Modifier.padding(bottom = 6.dp).semantics { heading() }, style = Sb.type.heading.copy(lineHeight = 1.25.em), color = Color.White)
-            Text(listOf(PhotoText.count(event.count), event.places.joinToString(", ")).filter { it.isNotEmpty() }.joinToString(" · "), style = Sb.type.text, color = Tw.zinc400)
+            Text(t("photos.belongsTogether"), Modifier.padding(bottom = 6.dp).semantics { heading() }, style = Sb.type.heading.copy(lineHeight = 1.25.em), color = tw.white)
+            Text(listOf(PhotoText.count(event.count), event.places.joinToString(", ")).filter { it.isNotEmpty() }.joinToString(" · "), style = Sb.type.text, color = tw.zinc400)
             TextLink(t("photos.viewAll"), onOpen)
             SuggestionAnswer(event, Modifier.padding(top = 14.dp))
         }
@@ -221,9 +221,9 @@ private fun SuggestionAnswer(event: Event, modifier: Modifier = Modifier) {
         if (name.isNotBlank()) answer.keep(name)
     }
     Column(modifier, Arrangement.spacedBy(6.dp)) {
-        Text(t("photos.eventName"), Modifier.clearAndSetSemantics { }, style = Sb.type.small, color = Tw.zinc400)
+        Text(t("photos.eventName"), Modifier.clearAndSetSemantics { }, style = Sb.type.small, color = tw.zinc400)
         SbField(
-            name, { name = it.take(120) }, t("photos.eventName"), showLabel = false, fill = Color.Black,
+            name, { name = it.take(120) }, t("photos.eventName"), showLabel = false, fill = tw.black,
             keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), actions = KeyboardActions(onDone = { keep() }),
         )
         FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {

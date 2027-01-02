@@ -79,18 +79,38 @@ import nl.sbase.recipes.ratingText
 import nl.sbase.recipes.search
 import nl.sbase.recipes.sorted
 
-/** The colour of what is in the bottle: `wine-card.tsx`. */
-private class WineLook(val top: Color, val bottom: Color, val edge: Color, val badge: Color, val badgeInk: Color, val badgeEdge: Color, val accent: Color)
+/** The colour of what is in the bottle: `wine-card.tsx`. Deep in the dark theme, pale in the light one. */
+private class WineLook(val top: Color, val bottom: Color, val edge: Color, val badge: Color, val badgeInk: Color, val badgeEdge: Color)
 
-private val LOOKS = mapOf(
-    "red" to WineLook(Color(0xFF2D0F16), Color(0xFF1A080D), Color(0xFF5E1927), Color(0xFF5E1927), Color(0xFFFFCCD3), Color(0xFF852338), Tw.rose400),
-    "white" to WineLook(Color(0xFF202712), Color(0xFF13190A), Color(0xFF495723), Color(0xFF495723), Tw.amber200, Color(0xFF677A31), Tw.yellow400),
-    "rose" to WineLook(Color(0xFF2E1320), Color(0xFF1C0A13), Color(0xFF662548), Color(0xFF662548), Color(0xFFFCCEE8), Color(0xFF8A3262), Color(0xFFFB64B6)),
-    "sparkling" to WineLook(Color(0xFF2B220E), Color(0xFF181307), Color(0xFF5E4B1C), Color(0xFF5E4B1C), Tw.amber200, Color(0xFF856A27), Tw.amber300),
-    "dessert" to WineLook(Color(0xFF24112C), Color(0xFF14091A), Color(0xFF532264), Color(0xFF532264), Color(0xFFE9D4FF), Color(0xFF74308C), Tw.purple300),
+private fun look(top: Long, bottom: Long, edge: Long, badge: Long, badgeInk: Long, badgeEdge: Long) =
+    WineLook(Color(top), Color(bottom), Color(edge), Color(badge), Color(badgeInk), Color(badgeEdge))
+
+private val DARK_LOOKS = mapOf(
+    "red" to look(0xFF2D0F16, 0xFF1A080D, 0xB35E1927, 0xFF5E1927, 0xFFFFCCD3, 0xFF852338),
+    "white" to look(0xFF202712, 0xFF13190A, 0xB3495723, 0xFF495723, 0xFFFEE685, 0xFF677A31),
+    "rose" to look(0xFF2E1320, 0xFF1C0A13, 0xB3662548, 0xFF662548, 0xFFFCCEE8, 0xFF8A3262),
+    "sparkling" to look(0xFF2B220E, 0xFF181307, 0xB35E4B1C, 0xFF5E4B1C, 0xFFFEE685, 0xFF856A27),
+    "dessert" to look(0xFF24112C, 0xFF14091A, 0xB3532264, 0xFF532264, 0xFFE9D4FF, 0xFF74308C),
 )
 
-private fun lookOf(type: String): WineLook = LOOKS[type] ?: LOOKS.getValue("red")
+private val LIGHT_LOOKS = mapOf(
+    "red" to look(0xFFFDF1F3, 0xFFF8E2E7, 0xFFE4B4BF, 0xFFF4D3DA, 0xFF7A1D33, 0xFFD99AA8),
+    "white" to look(0xFFF7F8E8, 0xFFEEF1D3, 0xFFCCD39A, 0xFFE5EABC, 0xFF46541A, 0xFFBCC67C),
+    "rose" to look(0xFFFDF0F6, 0xFFF9E0EC, 0xFFE8B4CD, 0xFFF5D2E3, 0xFF7D2353, 0xFFDC9BBD),
+    "sparkling" to look(0xFFFCF6E4, 0xFFF7ECC9, 0xFFE0CB8A, 0xFFF1E2AF, 0xFF5F4A0D, 0xFFD3B965),
+    "dessert" to look(0xFFF7F0FB, 0xFFEEE0F6, 0xFFCFAEE0, 0xFFE6D0F1, 0xFF5B2170, 0xFFC193D6),
+)
+
+private fun lookOf(type: String, light: Boolean): WineLook = (if (light) LIGHT_LOOKS else DARK_LOOKS).let { it[type] ?: it.getValue("red") }
+
+/** The colour of the rating. */
+private fun accentOf(type: String): Color = when (type) {
+    "white" -> Tw.yellow400
+    "rose" -> Tw.pink400
+    "sparkling" -> Tw.amber300
+    "dessert" -> Tw.purple300
+    else -> Tw.rose400
+}
 
 internal fun placeIcon(place: String): String = when (place) {
     "supermarket" -> "🛒"
@@ -191,17 +211,19 @@ private fun NoWines(query: String, type: String?, onNew: () -> Unit) {
     }
 }
 
-private val onCard = Color.White
+private val onCard: Color get() = Tw.white
 private val cardDate = DateTimeFormatter.ofPattern("d-M-yyyy")
 
 @Composable
 private fun WineCard(wine: Wine, modifier: Modifier, onEdit: () -> Unit, onDelete: () -> Unit, onOpen: () -> Unit) {
-    val look = lookOf(wine.type)
+    val light = Sb.colors.isLight
+    val look = lookOf(wine.type, light)
+    val accent = accentOf(wine.type)
     val shape = RoundedCornerShape(18.dp)
     val line = onCard.copy(alpha = 0.1f)
     Column(
         modifier.fillMaxWidth().tap(shape = shape, scale = 1f, label = t("recipes.rateAction"), onTap = onOpen)
-            .background(Brush.linearGradient(listOf(look.top, look.bottom)), shape).border(1.dp, look.edge.copy(alpha = 0.7f), shape).padding(16.dp),
+            .background(Brush.linearGradient(listOf(look.top, look.bottom)), shape).border(1.dp, look.edge, shape).padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Top) {
             Badge(t(wine.type), look.badge, look.badgeInk, edge = look.badgeEdge)
@@ -210,7 +232,7 @@ private fun WineCard(wine: Wine, modifier: Modifier, onEdit: () -> Unit, onDelet
         }
         if (wine.imageUrl != null) SbImage(
             wine.imageUrl, wine.brand,
-            Modifier.padding(bottom = 12.dp).fillMaxWidth().height(176.dp).background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+            Modifier.padding(bottom = 12.dp).fillMaxWidth().height(176.dp).background(if (light) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                 .border(1.dp, line, RoundedCornerShape(14.dp)).padding(6.dp),
             ContentScale.Fit,
         )
@@ -221,29 +243,29 @@ private fun WineCard(wine: Wine, modifier: Modifier, onEdit: () -> Unit, onDelet
             wine.countryRegion?.let { Fact { Text("📍 $it", style = Sb.type.small, color = onCard.copy(alpha = 0.7f)) } }
             wine.purchaseLocation?.let { Fact { Text("${placeIcon(it)} ${t(it)}", style = Sb.type.small, color = onCard.copy(alpha = 0.7f)) } }
             wine.rating?.let {
-                Fact(0.3f) {
-                    Icon(Glyphs.Star, null, Modifier.size(14.dp), tint = look.accent)
-                    Text(ratingText(it), style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = look.accent)
+                Fact(0.3f, 0.8f) {
+                    Icon(Glyphs.Star, null, Modifier.size(14.dp), tint = accent)
+                    Text(ratingText(it), style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = accent)
                 }
             }
         }
         if (!wine.notes.isNullOrBlank()) Text(
             "“${wine.notes}”",
-            Modifier.padding(top = 8.dp).fillMaxWidth().background(Color.Black.copy(alpha = 0.25f), RoundedCornerShape(14.dp)).border(1.dp, line, RoundedCornerShape(14.dp)).padding(10.dp),
+            Modifier.padding(top = 8.dp).fillMaxWidth().background(if (light) Color.White.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.25f), RoundedCornerShape(14.dp)).border(1.dp, line, RoundedCornerShape(14.dp)).padding(10.dp),
             style = Sb.type.small.copy(fontStyle = FontStyle.Italic, lineHeight = 1.625.em), color = onCard.copy(alpha = 0.8f),
         )
         Dates.day(wine.createdAt)?.let {
             Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(1.dp).background(line))
-            Text(cardDate.format(it), Modifier.padding(top = 8.dp), style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal, lineHeight = 1.5.em), color = onCard.copy(alpha = 0.5f))
+            Text(cardDate.format(it), Modifier.padding(top = 8.dp), style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal, lineHeight = 1.5.em), color = onCard.copy(alpha = if (light) 0.7f else 0.5f))
         }
     }
 }
 
 @Composable
-private fun Fact(shade: Float = 0.2f, content: @Composable RowScope.() -> Unit) {
+private fun Fact(shade: Float = 0.2f, paper: Float = 0.6f, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Row(
-        Modifier.background(Color.Black.copy(alpha = shade), shape).border(1.dp, onCard.copy(alpha = 0.1f), shape).padding(horizontal = 8.dp, vertical = 2.dp),
+        Modifier.background(if (Sb.colors.isLight) Color.White.copy(alpha = paper) else Color.Black.copy(alpha = shade), shape).border(1.dp, onCard.copy(alpha = 0.1f), shape).padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = content,
     )
 }
@@ -271,7 +293,7 @@ private fun WineSheet(wine: Wine, onClose: () -> Unit) {
     SbSheet(onClose, title = wine.brand, caption = listOfNotNull(wine.variety, wine.vintage?.toString()).joinToString(" · ")) {
         if (wine.imageUrl != null) SbImage(
             wine.imageUrl, t("Label photo"),
-            Modifier.fillMaxWidth().height(320.dp).background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(8.dp), ContentScale.Fit,
+            Modifier.fillMaxWidth().height(320.dp).background(Tw.black.copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(8.dp), ContentScale.Fit,
         )
         RatingSliderField(wine.rating?.let { Math.round(it).toInt() }, { actions.submit(RecipesChanges.rateWine(wine.wineId, it)) })
     }

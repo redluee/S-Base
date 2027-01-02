@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
@@ -86,6 +85,7 @@ import nl.sbase.workout.sessionMoment
 import nl.sbase.workout.shown
 import nl.sbase.workout.toJsonText
 import nl.sbase.workout.volume
+import nl.sbase.core.ui.Tw
 
 /** A finished workout: what was done and which records it broke. */
 @Composable
@@ -222,7 +222,7 @@ private fun DoneExercise(exercise: SessionExercise, records: List<PersonalRecord
 @Composable
 private fun DoneSet(exercise: SessionExercise, set: SessionSet, modifier: Modifier) {
     val (main, details) = exercise.describe(set)
-    val edge = Color.White.copy(alpha = 0.15f)
+    val edge = Tw.white.copy(alpha = 0.15f)
     Column(modifier.then(if (set.done) Modifier.background(Soft, BoxShape) else Modifier.dashed(edge, 16.dp)).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(main, style = css(16, 500, tabular = true), color = if (set.done) Sb.colors.text else Sb.colors.muted)
         Text((listOf("${t("Set")} ${set.setNumber}") + details + listOfNotNull(t("Not completed").takeIf { !set.done })).joinToString(" · "), style = css(12), color = Sb.colors.muted)

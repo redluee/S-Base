@@ -161,11 +161,11 @@ private fun Message(notice: Notices.Notice, isFin: Boolean) {
             style = style.copy(fontWeight = FontWeight.Normal), color = color,
         )
     } else Row(
-        live.clip(CircleShape).background(if (isFin) FinPalette.text else Color(0xFFFAFAFA)).padding(horizontal = 18.dp, vertical = 12.dp),
+        live.clip(CircleShape).background(if (isFin) FinPalette.text else SignalPalette.text).padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(12.dp).background(FinColors.accentDeep, CircleShape))
-        Text(notice.text, style = style, color = FinPalette.background)
+        Box(Modifier.size(12.dp).background(Look.accent(null, !Look.isLight), CircleShape))
+        Text(notice.text, style = style, color = (if (isFin) FinPalette else SignalPalette).background)
     }
 }

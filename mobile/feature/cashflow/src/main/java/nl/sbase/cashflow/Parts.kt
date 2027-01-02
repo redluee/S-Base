@@ -54,6 +54,7 @@ import kotlin.String
 import kotlin.math.sign
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
@@ -78,7 +79,7 @@ fun RowIcon(look: Look, modifier: Modifier = Modifier, size: Dp = 22.dp) {
 fun IconTile(look: Look, modifier: Modifier = Modifier, size: Dp = 40.dp, solid: Boolean = false) {
     val shape = RoundedCornerShape(if (size < 40.dp) 10.dp else if (size < 48.dp) 13.dp else 16.dp)
     Box(modifier.size(size).clip(shape).background(if (solid) look.hue.color else look.hue.tint), contentAlignment = Alignment.Center) {
-        Icon(look.icon, null, Modifier.size(size * 0.5f), tint = if (solid) Sb.colors.onAccent else look.hue.color)
+        Icon(look.icon, null, Modifier.size(size * 0.5f), tint = if (solid) look.hue.ink else look.hue.color)
     }
 }
 
@@ -87,7 +88,7 @@ fun ClientAvatar(id: Long, name: String, modifier: Modifier = Modifier, size: Dp
     Box(modifier.size(size).clip(CircleShape).background(clientHue(id).tint), contentAlignment = Alignment.Center) {
         // A letter in a circle keeps its size, whatever the size of the text around it.
         val letter = with(LocalDensity.current) { (if (size > 48.dp) 18.dp else if (size < 40.dp) 12.dp else 14.dp).toSp() }
-        Text(initials(name), style = Sb.type.number.copy(fontSize = letter, fontWeight = FontWeight.Bold), color = STRONG, maxLines = 1)
+        Text(initials(name), style = Sb.type.number.copy(fontSize = letter, fontWeight = FontWeight.Bold), color = FinColors.strong, maxLines = 1)
     }
 }
 
@@ -230,7 +231,7 @@ fun Nothing(title: String, text: String, look: Look, modifier: Modifier = Modifi
     Box(Modifier.padding(bottom = 8.dp).comesIn(Entrance.Popped).size(80.dp).background(look.hue.tint, CircleShape), contentAlignment = Alignment.Center) {
         Icon(look.icon, null, Modifier.size(32.dp), tint = look.hue.color)
     }
-    Text(title, Modifier.semantics { heading() }, style = Sb.type.sheet.copy(fontSize = 20.sp, lineHeight = 1.25.em, textAlign = TextAlign.Center), color = STRONG)
+    Text(title, Modifier.semantics { heading() }, style = Sb.type.sheet.copy(fontSize = 20.sp, lineHeight = 1.25.em, textAlign = TextAlign.Center), color = FinColors.strong)
     Text(text, Modifier.widthIn(max = 384.dp), style = Sb.type.text.copy(textAlign = TextAlign.Center), color = Sb.colors.subtle)
     if (action != null) Box(Modifier.padding(top = 12.dp)) { action() }
 }

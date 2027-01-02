@@ -61,7 +61,6 @@ import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.OverflowMenu
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.tap
@@ -122,7 +121,7 @@ fun ExerciseCard(
             ) {
                 val quick = tween<Color>(150, easing = Motion.InOut)
                 val fill by animateColorAsState(if (exercise.finished) Sb.colors.accent else Soft, quick, label = "number")
-                val ink by animateColorAsState(if (exercise.finished) Tw.zinc950 else Sb.colors.accent, quick, label = "numberInk")
+                val ink by animateColorAsState(if (exercise.finished) Sb.colors.onAccent else Sb.colors.accent, quick, label = "numberInk")
                 Box(Modifier.size(36.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) { Text("${index + 1}", style = css(14, 500, tabular = true), color = ink) }
                 Text(exercise.exerciseName, Modifier.weight(1f, fill = false), style = css(16, 500))
                 if (exercise.finished) Box(

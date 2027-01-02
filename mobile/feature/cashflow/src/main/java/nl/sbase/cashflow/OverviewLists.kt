@@ -38,6 +38,7 @@ import kotlin.math.round
 import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.Sb
@@ -123,7 +124,7 @@ internal fun FirstSteps(hasName: Boolean, hasKor: Boolean, hasClient: Boolean) {
     val next = steps.firstOrNull { !it.third }?.first
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(Modifier.part(0).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(t("cashflow.welcomeTitle"), Modifier.semantics { heading() }, style = Sb.type.sheet.copy(fontSize = 20.sp, lineHeight = 1.25.em), color = STRONG)
+            Text(t("cashflow.welcomeTitle"), Modifier.semantics { heading() }, style = Sb.type.sheet.copy(fontSize = 20.sp, lineHeight = 1.25.em), color = FinColors.strong)
             Text(t("cashflow.welcomeText"), style = Sb.type.text, color = Sb.colors.subtle)
         }
         Group(Modifier.part(1)) {

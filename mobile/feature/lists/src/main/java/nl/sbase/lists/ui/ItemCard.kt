@@ -210,7 +210,7 @@ internal fun Tabs(tabs: List<Tab>, selected: String, onSelect: (String) -> Unit,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(tab.text, Modifier.weight(1f, fill = false), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (tab.count != null) Text(tab.count.toString(), style = Sb.type.small.copy(fontFeatureSettings = "tnum"), color = ink.copy(alpha = 0.6f))
+                if (tab.count != null) Text(tab.count.toString(), style = Sb.type.small.copy(fontFeatureSettings = "tnum"), color = if (Sb.colors.isLight) Sb.colors.muted else ink.copy(alpha = 0.6f))
             }
         }
     }

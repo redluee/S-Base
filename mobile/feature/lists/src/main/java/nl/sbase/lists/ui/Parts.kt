@@ -1,5 +1,6 @@
 package nl.sbase.lists.ui
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -77,7 +78,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.OriginAnchor
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.anchor
 import nl.sbase.core.ui.pressable
 import nl.sbase.core.ui.rememberHaptics
@@ -110,7 +110,7 @@ internal fun Modifier.ring(shape: Shape, alpha: Float = 0.06f, color: Color = Sb
 /** `pillButton` of `shared/list-theme.ts`; with a [fill] it is the one that stands out. */
 @Composable
 internal fun Pill(
-    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, fill: Color? = null, color: Color = if (fill == null) Sb.colors.text else Tw.zinc950,
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, fill: Color? = null, color: Color = if (fill == null) Sb.colors.text else Accents.inkOn(fill),
     enabled: Boolean = true,
 ) {
     Row(
@@ -138,7 +138,7 @@ internal fun AddFab(label: String, color: Color, hidden: Boolean, anchor: Origin
         }.pressable(source, 0.95f).size(56.dp).anchor(anchor).background(color, CircleShape)
             .clickable(source, null, enabled = !hidden, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { Icon(Lucide.Plus, null, Modifier.size(24.dp), tint = Tw.zinc900) }
+    ) { Icon(Lucide.Plus, null, Modifier.size(24.dp), tint = Accents.inkOn(color)) }
 }
 
 /** `headerButton` of `motion/copy-button.tsx`. */
@@ -202,8 +202,8 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier
         ) {
             Text(text, style = Sb.type.label.copy(letterSpacing = 0.em), color = ink, maxLines = 1)
             val small = Sb.type.tiny.copy(fontFeatureSettings = "tnum")
-            if (count > 0) Text(count.toString(), style = small, color = ink.copy(alpha = 0.6f), maxLines = 1)
-            if (note != null) Text(note, style = small, color = Sb.colors.muted.copy(alpha = 0.7f), maxLines = 1)
+            if (count > 0) Text(count.toString(), style = small, color = if (Sb.colors.isLight) Sb.colors.muted else ink.copy(alpha = 0.6f), maxLines = 1)
+            if (note != null) Text(note, style = small, color = if (Sb.colors.isLight) Sb.colors.muted else Sb.colors.muted.copy(alpha = 0.7f), maxLines = 1)
         }
     }
 }
@@ -234,6 +234,7 @@ internal fun TaskCheck(color: Color, checked: Boolean, modifier: Modifier = Modi
             play.animateTo(1f, tween(CHECK_RING, easing = LinearEasing))
         }
     }
+    val ink = Accents.inkOn(color)
     Canvas(modifier.size(size)) {
         val now = play.value
         if (now < 1f) {
@@ -254,7 +255,7 @@ internal fun TaskCheck(color: Color, checked: Boolean, modifier: Modifier = Modi
             }
             val part = Path()
             PathMeasure().apply { setPath(check, false) }.let { it.getSegment(0f, it.length * mark, part) }
-            drawPath(part, Tw.zinc950, style = Stroke(2.6f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(part, ink, style = Stroke(2.6f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }

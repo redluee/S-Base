@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import nl.sbase.core.ui.Entrance
 import nl.sbase.core.ui.Sb
 
-/** The ground of a tile: the card, a glow of the module in the corner, and grain. */
-internal fun Modifier.tileGround(color: Color, card: Color) = drawWithCache {
+/** The ground of a tile: the card, a glow of the module in the corner, and in the dark theme grain. */
+internal fun Modifier.tileGround(color: Color, card: Color, grainy: Boolean) = drawWithCache {
     val reach = size.width * 0.9f
     val stretch = size.height * 1.2f / reach.coerceAtLeast(1f)
     val corner = Offset(size.width, size.height)
@@ -34,7 +34,7 @@ internal fun Modifier.tileGround(color: Color, card: Color) = drawWithCache {
         drawRect(card)
         scale(1f, stretch, corner) { drawRect(glow, Offset(0f, size.height - size.height / stretch), Size(size.width, size.height / stretch)) }
     }
-}.grain()
+}.then(if (grainy) Modifier.grain() else Modifier)
 
 /** The clock of one entrance of the page. Everything that comes in reads it while drawing. */
 @Stable

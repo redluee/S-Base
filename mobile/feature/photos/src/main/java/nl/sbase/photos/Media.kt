@@ -1,5 +1,7 @@
 package nl.sbase.photos
 
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.Look
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -39,7 +41,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbImage
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.hex
 import nl.sbase.core.ui.tap
 
@@ -53,7 +54,9 @@ fun tintOf(asset: Asset?): Color = hex(asset?.tint, Sb.colors.raised)
 
 @Composable
 fun AssetImage(asset: Asset, modifier: Modifier = Modifier, variant: String = "thumb", description: String? = null) {
-    Box(modifier.background(tintOf(asset)), contentAlignment = Alignment.Center) {
+    // The icons of a photo that cannot be shown are white.
+    val fill = if (asset.isReady) tintOf(asset) else hex(asset.tint, SignalDark.raised)
+    Box(modifier.background(fill), contentAlignment = Alignment.Center) {
         when {
             asset.isReady -> SbImage(assetUrl(asset.id, variant), description, Modifier.fillMaxSize())
             asset.status == "failed" -> Icon(Lucide.CircleAlert, t("photos.processingFailed"), Modifier.size(24.dp), tint = Color.White.copy(alpha = 0.8f))
@@ -102,7 +105,7 @@ fun PhotoTile(asset: Asset, modifier: Modifier = Modifier, selected: Boolean? = 
 private fun SelectionMark(selected: Boolean, modifier: Modifier) = Box(
     modifier.size(24.dp).clip(CircleShape).background(if (selected) Sb.colors.accent else Color.Black.copy(alpha = 0.3f)).border(2.dp, if (selected) Sb.colors.accent else Color.White, CircleShape),
     contentAlignment = Alignment.Center,
-) { if (selected) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Tw.zinc950) }
+) { if (selected) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Sb.colors.onAccent) }
 
 /** The star in the corner of a photo. Its shadow keeps it readable on white. */
 @Composable
@@ -110,8 +113,10 @@ fun FavoriteStar(asset: Asset, modifier: Modifier = Modifier, onTap: () -> Unit)
     modifier.size(44.dp).tap(scale = 1f, onTap = onTap).semantics { contentDescription = t(if (asset.favorite) "photos.unfavorite" else "photos.favorite") }, Alignment.Center,
 ) {
     val star = if (asset.favorite) Lucide.Star.filled else Lucide.Star
+    // On a photo, so the accent of the dark theme.
+    val accent = Look.accent("photos", false)
     Icon(star, null, Modifier.size(20.dp).offset(y = 1.dp).blur(2.dp), tint = Color.Black.copy(alpha = 0.75f))
-    Icon(star, null, Modifier.size(20.dp), tint = if (asset.favorite) Sb.colors.accent else Color.White)
+    Icon(star, null, Modifier.size(20.dp), tint = if (asset.favorite) accent else Color.White)
 }
 
 @Composable

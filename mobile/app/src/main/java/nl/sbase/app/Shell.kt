@@ -56,6 +56,7 @@ import nl.sbase.core.ui.Dates
 import nl.sbase.core.ui.EmptyState
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
+import nl.sbase.core.ui.Look
 import nl.sbase.core.ui.ModuleBadge
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
@@ -166,6 +167,10 @@ fun SettingsScreen(lock: AppLock) {
                 }
             }
             SbCard {
+                ThemeRow()
+                SbRow(t("appearance.accents"), FLUSH.padding(top = 4.dp), detail = t("shell.accentsText"), onClick = { navigate("/settings/colors") }, trailing = { AccentDots() })
+            }
+            SbCard {
                 SbSwitch(
                     t("shell.lock"), lock.isOn, { if (lock.isPossible) lock.set(it) else notices.error(t("shell.lockNone")) },
                     detail = t("shell.lockText"),
@@ -222,6 +227,7 @@ private suspend fun logout(core: Core) {
     runCatching { core.api.request("GET", "/auth/logout") }
     core.session.update { Credentials(server = it.server, serviceId = it.serviceId, serviceSecret = it.serviceSecret) }
     core.session.open()
+    Look.forget()
     if (owner != null) core.store.clear(owner)
     core.context.filesDir.resolve("opened").deleteRecursively()
     coil3.SingletonImageLoader.get(core.context).run {

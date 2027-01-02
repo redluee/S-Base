@@ -40,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbSheet
@@ -62,7 +63,7 @@ internal fun BreakdownSheet(book: Book, report: Report, income: Boolean, period:
     var query by remember { mutableStateOf("") }
     val title = t(if (income) "finance.overview.incoming" else "finance.overview.outgoing")
     val caption = t(if (income) "finance.overview.incomingCaption" else "finance.overview.outgoingCaption", "period" to period)
-    val color = if (income) Sb.colors.accent else Fin.out
+    val color = if (income) FinColors.income else Fin.out
     SbSheet(
         onClose, title = title, caption = caption, scrolls = false,
         icon = { Glyph(if (income) Shapes.circle else Shapes.square, color, Modifier.size(28.dp)) },

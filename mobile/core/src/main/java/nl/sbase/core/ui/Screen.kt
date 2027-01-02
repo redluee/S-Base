@@ -131,7 +131,8 @@ fun ModuleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
     val module = currentModule()
     val navigate = LocalNavigate.current
     val route = (LocalLifecycleOwner.current as? NavBackStackEntry)?.destination?.route
-    if (Sb.colors.isLight) DarkStatusIcons()
+    // A page that stays dark in the light theme, or the other way around.
+    if (Sb.colors.isLight != Look.isLight) SystemIcons(Sb.colors.isLight)
     Column(Modifier.fillMaxWidth().background(Sb.colors.bar)) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(start = if (module != null) 10.dp else 16.dp, end = 8.dp),
@@ -157,15 +158,19 @@ fun ModuleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
     }
 }
 
-/** The clock and icons of Android stand on a light bar as long as this is there. */
+/** Whether the clock at the top and the buttons at the bottom of Android stand on something light, for as long as this is there. */
 @Composable
-private fun DarkStatusIcons() {
+fun SystemIcons(onLight: Boolean, bottomOnLight: Boolean = onLight) {
     val view = LocalView.current
     val window = LocalActivity.current?.window ?: return
-    DisposableEffect(window) {
+    DisposableEffect(window, onLight, bottomOnLight) {
         val bars = WindowCompat.getInsetsController(window, view)
-        bars.isAppearanceLightStatusBars = true
-        onDispose { bars.isAppearanceLightStatusBars = false }
+        fun show(top: Boolean, bottom: Boolean) {
+            bars.isAppearanceLightStatusBars = top
+            bars.isAppearanceLightNavigationBars = bottom
+        }
+        show(onLight, bottomOnLight)
+        onDispose { show(Look.isLight, Look.isLight) }
     }
 }
 

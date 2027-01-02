@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -105,7 +104,7 @@ fun ProgressChart(values: List<Double>, positions: List<Float>, describe: (Int) 
             val unit = size.width / WIDE
             for (part in 1..3) {
                 val y = TOP + part / 4f * (HIGH - TOP - BOTTOM)
-                drawLine(Color.White.copy(alpha = 0.08f), Offset(SIDE, y) * unit, Offset(WIDE - SIDE, y) * unit, unit, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * unit, 4 * unit)))
+                drawLine(Tw.white.copy(alpha = 0.08f), Offset(SIDE, y) * unit, Offset(WIDE - SIDE, y) * unit, unit, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * unit, 4 * unit)))
             }
             val points = spots.map { it * unit }
             if (points.size == 1) drawCircle(accent, 3 * unit, points[0]) else {

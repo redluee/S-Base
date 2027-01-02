@@ -82,6 +82,8 @@ internal fun RatingPicker(rating: Int?, onPick: (Int) -> Unit, modifier: Modifie
             val grown = animateFloatAsState(
                 if (on) 1f else 0f, if (Sb.reducedMotion) snap() else tween(500, shapes.step * (value - 1), shapes.easing), label = "rating",
             )
+            val amber = Mov.amber
+            val faint = if (Sb.colors.isLight) 0.65f else 0.4f
             val label = t("movies.rating.value", "n" to value, "word" to Rules.word(value))
             val fill = when (shapes) {
                 Shapes.Log -> Sb.colors.raised
@@ -93,7 +95,7 @@ internal fun RatingPicker(rating: Int?, onPick: (Int) -> Unit, modifier: Modifie
                     haptics.tick()
                     onPick(value)
                 }.background(fill, CircleShape).drawBehind {
-                    drawCircle(Mov.amber.copy(alpha = (0.4f + 0.6f * grown.value).coerceIn(0f, 1f)), (10 + 10 * grown.value).coerceAtLeast(0f).dp.toPx())
+                    drawCircle(amber.copy(alpha = (faint + (1 - faint) * grown.value).coerceIn(0f, 1f)), (10 + 10 * grown.value).coerceAtLeast(0f).dp.toPx())
                 }.semantics {
                     contentDescription = label
                     selected = rating == value

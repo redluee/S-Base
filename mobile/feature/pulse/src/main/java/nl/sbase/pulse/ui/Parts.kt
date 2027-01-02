@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,8 +42,8 @@ import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 
 internal val Small = RoundedCornerShape(10.dp)
-internal val Soft = Color.White.copy(alpha = 0.1f)
-internal val Border = Color.White.copy(alpha = 0.2f)
+internal val Soft get() = Tw.white.copy(alpha = 0.1f)
+internal val Border get() = Tw.white.copy(alpha = 0.2f)
 
 /** `text-[0.8rem] font-medium`: the names of the figures and of the parts of an account. */
 internal val caption @Composable get() = Sb.type.text.copy(fontSize = 12.8.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.01.em)
@@ -76,7 +75,7 @@ internal class Question(val title: String, val text: String, val button: String,
 @Composable
 internal fun Asking(question: Question, onClose: () -> Unit) = FullWindow(onClose, blur = 4.dp) {
     val shape = RoundedCornerShape(14.dp)
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).pointerInput(Unit) { detectTapGestures { onClose() } }, Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Sb.colors.backdrop).pointerInput(Unit) { detectTapGestures { onClose() } }, Alignment.Center) {
         Column(
             Modifier.padding(horizontal = 14.dp).widthIn(max = 384.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }
                 .background(Tw.zinc900, shape).border(1.dp, Soft, shape).verticalScroll(rememberScrollState()).padding(24.dp).semantics { paneTitle = question.title },

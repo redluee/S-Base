@@ -72,7 +72,6 @@ import nl.sbase.core.ui.Poll
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
@@ -152,20 +151,20 @@ internal fun ServerTabs(server: McServer, full: Boolean, current: ServerTab) {
             PageLink(t("Properties"), Lucide.FileText) { navigate("$address/properties") }
             PageLink(t("File Manager"), Lucide.Folder) { navigate("$address/files") }
         }
-        if (server.hasMap || current == ServerTab.Map) PageLink(t("World Map"), Lucide.Map, current == ServerTab.Map, Tw.emerald400) { navigate("$address/map") }
+        if (server.hasMap || current == ServerTab.Map) PageLink(t("World Map"), Lucide.Map, current == ServerTab.Map, Sb.colors.accent) { navigate("$address/map") }
     }
 }
 
 @Composable
-private fun PageLink(text: String, icon: ImageVector?, here: Boolean = false, tint: Color = Tw.zinc400, onTap: () -> Unit) {
+private fun PageLink(text: String, icon: ImageVector?, here: Boolean = false, tint: Color = tw.zinc400, onTap: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Row(
-        Modifier.clip(shape).background(if (here) Tw.zinc800 else Tw.zinc900).border(1.dp, if (!here) Mc.thin else if (icon != null) Tw.emerald500.copy(alpha = 0.2f) else Color.Transparent, shape)
+        Modifier.clip(shape).background(if (here) tw.zinc800 else tw.zinc900).border(1.dp, if (!here) Mc.thin else if (icon != null) Sb.colors.accent.copy(alpha = 0.2f) else Color.Transparent, shape)
             .tap(!here, role = Role.Tab, scale = 1f, onTap = onTap).semantics { selected = here }.heightIn(min = 44.dp).padding(horizontal = 16.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = tint)
-        Text(text, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = if (here) Tw.zinc100 else Tw.zinc400, maxLines = 1)
+        Text(text, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = if (here) tw.zinc100 else tw.zinc400, maxLines = 1)
     }
 }
 
@@ -192,15 +191,15 @@ private fun StatusCard(server: McServer, state: DocState<ServerStatus>, full: Bo
         ) { run(power) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconTile(Lucide.Gamepad2, 48.dp, Mc.sky500, Tw.sky400, glow = 12.dp)
+        IconTile(Lucide.Gamepad2, 48.dp, Mc.sky500, tw.sky400, glow = 12.dp)
         Column(Modifier.weight(1f)) {
-            Text(server.displayName, Modifier.semantics { heading() }, style = Sb.type.display.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = Tw.zinc100)
+            Text(server.displayName, Modifier.semantics { heading() }, style = Sb.type.display.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = tw.zinc100)
             val facts = listOfNotNull<@Composable () -> Unit>(
-                { Text(server.slug, style = Sb.type.small, color = Tw.zinc400) },
+                { Text(server.slug, style = Sb.type.small, color = tw.zinc400) },
                 { Text("V${server.mcVersion}", style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = Sb.colors.accent) },
-                { Text(server.engine.uppercase(), style = Sb.type.small, color = Tw.zinc400) },
+                { Text(server.engine.uppercase(), style = Sb.type.small, color = tw.zinc400) },
                 if (server.serverDir.isEmpty()) null else ({
-                    Text(server.serverDir, Modifier.widthIn(max = 200.dp), style = Sb.type.mono.copy(fontSize = 12.sp), color = Tw.zinc500, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(server.serverDir, Modifier.widthIn(max = 200.dp), style = Sb.type.mono.copy(fontSize = 12.sp), color = tw.zinc500, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }),
             )
             Facts(*facts.toTypedArray())
@@ -219,7 +218,7 @@ private fun StatusCard(server: McServer, state: DocState<ServerStatus>, full: Bo
             large = true,
         )
         val enabled = online && busy == null && state.data != null
-        if (!status.online) McButton(t("Start"), { run(Power.Start) }, look = Look.Emerald, icon = Lucide.Play.filled, enabled = enabled, busy = busy == Power.Start)
+        if (!status.online) McButton(t("Start"), { run(Power.Start) }, icon = Lucide.Play.filled, enabled = enabled, busy = busy == Power.Start)
         else if (full) {
             SbButton(t("Stop"), { careful(Power.Stop) }, kind = ButtonKind.Danger, icon = Lucide.Square.filled, enabled = enabled, busy = busy == Power.Stop)
             SbButton(t("Restart"), { careful(Power.Restart) }, kind = ButtonKind.Outline, icon = Lucide.RotateCw, enabled = enabled, busy = busy == Power.Restart)
@@ -245,7 +244,7 @@ private fun CopyPath(server: McServer) {
         copied = 0
     }
     val shape = RoundedCornerShape(10.dp)
-    val color = if (copied > 0) Tw.emerald400 else Color.White
+    val color = if (copied > 0) tw.emerald400 else tw.white
     Row(
         Modifier.clip(shape).background(Sb.colors.inset).border(1.dp, Mc.edge, shape).tap(scale = 1f) {
             scope.launch {
@@ -263,14 +262,14 @@ private fun CopyPath(server: McServer) {
 @Composable
 private fun FailureCard(lines: List<String>) {
     val shape = RoundedCornerShape(14.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Tw.red500.copy(alpha = 0.1f)).border(1.dp, Tw.red500.copy(alpha = 0.2f), shape).padding(16.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(tw.red500.copy(alpha = 0.1f)).border(1.dp, tw.red500.copy(alpha = 0.2f), shape).padding(16.dp), Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Lucide.TriangleAlert, null, Modifier.size(20.dp), tint = Tw.red400)
-            Text(t("Server failed to start"), style = Sb.type.title.copy(fontWeight = FontWeight.Bold), color = Tw.red400)
+            Icon(Lucide.TriangleAlert, null, Modifier.size(20.dp), tint = tw.red400)
+            Text(t("Server failed to start"), style = Sb.type.title.copy(fontWeight = FontWeight.Bold), color = tw.red400)
         }
         SelectionContainer(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Mc.red950.copy(alpha = 0.5f)).heightIn(max = 160.dp)
                 .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp),
-        ) { Text(lines.joinToString("\n"), style = monoText(12).copy(lineHeight = 1.333.em), color = Tw.red300, softWrap = false) }
+        ) { Text(lines.joinToString("\n"), style = monoText(12).copy(lineHeight = 1.333.em), color = tw.red300, softWrap = false) }
     }
 }

@@ -220,7 +220,7 @@ internal fun FoldHeader(text: String, open: Boolean, onToggle: () -> Unit, modif
     ) {
         Icon(Lucide.ChevronDown, null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = Sb.colors.muted)
         Text(if (small) text.uppercase(Dates.dutch) else text, style = if (small) CapsLabel else Sb.type.text, color = Sb.colors.muted)
-        if (count != null) Text(count.toString(), style = Sb.type.text.copy(fontFeatureSettings = "tnum"), color = Sb.colors.muted.copy(alpha = 0.65f))
+        if (count != null) Text(count.toString(), style = Sb.type.text.copy(fontFeatureSettings = "tnum"), color = if (Sb.colors.isLight) Sb.colors.muted else Sb.colors.muted.copy(alpha = 0.65f))
     }
 }
 

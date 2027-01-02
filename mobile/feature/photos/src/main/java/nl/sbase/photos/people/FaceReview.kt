@@ -1,5 +1,6 @@
 package nl.sbase.photos.people
 
+import nl.sbase.photos.tw
 import androidx.compose.foundation.layout.FlowRowScope
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
@@ -52,7 +53,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Haptics
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
@@ -101,7 +101,7 @@ fun FaceReview(modifier: Modifier = Modifier) {
     }
     val shape = RoundedCornerShape(18.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(Sb.colors.surface).border(1.dp, Color.White.copy(alpha = 0.1f), shape).reviewSwipe(haptics) { answer(if (it) ReviewAnswer.Yes else ReviewAnswer.No) }
+        modifier.fillMaxWidth().clip(shape).background(Sb.colors.surface).border(1.dp, tw.white.copy(alpha = 0.1f), shape).reviewSwipe(haptics) { answer(if (it) ReviewAnswer.Yes else ReviewAnswer.No) }
             .padding(16.dp).semantics { contentDescription = t("photos.review.title") },
         Arrangement.spacedBy(16.dp),
     ) {
@@ -113,7 +113,7 @@ fun FaceReview(modifier: Modifier = Modifier) {
                 style = Sb.type.text.copy(fontFeatureSettings = "tnum"), color = Sb.colors.muted,
             )
             FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-                ReviewButton(t("photos.review.yes"), Sb.colors.accent, Tw.zinc950, Lucide.Check) { answer(ReviewAnswer.Yes) }
+                ReviewButton(t("photos.review.yes"), Sb.colors.accent, Sb.colors.onAccent, Lucide.Check) { answer(ReviewAnswer.Yes) }
                 ReviewButton(t("photos.review.no"), Sb.colors.raised, Sb.colors.text) { answer(ReviewAnswer.No) }
                 ReviewButton(t("photos.review.skip"), Sb.colors.inset, Sb.colors.text, edge = Sb.colors.field) { answer(ReviewAnswer.Skip) }
             }

@@ -1,5 +1,6 @@
 package nl.sbase.todo
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -132,6 +133,7 @@ fun TaskCheck(color: Color, checked: Boolean, modifier: Modifier = Modifier, siz
             play.animateTo(1f, tween(CHECK_RING, easing = LinearEasing))
         }
     }
+    val ink = Accents.inkOn(color)
     Canvas(modifier.size(size)) {
         val now = play.value
         if (now < 1f) {
@@ -152,7 +154,7 @@ fun TaskCheck(color: Color, checked: Boolean, modifier: Modifier = Modifier, siz
             }
             val part = Path()
             PathMeasure().apply { setPath(check, false) }.let { it.getSegment(0f, it.length * mark, part) }
-            drawPath(part, Tw.zinc950, style = Stroke(2.6f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(part, ink, style = Stroke(2.6f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
@@ -207,7 +209,7 @@ internal fun TodoChip(
         ) {
             if (icon != null) Icon(icon, null, Modifier.size(14.dp), tint = color)
             if (text != null) Text(text, style = Sb.type.label.copy(letterSpacing = 0.em), color = ink, maxLines = 1)
-            if (count != null && count > 0) Text(count.toString(), style = Sb.type.tiny.copy(fontFeatureSettings = "tnum"), color = ink.copy(alpha = 0.6f), maxLines = 1)
+            if (count != null && count > 0) Text(count.toString(), style = Sb.type.tiny.copy(fontFeatureSettings = "tnum"), color = if (Sb.colors.isLight) Sb.colors.muted else ink.copy(alpha = 0.6f), maxLines = 1)
         }
     }
 }

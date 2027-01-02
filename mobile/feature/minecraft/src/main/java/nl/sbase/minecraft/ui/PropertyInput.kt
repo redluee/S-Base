@@ -40,7 +40,6 @@ import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SelectField
 import nl.sbase.core.ui.SwitchKnob
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 import nl.sbase.minecraft.Input
 import nl.sbase.minecraft.Property
@@ -91,8 +90,8 @@ internal fun PropertyInput(
             }
             val hint = property.hint
             val style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal)
-            if (hint != null) Text(t(hint), style = style, color = Tw.zinc500)
-            else if (keys) Text(if (input is Input.Number) "${property.key} (${input.min}-${input.max})" else property.key, style = monoText(), color = Tw.zinc500)
+            if (hint != null) Text(t(hint), style = style, color = tw.zinc500)
+            else if (keys) Text(if (input is Input.Number) "${property.key} (${input.min}-${input.max})" else property.key, style = monoText(), color = tw.zinc500)
         }
         if (lock != null && !apart) LockBadge(lock, Modifier.align(Alignment.TopEnd))
     }
@@ -108,11 +107,11 @@ private fun FlagBox(property: Property, value: String, input: Input.Flag, onChan
     ) {
         Column(Modifier.weight(1f)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(t(property.label), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Tw.zinc100)
+                Text(t(property.label), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = tw.zinc100)
                 if (lock != null) LockBadge(lock)
             }
-            property.hint?.let { Text(t(it), style = if (keys) Sb.type.tiny.copy(fontWeight = FontWeight.Normal) else Sb.type.small, color = if (keys) Tw.zinc400 else Tw.zinc500) }
-            if (keys) Text("${property.key}=${value.ifEmpty { property.standard }}", Modifier.padding(top = 4.dp), style = monoText(10), color = Tw.zinc500)
+            property.hint?.let { Text(t(it), style = if (keys) Sb.type.tiny.copy(fontWeight = FontWeight.Normal) else Sb.type.small, color = if (keys) tw.zinc400 else tw.zinc500) }
+            if (keys) Text("${property.key}=${value.ifEmpty { property.standard }}", Modifier.padding(top = 4.dp), style = monoText(10), color = tw.zinc500)
         }
         Box(Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.5f }) { SwitchKnob(on) }
     }
@@ -121,10 +120,10 @@ private fun FlagBox(property: Property, value: String, input: Input.Flag, onChan
 @Composable
 internal fun LockBadge(lock: Lock, modifier: Modifier = Modifier) {
     val live = lock == Lock.Live
-    val ink = if (live) Tw.emerald400 else Tw.zinc400
+    val ink = if (live) tw.emerald400 else tw.zinc400
     val shape = RoundedCornerShape(4.dp)
     Row(
-        modifier.clip(shape).background(if (live) Tw.emerald500.copy(alpha = 0.1f) else Tw.zinc800).border(1.dp, if (live) Tw.emerald500.copy(alpha = 0.2f) else Mc.thin, shape).padding(horizontal = 8.dp, vertical = 2.dp),
+        modifier.clip(shape).background(if (live) tw.emerald500.copy(alpha = 0.1f) else tw.zinc800).border(1.dp, if (live) tw.emerald500.copy(alpha = 0.2f) else Mc.thin, shape).padding(horizontal = 8.dp, vertical = 2.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         val pulse = rememberPulse(live)

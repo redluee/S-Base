@@ -16,6 +16,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import nl.sbase.core.app.core
+import nl.sbase.core.ui.Look
 
 /** What another app handed over. */
 sealed interface Shared {
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { !ready }
+        lifecycleScope.launch { Look.changes.collect { (_, light) -> dress(light) } }
         enableEdgeToEdge(
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
@@ -49,6 +51,12 @@ class MainActivity : ComponentActivity() {
                 shared = shared, onSharedTaken = { shared = null },
             )
         }
+    }
+
+    /** The window behind the app, and what Android shows the next time the app starts. */
+    private fun dress(light: Boolean) {
+        window.setBackgroundDrawableResource(if (light) R.color.page_light else R.color.black)
+        splashScreen.setSplashScreenTheme(if (light) R.style.Theme_SBase_Splash_Light else R.style.Theme_SBase_Splash)
     }
 
     override fun onNewIntent(intent: Intent) {

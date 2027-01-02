@@ -232,7 +232,7 @@ private fun SetCheck(done: Boolean, number: Int, onToggle: () -> Unit) {
                     translationY = 6.dp.toPx() * (1 - at)
                     alpha = (if (done) 1f else 0.25f) * at
                 },
-                tint = if (done) Tw.zinc900 else Tw.zinc500,
+                tint = if (done) Sb.colors.onAccent else Tw.zinc500,
             )
         }
     }
@@ -300,7 +300,7 @@ private fun SetCell(
                 if (flagged) Tw.red500 else if (focused) Sb.colors.accent.copy(alpha = 0.5f) else Color.Transparent, tween(150, easing = Motion.InOut), label = "edge",
             )
             Box(
-                Modifier.fillMaxWidth().height(44.dp).clip(BoxShape).background(if (flagged) Color(0x33460809) else Soft)
+                Modifier.fillMaxWidth().height(44.dp).clip(BoxShape).background(if (!flagged) Soft else if (Sb.colors.isLight) Sb.colors.dangerSurface else Color(0x33460809))
                     .border(1.dp, edge, BoxShape).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {

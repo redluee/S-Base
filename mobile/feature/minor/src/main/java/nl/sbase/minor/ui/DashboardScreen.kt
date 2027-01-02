@@ -61,7 +61,6 @@ import nl.sbase.core.ui.FailureState
 import nl.sbase.core.ui.ListSkeleton
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.Motion
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
@@ -134,8 +133,8 @@ private fun Warnings(stats: DashboardStats) {
     val ink = LocalInk.current
     val warnings = stats.activeSprintWarnings ?: return
     Column(
-        Modifier.enter(Entrance(200, Motion.Ease)).fillMaxWidth().clip(Inner).background(Tw.amber500.copy(alpha = 0.1f))
-            .border(1.dp, Tw.amber500.copy(alpha = 0.2f), Inner).padding(16.dp),
+        Modifier.enter(Entrance(200, Motion.Ease)).fillMaxWidth().clip(Inner).background(tw.amber500.copy(alpha = 0.1f))
+            .border(1.dp, tw.amber500.copy(alpha = 0.2f), Inner).padding(16.dp),
         Arrangement.spacedBy(6.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -157,8 +156,8 @@ private fun Hero(stats: DashboardStats, onAdd: () -> Unit) {
     val open = { navigate("/minor/sprints/${sprint?.id}") }
     Column(
         Modifier.fillMaxWidth().then(if (sprint != null) Modifier.tap(shape = Outer, onTap = open) else Modifier).clip(Outer).background(ink.background)
-            .background(Brush.linearGradient(listOf(ink.emerald950.copy(alpha = 0.3f), ink.zinc900.copy(alpha = 0.9f), ink.zinc900.copy(alpha = 0.6f)), Offset.Zero, Offset.Infinite))
-            .border(1.dp, Tw.emerald500.copy(alpha = 0.2f), Outer).padding(24.dp),
+            .background(Brush.linearGradient(listOf(ink.brand.copy(alpha = 0.07f), ink.zinc900.copy(alpha = 0.9f), ink.zinc900.copy(alpha = 0.6f)), Offset.Zero, Offset.Infinite))
+            .border(1.dp, ink.brand.copy(alpha = 0.2f), Outer).padding(24.dp),
     ) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Text(
@@ -174,8 +173,8 @@ private fun Hero(stats: DashboardStats, onAdd: () -> Unit) {
         } else {
             Text(sprintName(sprint), Modifier.padding(top = 12.dp), style = type(24, 700, spacing = -0.025f), color = ink.white)
             if (sprint.extendedDays > 0) Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                Icon(Lucide.Calendar, null, Modifier.size(14.dp), tint = ink.emerald400)
-                Text(extended(sprint.extendedDays, sprint.extensionReason), style = type(12), color = ink.emerald400)
+                Icon(Lucide.Calendar, null, Modifier.size(14.dp), tint = ink.brand)
+                Text(extended(sprint.extendedDays, sprint.extensionReason), style = type(12), color = ink.brand)
             }
         }
         Line(Modifier.padding(top = 16.dp, bottom = 24.dp))
@@ -230,10 +229,10 @@ private fun Status(stats: DashboardStats) {
         }
         Column {
             Row(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                Icon(Lucide.TrendingUp, null, Modifier.size(14.dp), tint = ink.emerald400)
+                Icon(Lucide.TrendingUp, null, Modifier.size(14.dp), tint = ink.brand)
                 Text("${t("Prognose inclusief actieve sprints")}:", style = type(12, 500), color = ink.zinc300)
             }
-            Text("$projected / $TOTAL_REQUIRED_PASSES ${t("voldoendes verwacht")} (${percent(projected)}%)", style = mono(12, 600), color = ink.emerald400)
+            Text("$projected / $TOTAL_REQUIRED_PASSES ${t("voldoendes verwacht")} (${percent(projected)}%)", style = mono(12, 600), color = ink.brand)
             Text(t("Max. 1 voldoende per leeruitkomst per sprint"), Modifier.padding(top = 2.dp), style = type(11), color = ink.zinc500)
         }
     }

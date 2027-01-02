@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Accents
 import nl.sbase.core.ui.Squircle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -96,11 +97,12 @@ internal data class TileLook(val size: TileSize, val rows: Int, val visibility: 
 internal fun Tile(module: AppModule, placed: PlacedTile, look: TileLook, glance: Glance?, todo: TodoTileState?, dragged: Boolean, actions: TileActions) {
     val bounds = remember { arrayOf(Rect.Zero) }
     val dim by animateFloatAsState(if (look.editing) 0.55f else 1f, tween(300, easing = Motion.InOut), label = "arranging")
+    val edge = if (Sb.colors.isLight) Sb.colors.cardEdge else Color.White.copy(alpha = 0.07f)
     Box(
         Modifier.fillMaxSize().onGloballyPositioned { bounds[0] = it.boundsInWindow() }
             .then(if (look.editing) Modifier.editActions(module, placed, actions) else Modifier.opens(t("dashboard.openModule", "module" to module.title)) { actions.open(module, bounds[0]) })
-            .clip(TileShape).tileGround(module.color, Sb.colors.surface)
-            .border(if (dragged) 1.5.dp else 1.dp, if (dragged) module.color else Color.White.copy(alpha = 0.07f), TileShape),
+            .clip(TileShape).tileGround(module.color, Sb.colors.surface, grainy = !Sb.colors.isLight)
+            .border(if (dragged) 1.5.dp else 1.dp, if (dragged) module.color else edge, TileShape),
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }) {
             when {
@@ -158,13 +160,13 @@ private fun BoxScope.Grip(module: AppModule, placed: PlacedTile) {
         Modifier.align(if (placed.isCompact) Alignment.CenterStart else Alignment.TopStart).padding(start = inset, top = if (placed.isCompact) 0.dp else inset)
             .enter(Entrance.Fade).size(GRIP).background(module.color, Squircle(17.6.dp)),
         Alignment.Center,
-    ) { Icon(Lucide.GripVertical, null, Modifier.size(20.dp), tint = Tw.zinc950) }
+    ) { Icon(Lucide.GripVertical, null, Modifier.size(20.dp), tint = Accents.inkOn(module.color)) }
 }
 
 @Composable
 private fun BoxScope.SizeButtons(module: AppModule, placed: PlacedTile, actions: TileActions) = Row(
     Modifier.align(if (placed.isCompact) Alignment.CenterEnd else Alignment.BottomEnd).padding(6.dp).enter(Entrance.Fade)
-        .clip(CircleShape).background(Tw.zinc950).border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape),
+        .clip(CircleShape).background(Tw.zinc950).border(1.dp, Tw.white.copy(alpha = 0.15f), CircleShape),
 ) {
     if (!placed.isCompact) SizeButton(Lucide.Minus, t("dashboard.layout.smaller", "module" to module.title), placed.smaller) { actions.resize(placed.id, it) }
     SizeButton(Lucide.Plus, t("dashboard.layout.larger", "module" to module.title), placed.larger) { actions.resize(placed.id, it) }
@@ -173,7 +175,7 @@ private fun BoxScope.SizeButtons(module: AppModule, placed: PlacedTile, actions:
 @Composable
 private fun SizeButton(icon: ImageVector, label: String, to: TileSize?, onClick: (TileSize) -> Unit) = Box(
     Modifier.size(44.dp).clickable(null, null, to != null, role = Role.Button) { to?.let(onClick) }.semantics { contentDescription = label }, Alignment.Center,
-) { Icon(icon, null, Modifier.size(18.dp), tint = if (to == null) Color.White.copy(alpha = 0.25f) else Tw.zinc100) }
+) { Icon(icon, null, Modifier.size(18.dp), tint = if (to == null) Tw.white.copy(alpha = 0.25f) else Tw.zinc100) }
 
 @Composable
 private fun BoxScope.GlanceTile(module: AppModule, look: TileLook, content: TileContent?, actions: TileActions) {

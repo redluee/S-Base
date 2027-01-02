@@ -54,7 +54,7 @@ import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.pressable
 
 // The page behind it cannot be blurred as on the web, so less of it shows through.
-private val glass = FinColors.glass.copy(alpha = 0.97f)
+private val glass get() = FinColors.glass.copy(alpha = 0.97f)
 
 /** The icons of `bottom-nav.tsx`. */
 private val icons: Map<FinanceTab, String> = mapOf(
@@ -71,7 +71,7 @@ internal fun NavPill(tab: FinanceTab, onSelect: (FinanceTab) -> Unit, modifier: 
     val labelSize = with(LocalDensity.current) { minOf(11.sp.toDp(), 12.dp).toSp() }
     BoxWithConstraints(
         modifier.widthIn(max = 480.dp).fillMaxWidth().height(66.dp)
-            .dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = 0.5f), offset = DpOffset(0.dp, 16.dp)))
+            .dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = if (Sb.colors.isLight) 0.16f else 0.5f), offset = DpOffset(0.dp, 16.dp)))
             .background(glass, CircleShape).border(1.dp, FinColors.divider, CircleShape)
             .padding(6.dp).semantics { contentDescription = t("finance.navigation") },
     ) {

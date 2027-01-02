@@ -1,5 +1,6 @@
 package nl.sbase.todo
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -61,7 +62,6 @@ import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.pressable
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberHaptics
@@ -94,7 +94,7 @@ internal fun ColumnScope.Creator(firstColor: String, onCreate: (name: String, co
         Modifier.fillMaxWidth().tap(enabled = ready, shape = RoundedCornerShape(14.dp), scale = 0.98f) { create() }.graphicsLayer { alpha = if (ready) 1f else 0.3f }
             .background(Sb.colors.accent, RoundedCornerShape(14.dp)).heightIn(min = 44.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(t("todo.manage.create"), style = Sb.type.label, color = Tw.zinc950) }
+    ) { Text(t("todo.manage.create"), style = Sb.type.label, color = Sb.colors.onAccent) }
 }
 
 @Composable
@@ -168,7 +168,7 @@ private fun Appearance(color: String, icon: String, onColor: (String) -> Unit, o
                     Box(Modifier.pressable(source, 0.9f).size(28.dp).background(tone, CircleShape), contentAlignment = Alignment.Center) {
                         if (name == color) {
                             Box(Modifier.requiredSize(36.dp).border(2.dp, ring, CircleShape))
-                            Icon(BoldCheck, null, Modifier.size(14.dp), tint = Tw.zinc950)
+                            Icon(BoldCheck, null, Modifier.size(14.dp), tint = Accents.inkOn(tone))
                         }
                     }
                 }
@@ -269,7 +269,7 @@ private fun AddProject(onAdd: (String) -> Unit) {
         if (cleanName(name) != null) Box(
             Modifier.tap(shape = CircleShape, label = t("todo.manage.newProject")) { add() }.size(44.dp), contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(32.dp).background(Sb.colors.accent, CircleShape), contentAlignment = Alignment.Center) { Icon(Lucide.ArrowUp, null, Modifier.size(16.dp), tint = Tw.zinc950) }
+            Box(Modifier.size(32.dp).background(Sb.colors.accent, CircleShape), contentAlignment = Alignment.Center) { Icon(Lucide.ArrowUp, null, Modifier.size(16.dp), tint = Sb.colors.onAccent) }
         }
     }
 }

@@ -58,13 +58,13 @@ internal fun BoxScope.EditBar(wide: Boolean, moved: String?, onReset: () -> Unit
             contentDescription = moved.orEmpty()
         })
         Row(
-            Modifier.semantics { paneTitle = name }.clip(CircleShape).background(Tw.zinc900).border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape).padding(6.dp),
+            Modifier.semantics { paneTitle = name }.clip(CircleShape).background(Tw.zinc900).border(1.dp, Tw.white.copy(alpha = 0.15f), CircleShape).padding(6.dp),
             Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
         ) {
             if (wide) Text(t("dashboard.layout.hint"), Modifier.padding(start = 14.dp, end = 16.dp), style = label.copy(fontWeight = FontWeight.Normal), color = Sb.colors.muted)
             val source = remember { MutableInteractionSource() }
             val pressed by source.collectIsPressedAsState()
-            val fill by animateColorAsState(Color.White.copy(alpha = if (pressed) 0.1f else 0f), tween(150, easing = Motion.InOut), label = "reset")
+            val fill by animateColorAsState(Tw.white.copy(alpha = if (pressed) 0.1f else 0f), tween(150, easing = Motion.InOut), label = "reset")
             Row(
                 Modifier.clip(CircleShape).background(fill).clickable(source, null, role = Role.Button, onClick = onReset).heightIn(min = 44.dp).padding(horizontal = 16.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
@@ -78,7 +78,7 @@ internal fun BoxScope.EditBar(wide: Boolean, moved: String?, onReset: () -> Unit
                 Modifier.alpha(if (donePressed) 0.9f else 1f).clip(CircleShape).background(Sb.colors.accent)
                     .clickable(doneSource, null, role = Role.Button, onClick = onDone).heightIn(min = 44.dp).padding(horizontal = 24.dp),
                 Alignment.Center,
-            ) { Text(t("dashboard.layout.done"), style = label.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc950, maxLines = 1) }
+            ) { Text(t("dashboard.layout.done"), style = label.copy(fontWeight = FontWeight.SemiBold), color = Sb.colors.onAccent, maxLines = 1) }
         }
     }
 }

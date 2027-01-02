@@ -45,6 +45,7 @@ import kotlin.String
 import kotlinx.coroutines.flow.filter
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.tap
@@ -59,7 +60,7 @@ internal fun Spent(label: String, total: Double, groups: List<ExpenseGroup>, cho
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (groups.isEmpty()) 16.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {
                 Hint(label, color = Sb.colors.subtle)
-                Amount(total, style = Sb.type.figure.copy(fontSize = 30.sp, lineHeight = 1.1.em, letterSpacing = (-0.02).em), color = STRONG)
+                Amount(total, style = Sb.type.figure.copy(fontSize = 30.sp, lineHeight = 1.1.em, letterSpacing = (-0.02).em), color = FinColors.strong)
             }
             if (groups.any { it.total > 0 }) SpentParts(groups, chosen, lookOf)
         }

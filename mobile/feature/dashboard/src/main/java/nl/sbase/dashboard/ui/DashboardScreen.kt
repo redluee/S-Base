@@ -1,5 +1,13 @@
 package nl.sbase.dashboard.ui
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalDensity
+import nl.sbase.dashboard.CoverPhoto
+import nl.sbase.core.ui.Look
+import nl.sbase.core.ui.SystemIcons
+import nl.sbase.core.ui.SignalPalette
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.SbTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -34,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -192,7 +199,7 @@ fun DashboardScreen() {
     val scroll = rememberScrollState()
     val covers = remember(core, core.session.owner) { CoverStore(core) }
     val signals = remember(glances) { signalsFrom(glances) }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black), Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Sb.colors.background), Alignment.TopCenter) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         val direction = LocalLayoutDirection.current
         val room = maxWidth - insets.calculateStartPadding(direction) - insets.calculateEndPadding(direction)
@@ -206,15 +213,26 @@ fun DashboardScreen() {
             round++
             submit.refresh(DashboardDocs.glances, DashboardDocs.layout, *(if (todo != null) arrayOf(TodoDocs.snapshot) else emptyArray()))
         }
+        val coverHeight = (if (low) 280.dp else 432.dp) + top
+        val onPhoto = covers.cover.photo != CoverPhoto.None
+        // In the light theme what lies on the photo stays dark, and so do the clock and icons of Android as long as they are on it.
+        if (Sb.colors.isLight && onPhoto) {
+            val until = with(LocalDensity.current) { (coverHeight - COVER_FADE - top).roundToPx() }
+            val above by remember(scroll, until) { derivedStateOf { scroll.value < until } }
+            if (above) SystemIcons(onLight = false, bottomOnLight = Look.isLight)
+        }
         PullRefresh(glancesState.refreshing, refresh) {
             Box(Modifier.fillMaxSize().verticalScroll(scroll), Alignment.TopCenter) {
-                CoverView(covers, Modifier.fillMaxWidth().height((if (low) 280.dp else 432.dp) + top))
+                CoverView(covers, Modifier.fillMaxWidth().height(coverHeight))
                 Column(Modifier.padding(top = top).width(width)) {
-                    Box(Modifier.arrives(arrival, Entrance.Heading, 0)) {
-                        TopRow(account, modules.isNotEmpty(), editing, covers, { sheet = Sheet.Search }, { draft = if (editing) null else saved })
-                    }
-                    Greeting(arrival, t(greetingKey(now), "name" to capital(account.username)), dateLine(today, glancesState.fetchedAt), width, if (low) 0.dp else 160.dp, 24.dp) {
-                        if (signals.isNotEmpty()) Signals(signals, Modifier.arrives(arrival, Entrance.Heading, 80), edge) { id, from -> byId[id]?.let { open(it, from) } }
+                    // One theme for both cases: choosing a photo must not close the menu it is chosen in.
+                    SbTheme(if (onPhoto) SignalDark else SignalPalette) {
+                        Box(Modifier.arrives(arrival, Entrance.Heading, 0)) {
+                            TopRow(account, modules.isNotEmpty(), editing, covers, { sheet = Sheet.Search }, { draft = if (editing) null else saved })
+                        }
+                        Greeting(arrival, t(greetingKey(now), "name" to capital(account.username)), dateLine(today, glancesState.fetchedAt), width, if (low) 0.dp else 160.dp, 24.dp) {
+                            if (signals.isNotEmpty()) Signals(signals, Modifier.arrives(arrival, Entrance.Heading, 80), edge) { id, from -> byId[id]?.let { open(it, from) } }
+                        }
                     }
                     glances.workout?.active?.let { RunningCard(it, Modifier.padding(bottom = 12.dp)) }
                     if (modules.isEmpty()) EmptyState(t("dashboard.noModules"))

@@ -143,6 +143,7 @@ internal fun GenreCard(stats: Rules.Stats, year: Boolean, onYear: (Boolean) -> U
 @Composable
 private fun GenreBars(genres: List<Rules.GenreCount>, chosen: String?, onPick: (String) -> Unit) {
     val most = genres.maxOfOrNull { it.count } ?: 1
+    val bars = Mov.bars
     val summary = t("movies.gezien.genreChart", "list" to genres.joinToString { "${Rules.genre(it.genre)} ${it.count}" })
     Row(Modifier.fillMaxWidth().heightIn(min = 160.dp).semantics { contentDescription = summary }, Arrangement.spacedBy(10.dp), Alignment.Bottom) {
         genres.forEachIndexed { index, bar ->
@@ -150,7 +151,7 @@ private fun GenreBars(genres: List<Rules.GenreCount>, chosen: String?, onPick: (
                 val share = animateFloatAsState(
                     (bar.count.toFloat() / most).coerceAtLeast(0.08f), if (Sb.reducedMotion) snap() else tween(800, easing = Motion.Bounce), label = "bar",
                 )
-                val color by animateColorAsState(Mov.bars[index % 5].copy(alpha = if (chosen != null && chosen != bar.genre) 0.35f else 1f), tween(200), label = "barColor")
+                val color by animateColorAsState(bars[index % 5].copy(alpha = if (chosen != null && chosen != bar.genre) 0.35f else 1f), tween(200), label = "barColor")
                 Column(
                     Modifier.weight(1f).tap(shape = RoundedCornerShape(12.dp), label = t("movies.list.filter"), scale = 1f) { onPick(bar.genre) },
                     Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,

@@ -25,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +52,7 @@ import nl.sbase.workout.bmi
 import nl.sbase.workout.number
 import nl.sbase.workout.shareOfWeight
 import nl.sbase.workout.value
+import nl.sbase.core.ui.Tw
 
 /** One day in the log book: what was measured, and the photos of that day. */
 @Composable
@@ -94,7 +94,7 @@ fun LogCard(log: Measurement, modifier: Modifier, onEdit: () -> Unit, onPhoto: (
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { for (text in around) Tag(text) }
         }
         Column {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.05f)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.white.copy(alpha = 0.05f)))
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 log.bmi?.let {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

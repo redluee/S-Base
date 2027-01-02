@@ -1,5 +1,6 @@
 package nl.sbase.pulse.ui
 
+import nl.sbase.core.ui.Tw
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -37,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -68,7 +68,7 @@ internal fun UpdateProgress(update: SystemUpdate) {
         Line()
         if (update.isRunning) Steps(update)
         if (update.status == "success") Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Sb.colors.accent)
+            Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Sb.colors.positive)
             Text(t(if (update.phase == "nothing") "Niets bij te werken" else "Bijgewerkt"), style = Sb.type.text.copy(fontWeight = FontWeight.Medium))
         }
         if (update.status == "failed") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -101,7 +101,7 @@ private fun Log(lines: List<String>) {
     SelectionContainer {
         Text(
             if (lines.isEmpty()) t("Nog geen uitvoer.") else lines.joinToString("\n"),
-            Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(max = 224.dp).background(Color.Black, Small).verticalScroll(scroll).padding(12.dp),
+            Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(max = 224.dp).background(Tw.black, Small).verticalScroll(scroll).padding(12.dp),
             style = Sb.type.small.copy(fontFamily = Fonts.mono, lineHeight = 1.625.em), color = Sb.colors.muted,
         )
     }
@@ -116,7 +116,7 @@ private fun Steps(update: SystemUpdate) {
             val isActive = index == current
             Row(Modifier.heightIn(min = 24.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(16.dp).border(1.dp, if (isActive) Sb.colors.accent else Color.White.copy(alpha = if (isDone) 0.3f else 0.15f), CircleShape),
+                    Modifier.size(16.dp).border(1.dp, if (isActive) Sb.colors.accent else Tw.white.copy(alpha = if (isDone) 0.3f else 0.15f), CircleShape),
                     Alignment.Center,
                 ) {
                     if (isDone) Icon(Lucide.Check, null, Modifier.size(10.dp), tint = Sb.colors.muted)
@@ -134,6 +134,7 @@ private fun Steps(update: SystemUpdate) {
         val part = (progress.current.toFloat() / progress.total).coerceIn(0f, 1f)
         val width by animateFloatAsState(part, tween(if (Sb.reducedMotion) 0 else 300, easing = Motion.InOut), label = "progress")
         val accent = Sb.colors.accent
+        val track = Tw.white.copy(alpha = 0.1f)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Canvas(
                 Modifier.weight(1f).height(6.dp).clip(CircleShape).semantics {
@@ -141,7 +142,7 @@ private fun Steps(update: SystemUpdate) {
                     progressBarRangeInfo = ProgressBarRangeInfo(part, 0f..1f)
                 },
             ) {
-                drawRect(Color.White.copy(alpha = 0.1f))
+                drawRect(track)
                 drawRoundRect(accent, size = Size(size.width * width, size.height), cornerRadius = CornerRadius(size.height / 2))
             }
             Text("${progress.current}/${progress.total}", style = Sb.type.small.copy(fontFamily = Fonts.mono), color = Sb.colors.muted)

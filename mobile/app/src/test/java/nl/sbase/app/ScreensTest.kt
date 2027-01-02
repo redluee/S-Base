@@ -107,6 +107,26 @@ class ScreensTest {
         assertEquals(listOf("/sync"), visited)
     }
 
+    @Test fun `a colour for a module`() {
+        val core = testCore(server, person)
+        compose.show(core) { ColorsScreen() }
+        compose.shot("colors")
+        compose.onNodeWithContentDescription("Kleur kiezen voor Lijstjes", substring = true).performClick()
+        compose.waitForIdle()
+        captureScreenRoboImage(nl.sbase.testkit.shotPath("colors-sheet"))
+        compose.onNodeWithContentDescription("#5b9dff").performClick()
+        compose.onNodeWithText("Kiezen").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { core.store.pending.value.isNotEmpty() || server.lines().any { it == "PATCH /appearance" } }
+    }
+
+    @Test fun `the theme from the settings`() {
+        val core = testCore(server, person)
+        val lock = lock()
+        compose.show(core) { SettingsScreen(lock) }
+        compose.onNodeWithText("Systeem").performClick()
+        compose.waitUntil(10_000) { core.store.pending.value.isNotEmpty() || server.lines().any { it == "PATCH /appearance" } }
+    }
+
     @Test fun synchronisation() {
         server.answer = { json("""{"error":"common.internal"}""", 500) }
         val core = testCore(server, person)
@@ -121,7 +141,7 @@ class ScreensTest {
         var closed = false
         compose.show(testCore(server, person), { visited += it }) { ShareSheet(Shared.Text("Melk")) { closed = true } }
         compose.waitForIdle()
-        captureScreenRoboImage("build/screenshots/share.png")
+        captureScreenRoboImage(nl.sbase.testkit.shotPath("share"))
         compose.onNodeWithText("Nieuwe taak").performClick()
         assertTrue(closed)
         assertEquals(listOf("/todo?add=1&text=Melk"), visited)

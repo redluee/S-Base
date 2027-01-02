@@ -34,7 +34,6 @@ import com.composables.icons.lucide.Zap
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 
 private val Spark by lazy { Lucide.Zap.drawn(fill = 0.2f) }
 
@@ -62,8 +61,8 @@ internal fun QuickStart(starter: WorkoutStarter, modifier: Modifier = Modifier, 
                 .size(if (compact) 44.dp else 80.dp).background(accent, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (starter.busy == 0L) CircularProgressIndicator(Modifier.size(20.dp), color = Tw.zinc950, strokeWidth = 2.dp)
-            else Icon(PlayFilled, null, Modifier.offset(x = 2.dp).size(if (compact) 16.dp else 28.dp), tint = Tw.zinc950)
+            if (starter.busy == 0L) CircularProgressIndicator(Modifier.size(20.dp), color = Sb.colors.onAccent, strokeWidth = 2.dp)
+            else Icon(PlayFilled, null, Modifier.offset(x = 2.dp).size(if (compact) 16.dp else 28.dp), tint = Sb.colors.onAccent)
         }
     }
 }

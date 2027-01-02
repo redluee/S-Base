@@ -139,7 +139,7 @@ private fun TypeCard(type: StoryType, modifier: Modifier, onEdit: () -> Unit, on
     Panel(modifier, shape = Inner, gap = 12.dp, onClick = onEdit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val color = typeColor(type)
+                val color = ink.typeColor(type)
                 Tag(type.code, color = ink.readable(color), fill = color.copy(alpha = 0.125f), edge = color.copy(alpha = 0.25f), size = 12)
                 Text(type.name, Modifier.weight(1f), style = type(12, 700), color = ink.white)
                 Row {

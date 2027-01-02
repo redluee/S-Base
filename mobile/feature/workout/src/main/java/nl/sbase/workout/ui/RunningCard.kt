@@ -39,7 +39,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Dates
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.tap
 import nl.sbase.workout.SessionItem
@@ -66,8 +65,8 @@ fun RunningCard(session: SessionItem, modifier: Modifier = Modifier) {
                 Modifier.clip(CircleShape).background(Sb.colors.accent).heightIn(min = 44.dp).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(t(if (paused) "Hervatten" else "Doorgaan"), style = css(14, 600), color = Tw.zinc950)
-                Icon(PlayFilled, null, Modifier.size(12.dp), tint = Tw.zinc950)
+                Text(t(if (paused) "Hervatten" else "Doorgaan"), style = css(14, 600), color = Sb.colors.onAccent)
+                Icon(PlayFilled, null, Modifier.size(12.dp), tint = Sb.colors.onAccent)
             }
         }
     }
@@ -108,7 +107,7 @@ internal fun RunningWorkoutCard(session: SessionItem, modifier: Modifier = Modif
         Column {
             Box(Modifier.fillMaxWidth().height(1.dp).background(SoftLine))
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(t(if (paused) "Hervatten" else "Doorgaan"), { navigate(session.path) }, Modifier.fillMaxWidth(), icon = PlayFilled, ink = Tw.zinc950)
+                PillButton(t(if (paused) "Hervatten" else "Doorgaan"), { navigate(session.path) }, Modifier.fillMaxWidth(), icon = PlayFilled, ink = Sb.colors.onAccent)
                 PillButton(t("Workout afronden"), { navigate("${session.path}?afronden=1") }, Modifier.fillMaxWidth(), PillKind.Outline, Lucide.CircleCheck, accent)
             }
             if (asking) FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {

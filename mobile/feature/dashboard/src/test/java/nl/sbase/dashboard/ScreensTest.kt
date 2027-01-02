@@ -207,8 +207,21 @@ class ScreensTest {
         compose.onNodeWithText("12px").assertExists()
         compose.onNodeWithText("Geen").performClick()
         compose.onNodeWithText("Vervaging").assertDoesNotExist()
+        compose.sheetShot("cover-none")
         compose.onNodeWithText("Herstel standaard").performClick()
         compose.onNodeWithText("0px").assertExists()
+    }
+
+    @Test fun `without a photo`() {
+        val core = full()
+        val covers = CoverStore(core)
+        covers.save(covers.cover.copy(photo = CoverPhoto.None))
+        try {
+            open(core)
+            compose.shot("no-cover")
+        } finally {
+            covers.reset()
+        }
     }
 
     @Test fun `a hold on a tile starts arranging, and sizes are saved`() {
@@ -297,7 +310,7 @@ class ScreensTest {
         }
         for (frame in 1..5) {
             compose.mainClock.advanceTimeBy(160)
-            compose.onRoot().captureRoboImage("build/screenshots/entrance-$frame.png")
+            compose.onRoot().captureRoboImage(nl.sbase.testkit.shotPath("entrance-$frame"))
         }
     }
 

@@ -50,7 +50,6 @@ import nl.sbase.core.ui.Origin
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbSheet
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.anchor
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberDoc
@@ -160,7 +159,7 @@ fun TodoQuickAdd(initialText: String = "", filter: TodoFilter = TodoFilter.All) 
                 val ready = field.text.isNotBlank()
                 SbIconButton(
                     Lucide.ArrowUp, t("todo.add"), ::submit, Modifier.graphicsLayer { alpha = if (ready) 1f else 0.3f }.anchor(button), enabled = ready,
-                    size = 44.dp, iconSize = 20.dp, tint = Tw.zinc900, fill = accent,
+                    size = 44.dp, iconSize = 20.dp, tint = Sb.colors.onAccent, fill = accent,
                 )
             }
         }

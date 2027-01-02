@@ -170,7 +170,7 @@ private fun NavPill(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier) {
     val size = with(LocalDensity.current) { minOf(11.sp.toDp(), 12.5.dp).toSp() }
     Row(
         modifier.widthIn(max = 480.dp).fillMaxWidth().height(64.dp)
-            .dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = 0.5f), offset = DpOffset(0.dp, 16.dp)))
+            .dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = if (Sb.colors.isLight) 0.16f else 0.5f), offset = DpOffset(0.dp, 16.dp)))
             .background(Sb.colors.raised, CircleShape).border(1.dp, FinColors.divider, CircleShape).padding(6.dp).semantics { contentDescription = name },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

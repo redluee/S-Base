@@ -26,17 +26,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import nl.sbase.core.app.Core
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.app.Modules
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
+import nl.sbase.core.ui.LocalAccentModule
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.NoticeHost
 import nl.sbase.core.ui.LocalModuleOpening
+import nl.sbase.core.ui.Look
 import nl.sbase.core.ui.ModuleOpening
 import nl.sbase.core.ui.ModuleOpeningHost
 import nl.sbase.core.ui.Motion
@@ -44,6 +47,7 @@ import nl.sbase.core.ui.Notices
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbTheme
+import nl.sbase.core.ui.SystemIcons
 
 @Composable
 fun Root(
@@ -57,6 +61,7 @@ fun Root(
     val notices = remember { Notices() }
     val opening = remember { ModuleOpening() }
     val credentials by core.session.credentials.collectAsStateWithLifecycle()
+    SystemIcons(Look.isLight)
     SbTheme {
         CompositionLocalProvider(LocalCore provides core, LocalNotices provides notices, LocalModuleOpening provides opening) {
             Box(Modifier.fillMaxSize().background(Sb.colors.background)) {
@@ -102,8 +107,27 @@ private fun Pages(
     val back: () -> Unit = remember(controller) {
         { if (!controller.popBackStack()) controller.navigate(HOME) { popUpTo(0) } }
     }
+    val entry by controller.currentBackStackEntryAsState()
+    val module = entry?.destination?.route?.let(Modules::forPath)?.id
+    CompositionLocalProvider(LocalNavigate provides navigate, LocalBack provides back, LocalAccentModule provides module) {
+        SbTheme { Pages(core, lock, controller, route, navigate, back, onRouteTaken, shared, onSharedTaken) }
+    }
+}
+
+@Composable
+private fun Pages(
+    core: Core,
+    lock: AppLock,
+    controller: NavHostController,
+    route: String?,
+    navigate: (String) -> Unit,
+    back: () -> Unit,
+    onRouteTaken: () -> Unit,
+    shared: Shared?,
+    onSharedTaken: () -> Unit,
+) {
     val calm = Sb.reducedMotion
-    CompositionLocalProvider(LocalNavigate provides navigate, LocalBack provides back) {
+    Box {
         val imitated = core.session.credentials.collectAsStateWithLifecycle().value.account?.takeIf { it.isImpersonated }
         Column(Modifier.fillMaxSize()) {
             if (imitated != null) ImpersonationBanner(imitated)
@@ -116,6 +140,7 @@ private fun Pages(
                 popExitTransition = { fadeOut(tween(if (calm) 0 else 150, easing = Motion.Out)) + if (calm) ExitTransition.None else scaleOut(tween(200, easing = Motion.Out), 0.96f) },
             ) {
                 composable("/settings") { SettingsScreen(lock) }
+                composable("/settings/colors") { ColorsScreen() }
                 composable("/sync") { SyncScreen() }
                 composable("/login") { LoginFlow(core, onDone = back) }
                 for (feature in core.features) with(feature) { screens(core) }

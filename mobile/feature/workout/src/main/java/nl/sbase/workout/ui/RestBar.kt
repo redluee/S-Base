@@ -76,7 +76,7 @@ import nl.sbase.workout.with
 private const val FINAL_SECONDS = 5
 private const val OVER_MS = 1_800L
 private val Rising = CubicBezierEasing(0.34f, 1.4f, 0.64f, 1f)
-private val Layer = Color.White.copy(alpha = 0.08f)
+private val Layer: Color get() = Tw.white.copy(alpha = 0.08f)
 private val SkipIcon by lazy { Lucide.SkipForward.drawn(fill = 1f) }
 
 /** `rest-timer-bar.tsx`: the pause between two sets, at the bottom of the workout. Empties as the time goes by. */
@@ -117,7 +117,7 @@ fun RestBar(workouts: Workouts, rest: Rest?, modifier: Modifier = Modifier) {
 private fun Over(rest: Rest, onClose: () -> Unit) = Box(
     Modifier.fillMaxSize().enter(Entrance(220, Motion.EaseOut, y = 6.dp)).background(Sb.colors.accent).clickable(onClick = onClose),
     contentAlignment = Alignment.Center,
-) { Text(if (rest.next == null) t("Rest is over") else t("Go! Set {set}", "set" to rest.next), style = css(18, 600), color = Tw.zinc950) }
+) { Text(if (rest.next == null) t("Rest is over") else t("Go! Set {set}", "set" to rest.next), style = css(18, 600), color = Sb.colors.onAccent) }
 
 @Composable
 private fun Counting(rest: Rest, workouts: Workouts) {
@@ -166,7 +166,7 @@ private fun Counting(rest: Rest, workouts: Workouts) {
             if (sound) Lucide.Volume2 else Lucide.VolumeX, t(if (sound) "Sound on" else "Sound off"), { workouts.setSound(!sound) },
             tint = if (sound) Sb.colors.text else Sb.colors.muted, fill = Layer, size = 44.dp, iconSize = 16.dp,
         )
-        SbIconButton(SkipIcon, t("Skip"), { workouts.timers.rest.stop() }, tint = Tw.zinc950, fill = accent, size = 44.dp, iconSize = 16.dp)
+        SbIconButton(SkipIcon, t("Skip"), { workouts.timers.rest.stop() }, tint = Sb.colors.onAccent, fill = accent, size = 44.dp, iconSize = 16.dp)
     }
 }
 

@@ -140,7 +140,7 @@ internal fun TaskRow(
         modifier.onGloballyPositioned {
             place[0] = it.boundsInWindow(clipBounds = false)
             onPlace(place[0])
-        }.then(remember(motion) { motion.frame { line.color } }),
+        }.then(remember(motion, line.color) { motion.frame { line.color } }),
     ) {
         SwipeRow(
             toRight = SwipeAction(BoldCheck, line.color, t("todo.row.completeShort"), leaves = false) { complete(Motion.FILL) },

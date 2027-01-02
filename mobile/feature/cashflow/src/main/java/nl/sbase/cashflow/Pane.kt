@@ -30,6 +30,7 @@ import kotlin.String
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbIconButton
@@ -74,7 +75,7 @@ private fun RecordHead(title: String, subtitle: String?, lead: @Composable () ->
 ) {
     Box(Modifier.comesIn(Entrance.Popped)) { lead() }
     Column(Modifier.weight(1f).heightIn(min = 48.dp), verticalArrangement = Arrangement.Center) {
-        Text(title, Modifier.semantics { heading() }, style = Sb.type.sheet, color = STRONG)
+        Text(title, Modifier.semantics { heading() }, style = Sb.type.sheet, color = FinColors.strong)
         if (subtitle != null) Text(subtitle, style = Sb.type.text.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Sb.colors.muted)
     }
     SbIconButton(Lucide.X, t("app.close"), close, size = 44.dp, iconSize = 16.dp, fill = Sb.colors.raised)

@@ -92,6 +92,7 @@ import nl.sbase.recipes.parseIngredient
 import nl.sbase.recipes.search
 import sh.calvin.reorderable.ReorderableColumn
 import sh.calvin.reorderable.ReorderableItem
+import nl.sbase.core.ui.Tw
 
 /** Names that go with what is typed: at once from the recipes on the phone, then from the server when there is a connection. */
 @Composable
@@ -197,7 +198,7 @@ private fun RowFrame(dragging: Boolean, handle: Modifier, content: @Composable (
     val shape = RoundedCornerShape(Sb.colors.controlRadius)
     val line = Sb.colors.line
     Box(
-        handle.fillMaxWidth().background(if (dragging) Sb.colors.raised else Color.Transparent, shape).background(Color.White.copy(alpha = 0.02f), shape)
+        handle.fillMaxWidth().background(if (dragging) Sb.colors.raised else Color.Transparent, shape).background(Tw.white.copy(alpha = 0.02f), shape)
             .border(1.dp, line.copy(alpha = line.alpha / 2), shape).padding(8.dp),
     ) { content() }
 }

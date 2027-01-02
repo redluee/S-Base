@@ -90,6 +90,7 @@ import nl.sbase.workout.weekColumns
 import nl.sbase.workout.weekStreaks
 import nl.sbase.workout.weeklyCounts
 import nl.sbase.workout.yearsWith
+import nl.sbase.core.ui.Tw
 
 @Composable
 fun ActivityTab(padding: PaddingValues) {
@@ -201,7 +202,7 @@ private fun DayPanel(
         }
         for (workout in day?.workouts.orEmpty()) Row(
             Modifier.fillMaxWidth().tap(shape = RoundedCornerShape(12.dp), scale = 0.985f) { navigate("/workouts/history/${workout.sessionId}") }
-                .background(Color.White.copy(alpha = 0.07f)).heightIn(min = 44.dp).padding(horizontal = 12.dp),
+                .background(Tw.white.copy(alpha = 0.07f)).heightIn(min = 44.dp).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Lucide.Dumbbell, null, Modifier.size(20.dp), tint = Sb.colors.accent)
@@ -245,7 +246,7 @@ private fun Rhythm(history: ActivityHistory, days: Map<LocalDate, ActivityDay>, 
             val fill by animateFloatAsState(if (on) 0.1f else 0f, quick, label = "laneFill")
             Column(
                 Modifier.graphicsLayer { alpha = dim }.tap(shape = BoxShape, scale = 0.985f) { onFilter(if (on) ActivityFilter.All else lane.filter) }
-                    .background(Color.White.copy(alpha = fill)).fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp).semantics { selected = on },
+                    .background(Tw.white.copy(alpha = fill)).fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp).semantics { selected = on },
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -1,5 +1,11 @@
 package nl.sbase.photos
 
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.SbTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -102,7 +108,10 @@ class ScreensTest {
     @Test fun devices() = show { DevicesScreen() }.also { rule.shot("devices") }
     @Test fun story() = show { StoryContent(flashbackStories(FakeLibrary.flashbacks), 0, {}, {}) }.also { rule.shot("story") }
     @Test fun viewer() = show { ViewerContent(FakeLibrary.trip, "a3", true, {}, {}) }.also { rule.shot("viewer") }
-    @Test fun details() = show { androidx.compose.foundation.layout.Column { DetailsBody(FakeLibrary.trip[3], FakeLibrary.detail) {} } }.also { rule.shot("details") }
+    /** Below the photo of the viewer, so dark in both themes. */
+    @Test fun details() = show {
+        SbTheme(SignalDark) { Column(Modifier.fillMaxSize().background(Color.Black)) { DetailsBody(FakeLibrary.trip[3], FakeLibrary.detail) {} } }
+    }.also { rule.shot("details") }
 
     @Test fun map() {
         show { MapScreen() }
@@ -128,7 +137,7 @@ class ScreensTest {
     @Test fun upload() {
         fun item(name: String, state: UploadState, sent: Long = 0, error: String? = null) = UploadItem(name, "o", "s", name, 12_400_000, state = state, sent = sent, error = error)
         show {
-            androidx.compose.foundation.layout.Column {
+            Column {
                 UploadBody(
                     listOf(
                         item("IMG_1.HEIC", UploadState.Uploading, 7_000_000), item("IMG_2.HEIC", UploadState.Queued), item("IMG_3.HEIC", UploadState.Done, 12_400_000),
@@ -267,6 +276,6 @@ class ScreensTest {
     /** Sheets and dialogs have a window of their own. */
     private fun sheetShot(name: String) {
         rule.waitForIdle()
-        rule.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/$name.png")
+        rule.onAllNodes(isRoot()).onLast().captureRoboImage(nl.sbase.testkit.shotPath(name))
     }
 }

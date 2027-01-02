@@ -20,8 +20,8 @@ android {
         applicationId = "nl.sbase.app"
         minSdk = 31
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
     signingConfigs {
         if (storePath != null) create("release") {
@@ -69,5 +69,7 @@ dependencies {
 
 // Pictures of the screens, as the plugin of Roborazzi arranges it for the other modules.
 tasks.withType<Test>().configureEach {
+    // `-Plook=light -Paccent=#ff6b5e` runs the screens in another look.
+    for (name in listOf("look", "accent")) providers.gradleProperty(name).orNull?.let { systemProperty("sbase.$name", it) }
     systemProperty("roborazzi.test.record", providers.gradleProperty("roborazzi.test.record").getOrElse("false"))
 }

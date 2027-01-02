@@ -169,7 +169,7 @@ private fun Stats(activity: Activity?) = Column(verticalArrangement = Arrangemen
         ) {
             Eyebrow(t(if (income) "finance.activityScreen.in" else "finance.activityScreen.out"), small = true)
             val text = activity?.let { if (income) Money.signed(it.incomeCents) else Money.outgoing(it.spendingCents) } ?: Money.NONE
-            Figure(text, Num.stat, Modifier.fillMaxWidth(), if (income) Sb.colors.accent else FinColors.strong)
+            Figure(text, Num.stat, Modifier.fillMaxWidth(), if (income) FinColors.income else FinColors.strong)
         }
     }
     Row(Modifier.fillMaxWidth().clip(Fin.group).background(Sb.colors.surface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +201,7 @@ private fun GroupHeader(item: ActivityItem.Header, grouping: Grouping, scene: Sc
 @Composable
 private fun Amount(row: Transaction) = Text(
     if (row.internalTransfer) Money.plain(row.amountCents) else Money.signed(row.amountCents), style = amountStyle,
-    color = if (row.kind == Kind.In) Sb.colors.accent else Sb.colors.text, maxLines = 1,
+    color = if (row.kind == Kind.In) FinColors.income else Sb.colors.text, maxLines = 1,
 )
 
 private fun metaOf(row: Transaction, grouping: Grouping, scene: Scene, short: Boolean): String {
@@ -235,7 +235,7 @@ private fun ActivityRow(item: ActivityItem.Row, meta: String, scene: Scene, open
                     Kind.Transfer -> Shapes.diamond
                 },
                 when (kind) {
-                    Kind.In -> Sb.colors.accent
+                    Kind.In -> FinColors.income
                     Kind.Out -> Fin.out
                     Kind.Transfer -> Fin.transfer
                 },

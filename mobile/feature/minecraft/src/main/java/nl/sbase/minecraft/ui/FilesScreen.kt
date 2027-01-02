@@ -71,7 +71,6 @@ import nl.sbase.core.ui.SbMenu
 import nl.sbase.core.ui.SbScreen
 import nl.sbase.core.ui.SwipeAction
 import nl.sbase.core.ui.SwipeRow
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
@@ -140,7 +139,7 @@ fun FilesScreen(slug: String) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(top = 16.dp, bottom = room.calculateBottomPadding())) {
                 item("head") {
                     Column(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(24.dp)) {
-                        Text(slug, style = Sb.type.text, color = Tw.zinc400)
+                        Text(slug, style = Sb.type.text, color = tw.zinc400)
                         FolderTabs(folder) { folder = it }
                         LastKnown(files)
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -149,7 +148,7 @@ fun FilesScreen(slug: String) {
                                 look = Look.Raised, icon = Lucide.Upload, enabled = online, busy = progress != null,
                             )
                             progress?.let {
-                                Text(it.name, style = Sb.type.small, color = Tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(it.name, style = Sb.type.small, color = tw.zinc400, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 ProgressBar(it.part)
                             }
                             CopyRow(slug, folder, online)
@@ -157,16 +156,16 @@ fun FilesScreen(slug: String) {
                     }
                 }
                 item("table") {
-                    Box(Modifier.slice(first = true, last = false).fillMaxWidth().background(Tw.zinc950.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text(t("Name"), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc400)
+                    Box(Modifier.slice(first = true, last = false).fillMaxWidth().background(tw.zinc950.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(t("Name"), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = tw.zinc400)
                     }
                 }
                 val rows = files.data
                 if (rows.isNullOrEmpty()) item("empty") {
                     Column(Modifier.slice(first = false, last = true).fillMaxWidth().padding(48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
                         when {
-                            rows != null -> Text(t("No files yet."), style = Sb.type.text, color = Tw.zinc500)
-                            files.isLoading -> Spin(20.dp, Tw.zinc500)
+                            rows != null -> Text(t("No files yet."), style = Sb.type.text, color = tw.zinc500)
+                            files.isLoading -> Spin(20.dp, tw.zinc500)
                             else -> FailureState(files.error, { actions.refresh(doc) })
                         }
                     }
@@ -201,13 +200,14 @@ fun FilesScreen(slug: String) {
 private fun Modifier.slice(first: Boolean, last: Boolean): Modifier {
     val top = if (first) 18.dp else 0.dp
     val bottom = if (last) 18.dp else 0.dp
-    return clip(RoundedCornerShape(top, top, bottom, bottom)).background(Tw.zinc900).drawWithContent {
+    val edge = Mc.edge
+    return clip(RoundedCornerShape(top, top, bottom, bottom)).background(tw.zinc900).drawWithContent {
         drawContent()
         val line = 1.dp.toPx()
         val room = 24.dp.toPx()
         val start = if (first) line / 2 else -room
         val end = if (last) size.height - line / 2 else size.height + room
-        drawRoundRect(Mc.edge, Offset(line / 2, start), Size(size.width - line, end - start), CornerRadius(17.5.dp.toPx()), Stroke(line))
+        drawRoundRect(edge, Offset(line / 2, start), Size(size.width - line, end - start), CornerRadius(17.5.dp.toPx()), Stroke(line))
     }
 }
 
@@ -217,24 +217,24 @@ private fun FolderTabs(folder: Folder, onPick: (Folder) -> Unit) = Column {
         for (one in Folder.entries) {
             val chosen = one == folder
             Box(
-                Modifier.clip(RoundedCornerShape(10.dp)).background(if (chosen) Sb.colors.accent else Tw.zinc900).tap(role = Role.Tab, scale = 1f) { onPick(one) }
+                Modifier.clip(RoundedCornerShape(10.dp)).background(if (chosen) Sb.colors.accent else tw.zinc900).tap(role = Role.Tab, scale = 1f) { onPick(one) }
                     .semantics { selected = chosen }.heightIn(min = 44.dp).padding(horizontal = 16.dp),
                 Alignment.Center,
-            ) { Text(one.title, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = if (chosen) Tw.zinc950 else Tw.zinc400, maxLines = 1) }
+            ) { Text(one.title, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = if (chosen) Sb.colors.onAccent else tw.zinc400, maxLines = 1) }
         }
     }
     Line(Mc.edge)
 }
 
 @Composable
-private fun FileRow(file: McFile, line: Boolean, online: Boolean, onRemove: () -> Unit) = Column(Modifier.background(Tw.zinc900)) {
+private fun FileRow(file: McFile, line: Boolean, online: Boolean, onRemove: () -> Unit) = Column(Modifier.background(tw.zinc900)) {
     if (line) Line()
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(file.name, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = Tw.zinc200)
-            Text("${fileSize(file.size)} • ${stamp(file.modified)}", style = Sb.type.small, color = Tw.zinc400)
+            Text(file.name, style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = tw.zinc200)
+            Text("${fileSize(file.size)} • ${stamp(file.modified)}", style = Sb.type.small, color = tw.zinc400)
         }
-        SbIconButton(Lucide.Trash2, "${t("Delete")}: ${file.name}", onRemove, tint = Tw.red400, enabled = online, size = 44.dp, iconSize = 16.dp)
+        SbIconButton(Lucide.Trash2, "${t("Delete")}: ${file.name}", onRemove, tint = tw.red400, enabled = online, size = 44.dp, iconSize = 16.dp)
     }
 }
 
@@ -245,16 +245,16 @@ private fun DuplicateDialog(double: List<LocalFile>, onClose: () -> Unit, onSkip
     McDialog(t(if (one) "Duplicate file detected" else "Duplicate files detected"), onClose) {
         Text(
             t(if (one) "The following file already exists on the server. What would you like to do?" else "The following files already exist on the server. What would you like to do?"),
-            style = Sb.type.text, color = Tw.zinc400,
+            style = Sb.type.text, color = tw.zinc400,
         )
         val shape = RoundedCornerShape(10.dp)
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 192.dp).clip(shape).background(Color.Black.copy(alpha = 0.4f)).border(1.dp, Mc.edge, shape).verticalScroll(rememberScrollState()).padding(12.dp),
+            Modifier.fillMaxWidth().heightIn(max = 192.dp).clip(shape).background(Mc.sunk(0.4f)).border(1.dp, Mc.edge, shape).verticalScroll(rememberScrollState()).padding(12.dp),
             Arrangement.spacedBy(6.dp),
         ) {
             for (file in double) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(file.name, Modifier.weight(1f), style = monoText(12), color = Tw.zinc300)
-                Text(fileSize(File(core.store.uploads, file.token).length()), style = monoText(12), color = Tw.zinc500)
+                Text(file.name, Modifier.weight(1f), style = monoText(12), color = tw.zinc300)
+                Text(fileSize(File(core.store.uploads, file.token).length()), style = monoText(12), color = tw.zinc500)
             }
         }
         FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Arrangement.spacedBy(8.dp)) {

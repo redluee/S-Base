@@ -1,5 +1,9 @@
 package nl.sbase.minecraft.ui
 
+import nl.sbase.core.ui.SystemIcons
+import nl.sbase.core.ui.SignalPalette
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.SbTheme
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -57,7 +61,6 @@ import nl.sbase.core.ui.Poll
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberOnline
@@ -84,17 +87,18 @@ fun MapScreen(slug: String) {
     BackHandler(whole) { whole = false }
 
     if (whole && map.data?.webExists == true) {
-        Box(Modifier.fillMaxSize()) {
+        SystemIcons(onLight = false)
+        SbTheme(SignalDark) { Box(Modifier.fillMaxSize()) {
             key(round) { MapPage(slug) }
             Row(
-                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).clip(RoundedCornerShape(14.dp)).background(Tw.zinc900.copy(alpha = 0.9f))
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).clip(RoundedCornerShape(14.dp)).background(tw.zinc900.copy(alpha = 0.9f))
                     .border(1.dp, Mc.edge, RoundedCornerShape(14.dp)).padding(6.dp),
                 Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
             ) {
                 SbIconButton(Lucide.RotateCw, t("minecraft.app.reloadMap"), { round++ }, size = 44.dp, iconSize = 16.dp)
                 McButton(t("Exit Fullscreen"), { whole = false }, look = Look.Raised, icon = Lucide.Minimize2)
             }
-        }
+        } }
         return
     }
     SbScreen(t("World Map"), maxWidth = 2000.dp) { room ->
@@ -105,16 +109,19 @@ fun MapScreen(slug: String) {
                 Column(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp)) {
                     if (tall) Head(server.data, status.data, status, online, found.webExists && online, { round++ }) { whole = true }
                     if (tall) server.data?.let { ServerTabs(it, full, ServerTab.Map) }
-                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Mc.screen).border(1.dp, Mc.edge, RoundedCornerShape(18.dp)), Alignment.Center) {
-                        when {
-                            found.webExists && online -> key(round) { MapPage(slug) }
-                            found.webExists -> Placeholder(t("minecraft.app.mapOnline"))
-                            running -> Placeholder(t("The Pl3xMap world map is being initialized by the server. It will appear automatically once ready."), busy = true)
-                            else -> Placeholder(t("The world map is not generated yet. Start the server with the Pl3xMap mod to generate the map.")) {
-                                McButton("${t("Start")} Server", {
-                                    starting = true
-                                    actions.live({ starting = false }) { api.power(slug, Power.Start) }
-                                }, look = Look.Emerald, icon = Lucide.Play.filled, enabled = online, busy = starting)
+                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (found.webExists || !Sb.colors.isLight) Mc.screen else tw.zinc900).border(1.dp, Mc.edge, RoundedCornerShape(18.dp)), Alignment.Center) {
+                        // A map is dark, and so is what stands where it will be.
+                        SbTheme(if (found.webExists) SignalDark else SignalPalette) {
+                            when {
+                                found.webExists && online -> key(round) { MapPage(slug) }
+                                found.webExists -> Placeholder(t("minecraft.app.mapOnline"))
+                                running -> Placeholder(t("The Pl3xMap world map is being initialized by the server. It will appear automatically once ready."), busy = true)
+                                else -> Placeholder(t("The world map is not generated yet. Start the server with the Pl3xMap mod to generate the map.")) {
+                                    McButton("${t("Start")} Server", {
+                                        starting = true
+                                        actions.live({ starting = false }) { api.power(slug, Power.Start) }
+                                    }, icon = Lucide.Play.filled, enabled = online, busy = starting)
+                                }
                             }
                         }
                     }
@@ -127,8 +134,8 @@ fun MapScreen(slug: String) {
 @Composable
 private fun Head(server: McServer?, status: ServerStatus?, state: DocState<*>, online: Boolean, hasMap: Boolean, onReload: () -> Unit, onWhole: () -> Unit) = Panel(padding = 20.dp, gap = 16.dp) {
     if (server != null) Facts(
-        { Text(server.displayName, style = Sb.type.small, color = Tw.zinc300) },
-        { Text(server.slug, style = monoText(12), color = Tw.zinc400) },
+        { Text(server.displayName, style = Sb.type.small, color = tw.zinc300) },
+        { Text(server.slug, style = monoText(12), color = tw.zinc400) },
         { Text("V${server.mcVersion}", style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = Sb.colors.accent) },
     )
     val running = status?.online == true
@@ -136,7 +143,7 @@ private fun Head(server: McServer?, status: ServerStatus?, state: DocState<*>, o
         if (online) StatusBadge(running, if (running) "${status?.playerCount ?: 0} ${t("players online")}" else t("Offline"), small = true) else LastKnown(state)
         if (hasMap) {
             SbIconButton(Lucide.RotateCw, t("minecraft.app.reloadMap"), onReload, Modifier.border(1.dp, Mc.edge, CircleShape), size = 44.dp, iconSize = 16.dp)
-            McButton(t("Fullscreen"), onWhole, look = Look.Emerald, icon = Lucide.Maximize2)
+            McButton(t("Fullscreen"), onWhole, icon = Lucide.Maximize2)
         }
     }
 }
@@ -145,12 +152,12 @@ private fun Head(server: McServer?, status: ServerStatus?, state: DocState<*>, o
 private fun Placeholder(text: String, busy: Boolean = false, action: @Composable () -> Unit = {}) =
     Column(Modifier.widthIn(max = 448.dp).verticalScroll(rememberScrollState()).padding(32.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
         val shape = RoundedCornerShape(18.dp)
-        Box(Modifier.size(64.dp).clip(shape).background(Tw.emerald500.copy(alpha = 0.1f)).border(1.dp, Tw.emerald500.copy(alpha = 0.2f), shape), Alignment.Center) {
-            if (busy) Spin(32.dp, Tw.emerald400) else Icon(Lucide.Map, null, Modifier.size(32.dp), tint = Tw.emerald400)
+        Box(Modifier.size(64.dp).clip(shape).background(Sb.colors.accent.copy(alpha = 0.1f)).border(1.dp, Sb.colors.accent.copy(alpha = 0.2f), shape), Alignment.Center) {
+            if (busy) Spin(32.dp, Sb.colors.accent) else Icon(Lucide.Map, null, Modifier.size(32.dp), tint = Sb.colors.accent)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(t("World Map"), style = Sb.type.heading.copy(fontFamily = Sb.type.display.fontFamily, fontWeight = FontWeight.Bold), color = Tw.zinc100)
-            Text(text, style = Sb.type.text.copy(lineHeight = 1.625.em), color = Tw.zinc400, textAlign = TextAlign.Center)
+            Text(t("World Map"), style = Sb.type.heading.copy(fontFamily = Sb.type.display.fontFamily, fontWeight = FontWeight.Bold), color = tw.zinc100)
+            Text(text, style = Sb.type.text.copy(lineHeight = 1.625.em), color = tw.zinc400, textAlign = TextAlign.Center)
         }
         action()
     }
@@ -188,10 +195,10 @@ private fun MapPage(slug: String, modifier: Modifier = Modifier) {
                 view.destroy()
             },
         )
-        if (failed) Text(t("minecraft.app.mapFailed"), Modifier.align(Alignment.Center), style = Sb.type.text, color = Tw.zinc400)
+        if (failed) Text(t("minecraft.app.mapFailed"), Modifier.align(Alignment.Center), style = Sb.type.text, color = tw.zinc400)
         else if (busy) Column(Modifier.fillMaxSize().background(Mc.screen), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            Spin(32.dp, Tw.emerald400)
-            Text(t("Loading..."), style = Sb.type.text, color = Tw.zinc400)
+            Spin(32.dp, Sb.colors.accent)
+            Text(t("Loading..."), style = Sb.type.text, color = tw.zinc400)
         }
     }
 }

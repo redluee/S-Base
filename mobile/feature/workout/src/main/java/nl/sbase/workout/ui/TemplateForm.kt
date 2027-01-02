@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
@@ -207,7 +206,7 @@ private fun TemplateForm(title: String, key: String, base: TemplateDraft, templa
             item("fields") { TemplateFields(draft, { draft = it }, tried) }
             item("title") {
                 Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.05f)))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.white.copy(alpha = 0.05f)))
                     Text(t("Exercises"), Modifier.semantics { heading() }, style = css(18, 600))
                 }
             }
@@ -283,7 +282,7 @@ private fun IconPicker(draft: TemplateDraft, onChange: (TemplateDraft) -> Unit) 
             ) {
                 Icon(
                     workoutIcon(key ?: templateIcon(null, draft.name, draft.muscles)), null, Modifier.size(20.dp),
-                    tint = if (on) Tw.zinc950 else if (key == null) Sb.colors.muted else accent,
+                    tint = if (on) Sb.colors.onAccent else if (key == null) Sb.colors.muted else accent,
                 )
             }
             if (key == null) Text(

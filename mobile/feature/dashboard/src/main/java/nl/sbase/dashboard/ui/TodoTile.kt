@@ -1,5 +1,6 @@
 package nl.sbase.dashboard.ui
 
+import nl.sbase.core.ui.Accents
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -160,7 +161,7 @@ private fun TaskLine(line: TodoLine, done: Boolean, editing: Boolean, actions: T
 @Composable
 private fun Check(done: Boolean, color: Color) {
     val at by animateFloatAsState(if (done) 1f else 0f, tween(200, easing = Motion.InOut), label = "check")
-    val ink = Tw.zinc950
+    val ink = Accents.inkOn(color)
     Canvas(Modifier.size(22.dp)) {
         val edge = 2.dp.toPx()
         val radius = size.width / 2

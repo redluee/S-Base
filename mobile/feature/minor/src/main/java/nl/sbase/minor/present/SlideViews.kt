@@ -1,5 +1,6 @@
 package nl.sbase.minor.present
 
+import nl.sbase.minor.ui.tw
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,6 @@ import com.composables.icons.lucide.Lucide
 import nl.sbase.core.ui.icons.MessageSquare
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Fonts
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.tap
 import nl.sbase.minor.Feedback
 import nl.sbase.minor.SprintFull
@@ -172,7 +172,7 @@ internal fun StorySlide(story: Story, types: List<StoryType>, onImage: (SlideLin
         Column {
             SlideHead(story, type, onCriteria)
             Title(story.title, if (wide) 36 else 24, if (wide) 49.5 else 33, Modifier.padding(bottom = 24.dp))
-            SlideContent(story, slide, typeColor(type), wide, onImage, onOpen, onCriteria)
+            SlideContent(story, slide, LocalInk.current.typeColor(type), wide, onImage, onOpen, onCriteria)
         }
     }
 }
@@ -185,9 +185,9 @@ internal fun Tinted(text: String, color: Color, horizontal: Dp = 8.dp, vertical:
 @Composable
 internal fun StatusTag(status: StoryStatus, horizontal: Dp = 10.dp, vertical: Dp = 4.dp) {
     val fill = when (status) {
-        StoryStatus.Done -> Tw.emerald500.copy(alpha = 0.15f)
-        StoryStatus.InProgress -> Tw.amber500.copy(alpha = 0.15f)
-        StoryStatus.Todo -> Tw.zinc800
+        StoryStatus.Done -> tw.emerald500.copy(alpha = 0.15f)
+        StoryStatus.InProgress -> tw.amber500.copy(alpha = 0.15f)
+        StoryStatus.Todo -> tw.zinc800
     }
     Text(t(status.text).uppercase(), Modifier.background(fill, Control).padding(horizontal = horizontal, vertical = vertical), style = type(10, 600), color = statusColor(status))
 }
@@ -198,7 +198,7 @@ private fun SlideHead(story: Story, type: StoryType, onCriteria: () -> Unit) {
     Column(Modifier.padding(bottom = 24.dp)) {
         Flow(Modifier.padding(bottom = 16.dp), 10.dp) {
             TypeBadge(type, name = true, large = true)
-            story.storyNumber?.takeIf { it.isNotEmpty() }?.let { Tinted(it, ink.readable(typeColor(type)), 10.dp, 4.dp) }
+            story.storyNumber?.takeIf { it.isNotEmpty() }?.let { Tinted(it, ink.readable(ink.typeColor(type)), 10.dp, 4.dp) }
             StatusTag(story.status)
             Row(
                 Modifier.tap(label = t("Acceptatie- en kwaliteitscriteria inzien"), shape = Control, onTap = onCriteria).background(ink.zinc900, Control)

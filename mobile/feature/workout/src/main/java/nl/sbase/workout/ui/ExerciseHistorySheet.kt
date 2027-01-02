@@ -52,6 +52,7 @@ import nl.sbase.workout.number
 import nl.sbase.workout.timePositions
 import nl.sbase.workout.top
 import nl.sbase.workout.volume
+import nl.sbase.core.ui.Tw
 
 private const val EARLIER = 4
 
@@ -84,7 +85,7 @@ private fun Past(sessions: List<ProgressSession>) = Column {
         Heading(t("Last time"), listOfNotNull(day?.let(Dates::short), daysAgo(day).ifEmpty { null }).joinToString(" · "), Sb.colors.accent)
         last.doneSets.forEachIndexed { index, set ->
             Row(
-                Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().background(Tw.white.copy(alpha = 0.05f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("${index + 1}", Modifier.width(16.dp).alignByBaseline(), style = css(14, tabular = true), color = Sb.colors.muted)
@@ -130,7 +131,7 @@ private fun Past(sessions: List<ProgressSession>) = Column {
 
 @Composable
 private fun Section(first: Boolean = false, gap: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) {
-    if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
+    if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.white.copy(alpha = 0.08f)))
     Column(Modifier.padding(top = if (first) 12.dp else 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(gap), content = content)
 }
 

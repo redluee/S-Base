@@ -46,7 +46,6 @@ import kotlinx.serialization.json.Json
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Entrance
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberDocById
@@ -104,7 +103,7 @@ private fun JsonSource(label: String, example: String, text: String, onText: (St
             keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
         )
     }
-    if (error != null) Banner(Lucide.TriangleAlert, ink.red400, Tw.red500) { Text(error, style = type(12)) }
+    if (error != null) Banner(Lucide.TriangleAlert, ink.red400, tw.red500) { Text(error, style = type(12)) }
 }
 
 @Composable
@@ -168,7 +167,7 @@ internal fun SprintImport(onClose: () -> Unit, onDone: (Long) -> Unit) {
         JsonSource(t("Sprint JSON Data"), SPRINT_EXAMPLE, text, { text = it; error = null }, error)
         if (found.size > 1) Well(padding = 12.dp) { Text(t("minor.importCount", "count" to found.size), style = type(12), color = ink.zinc300) }
         if (same != null) Panel(
-            Modifier.enter(Entrance.Fade), PaddingValues(14.dp), Inner, ink.zinc950, Tw.amber500.copy(alpha = 0.3f), 12.dp,
+            Modifier.enter(Entrance.Fade), PaddingValues(14.dp), Inner, ink.zinc950, tw.amber500.copy(alpha = 0.3f), 12.dp,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Lucide.TriangleAlert, null, Modifier.padding(top = 2.dp).size(16.dp), tint = ink.amber400)

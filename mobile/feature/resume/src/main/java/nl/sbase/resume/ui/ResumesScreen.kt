@@ -155,7 +155,7 @@ private fun Start(navigate: (String) -> Unit) = FlowRow(
     Text(t("Begin met je profiel, ervaring en opleidingen invullen."), Modifier.padding(vertical = 8.dp), style = Sb.type.text, color = Tw.zinc300)
     for (place in listOf(Place.Profile, Place.Experience, Place.Education)) Box(
         Modifier.heightIn(min = 44.dp).tap(role = Role.Button) { navigate(place.href) }, Alignment.Center,
-    ) { Text(t(place.text), style = semiBold, color = Fuchsia, textDecoration = TextDecoration.Underline) }
+    ) { Text(t(place.text), style = semiBold, color = Identity, textDecoration = TextDecoration.Underline) }
 }
 
 @Composable
@@ -183,7 +183,7 @@ private fun ResumeCard(resume: Resume, onOpen: () -> Unit, onDuplicate: () -> Un
     Modifier.fillMaxWidth().background(Tw.zinc900, Panel).border(1.dp, Edge, Panel).padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
-    Icon(Lucide.FileText, null, Modifier.size(16.dp), tint = Fuchsia)
+    Icon(Lucide.FileText, null, Modifier.size(16.dp), tint = Identity)
     Column(Modifier.weight(1f).tap(scale = 1f, onTap = onOpen).padding(vertical = 8.dp)) {
         Text(resume.name, style = semiBold, color = Tw.zinc100, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Dates.day(resume.updatedAt)?.let { Text(t("Bijgewerkt") + " " + rowDate.format(it), style = Sb.type.small, color = Tw.zinc500) }

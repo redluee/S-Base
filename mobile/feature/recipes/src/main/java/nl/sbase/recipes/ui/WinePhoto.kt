@@ -80,6 +80,7 @@ import nl.sbase.recipes.UploadedPhoto
 import nl.sbase.recipes.WineForm
 import nl.sbase.recipes.WineScan
 import nl.sbase.recipes.filled
+import nl.sbase.core.ui.Tw
 
 private enum class ScanStage { Idle, Uploading, Reading, Done }
 
@@ -215,7 +216,7 @@ private fun PhotoOption(text: String, icon: ImageVector, modifier: Modifier, onC
 @Composable
 private fun ShownPhoto(url: String, progress: Float?, onRemove: () -> Unit) {
     val shape = RoundedCornerShape(Sb.colors.cardRadius)
-    Box(Modifier.fillMaxWidth().height(192.dp).clip(shape).background(Color.Black.copy(alpha = 0.4f)).border(1.dp, Sb.colors.line, shape)) {
+    Box(Modifier.fillMaxWidth().height(192.dp).clip(shape).background(Tw.black.copy(alpha = 0.4f)).border(1.dp, Sb.colors.line, shape)) {
         SbImage(url, t("Label photo"), Modifier.fillMaxSize().padding(8.dp), ContentScale.Fit)
         if (progress != null) Column(
             Modifier.fillMaxSize().background(Sb.colors.background.copy(alpha = 0.8f)).padding(16.dp),

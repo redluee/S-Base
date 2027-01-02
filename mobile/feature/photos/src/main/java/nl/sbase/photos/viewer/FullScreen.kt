@@ -40,6 +40,7 @@ fun FullScreen(onClose: () -> Unit, immersive: Boolean, content: @Composable (cl
                 attributes = attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
                 WindowCompat.getInsetsController(this, view).apply {
                     isAppearanceLightStatusBars = false
+                    isAppearanceLightNavigationBars = false
                     systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                     if (immersive) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
                 }

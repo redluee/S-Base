@@ -47,7 +47,6 @@ import kotlinx.serialization.json.Json
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.LocalNavigate
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
@@ -115,8 +114,8 @@ fun ExportScreen() {
 private fun FormatCard(format: ExportFormat, enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
     val ink = LocalInk.current
     val (icon, color, tint) = when (format) {
-        ExportFormat.Pdf -> Triple(Lucide.FileText, ink.red400, Tw.red500)
-        ExportFormat.Excel -> Triple(Lucide.FileSpreadsheet, ink.emerald400, Tw.emerald500)
+        ExportFormat.Pdf -> Triple(Lucide.FileText, ink.red400, tw.red500)
+        ExportFormat.Excel -> Triple(Lucide.FileSpreadsheet, ink.emerald400, tw.emerald500)
         ExportFormat.Json -> Triple(Lucide.FileCode, ink.brand, ink.brand)
     }
     Panel(padding = PaddingValues(24.dp), gap = 16.dp) {

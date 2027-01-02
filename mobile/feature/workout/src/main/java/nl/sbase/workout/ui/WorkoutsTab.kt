@@ -49,7 +49,6 @@ import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.tap
@@ -93,7 +92,7 @@ fun WorkoutsTab(padding: PaddingValues, starter: WorkoutStarter) {
                             val muted = Sb.colors.muted
                             if (list.size > 1) SbIconButton(
                                 if (ordering) Lucide.Check else Lucide.ArrowUpDown, t(if (ordering) "Done" else "Reorder"), { ordering = !ordering },
-                                tint = if (ordering) Tw.zinc950 else muted, fill = if (ordering) Sb.colors.accent else Soft, iconSize = 20.dp,
+                                tint = if (ordering) Sb.colors.onAccent else muted, fill = if (ordering) Sb.colors.accent else Soft, iconSize = 20.dp,
                             )
                             SbIconButton(Lucide.Download, t("Import Template"), { importing = true }, tint = muted, fill = Soft, size = 44.dp, iconSize = 20.dp)
                             SbIconButton(Lucide.Plus, t("New Template"), { navigate("/workouts/new") }, tint = Sb.colors.accent, fill = Soft, size = 44.dp, iconSize = 20.dp)
@@ -106,7 +105,7 @@ fun WorkoutsTab(padding: PaddingValues, starter: WorkoutStarter) {
                         verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(t("No templates yet."), style = css(14), color = Sb.colors.muted)
-                        PillButton(t("Create your first template"), { navigate("/workouts/new") }, style = css(14, 500), ink = Tw.zinc950)
+                        PillButton(t("Create your first template"), { navigate("/workouts/new") }, style = css(14, 500), ink = Sb.colors.onAccent)
                     }
                 }
                 itemsIndexed(list, { _, it -> "tpl${it.templateId}" }) { index, template ->

@@ -274,7 +274,7 @@ private fun ItemRow(
             if (selected != null) {
                 IconAction(
                     Lucide.PencilLine, t("Omschrijving aanpassen voor dit CV"), onOpen,
-                    tint = if (selected.descriptionOverride != null) Fuchsia else Tw.zinc400,
+                    tint = if (selected.descriptionOverride != null) Identity else Tw.zinc400,
                 )
                 IconAction(Lucide.ArrowUp, t("Omhoog"), { onMove(-1) }, enabled = index > 0)
                 IconAction(Lucide.ArrowDown, t("Omlaag"), { onMove(1) }, enabled = index < count - 1)

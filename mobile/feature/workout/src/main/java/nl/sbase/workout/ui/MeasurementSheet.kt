@@ -91,6 +91,9 @@ import nl.sbase.workout.label
 import nl.sbase.workout.number
 import nl.sbase.workout.parseDecimal
 import nl.sbase.workout.value
+import nl.sbase.core.ui.SbTheme
+import nl.sbase.core.ui.SignalDark
+import nl.sbase.core.ui.Tw
 
 private fun texts(log: Measurement?) = BodyField.entries.filter { it != BodyField.FatMass }.associate { it.id to inputText(log?.let(it.value)) }
 
@@ -186,7 +189,7 @@ private val InputShape = RoundedCornerShape(12.dp)
 
 @Composable
 private fun Given(text: String, known: Boolean) = Box(
-    Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.4f), InputShape).heightIn(min = 44.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart,
+    Modifier.fillMaxWidth().background(Tw.black.copy(alpha = 0.4f), InputShape).heightIn(min = 44.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart,
 ) { Text(text, style = css(if (known) 16 else 12, tabular = true), color = Sb.colors.muted, maxLines = 1) }
 
 @Composable
@@ -217,30 +220,32 @@ fun PhotoViewer(photo: MeasurementPhoto, onClose: () -> Unit) {
         shift = if (scale == 1f) Offset.Zero else shift + pan
     }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().enter(Entrance(200, Motion.Ease)).background(Color.Black.copy(alpha = 0.9f)).safeDrawingPadding().padding(16.dp)) {
-            SbImage(
-                photo.filePath, t("workout.body.photoLarge"),
-                Modifier.fillMaxSize().pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = {
-                        scale = if (scale > 1f) 1f else 2.5f
-                        shift = Offset.Zero
-                    })
-                }.transformable(zoom, canPan = { scale > 1f }).graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = shift.x
-                    translationY = shift.y
-                },
-                ContentScale.Fit,
-            )
-            Row(Modifier.align(Alignment.TopEnd).padding(0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SbIconButton(Lucide.Trash2, t("Delete photo"), {
-                    confirm(t("workout.body.photoDeleteConfirm")) {
-                        actions.submit(WorkoutChanges.deletePhoto(photo.photoId))
-                        onClose()
-                    }
-                }, fill = Color.Black.copy(alpha = 0.6f))
-                SbIconButton(Lucide.X, t("app.close"), onClose, fill = Color.Black.copy(alpha = 0.6f))
+        SbTheme(SignalDark) {
+            Box(Modifier.fillMaxSize().enter(Entrance(200, Motion.Ease)).background(Color.Black.copy(alpha = 0.9f)).safeDrawingPadding().padding(16.dp)) {
+                SbImage(
+                    photo.filePath, t("workout.body.photoLarge"),
+                    Modifier.fillMaxSize().pointerInput(Unit) {
+                        detectTapGestures(onDoubleTap = {
+                            scale = if (scale > 1f) 1f else 2.5f
+                            shift = Offset.Zero
+                        })
+                    }.transformable(zoom, canPan = { scale > 1f }).graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = shift.x
+                        translationY = shift.y
+                    },
+                    ContentScale.Fit,
+                )
+                Row(Modifier.align(Alignment.TopEnd).padding(0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SbIconButton(Lucide.Trash2, t("Delete photo"), {
+                        confirm(t("workout.body.photoDeleteConfirm")) {
+                            actions.submit(WorkoutChanges.deletePhoto(photo.photoId))
+                            onClose()
+                        }
+                    }, fill = Color.Black.copy(alpha = 0.6f))
+                    SbIconButton(Lucide.X, t("app.close"), onClose, fill = Color.Black.copy(alpha = 0.6f))
+                }
             }
         }
     }

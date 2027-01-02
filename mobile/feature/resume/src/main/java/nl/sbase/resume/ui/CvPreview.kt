@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,6 +66,7 @@ import nl.sbase.resume.pdf.CvFile
 import nl.sbase.resume.pdf.CvPdf
 import nl.sbase.resume.pdf.renderPages
 import nl.sbase.resume.pdfName
+import nl.sbase.core.ui.Tw
 
 private class Shown(val pages: List<Bitmap>, val cv: CvContent, val result: CvFile)
 
@@ -122,7 +122,7 @@ private fun Status(shown: Shown?, cv: CvContent, failed: Boolean) {
             *notes(shown.result).toTypedArray(),
         )
     }
-    if (lines.isNotEmpty()) Text(lines.joinToString("\n"), style = Sb.type.small, color = Color.White.copy(alpha = 0.6f))
+    if (lines.isNotEmpty()) Text(lines.joinToString("\n"), style = Sb.type.small, color = Tw.white.copy(alpha = 0.6f))
 }
 
 private fun notes(result: CvFile) = listOfNotNull(

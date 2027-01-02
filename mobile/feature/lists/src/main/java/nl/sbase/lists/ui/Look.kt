@@ -1,5 +1,9 @@
 package nl.sbase.lists.ui
 
+import androidx.compose.ui.graphics.toArgb
+import nl.sbase.core.ui.hex
+import nl.sbase.core.ui.Look
+import nl.sbase.core.ui.Accents
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -57,7 +61,14 @@ object ListLook {
         "sparkles" to Lucide.Sparkles, "utensils" to Lucide.Utensils, "paw" to Lucide.PawPrint, "gamepad" to Lucide.Gamepad2,
         "camera" to Lucide.Camera, "lightbulb" to Lucide.Lightbulb, "zap" to Lucide.Zap,
     )
-    fun color(name: String) = colors[name] ?: Color(0xFF00E3A4)
+    private val fallback = Color(0xFF00E3A4)
+    private val onLight by lazy { (colors.values + fallback).associateWith { hex(Accents.readable("#%06x".format(it.toArgb() and 0xFFFFFF), true)) } }
+
+    /** The stored colour, darkened in the light theme so that it can be read as text, as `readableColor` of the web. */
+    fun color(name: String, light: Boolean = Look.isLight): Color {
+        val stored = colors[name] ?: fallback
+        return if (light) onLight.getValue(stored) else stored
+    }
     fun icon(name: String) = icons[name] ?: Lucide.Folder
 }
 

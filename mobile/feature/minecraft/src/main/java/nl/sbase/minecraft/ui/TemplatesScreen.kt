@@ -39,7 +39,6 @@ import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
@@ -82,12 +81,12 @@ fun TemplatesScreen() {
 private fun TemplateCard(template: Template, online: Boolean, modifier: Modifier, onStart: () -> Unit, onDelete: () -> Unit) = Panel(modifier, 20.dp) {
     Row {
         Column(Modifier.weight(1f).padding(bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(template.name, Modifier.semantics { heading() }, style = Sb.type.heading.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = Tw.zinc100)
+            Text(template.name, Modifier.semantics { heading() }, style = Sb.type.heading.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = tw.zinc100)
             EngineTags(template.engine, template.mcVersion)
         }
-        SbIconButton(Lucide.Trash2, "${t("Delete")}: ${template.name}", onDelete, tint = Tw.red400, enabled = online, size = 44.dp, iconSize = 16.dp)
+        SbIconButton(Lucide.Trash2, "${t("Delete")}: ${template.name}", onDelete, tint = tw.red400, enabled = online, size = 44.dp, iconSize = 16.dp)
     }
-    template.notes?.ifBlank { null }?.let { Text(it, Modifier.padding(bottom = 24.dp), style = Sb.type.text, color = Tw.zinc400, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+    template.notes?.ifBlank { null }?.let { Text(it, Modifier.padding(bottom = 24.dp), style = Sb.type.text, color = tw.zinc400, maxLines = 3, overflow = TextOverflow.Ellipsis) }
     McButton(t("1-Click Speedrun"), onStart, Modifier.fillMaxWidth(), icon = Lucide.Zap, enabled = online)
 }
 
@@ -101,7 +100,7 @@ private fun SpeedrunDialog(template: Template, onClose: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     val valid = isValidSlug(toServerSlug(name))
     McDialog(t("1-Click Speedrun"), onClose, Lucide.Zap) {
-        Text(t("Start fresh world"), style = Sb.type.text, color = Tw.zinc400)
+        Text(t("Start fresh world"), style = Sb.type.text, color = tw.zinc400)
         SbField(name, { name = it.take(64) }, t("Server name"), error = if (valid) null else t("minecraft.invalidSlug"))
         Line(Mc.edge)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp, Alignment.End)) {

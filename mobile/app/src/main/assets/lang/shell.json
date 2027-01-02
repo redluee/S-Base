@@ -24,6 +24,7 @@
  "shell.settings": "Instellingen",
  "shell.account": "Account",
  "shell.server": "Server",
+ "shell.accentsText": "Een kleur voor heel S-Base of per module",
  "shell.lock": "App vergrendelen",
  "shell.lockText": "Vraagt om je vingerafdruk, gezicht of schermvergrendeling",
  "shell.lockNone": "Stel eerst een schermvergrendeling in op je telefoon",

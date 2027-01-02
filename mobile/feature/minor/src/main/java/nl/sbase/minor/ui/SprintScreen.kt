@@ -50,7 +50,6 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.Fonts
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberDocById
@@ -188,7 +187,7 @@ private fun SprintNotes(sprint: SprintFull) {
     val warnings = warningsFor(sprint.stories)
     val ink = LocalInk.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (sprint.extendedDays > 0) Banner(Lucide.Calendar, ink.emerald400, Tw.emerald500, text = ink.emerald300) {
+        if (sprint.extendedDays > 0) Banner(Lucide.Calendar, ink.emerald400, tw.emerald500, text = ink.emerald300) {
             Text(t("minor.sprintExtended", "days" to sprint.extendedDays, "reason" to sprint.extensionReason.orEmpty()), style = type(12))
         }
         if (warnings.fewLearningOutcomes || warnings.missingLU5) Warning(Lucide.TriangleAlert) {

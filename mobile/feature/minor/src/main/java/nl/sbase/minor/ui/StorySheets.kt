@@ -46,7 +46,6 @@ import com.composables.icons.lucide.Unlink
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.flow.filter
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.minor.ACCEPTANCE
 import nl.sbase.minor.CRITERION_TYPES
@@ -94,7 +93,7 @@ private fun StoryView(story: Story, onWindow: (StoryWindow?) -> Unit, onSprint: 
         extra = {
             if (onSprint != null && sprint != null) Push(sprint.sprintNumber, { onSprint(sprint.id) }, icon = Lucide.ExternalLink, iconTint = ink.brand, padding = 12.dp)
             if (onSprint != null && sprint == null) Tag(
-                t("Concept Story"), color = ink.amber400, fill = Tw.amber500.copy(alpha = 0.1f), edge = Tw.amber500.copy(alpha = 0.3f), size = 12, weight = 600,
+                t("Concept Story"), color = ink.amber400, fill = tw.amber500.copy(alpha = 0.1f), edge = tw.amber500.copy(alpha = 0.3f), size = 12, weight = 600,
                 shape = Control, horizontal = 10.dp, vertical = 4.dp,
             )
         },

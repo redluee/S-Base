@@ -88,7 +88,7 @@ fun SwipeRow(
                     contentAlignment = if (place.value > 0) Alignment.CenterStart else Alignment.CenterEnd,
                 ) {
                     val grow = if (armed) 1.15f else 0.6f + 0.4f * strength
-                    Icon(shown.icon, null, Modifier.padding(horizontal = 18.dp).requiredSize(20.dp).graphicsLayer { scaleX = grow; scaleY = grow }, tint = if (shown.color == Sb.colors.danger) Color.White else Tw.zinc950)
+                    Icon(shown.icon, null, Modifier.padding(horizontal = 18.dp).requiredSize(20.dp).graphicsLayer { scaleX = grow; scaleY = grow }, tint = if (shown.color == Sb.colors.danger) Color.White else Accents.inkOn(shown.color))
                 }
             }
         }

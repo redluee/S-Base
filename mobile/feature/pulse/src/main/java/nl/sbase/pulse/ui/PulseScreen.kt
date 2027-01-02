@@ -1,5 +1,6 @@
 package nl.sbase.pulse.ui
 
+import nl.sbase.core.ui.Tw
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -183,7 +183,7 @@ fun PulseScreen(startUser: Long? = null) {
 /** The place of the heading above the accounts in the list. */
 private const val USERS = 3
 
-private val FAINT = Color.White.copy(alpha = 0.02f)
+private val FAINT get() = Tw.white.copy(alpha = 0.02f)
 
 /** The four figures of the web, and how busy the machine is. */
 @Composable
