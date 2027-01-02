@@ -66,3 +66,8 @@ dependencies {
     testImplementation(project(":testkit"))
     testImplementation(libs.org.json)
 }
+
+// Pictures of the screens, as the plugin of Roborazzi arranges it for the other modules.
+tasks.withType<Test>().configureEach {
+    systemProperty("roborazzi.test.record", providers.gradleProperty("roborazzi.test.record").getOrElse("false"))
+}

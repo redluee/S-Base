@@ -9,23 +9,15 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,17 +28,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.launch
@@ -59,11 +49,13 @@ import nl.sbase.core.net.Gate
 import nl.sbase.core.net.userMessage
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
+import nl.sbase.core.ui.Entrance
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbScreen
 import nl.sbase.core.ui.SbSwitch
+import nl.sbase.core.ui.enter
 
 private enum class Step { Address, Access, Password }
 
@@ -151,21 +143,15 @@ fun LoginFlow(core: Core, onDone: () -> Unit) {
     }
 }
 
+/** A field without a name above it: the name stands in it until something is typed. */
 @Composable
-private fun Welcome(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(132.dp), tint = Sb.colors.accent)
-            Text("S-Base", style = Sb.type.display)
-            Text(t("shell.welcome"), style = Sb.type.text, color = Sb.colors.muted, textAlign = TextAlign.Center)
-            content()
-        }
-    }
-}
+private fun LoginField(
+    value: String, onChange: (String) -> Unit, name: String, keyboard: KeyboardOptions, modifier: Modifier = Modifier, hint: String? = null, secret: Boolean = false,
+    onGo: (() -> Unit)? = null,
+) = SbField(
+    value, onChange, name, modifier, placeholder = name, hint = hint, keyboard = keyboard, actions = KeyboardActions(onGo = { onGo?.invoke() }),
+    visual = if (secret) PasswordVisualTransformation() else VisualTransformation.None, showLabel = false,
+)
 
 @Composable
 private fun AddressStep(stored: Credentials, busy: Boolean, error: String?, onContinue: (String, String, String) -> Unit) {
@@ -173,31 +159,23 @@ private fun AddressStep(stored: Credentials, busy: Boolean, error: String?, onCo
     var id by rememberSaveable { mutableStateOf(stored.serviceId) }
     var secret by remember { mutableStateOf(stored.serviceSecret) }
     var advanced by rememberSaveable { mutableStateOf(stored.hasServiceToken) }
-    Welcome {
-        SbField(
-            address, { address = it }, t("shell.address"), placeholder = "https://", error = error, hint = t("shell.addressHint"),
-            keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-            actions = KeyboardActions(onGo = { onContinue(address, id, secret) }),
+    val go = { onContinue(address, id, secret) }
+    Welcome({ if (!advanced) SbButton(t("shell.advanced"), { advanced = true }, kind = ButtonKind.Ghost) }) {
+        LoginField(
+            address, { address = it }, t("shell.address"), KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
+            hint = t("shell.addressHint"), onGo = go,
         )
-        AnimatedVisibility(advanced) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { ServiceTokenFields(id, { id = it }, secret, { secret = it }) }
-        }
-        SbButton(
-            t("shell.continue"), { onContinue(address, id, secret) }, Modifier.fillMaxWidth(), ButtonKind.Primary,
-            enabled = address.isNotBlank(), busy = busy,
-        )
-        if (!advanced) SbButton(t("shell.advanced"), { advanced = true }, kind = ButtonKind.Ghost)
+        if (advanced) Column(Modifier.enter(Entrance.Fade), Arrangement.spacedBy(16.dp)) { ServiceTokenFields(id, { id = it }, secret, { secret = it }) }
+        Problem(error)
+        SbButton(t("shell.continue"), go, Modifier.fillMaxWidth(), ButtonKind.Primary, enabled = address.isNotBlank(), busy = busy)
     }
 }
 
 @Composable
-fun ServiceTokenFields(id: String, onId: (String) -> Unit, secret: String, onSecret: (String) -> Unit) {
+private fun ServiceTokenFields(id: String, onId: (String) -> Unit, secret: String, onSecret: (String) -> Unit) {
     Text(t("shell.advancedText"), style = Sb.type.small, color = Sb.colors.muted)
-    SbField(id, onId, t("shell.serviceId"), keyboard = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next))
-    SbField(
-        secret, onSecret, t("shell.serviceSecret"), visual = PasswordVisualTransformation(),
-        keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-    )
+    LoginField(id, onId, t("shell.serviceId"), KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next))
+    LoginField(secret, onSecret, t("shell.serviceSecret"), KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), secret = true)
 }
 
 @Composable
@@ -205,28 +183,24 @@ private fun PasswordStep(stored: Credentials, busy: Boolean, error: String?, onB
     var name by rememberSaveable { mutableStateOf(stored.username ?: stored.account?.username.orEmpty()) }
     var password by remember { mutableStateOf("") }
     var keep by rememberSaveable { mutableStateOf(stored.password != null || stored.account == null) }
+    val former = stored.account
+    val ready = name.isNotBlank() && password.isNotEmpty()
     BackHandler(onBack = onBack)
-    Welcome {
-        SbField(
-            name, { name = it }, t("shell.username"), Modifier.semantics { contentType = ContentType.Username },
-            keyboard = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+    Welcome({ SbButton(if (former == null) t("shell.otherServer") else t("app.cancel"), onBack, kind = ButtonKind.Ghost) }) {
+        LoginField(
+            name, { name = it }, t("shell.username"), KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+            Modifier.semantics { contentType = ContentType.Username },
         )
-        SbField(
-            password, { password = it }, t("shell.password"), Modifier.semantics { contentType = ContentType.Password },
-            error = error, visual = PasswordVisualTransformation(),
-            keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-            actions = KeyboardActions(onGo = { onLogin(name, password, keep) }),
+        LoginField(
+            password, { password = it }, t("shell.password"), KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+            Modifier.semantics { contentType = ContentType.Password }, secret = true, onGo = { if (ready) onLogin(name, password, keep) },
         )
         SbSwitch(t("shell.remember"), keep, { keep = it }, detail = t("shell.rememberText"))
-        val former = stored.account
         if (former != null && name.isNotBlank() && !name.trim().equals(former.username, ignoreCase = true)) {
             Text(t("shell.otherUser", "name" to former.username), style = Sb.type.small, color = Sb.colors.warning)
         }
-        SbButton(
-            t("shell.login"), { onLogin(name, password, keep) }, Modifier.fillMaxWidth(), ButtonKind.Primary,
-            enabled = name.isNotBlank() && password.isNotEmpty(), busy = busy,
-        )
-        SbButton(if (former == null) t("shell.otherServer") else t("app.cancel"), onBack, kind = ButtonKind.Ghost)
+        Problem(error)
+        SbButton(t(if (busy) "Logging in..." else "shell.login"), { onLogin(name, password, keep) }, Modifier.fillMaxWidth(), ButtonKind.Primary, enabled = ready && !busy)
     }
 }
 

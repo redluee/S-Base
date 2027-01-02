@@ -12,11 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -49,7 +44,6 @@ import nl.sbase.core.ui.Notices
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbTheme
-import nl.sbase.pulse.ui.ImpersonationBar
 
 @Composable
 fun Root(
@@ -81,13 +75,14 @@ fun Root(
 @Composable
 private fun Locked(lock: AppLock) {
     LaunchedEffect(Unit) { lock.unlock() }
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(140.dp), tint = Sb.colors.accent)
-        SbButton(t("shell.unlock"), lock::unlock, kind = ButtonKind.Outline)
+    LockFace(lock::unlock)
+}
+
+@Composable
+internal fun LockFace(onUnlock: () -> Unit) = Front {
+    Column(verticalArrangement = Arrangement.spacedBy(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Mark()
+        SbButton(t("shell.unlock"), onUnlock, kind = ButtonKind.Outline)
     }
 }
 
@@ -109,11 +104,11 @@ private fun Pages(
     }
     val calm = Sb.reducedMotion
     CompositionLocalProvider(LocalNavigate provides navigate, LocalBack provides back) {
-        val imitating = core.session.credentials.collectAsStateWithLifecycle().value.account?.isImpersonated == true
+        val imitated = core.session.credentials.collectAsStateWithLifecycle().value.account?.takeIf { it.isImpersonated }
         Column(Modifier.fillMaxSize()) {
-            if (imitating) ImpersonationBar(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp))
+            if (imitated != null) ImpersonationBanner(imitated)
             NavHost(
-                controller, HOME, Modifier.weight(1f).then(if (imitating) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
+                controller, HOME, Modifier.weight(1f).then(if (imitated != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
                 // The web app swaps pages at once; what moves is inside the page. A short fade keeps that calm on a phone.
                 enterTransition = { fadeIn(tween(if (calm) 0 else 150, easing = Motion.Out)) },
                 exitTransition = { fadeOut(tween(if (calm) 0 else 100, easing = Motion.Out)) },

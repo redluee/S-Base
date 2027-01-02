@@ -1,15 +1,23 @@
 package nl.sbase.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.CircleCheck
@@ -29,6 +40,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.User
 import java.time.Instant
 import kotlinx.coroutines.launch
 import nl.sbase.core.app.Core
@@ -121,6 +133,9 @@ private fun PendingRow(item: Pending, detail: String?, actions: @Composable () -
     }
 }
 
+/** A row starts a little to the right of a switch, for its pressed ground. */
+private val FLUSH = Modifier.offset(x = (-4).dp)
+
 @Composable
 fun SettingsScreen(lock: AppLock) {
     val core = LocalCore.current
@@ -135,20 +150,28 @@ fun SettingsScreen(lock: AppLock) {
     var editing by remember { mutableStateOf(false) }
     SbScreen(t("shell.settings")) { room ->
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(room),
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(room).padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SbCard {
-                Text(credentials.account?.username.orEmpty(), style = Sb.type.heading)
-                Text(listOfNotNull(credentials.account?.email, credentials.server).joinToString("\n"), style = Sb.type.small, color = Sb.colors.muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val accent = Sb.colors.accent
+                    Box(Modifier.size(40.dp).background(accent.copy(alpha = 0.1f), CircleShape).border(1.dp, accent.copy(alpha = 0.2f), CircleShape), Alignment.Center) {
+                        Icon(Lucide.User, null, Modifier.size(20.dp), tint = accent)
+                    }
+                    Column {
+                        Text(credentials.account?.username.orEmpty(), style = Sb.type.title)
+                        Text(listOfNotNull(credentials.account?.email, credentials.server).joinToString("\n"), style = Sb.type.small, color = Sb.colors.muted)
+                    }
+                }
             }
             SbCard {
                 SbSwitch(
                     t("shell.lock"), lock.isOn, { if (lock.isPossible) lock.set(it) else notices.error(t("shell.lockNone")) },
                     detail = t("shell.lockText"),
                 )
-                SbRow(t("shell.advanced"), detail = credentials.serviceId.ifBlank { null }, onClick = { editing = true })
-                SbRow(t("shell.sync"), detail = if (pending.isEmpty()) t("shell.syncAllDone") else t("shell.syncWaitingTitle") + ": ${pending.size}", onClick = { navigate("/sync") })
+                SbRow(t("shell.advanced"), FLUSH, detail = credentials.serviceId.ifBlank { null }, onClick = { editing = true })
+                SbRow(t("shell.sync"), FLUSH, detail = if (pending.isEmpty()) t("shell.syncAllDone") else t("shell.syncWaitingTitle") + ": ${pending.size}", onClick = { navigate("/sync") })
             }
             SbCard {
                 Text(t("shell.offlineDataText"), style = Sb.type.text, color = Sb.colors.muted)
@@ -178,7 +201,12 @@ private fun ServiceTokenSheet(credentials: Credentials, onClose: () -> Unit) {
     var id by remember { mutableStateOf(credentials.serviceId) }
     var secret by remember { mutableStateOf(credentials.serviceSecret) }
     SbSheet(onClose, title = t("shell.advanced"), unsaved = id != credentials.serviceId || secret != credentials.serviceSecret) { close ->
-        ServiceTokenFields(id, { id = it }, secret, { secret = it })
+        Text(t("shell.advancedText"), style = Sb.type.small, color = Sb.colors.muted)
+        SbField(id, { id = it }, t("shell.serviceId"), keyboard = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next))
+        SbField(
+            secret, { secret = it }, t("shell.serviceSecret"), visual = PasswordVisualTransformation(),
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+        )
         SbButton(t("app.save"), {
             core.session.update { it.copy(serviceId = id.trim(), serviceSecret = secret.trim()) }
             core.session.open()
