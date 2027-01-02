@@ -2,7 +2,6 @@ package nl.sbase.lists
 
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -33,9 +32,8 @@ class ListsActions(private val core: Core, private val notices: Notices) {
     /** Items and options whose page is being read on request. */
     val busy: StateFlow<Set<String>> = reading
 
-    private fun act(after: Long = 0, work: suspend Scope.() -> Unit) {
+    private fun act(work: suspend Scope.() -> Unit) {
         core.scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            if (after > 0) delay(after)
             line.withLock { Scope(ListsIndex(core.store.peek(ListsDocs.snapshot) ?: ListsSnapshot())).work() }
         }
     }
@@ -124,7 +122,7 @@ class ListsActions(private val core: Core, private val notices: Notices) {
     }
 
     /** [after] leaves time for the row to show that it is done. */
-    fun setStatus(itemId: String, status: String, after: Long = 0) = act(after) {
+    fun setStatus(itemId: String, status: String) = act {
         val item = index.item(itemId)?.takeIf { it.status != status } ?: return@act
         sendWithUndo(
             ListsChanges.put(Entity.ITEMS, itemId, body("status" to status), item.shownTitle, alone = true),

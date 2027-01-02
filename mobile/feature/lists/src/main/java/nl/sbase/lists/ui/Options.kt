@@ -1,11 +1,17 @@
 package nl.sbase.lists.ui
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,9 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,11 +34,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,17 +52,16 @@ import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.Undo2
 import nl.sbase.core.text.t
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbImage
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.lists.Entity
+import nl.sbase.lists.Limits
 import nl.sbase.lists.ListItem
 import nl.sbase.lists.ListOption
-import nl.sbase.lists.Limits
 import nl.sbase.lists.OptionLook
 import nl.sbase.lists.Verdict
 import nl.sbase.lists.domainOf
@@ -66,20 +72,30 @@ import nl.sbase.lists.priceInputValue
 import nl.sbase.lists.resolvePrice
 import nl.sbase.lists.shownTitle
 
-/** Variants of a wish next to each other. Choosing one lifts it out and dims the rest. */
+private val WIDTH = 252.dp
+private const val SLIDE = 380
+
+/** Variants of a wish next to each other. Choosing one brings it to the front and dims the rest. */
 @Composable
-fun OptionsSection(item: ListItem, color: Color) {
+internal fun OptionsSection(item: ListItem, color: Color) {
     val here = LocalHere.current
     val options = orderOptions(here.index.optionsOf(item.id))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(t("lists.wishlist.optionsTitle") + if (options.isEmpty()) "" else " (${options.size})", style = Sb.type.title)
-        Text(t("lists.wishlist.optionsHint"), style = Sb.type.small, color = Sb.colors.muted)
+    val calm = Sb.reducedMotion
+    Column {
+        Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FieldLabel(t("lists.wishlist.optionsTitle"), Modifier.semantics { heading() })
+            if (options.isNotEmpty()) Text(options.size.toString(), style = Sb.type.small, color = Sb.colors.muted.copy(alpha = 0.6f))
+        }
+        Text(t("lists.wishlist.optionsHint"), Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp), style = Sb.type.small, color = Sb.colors.muted.copy(alpha = 0.8f))
+        val state = rememberLazyListState()
         LazyRow(
-            state = rememberLazyListState(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp, horizontal = 2.dp),
+            Modifier.outset(start = 16.dp, end = 16.dp), state, PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start),
         ) {
-            items(options, key = { it.id }, contentType = { "option" }) { OptionCard(it, options, color, Modifier.animateItem()) }
-            item("add") { AddOption(item.id, Modifier.animateItem()) }
+            items(options, { it.id }, { "option" }) { option ->
+                OptionCard(option, options, color, if (calm) Modifier else Modifier.animateItem(null, tween(SLIDE, easing = Motion.EaseOut), null))
+            }
+            item("add") { AddOption(item.id) }
         }
     }
 }
@@ -89,64 +105,58 @@ private fun OptionCard(option: ListOption, all: List<ListOption>, color: Color, 
     val actions = LocalHere.current.actions
     val haptics = rememberHaptics()
     val look = optionLook(option, all)
-    val strength by animateFloatAsState(if (look == OptionLook.Dimmed || look == OptionLook.Rejected) 0.55f else 1f, label = "option")
+    val chosen = look == OptionLook.Chosen
+    val slow = tween<Color>(if (Sb.reducedMotion) 0 else 300, easing = Motion.InOut)
+    val strength by animateFloatAsState(if (look == OptionLook.Dimmed || look == OptionLook.Rejected) 0.55f else 1f, if (Sb.reducedMotion) snap() else tween(300, easing = Motion.InOut), label = "option")
+    val fill by animateColorAsState(if (chosen) color.copy(alpha = 0.1f) else Sb.colors.text.copy(alpha = 0.04f), slow, label = "optionFill")
+    val edge by animateColorAsState(if (chosen) color else Sb.colors.text.copy(alpha = 0.06f), slow, label = "optionEdge")
     var open by rememberSaveable { mutableStateOf(false) }
     var bad by remember { mutableStateOf(false) }
     val set = { verdict: String ->
         if (verdict == Verdict.CHOSEN) haptics.confirm() else haptics.tick()
         actions.patch(Entity.OPTIONS, option.id, "verdict" to verdict)
     }
-    val shape = RoundedCornerShape(Sb.colors.cardRadius)
+    val shape = RoundedCornerShape(14.dp)
     Column(
-        modifier.width(272.dp).graphicsLayer { alpha = strength }.clip(shape)
-            .background(if (look == OptionLook.Chosen) color.copy(alpha = 0.1f) else Sb.colors.inset)
-            .border(if (look == OptionLook.Chosen) 2.dp else 1.dp, if (look == OptionLook.Chosen) color else Sb.colors.line, shape)
-            .animateContentSize().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier.width(WIDTH).graphicsLayer { alpha = strength }.background(fill, shape).border(if (chosen) 2.dp else 1.dp, edge, shape).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (option.imageUrl != null && !open) {
-            SbImage(option.imageUrl, option.shownTitle, Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(10.dp)).background(Sb.colors.raised))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (look == OptionLook.Chosen) Icon(Lucide.Check, t("lists.wishlist.chosen"), Modifier.size(18.dp), tint = color)
-            Text(
-                option.shownTitle, Modifier.weight(1f), style = Sb.type.title, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                textDecoration = if (look == OptionLook.Rejected) TextDecoration.LineThrough else null,
+        if (option.imageUrl != null && !open) Photo(option.imageUrl, option.shownTitle, Modifier.fillMaxWidth().aspectRatio(1.6f), 10.dp)
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (chosen) Box(
+                Modifier.padding(top = 12.dp).size(16.dp).background(color, CircleShape).semantics { contentDescription = t("lists.wishlist.chosen") }, contentAlignment = Alignment.Center,
+            ) { Icon(BoldCheck, null, Modifier.size(12.dp), tint = Tw.zinc900) }
+            val rejected = look == OptionLook.Rejected
+            LineField(
+                option.shownTitle, t("lists.wishlist.optionTitle"), { actions.patch(Entity.OPTIONS, option.id, "title" to it) }, Modifier.weight(1f),
+                style = FieldText.copy(
+                    fontWeight = FontWeight.Medium, color = if (rejected) Sb.colors.muted else Sb.colors.text, textDecoration = if (rejected) TextDecoration.LineThrough else null,
+                ),
+                height = 40.dp, fill = 0f, inset = 0.dp, pad = 8.dp, maxLines = 6,
             )
             SbIconButton(
                 Lucide.Trash2, t("lists.wishlist.optionDelete", "title" to option.shownTitle), { actions.remove(Entity.OPTIONS, option.id) },
-                tint = Sb.colors.muted, iconSize = 18.dp,
+                tint = Sb.colors.muted, size = 44.dp, iconSize = 16.dp,
             )
         }
-        PriceField(
-            priceInputValue(option.priceCents), t("lists.wishlist.price"), { text ->
-                val price = resolvePrice(text, "")
-                bad = price.bad != null
-                if (!bad && price.min != option.priceCents) actions.patch(Entity.OPTIONS, option.id, "priceCents" to price.min)
-            },
-            error = if (bad) t("lists.invalidPrice") else null,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (look) {
-                OptionLook.Chosen -> Choice(t("lists.wishlist.unchoose"), Lucide.Undo2, Modifier.weight(1f)) { set(Verdict.OPEN) }
-                OptionLook.Rejected -> Choice(t("lists.wishlist.restore"), Lucide.Undo2, Modifier.weight(1f)) { set(Verdict.OPEN) }
-                else -> {
-                    Choice(t("lists.wishlist.choose"), Lucide.Check, Modifier.weight(1f), color) { set(Verdict.CHOSEN) }
-                    Choice(t("lists.wishlist.reject"), Lucide.Ban, Modifier.weight(1f)) { set(Verdict.REJECTED) }
-                }
+        PriceField(priceInputValue(option.priceCents), t("lists.wishlist.price"), { text ->
+            val price = resolvePrice(text, "")
+            bad = price.bad != null
+            if (!bad && price.min != option.priceCents) actions.patch(Entity.OPTIONS, option.id, "priceCents" to price.min)
+        }, isWrong = bad)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            val quiet = Sb.colors.text
+            if (chosen) Choice(t("lists.wishlist.unchoose"), Lucide.Undo2, Modifier.weight(1f), quiet.copy(alpha = 0.08f)) { set(Verdict.OPEN) }
+            else {
+                val rejected = look == OptionLook.Rejected
+                Choice(t("lists.wishlist.choose"), Lucide.Check, Modifier.weight(1f), color, Tw.zinc900) { set(Verdict.CHOSEN) }
+                Choice(
+                    t(if (rejected) "lists.wishlist.restore" else "lists.wishlist.reject"), if (rejected) Lucide.Undo2 else Lucide.Ban, Modifier.weight(1f), quiet.copy(alpha = 0.06f),
+                ) { set(if (rejected) Verdict.OPEN else Verdict.REJECTED) }
             }
         }
-        val turn by animateFloatAsState(if (open) 180f else 0f, label = "details")
-        val facts = listOfNotNull(t("lists.wishlist.details"), domainOf(option.url), t("lists.wishlist.hasNote").takeIf { option.note.isNotBlank() })
-        Row(
-            Modifier.fillMaxWidth().tap { open = !open }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Lucide.ChevronDown, null, Modifier.size(18.dp).graphicsLayer { rotationZ = turn }, tint = Sb.colors.muted)
-            Text(facts.joinToString(" · "), style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (open) {
-            LineField(option.shownTitle, t("lists.wishlist.optionTitle"), { actions.patch(Entity.OPTIONS, option.id, "title" to it) }, wraps = true)
+        Details(option, open) { open = !open }
+        if (open) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LinkField(Entity.OPTIONS, option.id, option.url) { actions.patch(Entity.OPTIONS, option.id, "url" to it) }
             NotesField(option.note, { actions.patch(Entity.OPTIONS, option.id, "note" to it) }, t("lists.wishlist.optionNote"))
             ImageField(Entity.OPTIONS, option.id, option.imageUrl, option.shownTitle)
@@ -155,11 +165,23 @@ private fun OptionCard(option: ListOption, all: List<ListOption>, color: Color, 
 }
 
 @Composable
-private fun Choice(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, color: Color? = null, onClick: () -> Unit) {
-    val ink = if (color != null) Sb.colors.onAccent else Sb.colors.text
-    val shape = RoundedCornerShape(Sb.colors.controlRadius)
+private fun Details(option: ListOption, open: Boolean, onToggle: () -> Unit) {
+    val turn by animateFloatAsState(if (open) 180f else 0f, if (Sb.reducedMotion) snap() else tween(200, easing = Motion.InOut), label = "details")
+    val facts = listOfNotNull(t("lists.wishlist.details"), domainOf(option.url), t("lists.wishlist.hasNote").takeIf { option.note.isNotBlank() })
     Row(
-        modifier.tap(shape = shape, onTap = onClick).background(color ?: Sb.colors.raised, shape).heightIn(min = 48.dp).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().tap(scale = 1f, onTap = onToggle).heightIn(min = 44.dp).padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Lucide.ChevronDown, null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = Sb.colors.muted)
+        Text(facts.joinToString(" · "), style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun Choice(text: String, icon: ImageVector, modifier: Modifier, fill: Color, ink: Color = Sb.colors.text, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier.tap(shape = shape, onTap = onClick).background(fill, shape).heightIn(min = 44.dp).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(16.dp), tint = ink)
@@ -168,7 +190,7 @@ private fun Choice(text: String, icon: androidx.compose.ui.graphics.vector.Image
 }
 
 @Composable
-private fun AddOption(itemId: String, modifier: Modifier) {
+private fun AddOption(itemId: String) {
     val actions = LocalHere.current.actions
     var text by rememberSaveable { mutableStateOf("") }
     val submit = {
@@ -179,13 +201,13 @@ private fun AddOption(itemId: String, modifier: Modifier) {
         }
     }
     Column(
-        modifier.width(272.dp).border(1.dp, Sb.colors.line, RoundedCornerShape(Sb.colors.cardRadius)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.width(WIDTH).ring(RoundedCornerShape(14.dp), 0.15f).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SbField(
-            text, { text = it.take(Limits.TITLE) }, t("lists.wishlist.optionAdd"), placeholder = t("lists.wishlist.optionPlaceholder"),
-            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), actions = KeyboardActions(onDone = { submit() }),
-        )
-        SbButton(t("lists.wishlist.optionAdd"), submit, Modifier.fillMaxWidth(), icon = Lucide.Plus, enabled = text.isNotBlank())
+        PlainField(text, { text = it.take(Limits.TITLE) }, t("lists.wishlist.optionAdd"), Modifier.fillMaxWidth(), t("lists.wishlist.optionPlaceholder"), onDone = submit)
+        val ready = text.isNotBlank()
+        Box(Modifier.graphicsLayer { alpha = if (ready) 1f else 0.4f }) {
+            Choice(t("lists.wishlist.optionAdd"), Lucide.Plus, Modifier.fillMaxWidth(), Sb.colors.text.copy(alpha = 0.06f), onClick = submit)
+        }
     }
 }

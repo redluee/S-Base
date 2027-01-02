@@ -3,6 +3,7 @@ package nl.sbase.lists
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -14,17 +15,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
@@ -37,10 +39,12 @@ import nl.sbase.lists.ui.GroupsEditor
 import nl.sbase.lists.ui.Here
 import nl.sbase.lists.ui.ItemCard
 import nl.sbase.lists.ui.KindCards
+import nl.sbase.lists.ui.ListLook
 import nl.sbase.lists.ui.ListsScreen
 import nl.sbase.lists.ui.ListsUi
 import nl.sbase.lists.ui.LocalHere
 import nl.sbase.lists.ui.QuickAdd
+import nl.sbase.lists.ui.RunForm
 import nl.sbase.lists.ui.RunHistory
 import nl.sbase.lists.ui.ShareChoice
 import nl.sbase.testkit.FakeServer
@@ -86,13 +90,13 @@ class ScreensTest {
     }
 
     /** The content of a sheet on its own; a window on top cannot be photographed together with the page. */
-    private fun sheet(name: String, act: () -> Unit = {}, content: @Composable () -> Unit) {
+    private fun sheet(name: String, act: () -> Unit = {}, side: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
         rule.show(core) {
             val here = remember { Here(ListsIndex(data), ListsActions(core, Notices()), ListsUi(), Dates.today()) }
             CompositionLocalProvider(LocalHere provides here) {
                 Column(
-                    Modifier.fillMaxWidth().background(Sb.colors.surface).verticalScroll(rememberScrollState()).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    Modifier.fillMaxWidth().background(Sb.colors.surface).verticalScroll(rememberScrollState()).padding(horizontal = side, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) { content() }
             }
         }
@@ -126,7 +130,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "nl-rNL-w360dp-h640dp-420dpi", fontScale = 1.5f) fun small() = page("check", "checklist-small")
     @Test @Config(qualifiers = "nl-rNL-w360dp-h640dp-420dpi", fontScale = 1.5f) fun smallWish() = page("wish", "wishlist-small")
 
-    @Test @Config(qualifiers = "nl-rNL-w412dp-h1500dp-420dpi") fun itemTall() = sheet("item-options") { ItemCard(data.items.first { it.id == "w1" }, list("wish")) }
+    @Test @Config(qualifiers = "nl-rNL-w412dp-h1500dp-420dpi") fun itemTall() = sheet("item-options", side = 0.dp) { ItemCard(data.items.first { it.id == "w1" }, list("wish")) }
     @Test fun newList() {
         rule.show(core) { ListsScreen() }
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Klusjes").fetchSemanticsNodes().isNotEmpty() }
@@ -135,12 +139,12 @@ class ScreensTest {
         rule.onNode(hasSetTextAction()).performTextInput("Films")
         rule.waitForIdle()
         rule.onAllNodes(isRoot()).onLast().captureRoboImage("build/screenshots/lists-new.png")
-        rule.onNodeWithText("Maak lijstje").performScrollTo().performClick()
+        rule.onNodeWithText("Maak lijstje").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("0 open, 0 klaar").fetchSemanticsNodes().isNotEmpty() }
     }
-    @Test fun itemSheet() = sheet("item") { ItemCard(data.items.first { it.id == "w1" }, list("wish")) }
-    @Test fun bookSheet() = sheet("item-book") { ItemCard(data.items.first { it.id == "s1" }, list("stages")) }
-    @Test fun linkSheet() = sheet("item-link") { ItemCard(data.items.first { it.id == "l1" }, list("links")) }
+    @Test fun itemSheet() = sheet("item", side = 0.dp) { ItemCard(data.items.first { it.id == "w1" }, list("wish")) }
+    @Test fun bookSheet() = sheet("item-book", side = 0.dp) { ItemCard(data.items.first { it.id == "s1" }, list("stages")) }
+    @Test fun linkSheet() = sheet("item-link", side = 0.dp) { ItemCard(data.items.first { it.id == "l1" }, list("links")) }
     @Test fun quickAdd() = sheet("quickadd") { QuickAdd(list("wish"), AddRequest("wish", "g1"), "Broodrooster https://winkel.nl/x €45") }
     @Test fun paste() = sheet("quickadd-paste", { rule.onNode(hasSetTextAction()).performTextInput((1..8).joinToString("\n") { "Regel $it" }) }) {
         QuickAdd(list("stages"), AddRequest("stages"))
@@ -148,7 +152,67 @@ class ScreensTest {
     @Test fun groups() = sheet("groups") { GroupsEditor(list("check")) }
     @Test fun history() = sheet("history", { rule.onNodeWithText("Week 8").performClick() }) { RunHistory(ListsIndex(data).finishedRuns("check"), Sb.colors.accent) }
     @Test fun share() = sheet("share") { ShareChoice("Mooie lamp https://winkel.nl/p/lamp", {}, {}) }
-    @Test fun kinds() = sheet("kinds") { KindCards(raised = true) {} }
+    @Test fun kinds() = sheet("kinds") { KindCards(ListLook.color("teal")) {} }
+
+    @Test fun run() = sheet("run") { RunForm(list("check"), ListsIndex(data).openRun("check")) {} }
+    @Test fun `a page with what is done`() = page("plain", "plain-open") { rule.onNodeWithText("KLAAR (", substring = true).performClick() }
+    @Test fun `a wish list with what was received`() = page("wish", "wishlist-open") {
+        rule.onNodeWithText("Gekregen").performScrollTo().performClick()
+        rule.waitForIdle()
+    }
+    @Test @Config(qualifiers = "nl-rNL-w360dp-h640dp-420dpi", fontScale = 1.3f) fun smallWall() = page(null, "wall-small")
+    @Test @Config(qualifiers = "nl-rNL-w360dp-h640dp-420dpi", fontScale = 1.3f) fun smallPlain() = page("plain", "plain-small")
+
+    /** Photos of an animation, each so many milliseconds after the one before. */
+    private fun frames(name: String, vararg steps: Long) = steps.fold(0L) { before, at ->
+        rule.mainClock.advanceTimeBy(at - before)
+        rule.shot("lists-$name-$at")
+        at
+    }
+
+    private fun held(list: String?, ready: String) {
+        rule.show(core) { ListsScreen(list) }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(ready).fetchSemanticsNodes().isNotEmpty() }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.mainClock.autoAdvance = false
+    }
+
+    @Test fun `a page grows out of its tile`() {
+        held(null, "Klusjes")
+        rule.onNodeWithText("Klusjes").performClick()
+        frames("opens", 60, 160, 300, 520)
+    }
+
+    @Test fun `a finished row leaves in steps`() {
+        held("plain", "Lamp ophangen")
+        rule.onNodeWithContentDescription("Rond Lamp ophangen af").performClick()
+        frames("leaves", 160, 360, 560, 760, 1_300)
+    }
+
+    @Test fun `an item grows out of its row`() {
+        held("plain", "Lamp ophangen")
+        rule.onNodeWithText("Lamp ophangen").performClick()
+        frames("item-opens", 80, 200, 600)
+    }
+
+    @Test fun `the last check of a round is celebrated`() {
+        held("check", "Ochtend")
+        rule.onNodeWithContentDescription("Rond Vaatwasser uitruimen en de keuken opruimen af").performClick()
+        rule.waitUntil(5_000) {
+            rule.mainClock.advanceTimeByFrame()
+            rule.onAllNodesWithText("Alles afgevinkt").fetchSemanticsNodes().isNotEmpty()
+        }
+        frames("celebrates", 100, 300, 700)
+    }
+
+    @Test fun checkSheet() = sheet("item-check", side = 0.dp) { ItemCard(data.items.first { it.id == "h3" }, list("check")) }
+
+    @Test fun `deleting from the card takes the item away`() {
+        page("plain", "plain-before")
+        rule.onNodeWithText("Lamp ophangen").performClick()
+        rule.onNodeWithText("Verwijderen").performScrollTo().performClick()
+        rule.waitUntil(5_000) { lists().item("p1") == null }
+    }
 
     @Test fun `a tile opens its list and ticking a row finishes it`() {
         rule.show(core) { ListsScreen() }

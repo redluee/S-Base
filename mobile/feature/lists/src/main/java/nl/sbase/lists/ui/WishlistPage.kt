@@ -1,42 +1,57 @@
 package nl.sbase.lists.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Users
 import kotlin.math.roundToLong
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ChipRow
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.RollingNumber
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbChip
-import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbImage
+import nl.sbase.core.ui.enter
+import nl.sbase.core.ui.tap
 import nl.sbase.lists.Entity
+import nl.sbase.lists.ListGroup
 import nl.sbase.lists.ListItem
 import nl.sbase.lists.PriceRange
 import nl.sbase.lists.SList
@@ -46,15 +61,18 @@ import nl.sbase.lists.WishFilter
 import nl.sbase.lists.WishTotal
 import nl.sbase.lists.domainOf
 import nl.sbase.lists.doneFirstNewest
+import nl.sbase.lists.fold
 import nl.sbase.lists.formatPrice
 import nl.sbase.lists.formatRange
 import nl.sbase.lists.shownTitle
 import nl.sbase.lists.wishPrice
 import nl.sbase.lists.wishTotal
-import sh.calvin.reorderable.ReorderableItem
+
+/** Rows that unfold together; what comes after them just appears, so a long history stays light. */
+private const val UNFOLDS = 24
 
 @Composable
-fun WishlistPage(list: SList, onBack: () -> Unit) {
+internal fun WishlistPage(list: SList) {
     val here = LocalHere.current
     val items = here.index.itemsOf(list.id)
     val groups = here.index.groupsOf(list.id)
@@ -72,50 +90,84 @@ fun WishlistPage(list: SList, onBack: () -> Unit) {
     }
     val rows = drag.order.rows(null, remember(open) { open.associateBy { it.id } }, open)
     val nameOf = { item: ListItem -> if (filter == WishFilter.ALL) here.index.group(item.groupId)?.name else null }
-
-    ListFrame(list, onBack, AddRequest(list.id, person), scroll) {
+    ListFrame(list, AddRequest(list.id, person), scroll) {
         item("total", "total") { Total(total, open.size) }
-        item("people", "people") {
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                ChipRow(Modifier.weight(1f).semantics { contentDescription = t("lists.wishlist.people") }, PaddingValues(0.dp)) {
-                    val count = { value: String -> items.count { !it.isDone && WishFilter.matches(it, value) } }
-                    SbChip("${t("lists.wishlist.all")} ${count(WishFilter.ALL)}", filter == WishFilter.ALL, { chosen = WishFilter.ALL }, color = list.tone)
-                    for (group in groups) SbChip("${group.name} ${count(group.id)}", filter == group.id, { chosen = group.id }, color = list.tone)
-                    val nobody = count(WishFilter.NONE)
-                    if (groups.isNotEmpty() && (nobody > 0 || filter == WishFilter.NONE)) {
-                        SbChip("${t("lists.wishlist.nobody")} $nobody", filter == WishFilter.NONE, { chosen = WishFilter.NONE }, color = list.tone)
-                    }
-                    if (groups.isEmpty()) SbChip(t("lists.wishlist.addPerson"), false, { here.ui.groups = list.id }, icon = Lucide.Users)
-                }
-                if (groups.isNotEmpty()) SbIconButton(Lucide.Users, t("lists.wishlist.managePeople"), { here.ui.groups = list.id }, tint = Sb.colors.muted, iconSize = 20.dp)
-            }
+        item("people", "people") { People(items, groups, filter, { chosen = it }) { here.ui.groups = list.id } }
+        if (shown.isEmpty()) item("empty", CardPart("open", "empty", isFirst = true, isLast = true)) {
+            Text(
+                t(if (items.isEmpty()) "lists.view.empty" else "lists.wishlist.emptyFilter"),
+                Modifier.fillMaxWidth().padding(24.dp), style = Sb.type.text.copy(textAlign = TextAlign.Center), color = Sb.colors.muted,
+            )
         }
-        if (shown.isEmpty()) item("empty") { EmptyCard(t(if (items.isEmpty()) "lists.view.empty" else "lists.wishlist.emptyFilter"), Modifier.animateItem()) }
-        itemsIndexed(rows, key = { _, item -> item.id }, contentType = { _, _ -> "wish" }) { index, item ->
-            ReorderableItem(drag.state, item.id) { lifted ->
-                WishRow(item, list, RowPlace(index, rows.size), nameOf(item), drag.handle(this, item.id), lifted)
+        itemsIndexed(rows, { _, item -> item.id }, { index, _ -> CardPart("open", "wish", index == 0, index == rows.lastIndex) }) { index, item ->
+            DragRow(drag, item.id) { lifted ->
+                WishRow(item, list, CardPart("open", "wish", index == 0, index == rows.lastIndex), nameOf(item), drag.handle(this, item.id), lifted)
             }
         }
         if (done.isNotEmpty()) {
-            item("doneHeader", "fold") { FoldHeader(t("lists.wishlist.done"), done.size, showDone, { showDone = !showDone }, Modifier.padding(top = 14.dp).animateItem()) }
-            if (showDone) itemsIndexed(done, key = { _, item -> "done:${item.id}" }, contentType = { _, _ -> "wish" }) { index, item ->
-                WishRow(item, list, RowPlace(index, done.size), nameOf(item), Modifier.animateItem())
+            gap("done", 24.dp)
+            item("doneHeader", "fold") { FoldHeader(t("lists.wishlist.done"), showDone, { showDone = !showDone }, Modifier.fillMaxWidth().padding(horizontal = 4.dp), done.size) }
+            gap("doneTop", 4.dp)
+            val first = done.take(UNFOLDS)
+            val rest = done.drop(UNFOLDS)
+            item("done", CardPart("done", "unfold", isFirst = true, isLast = rest.isEmpty() || !showDone)) {
+                val calm = Sb.reducedMotion
+                AnimatedVisibility(
+                    showDone,
+                    enter = if (calm) EnterTransition.None else expandVertically(tween(300, easing = Motion.EaseOut), Alignment.Top) + fadeIn(tween(300, easing = Motion.EaseOut)),
+                    exit = if (calm) ExitTransition.None else shrinkVertically(tween(300, easing = Motion.EaseOut), Alignment.Top) + fadeOut(tween(300, easing = Motion.EaseOut)),
+                ) {
+                    Column {
+                        first.forEachIndexed { index, item ->
+                            key(item.id) { WishRow(item, list, CardPart("done", "wish", index == 0, index == done.lastIndex), nameOf(item), Modifier) }
+                        }
+                    }
+                }
+            }
+            if (showDone) itemsIndexed(rest, { _, item -> "done:${item.id}" }, { index, _ -> CardPart("done", "wish", isFirst = false, isLast = index == rest.lastIndex) }) { index, item ->
+                WishRow(item, list, CardPart("done", "wish", isFirst = false, isLast = index == rest.lastIndex), nameOf(item), Modifier)
             }
         }
     }
 }
 
-private fun euros(cents: Long) = formatPrice((cents / 100.0).roundToLong() * 100)
+@Composable
+private fun People(items: List<ListItem>, groups: List<ListGroup>, filter: String, onFilter: (String) -> Unit, onManage: () -> Unit) {
+    val count = { value: String -> items.count { !it.isDone && WishFilter.matches(it, value) } }
+    Box(Modifier.padding(top = 10.dp, bottom = 10.dp)) {
+        ChipLine(t("lists.wishlist.people"), gap = 8.dp) {
+            Chip(t("lists.wishlist.all"), filter == WishFilter.ALL, { onFilter(WishFilter.ALL) }, count = count(WishFilter.ALL))
+            for (group in groups) Chip(group.name, filter == group.id, { onFilter(group.id) }, count = count(group.id))
+            val nobody = count(WishFilter.NONE)
+            if (groups.isNotEmpty() && (nobody > 0 || filter == WishFilter.NONE)) Chip(t("lists.wishlist.nobody"), filter == WishFilter.NONE, { onFilter(WishFilter.NONE) }, count = nobody)
+            Row(
+                Modifier.tap(onTap = onManage).heightIn(min = 44.dp).padding(horizontal = 10.dp).then(
+                    if (groups.isEmpty()) Modifier else Modifier.semantics { contentDescription = t("lists.wishlist.managePeople") },
+                ),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Lucide.Users, null, Modifier.size(14.dp), tint = Sb.colors.muted)
+                if (groups.isEmpty()) Text(t("lists.wishlist.addPerson"), style = Sb.type.label, color = Sb.colors.muted)
+            }
+        }
+    }
+}
 
+private fun euros(cents: Long) = formatPrice((cents / 100.0).roundToLong() * 100).removePrefix("€").trim()
+
+/** `text-3xl font-semibold` with the sign of the euro smaller and quiet in front of it. */
 @Composable
 private fun Total(total: WishTotal, count: Int) {
-    Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
+    val number = Sb.type.title.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+    val quiet = Sb.type.text.copy(fontSize = 20.sp, lineHeight = 28.sp)
+    Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp)) {
         Text(t("lists.wishlist.total"), style = Sb.type.small, color = Sb.colors.muted)
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RollingNumber(euros(total.min), style = Sb.type.figure)
-            if (euros(total.max) != euros(total.min)) {
-                Text("–", style = Sb.type.figure, color = Sb.colors.muted)
-                RollingNumber(euros(total.max), style = Sb.type.figure)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val amounts = listOf(euros(total.min), euros(total.max)).distinct()
+            amounts.forEachIndexed { index, amount ->
+                if (index > 0) Text("–", Modifier.alignByBaseline(), style = quiet, color = Sb.colors.muted)
+                Text("€", Modifier.alignByBaseline(), style = quiet, color = Sb.colors.muted)
+                RollingNumber(amount, Modifier.alignByBaseline().outset(start = 4.dp), number)
             }
         }
         val facts = listOfNotNull(
@@ -126,7 +178,7 @@ private fun Total(total: WishTotal, count: Int) {
 }
 
 @Composable
-private fun WishRow(item: ListItem, list: SList, place: RowPlace, person: String?, modifier: Modifier, lifted: Boolean = false) {
+private fun WishRow(item: ListItem, list: SList, part: CardPart, person: String?, modifier: Modifier, lifted: Boolean = false) {
     val here = LocalHere.current
     val title = item.shownTitle
     val choice = item.options.firstOrNull { it.verdict == Verdict.CHOSEN }
@@ -143,19 +195,12 @@ private fun WishRow(item: ListItem, list: SList, place: RowPlace, person: String
         },
     )
     ListRow(
-        title, place, list.tone, { here.ui.item = item.id }, modifier,
-        check = RowCheck(item.isDone, leaves = true) {
-            if (it) here.actions.setStatus(item.id, Status.DONE, CELEBRATE_MS) else here.actions.reopen(item.id)
-        },
-        onDelete = { here.actions.remove(Entity.ITEMS, item.id) },
-        detail = facts.joinToString(" · "), lifted = lifted,
-        leading = if (item.imageUrl == null) null else ({
-            SbImage(item.imageUrl, null, Modifier.padding(end = 12.dp).size(46.dp).clip(RoundedCornerShape(10.dp)).background(Sb.colors.raised))
-        }),
-        trailing = {
-            Box(Modifier.padding(start = 10.dp, end = 12.dp)) {
-                if (price != null && !below) Text(formatRange(price), style = Sb.type.text, color = if (item.isDone) Sb.colors.muted else Sb.colors.text, maxLines = 1)
-            }
-        },
-    )
+        item.id, title, list.tone, part, { here.ui.item = item.id }, modifier,
+        check = RowCheck(item.isDone, leaves = !item.isDone) { if (it) here.actions.setStatus(item.id, Status.DONE) else here.actions.reopen(item.id) },
+        onDelete = { here.actions.remove(Entity.ITEMS, item.id) }, line = if (part.isFirst) null else 0.dp, lifted = lifted,
+    ) {
+        if (item.imageUrl != null) Photo(item.imageUrl, null, Modifier.size(44.dp), 10.dp)
+        RowText(title, facts.joinToString(" · "))
+        if (price != null && !below) Text(formatRange(price), style = Sb.type.text.copy(fontFeatureSettings = "tnum"), maxLines = 1)
+    }
 }

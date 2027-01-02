@@ -1,212 +1,228 @@
 package nl.sbase.lists.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.DustBurst
+import nl.sbase.core.ui.Dates
+import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SwipeAction
 import nl.sbase.core.ui.SwipeRow
+import nl.sbase.core.ui.enter
+import nl.sbase.core.ui.pressable
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
-
-/** How long a finished row shows that it is done before it leaves. */
-const val CELEBRATE_MS = 380L
+import nl.sbase.lists.fold
 
 /** How the circle in front of a row behaves. */
-data class RowCheck(
+internal data class RowCheck(
     val checked: Boolean,
-    /** The row leaves the list when it is ticked, so it shows that it is done first. */
+    /** The row leaves the list, so it plays its farewell first. */
     val leaves: Boolean,
     val onChange: (Boolean) -> Unit,
 )
 
+/** `text-[15px] leading-snug` */
+internal val RowTitle: TextStyle @Composable get() = Sb.type.text.copy(fontSize = 15.sp, lineHeight = 1.375.em)
+
+private val Late = Entrance(280, Motion.EaseOut, y = 6.dp)
+
 /**
  * A row of a list: tap to open, swipe right to finish, swipe left to delete, hold to drag (the modifier of the caller).
- * Rows of one section form one card, see [RowPlace].
+ * Rows lie on the card that is drawn behind them, see [cards]. `shared/item-row.tsx`
  */
 @Composable
-fun ListRow(
+internal fun ListRow(
+    id: String,
     title: String,
-    place: RowPlace,
     color: Color,
+    part: CardPart,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     check: RowCheck? = null,
-    toRight: SwipeAction? = null,
+    /** What swiping to the right does when there is no check. */
+    onComplete: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    detail: String? = null,
+    line: Dp? = 0.dp,
     lifted: Boolean = false,
-    muted: Boolean = false,
-    maxLines: Int = 2,
-    /** Plays a wave over the row when it changes; the row knows its turn by its place in the section. */
-    wave: Int = 0,
-    turn: Int = 0,
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable RowScope.() -> Unit,
 ) {
-    var leaving by remember { mutableStateOf(false) }
+    val here = LocalHere.current
+    val ui = here.ui
+    val calm = Sb.reducedMotion
     val haptics = rememberHaptics()
-    val done = check?.checked == true || leaving
-    val finish = {
-        if (check != null && !leaving) {
-            val next = !check.checked
-            if (next) haptics.confirm() else haptics.tick()
-            if (next && check.leaves) leaving = true
-            check.onChange(next)
+    val scope = rememberCoroutineScope()
+    val motion = remember { RowMotion() }
+    val late = remember { ui.isSettled }
+    DisposableEffect(id) { onDispose { ui.places.remove(id) } }
+
+    fun leave(before: suspend () -> Unit, then: () -> Unit) {
+        motion.busy = true
+        scope.launch {
+            try {
+                before()
+            } finally {
+                then()
+            }
+            delay(1_500)
+            motion.reset()
         }
     }
-    LaunchedEffect(leaving) {
-        if (leaving) {
-            delay(CELEBRATE_MS * 4)
-            leaving = false
-        }
+    fun finish(lead: Int = 0) {
+        if (motion.busy) return
+        haptics.confirm()
+        if (check != null && !check.leaves) return check.onChange(!check.checked)
+        leave({ motion.complete(calm, lead) { ui.places[id]?.let { ui.bursts.add(it, color) } } }) { if (check != null) check.onChange(!check.checked) else onComplete?.invoke() }
     }
-    val swipe = toRight ?: check?.let {
-        SwipeAction(if (it.checked) Lucide.RotateCcw else Lucide.Check, color, t(if (it.checked) "lists.row.uncheck" else "lists.row.complete", "title" to title), false) { finish() }
-    }
-    val fill by animateColorAsState(if (lifted) Sb.colors.raised else Sb.colors.surface, label = "rowFill")
-    val shape = if (lifted) RowPlace(true, true).shape() else place.shape()
-    SwipeRow(
-        modifier.clip(shape),
-        toRight = swipe,
-        toLeft = onDelete?.let { SwipeAction(Lucide.Trash2, Sb.colors.danger, t("lists.row.delete", "title" to title), run = it) },
-        radius = 0.dp,
+
+    val divider = Sb.colors.text.copy(alpha = 0.06f)
+    Box(
+        (if (late) Modifier.enter(Late) else Modifier).then(modifier).onGloballyPositioned { ui.places[id] = it.boundsInWindow(clipBounds = false) }
+            .then(if (lifted) Modifier else Modifier.clip(part.shape)).then(remember(motion, color) { motion.frame { color } })
+            .then(if (lifted) Modifier.lifted() else Modifier)
+            .drawWithContent {
+                drawContent()
+                if (line != null && !lifted) drawRect(divider, Offset(line.toPx(), 0f), Size(size.width - 2 * line.toPx(), 1.dp.toPx()))
+            },
     ) {
-        Column(Modifier.fillMaxWidth().background(fill).wave(wave, turn, color)) {
-            if (!place.isFirst) Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(1.dp).background(Sb.colors.line.copy(alpha = 0.06f)))
-            Row(
-                Modifier.tap(shape = RectangleShape, role = null, onTap = onOpen).heightIn(min = 56.dp)
-                    .padding(start = if (check == null) 16.dp else 4.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (check != null) CheckCircle(done, color, title, finish)
-                leading?.invoke(this)
-                Column(Modifier.weight(1f).padding(vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        title,
-                        style = Sb.type.text,
-                        color = if (muted || done) Sb.colors.muted else Sb.colors.text,
-                        textDecoration = if (done) TextDecoration.LineThrough else null,
-                        maxLines = maxLines, overflow = TextOverflow.Ellipsis,
-                    )
-                    if (!detail.isNullOrBlank()) {
-                        Text(detail, style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+        SwipeRow(
+            toRight = if (check == null && onComplete == null) null else SwipeAction(
+                BoldCheck, color, t(if (check?.checked == true) "lists.row.uncheck" else "lists.row.complete", "title" to title), leaves = false,
+            ) { finish(Motion.FILL) },
+            toLeft = onDelete?.let { SwipeAction(Lucide.Trash2, Sb.colors.danger, t("lists.row.delete", "title" to title)) { if (!motion.busy) leave(motion::collapse, it) } },
+            radius = 0.dp,
+        ) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (check != null) {
+                    val press = remember { MutableInteractionSource() }
+                    val checked = check.checked || motion.checked
+                    Box(
+                        Modifier.size(44.dp).clickable(press, null, enabled = !motion.busy, role = Role.Checkbox) { finish() }.semantics {
+                            toggleableState = ToggleableState(checked)
+                            contentDescription = t(if (check.checked) "lists.row.uncheck" else "lists.row.complete", "title" to title)
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { TaskCheck(color, checked, Modifier.pressable(press, 0.9f)) }
                 }
-                if (trailing != null) trailing() else Box(Modifier.size(10.dp))
+                leading?.invoke(this)
+                val ink by animateColorAsState(if (motion.checked) Sb.colors.muted else Sb.colors.text, tween(200, easing = Motion.InOut), label = "title")
+                CompositionLocalProvider(LocalContentColor provides ink) {
+                    Row(
+                        Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null, enabled = !motion.busy, role = Role.Button, onClick = onOpen)
+                            .heightIn(min = 56.dp).padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, content = content,
+                    )
+                }
+                trailing?.invoke(this)
             }
         }
     }
 }
 
+/** The title of a row and what is under it. */
 @Composable
-private fun CheckCircle(checked: Boolean, color: Color, title: String, onClick: () -> Unit) {
-    var bursts by remember { mutableIntStateOf(0) }
-    val fill by animateFloatAsState(if (checked) 1f else 0f, spring(0.5f, 600f), label = "check")
-    val edge = Sb.colors.subtle
-    Box(
-        Modifier.size(48.dp).tap(shape = CircleShape, role = Role.Checkbox) {
-            if (!checked) bursts++
-            onClick()
-        }.semantics {
-            toggleableState = ToggleableState(checked)
-            contentDescription = t(if (checked) "lists.row.uncheck" else "lists.row.complete", "title" to title)
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(24.dp).border(2.dp, if (checked) color else edge, CircleShape))
-        Box(
-            Modifier.size(24.dp).graphicsLayer { scaleX = fill; scaleY = fill; alpha = fill.coerceIn(0f, 1f) }.background(color, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Lucide.Check, null, Modifier.size(15.dp), tint = Sb.colors.onAccent) }
-        DustBurst(bursts, color, Modifier.size(24.dp))
+internal fun RowScope.RowText(
+    title: String, detail: String? = null, muted: Boolean = false, struck: Color? = null, maxLines: Int = 1,
+) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+        Text(
+            title, Modifier.drawStruck(layout, struck), style = RowTitle, color = if (muted) Sb.colors.muted else LocalContentColor.current, maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it },
+        )
+        if (!detail.isNullOrBlank()) Text(detail, style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** A flash of colour that runs down the rows of a section. */
+/** The line through a text has a colour of its own, which a text decoration cannot have. */
+private fun Modifier.drawStruck(layout: TextLayoutResult?, color: Color?) = if (layout == null || color == null) this else drawWithContent {
+    drawContent()
+    for (row in 0 until layout.lineCount) {
+        val y = layout.getLineBaseline(row) - (layout.getLineBottom(row) - layout.getLineTop(row)) * 0.2f
+        drawRect(color, Offset(layout.getLineLeft(row), y), Size(layout.getLineRight(row) - layout.getLineLeft(row), 1.dp.toPx()))
+    }
+}
+
+/** A row that is being dragged. */
 @Composable
-private fun Modifier.wave(trigger: Int, turn: Int, color: Color): Modifier {
-    if (trigger == 0 || Sb.reducedMotion) return this
-    val light = remember { Animatable(0f) }
-    LaunchedEffect(trigger) {
-        delay(turn * 45L)
-        light.animateTo(0.34f, tween(120, easing = LinearEasing))
-        light.animateTo(0f, tween(420))
-    }
-    return drawWithContent {
-        drawContent()
-        drawRect(color, alpha = light.value)
-    }
+internal fun Modifier.lifted(): Modifier {
+    val shape = RoundedCornerShape(14.dp)
+    return clip(shape).background(Sb.colors.raised).ring(shape, 0.1f)
 }
 
 /** A line that shows or hides what is under it. */
 @Composable
-fun FoldHeader(text: String, count: Int, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val turn by animateFloatAsState(if (open) 0f else -90f, label = "fold")
+internal fun FoldHeader(text: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, count: Int? = null, small: Boolean = false) {
+    val turn by animateFloatAsState(if (open) 0f else -90f, if (Sb.reducedMotion) snap() else tween(200, easing = Motion.InOut), label = "fold")
     val state = t(if (open) "lists.app.collapse" else "lists.app.expand")
     Row(
-        modifier.fillMaxWidth().tap(label = state, onTap = onToggle).heightIn(min = 48.dp).padding(horizontal = 4.dp).semantics { stateDescription = state },
+        modifier.tap(label = state, scale = 1f, onTap = onToggle).heightIn(min = 44.dp).semantics { stateDescription = state },
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Lucide.ChevronDown, null, Modifier.size(18.dp).graphicsLayer { rotationZ = turn }, tint = Sb.colors.muted)
-        Text(text, style = Sb.type.label, color = Sb.colors.muted)
-        Text(count.toString(), style = Sb.type.label, color = Sb.colors.subtle)
+        Icon(Lucide.ChevronDown, null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = Sb.colors.muted)
+        Text(if (small) text.uppercase(Dates.dutch) else text, style = if (small) CapsLabel else Sb.type.text, color = Sb.colors.muted)
+        if (count != null) Text(count.toString(), style = Sb.type.text.copy(fontFeatureSettings = "tnum"), color = Sb.colors.muted.copy(alpha = 0.65f))
     }
 }
 
-/** What a list says when there is nothing in it. */
-@Composable
-fun EmptyCard(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().clip(RowPlace(true, true).shape()).background(Sb.colors.surface).padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = Sb.type.text, color = Sb.colors.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    }
-}
+/** `text-xs font-medium tracking-wide uppercase` */
+internal val CapsLabel: TextStyle @Composable get() = Sb.type.small.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.025.em)

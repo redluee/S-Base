@@ -1,22 +1,13 @@
 package nl.sbase.lists.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.group
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
@@ -46,7 +37,7 @@ import com.composables.icons.lucide.Utensils
 import com.composables.icons.lucide.Wallet
 import com.composables.icons.lucide.Wrench
 import com.composables.icons.lucide.Zap
-import nl.sbase.core.ui.Sb
+import nl.sbase.lists.Checklist
 import nl.sbase.lists.Kind
 import nl.sbase.lists.SList
 
@@ -71,27 +62,6 @@ object ListLook {
 }
 
 val SList.tone get() = ListLook.color(color)
-
-@Composable
-fun ListBadge(icon: String, color: Color, modifier: Modifier = Modifier, size: Dp = 36.dp) {
-    Box(modifier.size(size).background(color.copy(alpha = 0.16f), RoundedCornerShape(size * 0.28f)), contentAlignment = Alignment.Center) {
-        Icon(ListLook.icon(icon), null, Modifier.size(size / 2), tint = color)
-    }
-}
-
-/** Where a row sits in the card that the rows of a section form together. */
-data class RowPlace(val isFirst: Boolean, val isLast: Boolean) {
-    constructor(index: Int, count: Int) : this(index == 0, index == count - 1)
-}
-
-@Composable
-fun RowPlace.shape(): Shape {
-    val radius = Sb.colors.cardRadius
-    return RoundedCornerShape(
-        topStart = if (isFirst) radius else 0.dp, topEnd = if (isFirst) radius else 0.dp,
-        bottomStart = if (isLast) radius else 0.dp, bottomEnd = if (isLast) radius else 0.dp,
-    )
-}
 
 /** A small drawing per kind of list, `frontend/src/app/lists/shared/kind-art.tsx`. */
 object KindArt {

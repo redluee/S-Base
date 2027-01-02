@@ -1,20 +1,17 @@
 package nl.sbase.lists.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,9 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -47,14 +44,14 @@ import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.UserRound
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.ChipRow
-import nl.sbase.core.ui.Inset
+import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.Motion
+import nl.sbase.core.ui.Origin
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbChip
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbSheet
+import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.lists.ItemInput
 import nl.sbase.lists.Limits
@@ -69,13 +66,13 @@ import nl.sbase.lists.parseLines
 import nl.sbase.lists.pastedLines
 
 @Composable
-fun QuickAddSheet(request: AddRequest, onClose: () -> Unit) {
+fun QuickAddSheet(request: AddRequest, origin: Origin?, onClose: () -> Unit) {
     val list = LocalHere.current.index.list(request.listId)
     if (list == null) {
         LaunchedEffect(Unit) { onClose() }
         return
     }
-    SbSheet(onClose) { QuickAdd(list, request) }
+    SbSheet(onClose, origin = origin) { QuickAdd(list, request) }
 }
 
 /** Stays open: every line that is sent becomes an item and the field is ready for the next. */
@@ -108,68 +105,55 @@ fun QuickAdd(list: SList, request: AddRequest, start: String = "") {
             runCatching { focus.requestFocus() }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 28.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(ListLook.icon(list.icon), null, Modifier.size(16.dp), tint = list.tone)
-            Text(t("lists.add.title", "name" to list.name), Modifier.weight(1f), style = Sb.type.label, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            AnimatedVisibility(added > 0) {
-                Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Lucide.Check, null, Modifier.size(15.dp), tint = list.tone)
-                    Text(t("lists.add.added", "count" to added), style = Sb.type.label, color = Sb.colors.muted)
-                }
+    SheetBody(8.dp) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(ListLook.icon(list.icon), null, Modifier.size(14.dp), tint = list.tone)
+            Text(list.name, Modifier.weight(1f), style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val seen by animateFloatAsState(if (added > 0) 1f else 0f, tween(150, easing = Motion.InOut), label = "added")
+            if (added > 0) Row(
+                Modifier.graphicsLayer { alpha = seen }.semantics { liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Lucide.Check, null, Modifier.size(14.dp), tint = list.tone)
+                Text(t("lists.add.added", "count" to added), style = Sb.type.small.copy(fontFeatureSettings = "tnum"), color = Sb.colors.muted)
             }
         }
-        AnimatedContent(pasted, label = "paste") { lines ->
-            if (lines != null) PastedLines(lines, { pasted = null }) {
-                add(lines)
-                pasted = null
-            } else {
-                AddField(text, t("lists.add.placeholder.${list.kind}"), list, focus, submit) { next ->
-                    // One more character that is a line break is the Enter key; more at once was pasted.
-                    when {
-                        '\n' !in next -> text = next.take(Limits.TITLE)
-                        next.length == text.length + 1 -> submit()
-                        else -> pastedLines(next).let { if (it != null) pasted = it else text = next.replace('\n', ' ').trim().take(Limits.TITLE) }
-                    }
+        val lines = pasted
+        if (lines != null) PastedLines(lines, list.tone, { pasted = null }) {
+            add(lines)
+            pasted = null
+        } else {
+            AddField(text, t("lists.add.placeholder.${list.kind}"), list.tone, focus, submit) { next ->
+                // One more character that is a line break is the Enter key; more at once was pasted.
+                when {
+                    '\n' !in next -> text = next.take(Limits.TITLE)
+                    next.length == text.length + 1 -> submit()
+                    else -> pastedLines(next).let { if (it != null) pasted = it else text = next.replace('\n', ' ').trim().take(Limits.TITLE) }
                 }
             }
+            Recognised(if (text.isBlank()) null else parseFor(list, text))
         }
-        if (pasted == null) Recognised(if (text.isBlank()) null else parseFor(list, text))
-        if (list.style == Style.STAGES) {
-            ChipRow(padding = PaddingValues(0.dp)) {
-                for (value in Status.all) SbChip(t("lists.status.$value"), status == value, { status = value }, color = list.tone)
-            }
-        } else if (groups.isNotEmpty()) {
-            ChipRow(Modifier.semantics { contentDescription = t("lists.add.where") }, PaddingValues(0.dp)) {
-                SbChip(t("lists.group.none"), groupId == null, { groupId = null }, color = list.tone)
-                for (group in groups) SbChip(group.name, groupId == group.id, { groupId = group.id }, color = list.tone)
+        if (list.style == Style.STAGES || groups.isNotEmpty()) ChipLine(t("lists.add.where"), Modifier.padding(bottom = 4.dp)) {
+            if (list.style == Style.STAGES) for (value in Status.all) Chip(t("lists.status.$value"), status == value, { status = value })
+            else {
+                Chip(t("lists.group.none"), groupId == null, { groupId = null })
+                for (group in groups) Chip(group.name, groupId == group.id, { groupId = group.id })
             }
         }
     }
 }
 
 @Composable
-private fun AddField(text: String, hint: String, list: SList, focus: FocusRequester, onSubmit: () -> Unit, onChange: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(Sb.colors.raised, RoundedCornerShape(24.dp)).padding(start = 18.dp, end = 4.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        BasicTextField(
-            text, onChange,
-            Modifier.weight(1f).focusRequester(focus).padding(vertical = 15.dp).semantics { contentDescription = hint },
-            textStyle = Sb.type.text.copy(color = Sb.colors.text, fontSize = Sb.type.title.fontSize), maxLines = 6, cursorBrush = SolidColor(list.tone),
-            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { onSubmit() }),
-            decorationBox = { field ->
-                Box {
-                    if (text.isEmpty()) Text(hint, style = Sb.type.text.copy(fontSize = Sb.type.title.fontSize), color = Sb.colors.muted, maxLines = 1)
-                    field()
-                }
-            },
+private fun AddField(text: String, hint: String, color: Color, focus: FocusRequester, onSubmit: () -> Unit, onChange: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+        PlainField(
+            text, onChange, hint, Modifier.weight(1f).focusRequester(focus), hint, height = 48.dp, fill = 0f, inset = 0.dp, maxLines = 6,
+            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), onDone = onSubmit,
         )
+        val ready = text.isNotBlank()
         SbIconButton(
-            Lucide.ArrowUp, t("lists.add.submit"), onSubmit, Modifier.padding(vertical = 4.dp),
-            tint = Sb.colors.onAccent, fill = list.tone.copy(alpha = if (text.isBlank()) 0.35f else 1f), enabled = text.isNotBlank(),
+            Lucide.ArrowUp, t("lists.add.submit"), onSubmit, Modifier.padding(bottom = 2.dp).graphicsLayer { alpha = if (ready) 1f else 0.3f }, tint = Tw.zinc950, fill = color,
+            enabled = ready, size = 44.dp, iconSize = 20.dp,
         )
     }
 }
@@ -182,28 +166,29 @@ private fun Recognised(input: ItemInput?) {
         input?.priceCents?.let { Lucide.Euro to formatRange(PriceRange(it, input.priceMaxCents ?: it)) },
         input?.author?.let { Lucide.UserRound to it },
     )
-    AnimatedVisibility(facts.isNotEmpty()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(t("lists.app.recognised"), style = Sb.type.small, color = Sb.colors.subtle)
-            for ((icon, fact) in facts) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, Modifier.size(14.dp), tint = Sb.colors.muted)
-                Text(fact, style = Sb.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+    if (facts.isEmpty()) return
+    FlowRow(Modifier.enter(Entrance.FadeUp), horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(t("lists.app.recognised"), style = Sb.type.small, color = Sb.colors.muted.copy(alpha = 0.7f))
+        for ((icon, fact) in facts) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(14.dp), tint = Sb.colors.muted)
+            Text(fact, style = Sb.type.small, color = Sb.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun PastedLines(lines: List<String>, onCancel: () -> Unit, onAdd: () -> Unit) {
-    Inset(padding = PaddingValues(14.dp)) {
+private fun PastedLines(lines: List<String>, color: Color, onCancel: () -> Unit, onAdd: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(Sb.colors.text.copy(alpha = 0.06f), RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(t("lists.add.pasteCount", "count" to lines.size), style = Sb.type.text)
-        Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column {
             for (line in lines.take(6)) Text(line, style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (lines.size > 6) Text(t("lists.add.pasteMore", "count" to lines.size - 6), style = Sb.type.small, color = Sb.colors.subtle)
+            if (lines.size > 6) Text(t("lists.add.pasteMore", "count" to lines.size - 6), style = Sb.type.small, color = Sb.colors.muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SbButton(t("lists.add.pasteCancel"), onCancel, Modifier.weight(1f), ButtonKind.Outline, compact = true)
-            SbButton(t("lists.add.pasteConfirm", "count" to lines.size), onAdd, Modifier.weight(1f), ButtonKind.Primary, compact = true)
+            Pill(t("lists.add.pasteCancel"), onCancel, Modifier.weight(1f))
+            Pill(t("lists.add.pasteConfirm", "count" to lines.size), onAdd, Modifier.weight(1f), fill = color)
         }
     }
 }
