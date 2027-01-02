@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,6 +61,7 @@ import nl.sbase.core.ui.SbRow
 import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.Skeleton
 import nl.sbase.resume.CvContent
+import nl.sbase.resume.Resume
 import nl.sbase.resume.fontLabel
 import nl.sbase.resume.pdf.CvFile
 import nl.sbase.resume.pdf.CvPdf
@@ -76,7 +78,7 @@ internal fun CvPreview(cv: CvContent, room: PaddingValues) {
     var failed by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         // Twice as sharp as the screen, so there is something to see after zooming in.
-        val width = with(LocalDensity.current) { (maxWidth - 32.dp).roundToPx() * 2 }.coerceIn(600, 2400)
+        val width = with(LocalDensity.current) { maxWidth.roundToPx() * 2 }.coerceIn(600, 2400)
         LaunchedEffect(cv, width) {
             if (shown != null) delay(250)
             val file = CvPdf.previewFile(core)
@@ -95,10 +97,9 @@ internal fun CvPreview(cv: CvContent, room: PaddingValues) {
         }
         val zoom = remember { Zoom() }
         LazyColumn(
-            zoom.modifier(Modifier.fillMaxSize()), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, room.calculateBottomPadding()),
+            zoom.modifier(Modifier.fillMaxSize()), contentPadding = PaddingValues(bottom = room.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item("status") { Status(shown, cv, failed) }
             if (shown == null && !failed) item("skeleton") { Skeleton(Modifier.fillMaxWidth().aspectRatio(595f / 842f), 4.dp) }
             itemsIndexed(shown?.pages.orEmpty()) { index, page ->
                 Image(
@@ -106,6 +107,7 @@ internal fun CvPreview(cv: CvContent, room: PaddingValues) {
                     contentScale = ContentScale.FillWidth,
                 )
             }
+            item("status") { Status(shown, cv, failed) }
         }
     }
 }
@@ -114,14 +116,13 @@ internal fun CvPreview(cv: CvContent, room: PaddingValues) {
 private fun Status(shown: Shown?, cv: CvContent, failed: Boolean) {
     val lines = when {
         failed -> listOf(t("Voorbeeld kon niet worden geladen."))
-        shown == null -> emptyList()
-        shown.cv != cv -> listOf(t("Voorbeeld bijwerken…"))
+        shown == null || shown.cv != cv -> listOf(t("Voorbeeld bijwerken…"))
         else -> listOfNotNull(
             if (shown.pages.size > 1) t("Dit CV past niet op één pagina ({pages} pagina's in de PDF).", "pages" to shown.pages.size) else null,
             *notes(shown.result).toTypedArray(),
         )
     }
-    if (lines.isNotEmpty()) Text(lines.joinToString("\n"), Modifier.padding(bottom = 4.dp), style = Sb.type.small, color = Sb.colors.muted)
+    if (lines.isNotEmpty()) Text(lines.joinToString("\n"), style = Sb.type.small, color = Color.White.copy(alpha = 0.6f))
 }
 
 private fun notes(result: CvFile) = listOfNotNull(
