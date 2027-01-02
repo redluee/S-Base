@@ -4,16 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +29,36 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.*
+import com.composables.icons.lucide.Activity
+import com.composables.icons.lucide.BatteryCharging
+import com.composables.icons.lucide.BicepsFlexed
+import com.composables.icons.lucide.Bike
+import com.composables.icons.lucide.Crown
+import com.composables.icons.lucide.Dumbbell
+import com.composables.icons.lucide.Flame
+import com.composables.icons.lucide.Flower2
+import com.composables.icons.lucide.Footprints
+import com.composables.icons.lucide.Gauge
+import com.composables.icons.lucide.HeartPulse
+import com.composables.icons.lucide.Hourglass
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Medal
+import com.composables.icons.lucide.Moon
+import com.composables.icons.lucide.Mountain
+import com.composables.icons.lucide.PersonStanding
+import com.composables.icons.lucide.Repeat
+import com.composables.icons.lucide.Rocket
+import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.Snowflake
+import com.composables.icons.lucide.Sun
+import com.composables.icons.lucide.Swords
+import com.composables.icons.lucide.Target
+import com.composables.icons.lucide.Timer
+import com.composables.icons.lucide.Trophy
+import com.composables.icons.lucide.Waves
+import com.composables.icons.lucide.Weight
+import com.composables.icons.lucide.Wind
+import com.composables.icons.lucide.Zap
 import kotlinx.coroutines.delay
 import nl.sbase.core.ui.MoreIcons
 import nl.sbase.core.ui.Sb
@@ -71,35 +99,32 @@ fun workoutIcon(key: String): ImageVector = when (key) {
     else -> Lucide.Dumbbell
 }
 
+/** `workout-icon.tsx`: a green icon in a soft circle. */
 @Composable
-fun WorkoutBadge(key: String, modifier: Modifier = Modifier, size: Dp = 44.dp, bright: Boolean = false) = IconBadge(workoutIcon(key), modifier, size, bright)
+fun WorkoutBadge(key: String, modifier: Modifier = Modifier, size: Dp = 44.dp, fill: Color = Soft) = IconBadge(workoutIcon(key), modifier, size, fill)
 
 @Composable
-fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 44.dp, bright: Boolean = false) = Box(
-    modifier.size(size).clip(RoundedCornerShape(size * 0.32f)).background(if (bright) Sb.colors.accent else Sb.colors.raised),
-    contentAlignment = Alignment.Center,
-) { Icon(icon, null, Modifier.size(size * 0.46f), tint = if (bright) Sb.colors.onAccent else Sb.colors.text) }
+fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 44.dp, fill: Color = Soft, tint: Color = Sb.colors.accent) = Box(
+    modifier.size(size).clip(CircleShape).background(fill), contentAlignment = Alignment.Center,
+) { Icon(remember(icon) { icon.drawn(line = 1.75f) }, null, Modifier.size(size * 0.45f), tint = tint) }
 
-/** A figure with its name and unit. */
+/** A figure with its unit above its name. */
 @Composable
-fun Figure(label: String, value: String, modifier: Modifier = Modifier, unit: String? = null, detail: String? = null, color: Color = Sb.colors.text) = Column(modifier) {
-    Text(label, style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(value, Modifier.alignByBaseline(), style = Sb.type.heading.copy(fontFamily = Sb.type.number.fontFamily, fontFeatureSettings = "tnum"), color = color, maxLines = 1)
-        if (!unit.isNullOrEmpty()) Text(unit, Modifier.alignByBaseline(), style = Sb.type.small, color = Sb.colors.muted, maxLines = 1)
+fun Figure(label: String, value: String, modifier: Modifier = Modifier, unit: String? = null, detail: String? = null, color: Color = Sb.colors.text, size: Int = 24) = Column(modifier) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(value, Modifier.alignByBaseline(), style = css(size, 500, tabular = true), color = color, maxLines = 1)
+            if (!unit.isNullOrEmpty()) Text(unit, Modifier.alignByBaseline(), style = css(12), color = Sb.colors.muted, maxLines = 1)
+            if (detail != null) Text(detail, Modifier.alignByBaseline().padding(start = 4.dp), style = css(12), color = Sb.colors.muted, maxLines = 1)
+        }
     }
-    if (detail != null) Text(detail, style = Sb.type.tiny, color = Sb.colors.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(label, style = css(12), color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** Figures next to each other in cards of the same height. */
+/** Cards next to each other with the same height. */
 @Composable
-fun Tile(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(
-    modifier.clip(RoundedCornerShape(20.dp)).background(Sb.colors.surface).heightIn(min = 84.dp).fillMaxHeight().padding(14.dp),
-) { content() }
-
-@Composable
-fun Columns(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) =
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
+fun Columns(modifier: Modifier = Modifier, gap: Dp = 12.dp, content: @Composable RowScope.() -> Unit) =
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap), content = content)
 
 /** The clock, a tick on every whole second counted from [anchor]. Stands still when not [running]. */
 @Composable

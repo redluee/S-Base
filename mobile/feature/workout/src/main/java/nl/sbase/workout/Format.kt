@@ -4,8 +4,11 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.max
 import kotlin.math.round
 import kotlin.math.roundToLong
+import kotlinx.coroutines.flow.filter
+import nl.sbase.core.store.long
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Dates
 import nl.sbase.core.ui.Numbers
@@ -88,8 +91,8 @@ fun number(value: Number, decimals: Int = 2) = Numbers.plain(value, decimals)
 /** Whole kilos, rounded up. Floating point noise does not count as an extra kilo. */
 fun volume(value: Double) = number(ceil(round(value * 100) / 100), 0)
 
-fun daysAgo(day: LocalDate?): String {
-    val days = day?.let { ChronoUnit.DAYS.between(it, Dates.today()) } ?: return ""
+fun daysAgo(day: LocalDate?, today: LocalDate = Dates.today()): String {
+    val days = day?.let { ChronoUnit.DAYS.between(it, today) } ?: return ""
     return when {
         days <= 0 -> t("Today")
         days == 1L -> t("Yesterday")
@@ -97,4 +100,25 @@ fun daysAgo(day: LocalDate?): String {
     }
 }
 
-fun historyDate(startedAt: String): String = Dates.day(startedAt)?.let(Dates::relative).orEmpty()
+/** "Vandaag", "Gisteren", else "zo 9 aug", with the year when it is another one. */
+fun historyDate(startedAt: String, today: LocalDate = Dates.today()): String {
+    val day = Dates.day(startedAt) ?: return ""
+    if (ChronoUnit.DAYS.between(day, today) <= 1) return daysAgo(day, today)
+    return Dates.weekday(day) + if (day.year == today.year) "" else " ${day.year}"
+}
+
+/** One frame of a number that runs up. [progress] goes from 0 to 1. */
+fun countUp(from: Float, to: Float, progress: Float): Float =
+    if (progress >= 1f) to else (from + (to - from) * (1 - (1 - max(0f, progress)).let { it * it * it })).roundToLong().toFloat()
+
+/** "Zondag 9 augustus 2026, 12:00–13:00". */
+fun sessionMoment(startedAt: String?, completedAt: String?): String {
+    val day = Dates.day(startedAt) ?: return ""
+    val from = Dates.moment(startedAt)?.let(Dates::time) ?: return ""
+    val until = completedAt?.let(Dates::moment)?.let(Dates::time)
+    return "${Dates.long(day)} ${day.year}, ".replaceFirstChar(Char::uppercase) + listOfNotNull(from, until).joinToString("–")
+}
+
+/** "Maandag 3 aug", with the year when that is another one. */
+fun weekdayDate(day: LocalDate): String =
+    "${Dates.long(day).substringBefore(' ').replaceFirstChar(Char::uppercase)} ${Dates.short(day)}" + if (day.year != Dates.today().year) " ${day.year}" else ""

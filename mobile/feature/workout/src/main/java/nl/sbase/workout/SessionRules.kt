@@ -1,8 +1,15 @@
 package nl.sbase.workout
 
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import kotlin.Int
+import kotlin.Long
+import kotlin.String
+import kotlin.collections.List
 import kotlin.math.max
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import nl.sbase.core.ui.Dates
 
 // Everything that can happen to the exercises of a workout, as plain functions.
@@ -72,6 +79,14 @@ fun Session.nextSet(): Pair<Int, Int>? {
     val order = exercises.indices.drop(last) + exercises.indices.take(last)
     val exercise = order.firstOrNull { index -> exercises[index].sets.any { !it.done } } ?: return null
     return exercise to exercises[exercise].sets.indexOfFirst { !it.done }
+}
+
+/** The exercise that stands open: the first with something left to do. */
+fun Session.activeExercise(): Int? = exercises.indexOfFirst { !it.finished }.takeIf { it >= 0 }
+
+fun Session.withKind(index: Int, category: String, equipment: String, assisted: Boolean) = change(index) { exercise ->
+    val next = exercise.copy(category = category, equipment = equipment)
+    if (assisted == exercise.assisted) next else next.withAssist(assisted)
 }
 
 /** A new workout out of a template, with the weights of last time, just as the server makes it. */

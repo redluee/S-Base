@@ -1,41 +1,65 @@
 package nl.sbase.workout.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Dumbbell
+import androidx.core.content.edit
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import kotlin.Int
+import kotlin.String
+import kotlin.Unit
+import kotlin.collections.List
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.EmptyState
+import nl.sbase.core.ui.ButtonKind
+import nl.sbase.core.ui.Entrance
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbRow
+import nl.sbase.core.ui.SbButton
+import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.SearchField
+import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberDoc
+import nl.sbase.core.ui.tap
 import nl.sbase.workout.ExerciseDraft
 import nl.sbase.workout.ExerciseItem
 import nl.sbase.workout.SessionEditor
+import nl.sbase.workout.SessionExercise
 import nl.sbase.workout.WorkoutDocs
 import nl.sbase.workout.Workouts
 import nl.sbase.workout.addExercise
@@ -55,90 +79,130 @@ fun matching(all: List<ExerciseItem>, query: String): List<ExerciseItem> {
     return all.filter { wanted in searchable(it.name) }.sortedBy { if (searchable(it.name).startsWith(wanted)) 0 else 1 }
 }
 
-/** Chooses a known exercise or a new name. */
+/** A known exercise under a search field. */
 @Composable
-fun ExerciseSearch(query: String, onQuery: (String) -> Unit, used: Set<String>, busy: String?, onNew: (String) -> Unit, onPick: (ExerciseItem) -> Unit) {
-    val all by rememberDoc(WorkoutDocs.exercises)
-    val found = remember(all.data, query) { matching(all.data.orEmpty(), query) }
-    val name = query.trim()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SearchField(query, onQuery, t("workout.app.searchOrNew"))
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-            if (name.isNotEmpty() && found.none { exerciseKey(it.name) == exerciseKey(name) }) item("new") {
-                SbRow(
-                    t("workout.setUpNamed", "name" to name), Modifier.animateItem(), onClick = { onNew(name) },
-                    leading = { IconBadge(Lucide.Plus, size = 40.dp) },
-                )
-            }
-            if (found.isEmpty() && name.isEmpty()) item("empty") { EmptyState(t("workout.app.noKnownExercises"), icon = Lucide.Dumbbell) }
-            items(found, { it.name }) { exercise ->
-                SbRow(
-                    exercise.name, Modifier.animateItem(),
-                    detail = exerciseTags(exercise.category, exercise.equipment, false).joinToString(" · ") +
-                        if (exerciseKey(exercise.name) in used) " · ${t("workout.app.alreadyIn")}" else "",
-                    onClick = { onPick(exercise) },
-                    trailing = {
-                        if (busy == exercise.name) CircularProgressIndicator(Modifier.size(20.dp), color = Sb.colors.accent, strokeWidth = 2.dp)
-                        else Icon(Lucide.Plus, null, Modifier.padding(end = 4.dp).size(20.dp), tint = Sb.colors.subtle)
-                    },
-                )
-            }
-        }
+internal fun SuggestionRow(item: ExerciseItem, modifier: Modifier = Modifier, note: String? = null, busy: Boolean = false, small: Boolean = false, onPick: () -> Unit) = Row(
+    modifier.fillMaxWidth().tap(shape = BoxShape, scale = 0.985f, onTap = onPick).heightIn(min = if (small) 48.dp else 56.dp).padding(horizontal = if (small) 12.dp else 16.dp, vertical = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(item.name, style = css(14, 500))
+        Text(
+            listOfNotNull(exerciseTags(item.category, item.equipment, false).joinToString(" · "), note).joinToString(" · "), style = css(12), color = Sb.colors.muted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
+    if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = Sb.colors.accent, strokeWidth = 2.dp)
 }
 
-/** Adds an exercise to a workout, or puts another one in the place of [replaces]. An unknown one is set up first. */
 @Composable
-fun PickExerciseSheet(editor: SessionEditor, replaces: String?, onClose: () -> Unit) {
+private fun rememberPicker(editor: SessionEditor, onKnown: (SessionExercise) -> Unit, onDraft: (ExerciseDraft) -> Unit): Pair<String?, (ExerciseItem) -> Unit> {
     val core = LocalCore.current
     val workouts = remember(core) { Workouts.of(core) }
     val scope = rememberCoroutineScope()
-    val session = editor.session
-    val replaced = replaces?.let { key -> session?.let { it.exercises.getOrNull(it.keys.indexOf(key)) } }
-    var query by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf<String?>(null) }
-    var draft by remember { mutableStateOf<ExerciseDraft?>(null) }
-
-    fun put(close: () -> Unit, make: (Int) -> nl.sbase.workout.SessionExercise) {
-        editor.edit { now ->
-            val place = replaces?.let { now.keys.indexOf(it) } ?: -1
-            if (place >= 0) now.change(place) { make(it.sortOrder) } else now.addExercise(make(now.exercises.size))
-        }
-        close()
-    }
-
-    val setUp = draft
-    SbSheet(
-        onClose, unsaved = setUp != null, scrolls = setUp != null,
-        title = if (replaced != null) t("workout.replacing", "name" to replaced.exerciseName) else t("Add Exercise"),
-    ) { close ->
-        if (setUp != null) ExerciseForm(setUp, { draft = it }, t(if (replaced != null) "Replace exercise" else "Add to workout")) {
-            put(close) { order -> replaced?.withDraft(setUp, replace = true)?.copy(templateExercise = null) ?: setUp.toSessionExercise(order) }
-        }
-        else ExerciseSearch(
-            query, { query = it }, session?.exercises.orEmpty().map { exerciseKey(it.exerciseName) }.toSet(), busy,
-            onNew = { draft = ExerciseDraft(name = it) },
-        ) { item ->
-            if (busy != null) return@ExerciseSearch
+    return busy to { item ->
+        if (busy == null) {
             busy = item.name
             scope.launch {
                 val known = workouts.suggestion(item.name, editor.session)
                 busy = null
-                if (known != null) put(close) { order -> known.copy(sortOrder = order) }
-                else draft = ExerciseDraft(name = item.name, equipment = item.equipment.orEmpty()).withCategory(item.shownCategory)
+                if (known != null) onKnown(known) else onDraft(ExerciseDraft(name = item.name, equipment = item.equipment.orEmpty()).withCategory(item.shownCategory))
             }
         }
     }
 }
 
+/** `workout-session-add-exercise.tsx`: under the exercises themselves, a search field and then the form. */
 @Composable
-fun EditExerciseSheet(editor: SessionEditor, key: String, onClose: () -> Unit) {
-    val first = remember(key) { editor.session?.let { it.exercises.getOrNull(it.keys.indexOf(key)) }?.toDraft() } ?: return onClose()
-    var draft by remember(key) { mutableStateOf(first) }
-    SbSheet(onClose, title = t("Edit Exercise"), unsaved = draft != first) { close ->
-        ExerciseForm(draft, { draft = it }, t("Save")) {
-            editor.edit { now -> now.change(now.keys.indexOf(key)) { it.withDraft(draft, replace = false) } }
+fun AddExerciseBlock(editor: SessionEditor, onClose: () -> Unit) {
+    val all by rememberDoc(WorkoutDocs.exercises)
+    var query by rememberSaveable { mutableStateOf("") }
+    var draft by remember { mutableStateOf<ExerciseDraft?>(null) }
+    fun add(make: (Int) -> SessionExercise) {
+        editor.edit { now -> now.addExercise(make(now.exercises.size)) }
+        onClose()
+    }
+    val (busy, pick) = rememberPicker(editor, { known -> add { known.copy(sortOrder = it) } }, { draft = it })
+    val setUp = draft
+    if (setUp != null) return ExerciseBlock(setUp, { draft = it }, Modifier.enter(Entrance.Fade), button = t("Add to workout"), onCancel = onClose) { add { setUp.toSessionExercise(it) } }
+    val used = editor.session?.exercises.orEmpty().map { exerciseKey(it.exerciseName) }.toSet()
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SbField(
+                query, { query = it }, t("Search exercise"), Modifier.weight(1f).focusRequester(focus), placeholder = "${t("Search exercise")}...", showLabel = false,
+                keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            )
+            SbButton(t("Cancel"), onClose, kind = ButtonKind.Ghost)
+        }
+        Column(Modifier.padding(top = 4.dp)) {
+            for (item in matching(all.data.orEmpty(), query).take(6)) key(item.name) {
+                SuggestionRow(item, note = t("workout.app.alreadyIn").takeIf { exerciseKey(item.name) in used }, busy = busy == item.name) { pick(item) }
+            }
+        }
+        val name = query.trim()
+        Box(Modifier.tap(shape = CircleShape) { draft = ExerciseDraft(name = name) }.heightIn(min = 44.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            Text("+ " + if (name.isEmpty()) t("Set up new exercise") else t("workout.setUpNamed", "name" to name), style = css(12, 600), color = Sb.colors.accent)
+        }
+    }
+}
+
+/** `exercise-replace-sheet.tsx`. An unknown exercise is set up first. */
+@Composable
+fun ReplaceExerciseSheet(editor: SessionEditor, replaces: String, onClose: () -> Unit) {
+    val all by rememberDoc(WorkoutDocs.exercises)
+    val session = editor.session
+    val replaced = session?.let { it.exercises.getOrNull(it.keys.indexOf(replaces)) } ?: return
+    var query by rememberSaveable { mutableStateOf("") }
+    var draft by remember { mutableStateOf<ExerciseDraft?>(null) }
+    val setUp = draft
+    SbSheet(
+        onClose, Modifier.fillMaxHeight(0.85f), title = t("Replace Exercise"), caption = t("workout.replacing", "name" to replaced.exerciseName),
+        unsaved = setUp != null, scrolls = setUp != null,
+    ) { close ->
+        fun put(make: (Int) -> SessionExercise) {
+            editor.edit { now ->
+                val place = now.keys.indexOf(replaces)
+                if (place >= 0) now.change(place) { make(it.sortOrder) } else now
+            }
             close()
         }
+        val (busy, pick) = rememberPicker(editor, { known -> put { known.copy(sortOrder = it) } }, { draft = it })
+        if (setUp != null) ExerciseBlock(setUp, { draft = it }, button = t("Replace exercise"), onCancel = { draft = null }) {
+            put { replaced.withDraft(setUp, replace = true).copy(templateExercise = null) }
+        }
+        else {
+            SearchField(query, { query = it }, "${t("Search exercise")}...")
+            val name = query.trim()
+            val found = if (name.isEmpty()) all.data.orEmpty() else matching(all.data.orEmpty(), query)
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {
+                if (name.isEmpty()) item("hint") {
+                    Text(t("workout.replaceHint"), Modifier.padding(start = 8.dp, top = 12.dp, end = 8.dp, bottom = 8.dp), style = css(14), color = Sb.colors.muted)
+                }
+                items(found, { it.name }) { item -> SuggestionRow(item, Modifier.animateItem(), busy = busy == item.name) { pick(item) } }
+                if (name.isNotEmpty()) item("new") {
+                    Row(
+                        Modifier.padding(top = 4.dp).fillMaxWidth().tap(shape = BoxShape, scale = 0.985f) { draft = ExerciseDraft(name = name) }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Lucide.Plus, null, Modifier.size(16.dp), tint = Sb.colors.accent)
+                        Text(t("workout.setUpNamed", "name" to name), style = css(14, 500), color = Sb.colors.accent)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** An exercise of the workout, opened up in its own place in the list. */
+@Composable
+fun EditExerciseBlock(editor: SessionEditor, key: String, modifier: Modifier = Modifier, onClose: () -> Unit) {
+    val first = remember(key) { editor.session?.let { it.exercises.getOrNull(it.keys.indexOf(key)) }?.toDraft() } ?: return onClose()
+    var draft by remember(key) { mutableStateOf(first) }
+    ExerciseBlock(draft, { draft = it }, modifier, button = t("Save"), onCancel = onClose) {
+        editor.edit { now -> now.change(now.keys.indexOf(key)) { it.withDraft(draft, replace = false) } }
+        onClose()
     }
 }

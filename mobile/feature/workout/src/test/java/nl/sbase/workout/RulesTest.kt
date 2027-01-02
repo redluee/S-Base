@@ -1,5 +1,13 @@
 package nl.sbase.workout
 
+import androidx.compose.ui.geometry.Offset
+import nl.sbase.workout.ui.bend
+import nl.sbase.workout.ui.bodyRange
+import nl.sbase.workout.ui.confettiCount
+import nl.sbase.workout.ui.durationWith
+import nl.sbase.workout.ui.popAt
+import nl.sbase.workout.ui.scaleInAt
+import nl.sbase.workout.ui.templateMeta
 import java.time.Instant
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -7,10 +15,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import nl.sbase.core.text.Lang
+import androidx.test.core.app.ApplicationProvider
 
 /** The same expectations as the tests of the web app. */
+@RunWith(RobolectricTestRunner::class)
 class RulesTest {
+    @Before fun words() = Lang.load(ApplicationProvider.getApplicationContext())
+
     private fun sets(vararg weights: Double?) = weights.mapIndexed { index, weight -> SessionSet(index + 1, weight = weight) }
     private fun List<SessionSet>.weights() = map { it.weight }
     private val squat = SessionExercise(
@@ -152,5 +168,63 @@ class RulesTest {
         assertEquals(listOf("Row", "Squat", "Squat"), session.inOrder(listOf("row", "squat", "squat#1")).exercises.map { it.exerciseName })
         assertEquals(2 to 1, session.nextSet())
         assertEquals(0 to 1, session.copy(exercises = session.exercises.take(2)).nextSet())
+    }
+
+    @Test fun historyDates() {
+        val today = LocalDate.of(2026, 8, 20)
+        assertEquals("Vandaag", historyDate("2026-08-20T10:00:00Z", today))
+        assertEquals("Gisteren", historyDate("2026-08-19T10:00:00Z", today))
+        assertEquals("zo 9 aug", historyDate("2026-08-09T10:00:00Z", today))
+        assertEquals("za 9 aug 2025", historyDate("2025-08-09T10:00:00Z", today))
+    }
+
+    @Test fun templateLines() {
+        assertEquals("60 min • Borst & Triceps", templateMeta(TemplateItem(1, "Push", null, "Borst, Triceps", 60, null, 5)))
+        assertEquals("5 oefeningen", templateMeta(TemplateItem(1, "Push", null, null, null, null, 5)))
+    }
+
+    @Test fun shortTags() {
+        assertEquals("", compactTag(emptyList()))
+        assertEquals("Cardio", compactTag(listOf("Cardio")))
+        assertEquals("Barbell", compactTag(listOf("Vrije gewichten", "Barbell")))
+        assertEquals("Barbell +1", compactTag(listOf("Vrije gewichten", "Barbell", "Kabel")))
+    }
+
+    @Test fun figuresInMotion() {
+        assertEquals(0f, scaleInAt(0f), 0.001f)
+        assertEquals(1.1f, scaleInAt(0.7f), 0.001f)
+        assertEquals(1f, scaleInAt(1f), 0.001f)
+        assertEquals(0.82f, popAt(0f), 0.001f)
+        assertEquals(1.08f, popAt(0.6f), 0.001f)
+        assertEquals(1f, popAt(1f), 0.001f)
+        assertEquals(100f, countUp(100f, 200f, 0f), 0.001f)
+        assertEquals(200f, countUp(100f, 200f, 1f), 0.001f)
+        assertTrue(countUp(100f, 200f, 0.5f) > 150f)
+        assertEquals(45, confettiCount(1))
+        assertEquals(0, confettiCount(10))
+    }
+
+    @Test fun durationsTypedOver() {
+        assertEquals(2 * 3600 + 5 * 60 + 9, durationWith(3600 + 5 * 60 + 9, 0, "2"))
+        assertEquals(3600 + 59 * 60 + 9, durationWith(3600 + 5 * 60 + 9, 1, "75"))
+        assertEquals(3600 + 5 * 60, durationWith(3600 + 5 * 60 + 9, 2, ""))
+    }
+
+    @Test fun chartCorners() {
+        val (before, after) = bend(Offset(0f, 0f), Offset(10f, 0f), Offset(10f, 4f), 4f)
+        assertEquals(Offset(6f, 0f), before)
+        assertEquals(Offset(10f, 2f), after)
+        assertEquals(76.0, bodyRange(listOf(80.0, 90.0)).start, 0.001)
+        assertEquals(94.5, bodyRange(listOf(80.0, 90.0)).endInclusive, 0.001)
+    }
+
+    @Test fun anotherKindOfExercise() {
+        val session = Session(1, startedAt = "2026-08-09T10:00:00Z", exercises = listOf(SessionExercise(exerciseName = "Dips", category = "Bodyweight", sets = sets(10.0))))
+        val helped = session.withKind(0, "Bodyweight", "Dip Bar", true).exercises[0]
+        assertEquals("Dip Bar", helped.equipment)
+        assertTrue(helped.assisted)
+        assertEquals(listOf(-10.0), helped.sets.weights())
+        assertEquals(0, session.activeExercise())
+        assertNull(session.withDone(0, 0, true, emptyList()).activeExercise())
     }
 }

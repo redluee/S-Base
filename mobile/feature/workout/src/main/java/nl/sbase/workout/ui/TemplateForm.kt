@@ -1,23 +1,28 @@
 package nl.sbase.workout.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -35,16 +40,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.GripVertical
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Trash2
+import kotlin.Int
+import kotlin.Long
+import kotlin.String
+import kotlin.Unit
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.serializer
 import nl.sbase.core.app.LocalCore
@@ -55,46 +69,38 @@ import nl.sbase.core.store.Ids
 import nl.sbase.core.store.doc
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.Inset
 import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbField
-import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.SbSheet
-import nl.sbase.core.ui.SectionTitle
-import nl.sbase.core.ui.SwipeAction
-import nl.sbase.core.ui.SwipeRow
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDocById
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.workout.ExerciseDraft
+import nl.sbase.workout.Template
 import nl.sbase.workout.TemplateDraft
 import nl.sbase.workout.TemplateDrafts
 import nl.sbase.workout.WORKOUT_ICONS
 import nl.sbase.workout.WorkoutChanges
 import nl.sbase.workout.WorkoutDocs
-import nl.sbase.workout.Workouts
-import nl.sbase.workout.exerciseKey
 import nl.sbase.workout.integerInput
 import nl.sbase.workout.label
 import nl.sbase.workout.templateIcon
 import nl.sbase.workout.toDraft
 import nl.sbase.workout.toTemplate
-import nl.sbase.workout.toTemplateExercise
 import nl.sbase.workout.top
 import nl.sbase.workout.value
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** A new template, empty or out of a finished workout. */
 @Composable
 fun NewTemplateScreen(fromSession: Long? = null) {
-    if (fromSession == null) return TemplateForm(t("New Template"), "new", TemplateDraft(), null)
+    if (fromSession == null) return TemplateForm(t("New Template"), "new", TemplateDraft(exercises = listOf(ExerciseDraft("n0"))), null)
     val state by rememberDocById(fromSession, WorkoutDocs::session)
     SourceScreen(t("New Template"), state, { WorkoutDocs.session(it) }, fromSession) { session ->
         TemplateForm(t("New Template"), "session/$fromSession", remember(session.sessionId) { session.toTemplate().toDraft() }, null)
@@ -135,8 +141,7 @@ private fun TemplateForm(title: String, key: String, base: TemplateDraft, templa
     var notice by rememberSaveable { mutableStateOf(kept != null) }
     var stale by rememberSaveable { mutableStateOf(kept != null && !fresh) }
     var tried by rememberSaveable { mutableStateOf(false) }
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    var adding by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val done = remember { booleanArrayOf(false) }
     LaunchedEffect(draft, stale) {
         if (stale) return@LaunchedEffect
@@ -148,7 +153,7 @@ private fun TemplateForm(title: String, key: String, base: TemplateDraft, templa
 
     fun save() {
         tried = true
-        if (draft.name.isBlank() || draft.exercises.isEmpty()) return haptics.reject()
+        if (!draft.complete) return haptics.reject()
         done[0] = true
         drafts.remove(key)
         val id = templateId ?: Ids.next()
@@ -160,21 +165,33 @@ private fun TemplateForm(title: String, key: String, base: TemplateDraft, templa
     }
 
     val list = rememberLazyListState()
-    val first = if (notice) 2 else 1
-    val dragging = rememberReorderableLazyListState(list) { from, to ->
-        val order = draft.exercises.toMutableList()
-        if (to.index - first !in order.indices) return@rememberReorderableLazyListState
-        order.add(to.index - first, order.removeAt(from.index - first))
-        draft = draft.copy(exercises = order)
+    val before = if (notice) 3 else 2
+    fun move(from: Int, step: Int) {
         haptics.tick()
+        draft = draft.copy(exercises = draft.exercises.toMutableList().apply { add(from + step, removeAt(from)) })
+    }
+    fun add() {
+        val next = draft.copy(exercises = draft.exercises + ExerciseDraft("n${System.nanoTime()}"))
+        draft = next
+        scope.launch { list.animateScrollToItem(before + next.exercises.size - 1) }
     }
     SbScreen(
         title,
-        actions = { SbButton(t("Save"), ::save, Modifier.padding(end = 8.dp), ButtonKind.Primary, compact = true) },
+        bottom = {
+            Column(Modifier.navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (tried && !draft.complete) Text(
+                    t(if (draft.exercises.isEmpty()) "workout.app.noExercisesError" else "Check the highlighted fields."),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Sb.colors.surface)
+                        .border(1.dp, Sb.colors.danger.copy(alpha = 0.3f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+                    style = css(14), color = Sb.colors.danger,
+                )
+                SbButton(t(if (templateId == null) "Create Template" else "Save Changes"), ::save, Modifier.fillMaxWidth().heightIn(min = 48.dp), ButtonKind.Primary)
+            }
+        },
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().imePadding(), list, PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxSize().imePadding(), list, PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (notice) item("notice") {
                 DraftNotice(stale, {
@@ -188,122 +205,91 @@ private fun TemplateForm(title: String, key: String, base: TemplateDraft, templa
                 })
             }
             item("fields") { TemplateFields(draft, { draft = it }, tried) }
-            items(draft.exercises, { it.id }) { exercise ->
-                ReorderableItem(dragging, exercise.id) { held ->
-                    DraftRow(exercise, held, { editing = exercise.id }, {
-                        draft = draft.copy(exercises = draft.exercises - exercise)
-                    }, Modifier.draggableHandle(onDragStarted = { haptics.lift() }, onDragStopped = { haptics.confirm() }))
+            item("title") {
+                Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.05f)))
+                    Text(t("Exercises"), Modifier.semantics { heading() }, style = css(18, 600))
                 }
+            }
+            itemsIndexed(draft.exercises, { _, exercise -> exercise.id }) { index, exercise ->
+                ExerciseBlock(
+                    exercise, { next -> draft = draft.copy(exercises = draft.exercises.map { if (it.id == exercise.id) next else it }) }, Modifier.animateItem(), index, tried, detailed = true,
+                    moves = BlockMoves(
+                        up = if (index > 0) ({ move(index, -1) }) else null,
+                        down = if (index < draft.exercises.lastIndex) ({ move(index, 1) }) else null,
+                        remove = if (draft.exercises.size > 1) ({ draft = draft.copy(exercises = draft.exercises - exercise) }) else null,
+                    ),
+                )
             }
             item("add") {
-                Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (tried && draft.exercises.isEmpty()) Text(t("workout.app.noExercisesError"), style = Sb.type.small, color = Sb.colors.danger)
-                    SbButton(t("Add Exercise"), { adding = true }, Modifier.fillMaxWidth(), ButtonKind.Outline, Lucide.Plus)
+                Row(
+                    Modifier.animateItem().fillMaxWidth().tap(shape = RoundedCornerShape(10.dp), scale = 0.985f, onTap = ::add).background(Sb.colors.inset).dashed(Sb.colors.field, 10.dp, 2.dp).height(50.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Lucide.Plus, null, Modifier.size(20.dp), tint = Sb.colors.muted)
+                    Text(t("Add Exercise"), style = css(14, 600), color = Sb.colors.muted)
                 }
             }
         }
     }
-    if (adding) NewExerciseSheet(draft.exercises, { adding = false }) { exercise -> draft = draft.copy(exercises = draft.exercises + exercise) }
-    draft.exercises.firstOrNull { it.id == editing }?.let { exercise ->
-        DraftSheet(exercise, { editing = null }) { next -> draft = draft.copy(exercises = draft.exercises.map { if (it.id == next.id) next else it }) }
+}
+
+@Composable
+private fun DraftNotice(stale: Boolean, onLoad: () -> Unit, onDiscard: () -> Unit) = Column(
+    Modifier.fillMaxWidth().background(Sb.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, Sb.colors.line, RoundedCornerShape(10.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    Text(t(if (stale) "workout.app.draftStale" else "Unsaved draft restored from this device."), style = css(14))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (stale) SbButton(t("Load draft anyway"), onLoad, kind = ButtonKind.Outline)
+        SbButton(t("Discard draft"), onDiscard, kind = ButtonKind.Outline)
     }
 }
 
 @Composable
-private fun DraftNotice(stale: Boolean, onLoad: () -> Unit, onDiscard: () -> Unit) = Inset {
-    Text(t(if (stale) "workout.app.draftStale" else "workout.app.draftBack"), style = Sb.type.small)
-    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (stale) SbButton(t("workout.app.draftLoad"), onLoad, kind = ButtonKind.Default, compact = true)
-        SbButton(t("workout.app.draftDiscard"), onDiscard, kind = ButtonKind.Ghost, compact = true)
-    }
-}
-
-@Composable
-private fun TemplateFields(draft: TemplateDraft, onChange: (TemplateDraft) -> Unit, tried: Boolean) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    var icons by rememberSaveable { mutableStateOf(false) }
+private fun TemplateFields(draft: TemplateDraft, onChange: (TemplateDraft) -> Unit, tried: Boolean) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     val words = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
-    val shown = templateIcon(draft.icon, draft.name, draft.muscles)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-        SbIconButton(workoutIcon(shown), t("workout.app.icon"), { icons = !icons }, Modifier.padding(top = 8.dp), fill = Sb.colors.raised, size = 56.dp, iconSize = 26.dp, tint = if (icons) Sb.colors.accent else Sb.colors.text)
-        SbField(
-            draft.name, { onChange(draft.copy(name = it)) }, t("Template name"), Modifier.weight(1f), placeholder = t("e.g., Push Day (Hypertrophy)"),
-            error = if (tried && draft.name.isBlank()) t("Template name is required.") else null, keyboard = words,
-        )
-    }
-    AnimatedVisibility(icons) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (key in WORKOUT_ICONS) SbIconButton(
-                workoutIcon(key), key, { onChange(draft.copy(icon = key.takeIf { draft.icon != key })) }, iconSize = 22.dp,
-                fill = if (key == shown) Sb.colors.accent else Sb.colors.raised, tint = if (key == shown) Sb.colors.onAccent else Sb.colors.text,
+    SbField(
+        draft.name, { onChange(draft.copy(name = it)) }, t("Template Name"), placeholder = t("e.g., Push Day (Hypertrophy)"),
+        error = if (tried && draft.name.isBlank()) t("Template name is required.") else null, keyboard = words,
+    )
+    IconPicker(draft, onChange)
+    SbField(
+        draft.description, { onChange(draft.copy(description = it)) }, "${t("Description")} (${t("Optional")})", placeholder = t("Focus on slow eccentrics..."),
+        singleLine = false, minLines = 2, maxLines = 5, keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    )
+    SbField(draft.muscles, { onChange(draft.copy(muscles = it)) }, t("Target Muscles"), placeholder = t("Chest, Triceps, Shoulders"), keyboard = words)
+    SbField(
+        draft.minutes, { onChange(draft.copy(minutes = integerInput(it, 3))) }, t("Est. Duration (min)"), placeholder = "60",
+        keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+    )
+}
+
+/** `workout-icon-picker.tsx`. The first one is chosen by the name and the muscles. */
+@Composable
+private fun IconPicker(draft: TemplateDraft, onChange: (TemplateDraft) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(t("Icon"), style = css(14, 500))
+    val keys = listOf<String?>(null) + WORKOUT_ICONS
+    for (row in keys.chunked(6)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (key in row) Box(Modifier.weight(1f).aspectRatio(1f)) {
+            val on = draft.icon == key
+            val accent = Sb.colors.accent
+            val fill by animateColorAsState(if (on) accent else Soft, tween(150, easing = Motion.InOut), label = "icon")
+            Box(
+                Modifier.then(if (on && key != null) Modifier.glow(accent.copy(alpha = 0.4f), 16.dp) else Modifier).fillMaxSize()
+                    .tap(label = if (key == null) t("Automatic icon") else t("workout.icon.$key"), shape = CircleShape) { onChange(draft.copy(icon = key)) }.background(fill)
+                    .semantics { selected = on },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    workoutIcon(key ?: templateIcon(null, draft.name, draft.muscles)), null, Modifier.size(20.dp),
+                    tint = if (on) Tw.zinc950 else if (key == null) Sb.colors.muted else accent,
+                )
+            }
+            if (key == null) Text(
+                "A", Modifier.align(Alignment.BottomEnd).offset(2.dp, 2.dp).background(Tw.zinc800, CircleShape).padding(horizontal = 4.dp), style = css(9, 600, height = 16),
             )
         }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SbField(draft.muscles, { onChange(draft.copy(muscles = it)) }, t("Target Muscle Groups"), Modifier.weight(1.8f), placeholder = t("Chest, Triceps, Shoulders"), keyboard = words)
-        SbField(
-            draft.minutes, { onChange(draft.copy(minutes = integerInput(it, 3))) }, t("Duration"), Modifier.weight(1f), placeholder = "60", suffix = "min",
-            keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-        )
-    }
-    SbField(
-        draft.description, { onChange(draft.copy(description = it)) }, t("Description"), placeholder = t("Focus on slow eccentrics..."), singleLine = false, maxLines = 5,
-        keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-    )
-    SectionTitle(exerciseCount(draft.exercises.size).replaceFirstChar(Char::uppercase))
-}
-
-@Composable
-private fun DraftRow(exercise: ExerciseDraft, held: Boolean, onEdit: () -> Unit, onRemove: () -> Unit, handle: Modifier) {
-    val fill by animateColorAsState(if (held) Sb.colors.raised else Sb.colors.surface, label = "held")
-    SwipeRow(toLeft = SwipeAction(Lucide.Trash2, Sb.colors.danger, t("app.delete")) { onRemove() }) {
-        Row(
-            Modifier.fillMaxWidth().tap(shape = RoundedCornerShape(Sb.colors.cardRadius), onTap = onEdit).background(fill).heightIn(min = 68.dp)
-                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(exercise.name, style = Sb.type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("${planned(exercise.toTemplateExercise())} · ${t("dashboard.sport.rest").lowercase()} ${exercise.rest}", style = Sb.type.small, color = Sb.colors.muted)
-            }
-            Box(handle.size(48.dp), contentAlignment = Alignment.Center) { Icon(Lucide.GripVertical, t("workout.app.dragHint"), Modifier.size(20.dp), tint = Sb.colors.subtle) }
-        }
-    }
-}
-
-@Composable
-private fun DraftSheet(exercise: ExerciseDraft, onClose: () -> Unit, onSave: (ExerciseDraft) -> Unit) {
-    var draft by remember(exercise.id) { mutableStateOf(exercise) }
-    SbSheet(onClose, title = t("Edit Exercise"), unsaved = draft != exercise) { close ->
-        ExerciseForm(draft, { draft = it }, t("Save"), detailed = true) {
-            onSave(draft)
-            close()
-        }
-    }
-}
-
-/** Looks an exercise up first and then sets it up, with what was done last time filled in. */
-@Composable
-private fun NewExerciseSheet(others: List<ExerciseDraft>, onClose: () -> Unit, onAdd: (ExerciseDraft) -> Unit) {
-    val core = LocalCore.current
-    val scope = rememberCoroutineScope()
-    var query by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf<String?>(null) }
-    var draft by remember { mutableStateOf<ExerciseDraft?>(null) }
-    val id = rememberSaveable { "n${System.currentTimeMillis()}" }
-    val current = draft
-    SbSheet(onClose, title = t("Add Exercise"), unsaved = current != null, scrolls = current != null) { close ->
-        if (current != null) ExerciseForm(current, { draft = it }, t("Add Exercise"), detailed = true) {
-            onAdd(current)
-            close()
-        }
-        else ExerciseSearch(query, { query = it }, others.map { exerciseKey(it.name) }.toSet(), busy, { draft = ExerciseDraft(id, it) }) { item ->
-            if (busy != null) return@ExerciseSearch
-            busy = item.name
-            scope.launch {
-                val known = Workouts.of(core).suggestion(item.name, null)
-                draft = known?.toDraft()?.copy(id = id) ?: ExerciseDraft(id, item.name, equipment = item.allEquipment.joinToString(", ")).withCategory(item.shownCategory)
-                busy = null
-            }
-        }
+        repeat(6 - row.size) { Box(Modifier.weight(1f)) }
     }
 }

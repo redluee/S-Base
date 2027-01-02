@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -32,10 +31,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.GripVertical
 import com.composables.icons.lucide.Lucide
+import kotlin.String
+import kotlin.Unit
+import kotlin.collections.List
+import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbDialog
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbSheet
@@ -84,30 +85,30 @@ fun DragSheet(title: String, rows: List<Triple<String, String, String>>, onClose
     }
     SbSheet(onClose, title = title, scrolls = false, unsaved = order.map { it.first } != rows.map { it.first }) { close ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(t("workout.app.dragHint"), style = Sb.type.small, color = Sb.colors.muted)
+            Text(t("workout.app.dragHint"), style = css(12), color = Sb.colors.muted)
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp), list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(order, { it.first }) { (key, name, detail) ->
                     ReorderableItem(dragging, key) { held ->
                         Row(
                             Modifier.fillMaxWidth().graphicsLayer { scaleX = if (held) 1.02f else 1f; scaleY = scaleX }
-                                .clip(RoundedCornerShape(16.dp)).background(if (held) Sb.colors.raised else Sb.colors.surface)
+                                .clip(BoxShape).background(if (held) SoftLine else Soft)
                                 .draggableHandle(onDragStarted = { haptics.lift() }, onDragStopped = { haptics.confirm() })
                                 .heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(Lucide.GripVertical, null, Modifier.size(20.dp), tint = Sb.colors.subtle)
                             Column(Modifier.weight(1f)) {
-                                Text(name, style = Sb.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(detail, style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(name, style = css(14, 500), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(detail, style = css(12), color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
                 }
             }
-            SbButton(t("Save"), {
+            PillButton(t("Save"), {
                 onSave(order.map { it.first })
                 close()
-            }, Modifier.fillMaxWidth(), ButtonKind.Primary)
+            }, Modifier.fillMaxWidth())
         }
     }
 }

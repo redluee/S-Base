@@ -2,6 +2,10 @@ package nl.sbase.workout
 
 import android.content.Context
 import androidx.core.content.edit
+import kotlin.Long
+import kotlin.String
+import kotlin.collections.List
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 import nl.sbase.core.app.Core
@@ -18,6 +22,8 @@ data class TemplateDraft(
     val icon: String? = null,
     val exercises: List<ExerciseDraft> = emptyList(),
 ) {
+    val complete get() = name.isNotBlank() && exercises.isNotEmpty() && exercises.none { it.name.isBlank() }
+
     fun toTemplate(id: Long) = Template(
         id, name.trim(), description.trim().ifEmpty { null }, muscles.trim().ifEmpty { null }, minutes.toIntOrNull()?.takeIf { it > 0 }, icon,
         exercises.map { it.toTemplateExercise() },

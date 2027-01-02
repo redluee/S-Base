@@ -3,7 +3,10 @@ package nl.sbase.workout.ui
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,53 +35,48 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Dumbbell
 import com.composables.icons.lucide.Flag
 import com.composables.icons.lucide.ListOrdered
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pause
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.Trophy
 import com.composables.icons.lucide.Volume2
 import com.composables.icons.lucide.VolumeX
 import kotlinx.coroutines.launch
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.EmptyState
 import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.MenuItem
 import nl.sbase.core.ui.OverflowMenu
-import nl.sbase.core.ui.ProgressBar
-import nl.sbase.core.ui.RollingNumber
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbScreen
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberHaptics
-import nl.sbase.core.ui.tap
 import nl.sbase.workout.Session
 import nl.sbase.workout.SessionEditor
 import nl.sbase.workout.WorkoutDocs
 import nl.sbase.workout.Workouts
-import nl.sbase.workout.activeSeconds
+import nl.sbase.workout.activeExercise
 import nl.sbase.workout.clock
 import nl.sbase.workout.inOrder
 import nl.sbase.workout.insertExercise
 import nl.sbase.workout.isEmptySet
 import nl.sbase.workout.keys
-import nl.sbase.workout.nextSet
+import nl.sbase.workout.removeExercise
+import nl.sbase.workout.withKind
 import nl.sbase.workout.withSetAdded
 import nl.sbase.workout.withSetRestored
 import nl.sbase.workout.withValue
@@ -124,7 +120,9 @@ fun SessionScreen(id: Long, finishNow: Boolean = false) {
         }
     }
 
-    AnimatedContent(summary && session != null, label = "summary") { ending ->
+    AnimatedContent(
+        summary && session != null, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(90)) }, label = "summary",
+    ) { ending ->
         if (ending && session != null) SummaryScreen(editor, workouts, onReturn = { summary = false }, onDiscard = ::discard) { record ->
             navigate("/workouts/history/$id?celebrate=$record")
         }
@@ -162,10 +160,14 @@ private fun LiveSession(editor: SessionEditor, session: Session, workouts: Worko
         asked = true
     }
 
+    // With large letters on a narrow phone the clock would leave no room for the name.
+    val screen = LocalConfiguration.current
+    val tight = screen.screenWidthDp / screen.fontScale < 320
+    val clock = @Composable { PauseClock(session) { editor.togglePause() } }
     SbScreen(
         session.name ?: t("Workout Session"),
         actions = {
-            PauseClock(session) { editor.togglePause() }
+            if (!tight) clock()
             OverflowMenu(
                 listOfNotNull(
                     MenuItem(t("Edit name"), Lucide.Pencil) { naming = true },
@@ -178,11 +180,11 @@ private fun LiveSession(editor: SessionEditor, session: Session, workouts: Worko
         },
     ) { padding ->
         Column(Modifier.fillMaxSize()) {
-            if (session.totalSets > 0) Progress(session.doneSets, session.totalSets)
+            SessionProgress(session, clock.takeIf { tight }, ::finish)
             Box(Modifier.weight(1f)) {
                 ExerciseList(
                     editor, session, workouts, flagEmpty, onOrder = { ordering = true },
-                    padding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = padding.calculateBottomPadding() + 96.dp),
+                    bottom = padding.calculateBottomPadding() + 96.dp,
                     footer = { FinishButton(session, ::finish) },
                 )
                 val rest by workouts.timers.rest.state.collectAsStateWithLifecycle()
@@ -201,15 +203,14 @@ private fun LiveSession(editor: SessionEditor, session: Session, workouts: Worko
 /** The exercises with what can be done to them. Shared by the running workout and by changing a finished one. */
 @Composable
 internal fun ExerciseList(
-    editor: SessionEditor, session: Session, workouts: Workouts?, flagEmpty: Boolean, onOrder: () -> Unit, padding: PaddingValues,
+    editor: SessionEditor, session: Session, workouts: Workouts?, flagEmpty: Boolean, onOrder: () -> Unit, bottom: Dp,
     header: (@Composable () -> Unit)? = null, footer: @Composable () -> Unit = {},
 ) {
     val notices = LocalNotices.current
     val list = rememberLazyListState()
     val history by editor.history.collectAsStateWithLifecycle()
-    val next = if (session.isActive) session.nextSet() else null
-    val keys = session.keys
-    val current = next?.let { keys[it.first] }
+        val keys = session.keys
+    val current = session.activeExercise()?.let { keys[it] }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var replacing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -217,17 +218,27 @@ internal fun ExerciseList(
 
     val before = remember { mutableStateOf(current) }
     LaunchedEffect(current) {
-        if (current != null && current != before.value) keys.indexOf(current).takeIf { it >= 0 }?.let { list.animateScrollToItem(it + if (header != null) 1 else 0) }
+        if (current != null && current != before.value) keys.indexOf(current).takeIf { it >= 0 }?.let { list.animateScrollToItem(it + if (header != null) 2 else 1) }
         before.value = current
     }
 
-    LazyColumn(Modifier.fillMaxSize().imePadding(), list, padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val side = if (LocalConfiguration.current.screenWidthDp > 375) 16.dp else 0.dp
+    LazyColumn(
+        Modifier.fillMaxSize().imePadding(), list, PaddingValues(start = side, end = side, top = 8.dp, bottom = bottom), verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         if (header != null) item("header") { header() }
+        if (session.exercises.isNotEmpty()) item("title") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(t("Exercises"), style = css(14, 500), color = Sb.colors.muted)
+                Tag(exerciseCount(session.exercises.size), color = Sb.colors.accent)
+            }
+        }
         itemsIndexed(session.exercises, key = { index, _ -> keys[index] }) { index, exercise ->
             val key = keys[index]
             val previous = remember(history, exercise.exerciseName, session.sessionId) { editor.previous(exercise) }
-            ExerciseCard(
-                exercise, previous, active = !session.isActive || key == current, next = next?.takeIf { it.first == index }?.second,
+            if (editing == key) EditExerciseBlock(editor, key, Modifier.animateItem()) { editing = null }
+            else ExerciseCard(
+                exercise, previous, active = key == current, index = index,
                 count = session.exercises.size, flagEmpty = flagEmpty, modifier = Modifier.animateItem(),
                 actions = ExerciseActions(
                     onValue = { set, field, value -> editor.edit(later = true) { it.withValue(index, set, field, value) } },
@@ -244,6 +255,8 @@ internal fun ExerciseList(
                     onHistory = { studying = exercise.exerciseName },
                     onEdit = { editing = key },
                     onReplace = { replacing = key },
+                    onKind = { kind -> editor.edit { it.withKind(index, kind.category, kind.equipment.joinToString(", "), kind.assisted) } },
+                    onMove = { step -> editor.edit { now -> now.inOrder(now.keys.toMutableList().apply { add(index + step, removeAt(index)) }) } },
                     onOrder = onOrder,
                     onRemove = {
                         editor.removeExercise(index)
@@ -253,52 +266,23 @@ internal fun ExerciseList(
             )
         }
         item("add") {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (session.exercises.isEmpty()) EmptyState(t("No exercises yet. Add one to start."), icon = Lucide.Dumbbell)
-                SbButton(t("Add Exercise"), { adding = true }, Modifier.fillMaxWidth(), if (session.exercises.isEmpty()) ButtonKind.Primary else ButtonKind.Default, Lucide.Plus)
+            val empty = session.exercises.isEmpty()
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp - side, vertical = if (empty) 0.dp else 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (empty) Column(
+                    Modifier.padding(top = 64.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(Lucide.Dumbbell, null, Modifier.size(48.dp), tint = Tw.zinc600)
+                    Text(t("No exercises yet. Add one to start."), style = css(14), color = Sb.colors.muted, textAlign = TextAlign.Center)
+                }
+                if (adding) AddExerciseBlock(editor) { adding = false }
+                else PillButton(t("Add Exercise"), { adding = true }, Modifier.fillMaxWidth(), if (empty) PillKind.Brand else PillKind.Soft, Lucide.Plus, height = if (empty) 44.dp else 48.dp)
                 footer()
             }
         }
     }
 
-    if (adding) PickExerciseSheet(editor, null, { adding = false })
-    replacing?.let { key -> PickExerciseSheet(editor, key) { replacing = null } }
-    editing?.let { key -> EditExerciseSheet(editor, key) { editing = null } }
+    replacing?.let { key -> ReplaceExerciseSheet(editor, key) { replacing = null } }
     studying?.let { ExerciseHistorySheet(it) { studying = null } }
-}
-
-@Composable
-private fun Progress(done: Int, total: Int) = Row(
-    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics(mergeDescendants = true) { contentDescription = t("Sets completed") },
-    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-) {
-    ProgressBar(done.toFloat() / total, Modifier.weight(1f).height(6.dp))
-    RollingNumber("$done/$total", style = Sb.type.label.copy(fontFeatureSettings = "tnum"), color = Sb.colors.muted)
-    Text(t("sets"), Modifier.padding(start = 0.dp), style = Sb.type.small, color = Sb.colors.muted)
-}
-
-@Composable
-private fun PauseClock(session: Session, onToggle: () -> Unit) {
-    val haptics = rememberHaptics()
-    val paused = session.pausedAt != null
-    val now = rememberNow(!paused, remember(session.startedAt, session.pausedSeconds) { System.currentTimeMillis() - session.activeSeconds() * 1000 })
-    val elapsed = remember(now, session) { clock(session.activeSeconds(java.time.Instant.ofEpochMilli(now))) }
-    Row(
-        Modifier.tap(label = t(if (paused) "Resume" else "Pause"), shape = CircleShape) {
-            haptics.confirm()
-            onToggle()
-        }.background(if (paused) Sb.colors.accent.copy(alpha = 0.16f) else Sb.colors.surface, CircleShape).heightIn(min = 44.dp).padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(elapsed, style = Sb.type.number, color = if (paused) Sb.colors.accent else Sb.colors.text)
-        Icon(if (paused) Lucide.Play else Lucide.Pause, null, Modifier.size(16.dp), tint = if (paused) Sb.colors.accent else Sb.colors.muted)
-    }
-}
-
-@Composable
-private fun FinishButton(session: Session, onFinish: () -> Unit) {
-    val ready = session.exercises.isNotEmpty() && session.exercises.all { it.finished }
-    SbButton(t("Finish"), onFinish, Modifier.fillMaxWidth(), if (ready) ButtonKind.Primary else ButtonKind.Outline, Lucide.Trophy)
 }
 
 /** The phone lies next to the user between two sets. */

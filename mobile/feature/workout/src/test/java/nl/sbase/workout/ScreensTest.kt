@@ -1,5 +1,9 @@
 package nl.sbase.workout
 
+import nl.sbase.workout.ui.MergeSheet
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -132,8 +136,7 @@ class ScreensTest {
         show { WorkoutHome(WorkoutTab.History) }
         rule.shot("history")
         for (tab in listOf("Activiteit", "Oefeningen", "Lichaam")) {
-rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(tab))
-            tap(tab)
+            rule.onNodeWithContentDescription(tab).performClick()
             rule.shot("tab-${tab.lowercase()}")
         }
     }
@@ -141,8 +144,8 @@ rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(
     @Test fun activityBelow() {
         show { WorkoutHome(WorkoutTab.Activity) }
         rule.waitForIdle()
-        rule.onAllNodes(hasScrollToIndexAction())[1].performScrollToNode(hasText("Ritme per week"))
-        rule.onAllNodes(hasScrollToIndexAction())[1].performTouchInput { swipeUp() }
+        rule.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText("Ritme per week"))
+        rule.onAllNodes(hasScrollToIndexAction())[0].performTouchInput { swipeUp() }
         rule.shot("activity-rhythm")
     }
 
@@ -202,21 +205,25 @@ rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(
     @Test fun editTemplate() {
         show { EditTemplateScreen(1) }
         rule.shot("template-edit")
-        tap("Bankdrukken")
+        scrollTo(hasText("Bankdrukken"))
+        rule.onAllNodes(hasScrollToIndexAction())[0].performTouchInput { swipeUp() }
         rule.shot("template-exercise")
+        scrollTo(hasText("Oefening toevoegen"))
+        rule.shot("template-end")
     }
 
     @Test fun newTemplate() {
         show { NewTemplateScreen() }
-        tap("Opslaan")
+        tap("Sjabloon Aanmaken")
         rule.shot("template-new")
+        rule.onNodeWithText("Controleer de gemarkeerde velden.").assertExists()
         assertTrue(core.store.pending.value.isEmpty())
     }
 
     @Test fun templateFromWorkout() {
         show { NewTemplateScreen(11) }
-        rule.waitUntil(5000) { rule.onAllNodes(hasText("Bankdrukken")).fetchSemanticsNodes().isNotEmpty() }
-        tap("Opslaan")
+        rule.waitUntil(5000) { rule.onAllNodes(hasText("Borst en triceps")).fetchSemanticsNodes().isNotEmpty() }
+        tap("Sjabloon Aanmaken")
         rule.waitUntil(5000) { core.store.pending.value.isNotEmpty() }
         assertEquals("template.create", core.store.pending.value.single().change.kind)
         assertTrue(went.single().startsWith("/workouts/t/"))
@@ -241,6 +248,128 @@ rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(
         for ((index, name) in listOf("measurement", "import", "exercise-history").withIndex()) {
             open = index + 2
             sheet("sheet-$name")
+        }
+    }
+
+    private fun scrollTo(matcher: SemanticsMatcher) = rule.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(matcher)
+    private fun press(label: String, last: Boolean = false) = rule.onAllNodes(hasContentDescription(label)).let { if (last) it.onLast() else it.onFirst() }.performClick()
+
+    private fun openSession(id: Long = 12) {
+        show { SessionScreen(id) }
+        rule.waitUntil(5000) { rule.onAllNodes(hasText("Bankdrukken")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun sessionStates() {
+        openSession()
+        rule.onAllNodes(hasContentDescription("Categorie en materiaal beheren", substring = true)).onFirst().performClick()
+        rule.shot("session-tags")
+        rule.onAllNodes(hasContentDescription("Meer opties"))[1].performClick()
+        sheet("session-menu")
+        tap("Oefening bewerken")
+        rule.shot("session-exercise-edit")
+    }
+
+    @Test fun replacing() {
+        openSession()
+        press("Meer opties", last = true)
+        rule.waitForIdle()
+        tap("Oefening vervangen")
+        sheet("sheet-replace")
+    }
+
+    @Test fun addingToWorkout() {
+        openSession()
+        scrollTo(hasText("Oefening toevoegen"))
+        tap("Oefening toevoegen")
+        rule.shot("session-add")
+    }
+
+    @Test fun everythingDone() {
+        runBlocking { core.store.put(WorkoutDocs.session(12), running.copy(exercises = running.exercises.map { exercise -> exercise.copy(sets = exercise.sets.map { it.copy(completed = 1) }) })) }
+        openSession()
+        rule.shot("session-done")
+    }
+
+    @Test fun nothingYet() {
+        runBlocking {
+            core.store.put(WorkoutDocs.templates, emptyList())
+            core.store.put(WorkoutDocs.sessions, emptyList())
+            core.store.put(WorkoutDocs.records, emptyList())
+            core.store.put(WorkoutDocs.measurements, emptyList())
+            core.store.put(WorkoutDocs.exercises, emptyList())
+            core.store.put(WorkoutDocs.activity, ActivityHistory())
+        }
+        show { WorkoutHome(WorkoutTab.Workouts) }
+        rule.shot("empty-workouts")
+        for (tab in listOf("Lichaam", "Oefeningen", "Geschiedenis", "Activiteit")) {
+            rule.onNodeWithContentDescription(tab).performClick()
+            rule.shot("empty-${tab.lowercase()}")
+        }
+    }
+
+    @Test fun homeBelow() {
+        show { WorkoutHome(WorkoutTab.Workouts) }
+        rule.waitForIdle()
+        rule.onAllNodes(hasScrollToIndexAction())[0].performTouchInput { swipeUp() }
+        rule.shot("home-below")
+    }
+
+    @Test fun filters() {
+        show { WorkoutHome(WorkoutTab.Exercises) }
+        rule.waitForIdle()
+        tap("Alle categorieën")
+        sheet("exercises-menu")
+        rule.onAllNodes(hasText("Cardio")).onLast().performClick()
+        rule.shot("exercises-filtered")
+    }
+
+    @Test fun merging() {
+        show { MergeSheet("Bankdrukken", {}) }
+        sheet("sheet-merge")
+    }
+
+    @Test fun bodyBelow() {
+        show { WorkoutHome(WorkoutTab.Body) }
+        rule.waitForIdle()
+        rule.onAllNodes(hasScrollToIndexAction())[0].performTouchInput { swipeUp() }
+        rule.shot("body-log")
+        scrollTo(hasText("Meting"))
+        tap("Meting")
+        sheet("sheet-measurement-new")
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "nl-rNL-w360dp-h800dp-420dpi", fontScale = 1.3f)
+    fun narrowHome() {
+        show { WorkoutHome(WorkoutTab.Workouts) }
+        for (tab in listOf("Workouts", "Lichaam", "Oefeningen", "Geschiedenis", "Activiteit")) {
+            rule.onNodeWithContentDescription(tab).performClick()
+            rule.shot("narrow-${tab.lowercase()}")
+        }
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "nl-rNL-w360dp-h800dp-420dpi", fontScale = 1.3f)
+    fun narrowSession() {
+        openSession()
+        rule.shot("narrow-session")
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "nl-rNL-w360dp-h800dp-420dpi", fontScale = 1.3f)
+    fun narrowPages() {
+        var page by mutableIntStateOf(0)
+        show {
+            when (page) {
+                0 -> SessionDetailScreen(11)
+                1 -> ProgressScreen("Bankdrukken")
+                2 -> TemplateScreen(1)
+                3 -> EditTemplateScreen(1)
+                else -> SessionScreen(11)
+            }
+        }
+        for ((index, name) in listOf("detail", "progress", "template", "template-edit", "edit").withIndex()) {
+            page = index
+            rule.waitForIdle()
+            Thread.sleep(200)
+            rule.shot("narrow-$name")
         }
     }
 

@@ -1,7 +1,15 @@
 package nl.sbase.workout
 
+import java.time.Duration
+import kotlin.Int
+import kotlin.String
+import kotlin.collections.List
+import kotlin.collections.mutableListOf
 import kotlin.math.abs
 import kotlin.math.max
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
 
 // What the sets of a workout look like and what happens when one is typed in or ticked off. Ports of
@@ -61,18 +69,19 @@ fun SessionExercise.columns(previous: List<SessionSet> = emptyList()): List<SetC
     val last = if (isTimed(previous)) SetColumn(SetField.Duration, t("Time"), InputKind.Time, bothSides)
     else SetColumn(SetField.Reps, t("Reps"), InputKind.Integer, bothSides)
     if (kind == Tracking.Cardio) return listOf(
-        SetColumn(SetField.Distance, t("workout.app.km"), InputKind.Decimal),
+        SetColumn(SetField.Distance, t("Distance (km)"), InputKind.Decimal),
         SetColumn(SetField.Duration, t("Time"), InputKind.Time, bothSides),
-        SetColumn(SetField.HeartRate, t("workout.app.bpm"), InputKind.Integer),
+        SetColumn(SetField.HeartRate, t("Avg HR (bpm)"), InputKind.Integer),
     )
     val showWeight = equipmentList(equipment).any { it != "Bodyweight" } || assisted ||
         sets.any { it.weight != null && (it.weight != 0.0 || kind == Tracking.Resistance) } ||
         previous.any { it.weight != null && it.weight != 0.0 }
     if (!showWeight) return listOf(last)
     val label = when {
-        assisted -> t("workout.app.assistKg")
+        assisted -> t("Assisted (kg)")
         kind == Tracking.Resistance -> "kg"
-        else -> t("workout.app.extraKg")
+        kind == Tracking.Bodyweight -> t("Added Weight (kg)")
+        else -> t("Added weight (kg)")
     }
     return listOf(SetColumn(SetField.Weight, label, InputKind.Decimal), last)
 }
@@ -186,6 +195,13 @@ fun exerciseTags(category: String?, equipment: String?, assisted: Boolean, perSi
     if (assisted) add(t("Assisted"))
     if (perSide) add(t("Per side"))
 }.distinct()
+
+/** The tags in one short label: the material, and how many there are more. From `workout-exercise-card-utils.ts`. */
+fun compactTag(tags: List<String>): String = when {
+    tags.size <= 1 -> tags.firstOrNull().orEmpty()
+    tags.size > 2 -> "${tags[1]} +${tags.size - 2}"
+    else -> tags[1]
+}
 
 /** One finished or planned set as a figure, with the rest as details. From `history/set-display.ts`. */
 fun SessionExercise.describe(set: SessionSet): Pair<String, List<String>> {

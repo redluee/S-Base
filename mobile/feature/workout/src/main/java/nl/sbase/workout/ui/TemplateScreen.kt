@@ -1,49 +1,60 @@
 package nl.sbase.workout.ui
 
 import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.Timer
-import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.Upload
+import kotlin.Long
+import kotlin.String
+import kotlin.Unit
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.encode
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
-import nl.sbase.core.ui.MenuItem
-import nl.sbase.core.ui.OverflowMenu
-import nl.sbase.core.ui.Pill
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbCard
-import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbScreen
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDocById
@@ -55,7 +66,6 @@ import nl.sbase.workout.WorkoutDocs
 import nl.sbase.workout.clock
 import nl.sbase.workout.exerciseTags
 import nl.sbase.workout.number
-import nl.sbase.workout.splitMuscleGroups
 import nl.sbase.workout.toJsonText
 import nl.sbase.workout.top
 import nl.sbase.workout.trackingKind
@@ -70,57 +80,59 @@ fun TemplateScreen(id: Long) {
     val actions = rememberActions()
     val confirm = rememberConfirm()
     val starter = rememberWorkoutStarter()
-    SbScreen(
-        state.data?.name.orEmpty(),
-        actions = {
-            val template = state.data ?: return@SbScreen
-            SbIconButton(Lucide.Pencil, t("app.edit"), { navigate("/workouts/t/$id/edit") }, iconSize = 20.dp)
-            OverflowMenu(
-                listOf(
-                    MenuItem(t("workout.app.shareJson"), Lucide.Share2) { core.files.shareText(context, template.toJsonText()) },
-                    MenuItem(t("app.delete"), Lucide.Trash2, danger = true) {
-                        confirm(t("Delete this template?"), t("The template is removed. Workouts you already logged with it stay in your history.")) {
-                            actions.submit(WorkoutChanges.deleteTemplate(template.item()))
-                            back()
-                        }
-                    },
-                ),
-            )
-        },
-        bottom = {
-            if (state.data != null) Box(Modifier.background(Sb.colors.background).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                SbButton(t("Start workout"), { starter.start(id) }, Modifier.fillMaxWidth(), ButtonKind.Primary, Lucide.Play, busy = starter.busy != null)
-            }
-        },
-    ) { padding ->
+    SbScreen(t("Workouts")) { padding ->
         Loaded(state, { actions.refresh(WorkoutDocs.template(core.store.currentId(id))) }) { template ->
-            LazyColumn(
-                Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item("head") { TemplateHead(template) }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = padding.calculateBottomPadding() + 16.dp)) {
+                item("head") {
+                    TemplateHead(
+                        template, busy = starter.busy != null,
+                        onExport = { core.files.shareText(context, template.toJsonText()) },
+                        onEdit = { navigate("/workouts/t/$id/edit") },
+                        onDelete = {
+                            confirm(t("Delete this template?"), t("The template is removed. Workouts you already logged with it stay in your history.")) {
+                                actions.submit(WorkoutChanges.deleteTemplate(template.item()))
+                                back()
+                            }
+                        },
+                        onStart = { starter.start(id) },
+                    )
+                }
                 itemsIndexed(template.exercises) { _, exercise ->
-                    PlannedExercise(exercise) { navigate("/workouts/exercises/${Uri.encode(exercise.exerciseName)}") }
+                    PlannedExercise(exercise, Modifier.padding(top = 12.dp)) { navigate("/workouts/exercises/${Uri.encode(exercise.exerciseName)}") }
                 }
             }
         }
     }
 }
 
+/** `workout-template-detail.tsx`, above the exercises. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TemplateHead(template: Template) = Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        WorkoutBadge(template.shownIcon, size = 52.dp)
-        Column {
-            Text(exerciseCount(template.exercises.size), style = Sb.type.title)
-            val sets = template.exercises.sumOf { it.defaultSets }
-            Text(listOfNotNull("$sets ${t(if (sets == 1) "Set" else "Sets").lowercase()}", template.estimatedTime?.let { "$it min" }).joinToString(" · "), style = Sb.type.small, color = Sb.colors.muted)
-        }
+private fun TemplateHead(template: Template, busy: Boolean, onExport: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onStart: () -> Unit) = Column {
+    Text(template.name, Modifier.semantics { heading() }, style = Sb.type.display.copy(fontSize = 24.sp, lineHeight = 30.sp))
+    if (!template.description.isNullOrBlank()) Text(template.description, Modifier.padding(top = 4.dp), style = css(14), color = Sb.colors.muted)
+    FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val about = listOf(exerciseCount(template.exercises.size)) + listOfNotNull(template.targetMuscleGroups?.ifBlank { null }, template.estimatedTime?.let { "$it min" })
+        for (text in about) Tag(text, color = Sb.colors.muted, fill = Color.White.copy(alpha = 0.05f), edge = SoftLine)
     }
-    if (!template.description.isNullOrBlank()) Text(template.description, style = Sb.type.text, color = Sb.colors.subtle)
-    val muscles = splitMuscleGroups(template.targetMuscleGroups)
-    if (muscles.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (muscle in muscles) Pill(muscle, color = Sb.colors.text)
+    var shared by remember { mutableStateOf(false) }
+    LaunchedEffect(shared) {
+        if (!shared) return@LaunchedEffect
+        delay(2000)
+        shared = false
+    }
+    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PillButton("", {
+            shared = true
+            onExport()
+        }, kind = PillKind.Outline, icon = if (shared) Lucide.Check else Lucide.Upload, iconTint = if (shared) Sb.colors.accent else null, padding = 0.dp, label = t("Export JSON"))
+        PillButton(t("Edit"), onEdit, kind = PillKind.Outline, padding = 16.dp, style = css(14, 500))
+        PillButton(t("Delete"), onDelete, kind = PillKind.DangerOutline, padding = 16.dp, style = css(14, 500))
+    }
+    PillButton(t("Start workout"), onStart, Modifier.padding(top = 24.dp).fillMaxWidth(), icon = Lucide.Play, iconSize = 20.dp, height = 56.dp, style = css(16, 600), busy = busy)
+    Row(Modifier.padding(top = 32.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(t("Exercises"), style = css(14, 500), color = Sb.colors.muted)
+        Tag(exerciseCount(template.exercises.size), color = Sb.colors.accent)
     }
 }
 
@@ -137,20 +149,32 @@ internal fun planned(exercise: TemplateExercise): String {
     ).joinToString(" · ")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlannedExercise(exercise: TemplateExercise, onOpen: () -> Unit) = SbCard(onClick = onOpen, padding = PaddingValues(14.dp)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(exercise.exerciseName, style = Sb.type.title)
-            Text(planned(exercise), style = Sb.type.text, color = Sb.colors.accent)
-            Text(
-                exerciseTags(exercise.category, exercise.equipment, exercise.isAssisted != 0, exercise.perSide != 0).joinToString(" · "), style = Sb.type.small,
-                color = Sb.colors.muted,
-            )
-        }
-        if (exercise.defaultRestTime != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Lucide.Timer, t("Rest"), Modifier.size(15.dp), tint = Sb.colors.muted)
-            Text(clock(exercise.defaultRestTime), style = Sb.type.small, color = Sb.colors.muted)
+private fun PlannedExercise(exercise: TemplateExercise, modifier: Modifier, onOpen: () -> Unit) = RoundCard(modifier, onOpen, gap = 12.dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(exercise.exerciseName, style = css(16, 600))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            exerciseTags(exercise.category, exercise.equipment, exercise.isAssisted != 0, exercise.perSide != 0).forEachIndexed { index, tag ->
+                Tag(tag, color = if (index == 0) Sb.colors.text else Sb.colors.muted)
+            }
+            if (exercise.defaultRestTime != null) Tag("${t("Rest")}: ${clock(exercise.defaultRestTime)}", color = Tw.zinc200)
         }
     }
+    Column {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Tw.zinc800))
+        Text(plannedParts(exercise), Modifier.padding(top = 8.dp), style = css(12, tabular = true), color = Tw.zinc300)
+    }
+}
+
+/** "3 Sets · 10 Reps · 60 kg". */
+@Composable
+private fun plannedParts(exercise: TemplateExercise) = buildAnnotatedString {
+    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("${exercise.defaultSets} ${t(if (exercise.defaultSets == 1) "Set" else "Sets")}") }
+    for (part in planned(exercise).split(" · ").drop(1).let { rest ->
+        listOfNotNull(
+            exercise.defaultReps?.takeIf { it > 0 }?.let { "$it ${t("Reps")}" },
+            exercise.defaultDuration?.takeIf { it > 0 && (exercise.defaultReps ?: 0) <= 0 }?.let { clock(it) },
+        ) + rest
+    }) append(" · $part")
 }
