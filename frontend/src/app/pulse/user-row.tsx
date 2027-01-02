@@ -111,7 +111,7 @@ export function UserRow({
                   autoFocus
                   className="h-11 w-full max-w-xs rounded-lg"
                 />
-                <Button type="submit" disabled={isLoading} aria-label={t("Opslaan")} className={`${BTN} bg-brand text-[#111] hover:bg-brand-hover`}>
+                <Button type="submit" disabled={isLoading} aria-label={t("Opslaan")} className={`${BTN} bg-brand text-on-brand hover:bg-brand-hover`}>
                   <Check aria-hidden="true" />
                 </Button>
                 <Button
@@ -165,7 +165,7 @@ export function UserRow({
                   >
                     <span
                       className={`flex size-4 items-center justify-center rounded border ${
-                        hasAccess ? "border-brand bg-brand text-[#111]" : "border-white/25"
+                        hasAccess ? "border-brand bg-brand text-on-brand" : "border-white/25"
                       }`}
                       aria-hidden="true"
                     >
@@ -212,14 +212,14 @@ export function UserRow({
                       >
                         <span
                           className={`flex size-4 items-center justify-center rounded border ${
-                            hasAccess ? "border-brand bg-brand text-[#111]" : "border-white/25"
+                            hasAccess ? "border-brand bg-brand text-on-brand" : "border-white/25"
                           }`}
                           aria-hidden="true"
                         >
                           {hasAccess && <Check className="size-3 stroke-[3]" />}
                         </span>
                         {srv.displayName}
-                        <span className="font-mono text-xs opacity-60">({srv.slug})</span>
+                        <span className="font-mono text-xs opacity-60 light:opacity-100">({srv.slug})</span>
                       </button>
                     );
                   })}

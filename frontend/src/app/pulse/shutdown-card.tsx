@@ -73,7 +73,7 @@ export function ShutdownCard({
             />
           </label>
           {shutdownTimeInput !== shutdownSchedule.time && (
-            <Button onClick={handleSaveShutdownTime} disabled={isSavingShutdown} className={`${BTN} bg-brand text-[#111] hover:bg-brand-hover`}>
+            <Button onClick={handleSaveShutdownTime} disabled={isSavingShutdown} className={`${BTN} bg-brand text-on-brand hover:bg-brand-hover`}>
               {t("Save Time")}
             </Button>
           )}

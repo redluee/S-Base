@@ -250,7 +250,7 @@ export function PulseClient({
                 disabled={isCreatingUser}
                 aria-expanded={isCreateUserOpen}
                 aria-controls="pulse-create-user"
-                className="min-h-11 bg-brand px-4 text-[#111] hover:bg-brand-hover"
+                className="min-h-11 bg-brand px-4 text-on-brand hover:bg-brand-hover"
               >
                 {isCreateUserOpen ? <X aria-hidden="true" /> : <Plus aria-hidden="true" />}
                 {isCreateUserOpen ? t("Close form") : t("Add user")}
@@ -320,7 +320,7 @@ export function PulseClient({
                 >
                   {t("Cancel")}
                 </Button>
-                <Button type="submit" disabled={isCreatingUser} className="min-h-11 bg-brand px-4 text-[#111] hover:bg-brand-hover">
+                <Button type="submit" disabled={isCreatingUser} className="min-h-11 bg-brand px-4 text-on-brand hover:bg-brand-hover">
                   {isCreatingUser ? t("Creating...") : t("Create user")}
                 </Button>
               </div>

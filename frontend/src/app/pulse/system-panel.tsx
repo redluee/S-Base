@@ -322,7 +322,7 @@ export function SystemPanel({
                 </Button>
               }
             />
-            <Button onClick={handleShutdownNow} disabled={isShuttingDownNow} className={`${BTN} bg-destructive text-[#111] hover:bg-destructive/85`}>
+            <Button onClick={handleShutdownNow} disabled={isShuttingDownNow} className={`${BTN} bg-destructive text-zinc-950 hover:bg-destructive/85`}>
               {isShuttingDownNow ? t("Shutting down...") : t("Shutdown Now")}
             </Button>
           </AlertDialogActions>
@@ -351,7 +351,7 @@ export function SystemPanel({
                 </Button>
               }
             />
-            <Button onClick={handleReboot} disabled={isRebooting} className={`${BTN} bg-destructive text-[#111] hover:bg-destructive/85`}>
+            <Button onClick={handleReboot} disabled={isRebooting} className={`${BTN} bg-destructive text-zinc-950 hover:bg-destructive/85`}>
               {isRebooting ? t("Herstarten...") : t("Nu herstarten")}
             </Button>
           </AlertDialogActions>
@@ -380,7 +380,7 @@ export function SystemPanel({
                 </Button>
               }
             />
-            <Button onClick={handleStartUpdate} disabled={isStartingUpdate} className={`${BTN} bg-brand text-[#111] hover:bg-brand-hover`}>
+            <Button onClick={handleStartUpdate} disabled={isStartingUpdate} className={`${BTN} bg-brand text-on-brand hover:bg-brand-hover`}>
               {isStartingUpdate ? t("Bijwerken...") : t("Bijwerken starten")}
             </Button>
           </AlertDialogActions>
