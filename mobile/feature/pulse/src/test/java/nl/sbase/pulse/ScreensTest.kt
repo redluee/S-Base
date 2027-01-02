@@ -12,7 +12,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -20,7 +22,6 @@ import nl.sbase.core.net.Account
 import nl.sbase.core.net.AppJson
 import nl.sbase.core.store.Doc
 import nl.sbase.pulse.ui.PulseScreen
-import nl.sbase.pulse.ui.UserScreen
 import nl.sbase.testkit.FakeServer
 import nl.sbase.testkit.json
 import nl.sbase.testkit.shot
@@ -98,6 +99,8 @@ class ScreensTest {
         open(update = SystemUpdate("running", "installing", Progress(41, 120), log = listOf("Installeren: kernel", "Installeren: openssl"))) { PulseScreen() }
         rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Systeemacties"))
         rule.onNodeWithText("Herstarten").assertIsNotEnabled()
+        rule.onNodeWithText("Installeren").performScrollTo()
+        rule.onNodeWithText("41/120").performScrollTo()
         rule.shot("pulse-update")
     }
 
@@ -116,16 +119,47 @@ class ScreensTest {
         rule.shot("pulse-offline")
     }
 
+    private fun scrollTo(text: String) = rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text))
+
     @Test
+    @Config(qualifiers = "nl-rNL-w412dp-h1700dp-320dpi")
     fun user() {
-        open { UserScreen(2) }
+        open { PulseScreen() }
+        rule.onNodeWithText("sanne").performClick()
+        rule.onNodeWithText("Account pauzeren").assertExists()
+        rule.onNodeWithText("(survival)", substring = true).assertExists()
         rule.shot("user")
+        rule.onNodeWithContentDescription("E-mail bewerken").performClick()
+        rule.onNodeWithContentDescription("E-mailadres").performTextReplacement("geen adres")
+        rule.onNodeWithContentDescription("Opslaan").performClick()
+        rule.shot("user-email")
+        rule.onNodeWithContentDescription("E-mailadres").performTextReplacement("nieuw@example.com")
+        rule.onNodeWithContentDescription("Opslaan").performClick()
+        rule.onNodeWithText("nieuw@example.com").assertExists()
     }
 
     @Test
+    fun `a link to an account opens it`() {
+        open { PulseScreen(2) }
+        rule.onNodeWithText("sanne@example.com").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "nl-rNL-w412dp-h1700dp-320dpi")
     fun newUser() {
         open { PulseScreen() }
-        rule.onNodeWithContentDescription("Gebruiker toevoegen").performClick()
+        rule.onNodeWithText("Gebruiker toevoegen").performClick()
+        rule.onNodeWithText("Formulier sluiten").assertExists()
         rule.shot("user-new")
+    }
+
+    @Test
+    @Config(qualifiers = "nl-rNL-w360dp-h740dp-420dpi", fontScale = 1.3f)
+    fun small() {
+        open(update = SystemUpdate("failed", error = "dnf gaf foutcode 1")) { PulseScreen() }
+        rule.shot("pulse-small-large")
+        scrollTo("Log tonen")
+        rule.onNodeWithText("Log tonen").performClick()
+        rule.shot("pulse-small-failed")
     }
 }

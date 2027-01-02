@@ -1,18 +1,22 @@
 package nl.sbase.pulse.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.annotation.OptIn
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -27,96 +31,131 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.CircleAlert
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Download
+import com.composables.icons.lucide.LockOpen
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Moon
+import com.composables.icons.lucide.Power
 import com.composables.icons.lucide.PowerOff
 import com.composables.icons.lucide.RotateCw
 import com.composables.icons.lucide.ShieldAlert
-import com.composables.icons.lucide.ShieldOff
 import java.time.Instant
 import kotlinx.coroutines.delay
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.ApiException
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
+import nl.sbase.core.ui.Fonts
 import nl.sbase.core.ui.LocalNotices
-import nl.sbase.core.ui.Pill
 import nl.sbase.core.ui.Poll
-import nl.sbase.core.ui.ProgressBar
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbCard
 import nl.sbase.core.ui.SbDialog
-import nl.sbase.core.ui.SbRow
-import nl.sbase.core.ui.SbSwitch
 import nl.sbase.core.ui.rememberActions
-import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.rememberOnline
+import nl.sbase.core.ui.tap
 import nl.sbase.pulse.PulseDocs
+import nl.sbase.pulse.Shutdown
 import nl.sbase.pulse.SystemUpdate
-import nl.sbase.pulse.UPDATE_STEPS
 import nl.sbase.pulse.waitingTime
 
 /** When the machine switches itself off at night. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ShutdownCard(now: Instant) {
+internal fun ShutdownCard(now: Instant, modifier: Modifier = Modifier) {
     val api = rememberApi()
     val actions = rememberActions()
     val haptics = rememberHaptics()
     val online = rememberOnline()
     val state by rememberDoc(PulseDocs.shutdown)
     val schedule = state.data ?: return
+    val notices = LocalNotices.current
     var busy by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
-    fun save(block: suspend () -> Unit) {
+    fun save(done: String, block: suspend () -> Unit) {
         busy = true
         haptics.tick()
-        actions.live({ busy = false }, block)
-    }
-    SbCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t("Server Shutdown"), Modifier.weight(1f), style = Sb.type.title)
-            when {
-                !schedule.enabled -> Pill(t("Disabled"))
-                schedule.isBlocked -> Pill(t("Blocked"), color = Sb.colors.warning)
-                else -> Pill(t("Active"), color = Sb.colors.accent)
-            }
+        actions.live({ busy = false }) {
+            block()
+            notices.say(t(done))
         }
-        Text(
-            when {
-                !schedule.enabled -> t("Automatic server shutdown is disabled")
-                schedule.isBlocked -> t("Server shutdown is blocked for tonight")
-                else -> t("pulse.shutdown.next", "time" to schedule.time, "wait" to waitingTime(schedule.minutesLeft(now)))
-            },
-            Modifier.padding(top = 2.dp, bottom = 6.dp), style = Sb.type.small, color = Sb.colors.muted,
-        )
-        SbSwitch(t("pulse.app.everyNight"), schedule.enabled, { save { api.schedule(it) } }, enabled = online && !busy)
-        SbRow(
-            t("Afsluitingstijd"), onClick = if (online && !busy) ({ picking = true }) else null,
-            leading = { Icon(Lucide.Clock, null, Modifier.size(20.dp), tint = Sb.colors.muted) },
-            trailing = { Text(schedule.time, style = Sb.type.number) },
-        )
-        if (schedule.enabled) SbButton(
-            t(if (schedule.isBlocked) "Unblock Shutdown" else "Block Tonight"), { save { api.block(!schedule.isBlocked) } },
-            Modifier.padding(top = 8.dp).fillMaxWidth(), ButtonKind.Outline, if (schedule.isBlocked) Lucide.ShieldOff else Lucide.ShieldAlert, online, busy,
-        )
-        Text(t("Minecraft player warnings and safe shutdown active"), Modifier.padding(top = 10.dp), style = Sb.type.small, color = Sb.colors.muted)
+    }
+    SbCard(modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Lucide.Moon, null, Modifier.padding(top = 2.dp).size(20.dp), tint = Sb.colors.muted)
+                Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                    Text(t("Server Shutdown"), Modifier.semantics { heading() }, style = Sb.type.title)
+                    Text(
+                        when {
+                            !schedule.enabled -> t("Automatic server shutdown is disabled")
+                            schedule.isBlocked -> t("Server shutdown is blocked for tonight")
+                            else -> t("pulse.shutdown.next", "time" to schedule.time, "wait" to waitingTime(schedule.minutesLeft(now)))
+                        },
+                        style = Sb.type.text, color = Sb.colors.muted,
+                    )
+                }
+                ShutdownBadge(schedule)
+            }
+            Row(
+                Modifier.graphicsLayer { alpha = if (online && !busy) 1f else 0.5f }.tap(enabled = online && !busy, label = t("Afsluitingstijd"), shape = Small) { picking = true }
+                    .background(Sb.colors.inset).border(1.dp, Sb.colors.field, Small).height(44.dp).padding(horizontal = 12.dp),
+                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+            ) {
+                Icon(Lucide.Clock, null, Modifier.size(16.dp), tint = Sb.colors.muted)
+                Text(schedule.time, Modifier.semantics { contentDescription = "${t("Afsluitingstijd")}: ${schedule.time}" }, style = Sb.type.text.copy(fontFamily = Fonts.mono, fontSize = 16.sp))
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (schedule.enabled) SbButton(
+                    t(if (schedule.isBlocked) "Unblock Shutdown" else "Block Tonight"),
+                    { save(if (schedule.isBlocked) "Shutdown unblocked" else "Shutdown blocked for tonight") { api.block(!schedule.isBlocked) } },
+                    kind = ButtonKind.Outline, icon = if (schedule.isBlocked) Lucide.LockOpen else Lucide.ShieldAlert, enabled = online && !busy,
+                )
+                SbButton(
+                    t(if (schedule.enabled) "Uitschakelen" else "Inschakelen"), { save("Shutdown schedule updated") { api.schedule(!schedule.enabled) } },
+                    kind = ButtonKind.Outline, icon = Lucide.Power, enabled = online && !busy,
+                )
+            }
+            Text(t("Minecraft player warnings and safe shutdown active"), style = Sb.type.text.copy(fontSize = 12.8.sp), color = Sb.colors.muted)
+        }
     }
     if (picking) {
         val (hour, minute) = schedule.time.split(":").map { it.toIntOrNull() ?: 0 }.let { it.first() to (it.getOrNull(1) ?: 0) }
         val clock = rememberTimePickerState(hour, minute, is24Hour = true)
         SbDialog(t("Afsluitingstijd"), t("app.save"), { picking = false }, content = { TimePicker(clock) }) {
             picking = false
-            save { api.schedule("%02d:%02d".format(clock.hour, clock.minute)) }
+            save("Shutdown schedule updated") { api.schedule("%02d:%02d".format(clock.hour, clock.minute)) }
         }
+    }
+}
+
+@Composable
+private fun ShutdownBadge(schedule: Shutdown) {
+    val isActive = schedule.enabled && !schedule.isBlocked
+    val style = Sb.type.small.copy(fontWeight = FontWeight.Medium)
+    Row(
+        (if (isActive) Modifier.background(Sb.colors.accent.copy(alpha = 0.15f), CircleShape) else Modifier.border(1.dp, Border, CircleShape))
+            .padding(horizontal = 10.dp, vertical = 2.dp),
+        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+    ) {
+        if (isActive) Box(Modifier.size(6.dp).background(Sb.colors.accent, CircleShape))
+        else if (schedule.enabled) Icon(Lucide.ShieldAlert, null, Modifier.size(12.dp), tint = Sb.colors.text)
+        Text(
+            t(if (isActive) "Active" else if (schedule.enabled) "Blocked" else "Disabled"), style = style,
+            color = if (isActive) Sb.colors.accent else if (schedule.enabled) Sb.colors.text else Sb.colors.muted,
+        )
     }
 }
 
@@ -126,12 +165,12 @@ private enum class Power(val refused: String, val waiting: String) {
 
 /** Updating, restarting and switching off the machine. Every one of them is asked first. */
 @Composable
-internal fun SystemCard() {
+internal fun SystemCard(modifier: Modifier = Modifier) {
     val core = LocalCore.current
     val api = rememberApi()
     val actions = rememberActions()
     val notices = LocalNotices.current
-    val confirm = rememberConfirm()
+    var question by remember { mutableStateOf<Question?>(null) }
     val online = rememberOnline()
     val state by rememberDoc(PulseDocs.update)
     val update = state.data ?: SystemUpdate()
@@ -166,90 +205,54 @@ internal fun SystemCard() {
         }
     }
 
-    SbCard {
-        Text(t("Systeemacties"), style = Sb.type.title)
-        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    fun ask(title: String, text: String, button: String, icon: ImageVector, danger: Boolean = true, action: () -> Unit) {
+        question = Question(t(title), t(text), t(button), icon, danger, action)
+    }
+
+    SbCard(modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val free = online && !starting && requested == null
-            SbButton(t(if (update.isRunning) "Bijwerken..." else "Systeem bijwerken"), {
-                confirm(
-                    t("Systeem bijwerken?"), t("Dit voert een systeemupdate (dnf) uit op de server. Dit kan enkele minuten duren."), t("Bijwerken starten"), danger = false,
-                ) {
-                    starting = true
-                    actions.live({ starting = false }) { api.startUpdate() }
-                }
-            }, Modifier.fillMaxWidth(), ButtonKind.Default, Lucide.Download, free && !update.isRunning, update.isRunning)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(t("Systeemacties"), Modifier.semantics { heading() }, style = Sb.type.title)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SbButton(t(if (update.isRunning) "Bijwerken..." else "Systeem bijwerken"), {
+                    ask(
+                        "Systeem bijwerken?", "Dit voert een systeemupdate (dnf) uit op de server. Dit kan enkele minuten duren.", "Bijwerken starten", Lucide.Download,
+                        danger = false,
+                    ) {
+                        starting = true
+                        actions.live({ starting = false }) { api.startUpdate() }
+                    }
+                }, kind = ButtonKind.Outline, icon = Lucide.Download, enabled = free && !update.isRunning)
                 SbButton(t("Herstarten"), {
-                    confirm(
-                        t("Server herstarten?"),
-                        t("Alle Minecraft-servers worden gestopt en daarna wordt de hele server opnieuw opgestart. Deze pagina is tijdelijk niet bereikbaar."),
-                        t("Nu herstarten"),
+                    ask(
+                        "Server herstarten?",
+                        "Alle Minecraft-servers worden gestopt en daarna wordt de hele server opnieuw opgestart. Deze pagina is tijdelijk niet bereikbaar.",
+                        "Nu herstarten", Lucide.RotateCw,
                     ) { power(Power.Reboot) }
-                }, Modifier.weight(1f), ButtonKind.Outline, Lucide.RotateCw, free && !update.isRunning)
-                SbButton(t("Nu afsluiten"), {
-                    confirm(
-                        t("Shut down server now?"),
-                        t("This will immediately stop all Minecraft servers and power off the Fedora host. This cannot be undone."), t("Shutdown Now"),
+                }, kind = ButtonKind.Outline, icon = Lucide.RotateCw, enabled = free && !update.isRunning)
+                RedButton(t("Nu afsluiten"), Lucide.PowerOff, {
+                    ask(
+                        "Shut down server now?", "This will immediately stop all Minecraft servers and power off the Fedora host. This cannot be undone.",
+                        "Shutdown Now", Lucide.PowerOff,
                     ) { power(Power.Off) }
-                }, Modifier.weight(1f), ButtonKind.Danger, Lucide.PowerOff, free && !update.isRunning)
+                }, enabled = free && !update.isRunning)
             }
-            if (update.isRunning) Text(t("pulse.updateRunning"), style = Sb.type.small, color = Sb.colors.muted)
             requested?.let {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(18.dp), color = Sb.colors.warning, strokeWidth = 2.dp)
-                    Text(t(it.waiting), style = Sb.type.small, color = Sb.colors.subtle)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Turning(Modifier.padding(top = 2.dp))
+                    Text(t(it.waiting), style = Sb.type.text)
                 }
             }
             if (update.status != "idle") UpdateProgress(update)
         }
     }
+    question?.let { Asking(it) { question = null } }
 }
 
+/** `animate-spin`. */
 @Composable
-private fun UpdateProgress(update: SystemUpdate) {
-    var log by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (update.isRunning) Steps(update)
-        if (update.status == "success") Result(Lucide.Check, t(if (update.phase == "nothing") "Niets bij te werken" else "Bijgewerkt"), null)
-        if (update.status == "failed") Result(Lucide.CircleAlert, t("Bijwerken mislukt"), update.error ?: t("Onbekende fout"))
-        SbButton(t(if (log) "Log verbergen" else "Log tonen"), { log = !log }, kind = ButtonKind.Ghost, compact = true)
-        AnimatedVisibility(log) {
-            SelectionContainer(Modifier.heightIn(max = 260.dp)) {
-                LazyColumn(reverseLayout = true) {
-                    if (update.log.isEmpty()) item { Text(t("Nog geen uitvoer."), style = Sb.type.small, color = Sb.colors.muted) }
-                    items(update.log.asReversed()) { Text(it, style = Sb.type.small.copy(fontFamily = FontFamily.Monospace), color = Sb.colors.subtle) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Steps(update: SystemUpdate) {
-    val current = UPDATE_STEPS.indexOfFirst { it.first == update.phase }
-    if (current < 0) Text(t("Bezig met voorbereiden..."), style = Sb.type.small, color = Sb.colors.muted)
-    UPDATE_STEPS.forEachIndexed { index, (_, label) ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-                if (index < current) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Sb.colors.accent)
-                if (index == current) CircularProgressIndicator(Modifier.size(14.dp), color = Sb.colors.accent, strokeWidth = 2.dp)
-            }
-            Text(t(label), style = if (index == current) Sb.type.label else Sb.type.small, color = if (index == current) Sb.colors.text else Sb.colors.muted)
-        }
-    }
-    update.progress?.takeIf { it.total > 0 }?.let {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProgressBar(it.current.toFloat() / it.total, Modifier.weight(1f))
-            Text("${it.current}/${it.total}", style = Sb.type.small, color = Sb.colors.muted)
-        }
-    }
-}
-
-@Composable
-private fun Result(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, detail: String?) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    Icon(icon, null, Modifier.size(20.dp), tint = if (detail == null) Sb.colors.accent else Sb.colors.danger)
-    Column {
-        Text(title, style = Sb.type.label)
-        if (detail != null) Text(detail, style = Sb.type.small, color = Sb.colors.muted)
-    }
+private fun Turning(modifier: Modifier) {
+    val turn = if (Sb.reducedMotion) null else rememberInfiniteTransition(label = "spin")
+        .animateFloat(0f, 360f, infiniteRepeatable(tween(1_000, easing = LinearEasing)), label = "spin")
+    Icon(Lucide.RotateCw, null, modifier.size(16.dp).graphicsLayer { rotationZ = turn?.value ?: 0f }, tint = Sb.colors.muted)
 }

@@ -3,6 +3,7 @@ package nl.sbase.pulse
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.Dates
@@ -97,17 +98,24 @@ fun uptime(seconds: Long): String {
     }
 }
 
+/** As `Intl.RelativeTimeFormat` says it in Dutch, which the web app uses. */
 fun lastSeen(value: String?, now: Instant): String {
     val moment = Dates.moment(value) ?: return value?.ifBlank { null } ?: t("Never")
-    val minutes = Duration.between(moment, now).toMinutes().coerceAtLeast(0)
+    val seconds = Duration.between(moment, now).seconds.coerceAtLeast(0)
+    fun count(unit: Int) = (seconds.toDouble() / unit).roundToInt()
+    fun words(key: String, count: Int) = t("pulse.app.$key", "count" to count)
     return when {
-        minutes < 1 -> t("pulse.app.now")
-        minutes < 60 -> t("pulse.app.minutesAgo", "count" to minutes)
-        minutes < 24 * 60 -> t("pulse.app.hoursAgo", "count" to minutes / 60)
-        minutes < 30 * 24 * 60 -> if (minutes < 48 * 60) t("pulse.app.dayAgo") else t("pulse.app.daysAgo", "count" to minutes / 60 / 24)
-        else -> Dates.medium(moment.atZone(Dates.zone).toLocalDate())
+        seconds < 60 -> t("pulse.app.now")
+        seconds < HOUR -> count(60).let { words(if (it == 1) "minuteAgo" else "minutesAgo", it) }
+        seconds < DAY -> words("hoursAgo", count(HOUR))
+        seconds < 30 * DAY -> count(DAY).let { words(if (it == 1) "dayAgo" else if (it == 2) "twoDaysAgo" else "daysAgo", it) }
+        seconds < 365 * DAY -> count(30 * DAY).let { words(if (it == 1) "monthAgo" else "monthsAgo", it) }
+        else -> count(365 * DAY).let { words(if (it == 1) "yearAgo" else "yearsAgo", it) }
     }
 }
+
+private const val HOUR = 3_600
+private const val DAY = 24 * HOUR
 
 /** Who was there last comes first. */
 fun List<PulseUser>.found(query: String): List<PulseUser> {
