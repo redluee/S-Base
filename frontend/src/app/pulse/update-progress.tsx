@@ -102,7 +102,7 @@ export function UpdateProgress({
   
           {succeeded && (
             <p role="status" className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <Check className="size-4 text-brand" aria-hidden="true" />
+              <Check className="size-4 text-positive" aria-hidden="true" />
               {phase === "nothing" ? t("Niets bij te werken") : t("Bijgewerkt")}
             </p>
           )}

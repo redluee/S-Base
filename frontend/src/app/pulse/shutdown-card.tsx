@@ -53,8 +53,8 @@ export function ShutdownCard({
               {t("Blocked")}
             </span>
           ) : (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-0.5 text-xs font-medium text-brand">
-              <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-positive/15 px-2.5 py-0.5 text-xs font-medium text-positive">
+              <span className="size-1.5 rounded-full bg-positive" aria-hidden="true" />
               {t("Active")}
             </span>
           )}

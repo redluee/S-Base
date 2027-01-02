@@ -4,6 +4,8 @@
    work in both. What must not turn around uses `always-white` and `always-black`. */
 
 [data-theme] {
+  /* What went well or is on: green whatever the accent is. */
+  --sb-positive: #00e3a4;
   --sb-glow: var(--sb-brand);
   --sb-halo: color-mix(in oklab, var(--sb-brand) 14%, transparent);
 
@@ -158,6 +160,7 @@
   --sb-background: oklch(0.965 0.002 286);
   --sb-foreground: oklch(0.18 0.004 286);
   --sb-brand: #007653;
+  --sb-positive: #007653;
   --sb-on-brand: #fff;
   --sb-brand-hover: color-mix(in oklab, var(--sb-brand) 88%, black);
   --sb-brand-active: color-mix(in oklab, var(--sb-brand) 70%, black);

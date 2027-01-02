@@ -47,6 +47,7 @@
   --color-background: var(--sb-background);
   --color-foreground: var(--sb-foreground);
   --color-brand: var(--sb-brand);
+  --color-positive: var(--sb-positive);
   --color-brand-hover: var(--sb-brand-hover);
   --color-brand-active: var(--sb-brand-active);
   --color-muted: var(--sb-muted);
