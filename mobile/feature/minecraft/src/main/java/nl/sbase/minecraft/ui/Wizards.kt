@@ -1,33 +1,61 @@
 package nl.sbase.minecraft.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Puzzle
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.Upload
+import java.io.File
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -36,24 +64,28 @@ import nl.sbase.core.net.AppJson
 import nl.sbase.core.store.LocalFile
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
+import nl.sbase.core.ui.Entrance
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
-import nl.sbase.core.ui.rememberOnline
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbRow
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.Segmented
 import nl.sbase.core.ui.SelectField
+import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
+import nl.sbase.core.ui.rememberOnline
+import nl.sbase.core.ui.tap
 import nl.sbase.minecraft.Folder
 import nl.sbase.minecraft.HOME
 import nl.sbase.minecraft.Identity
+import nl.sbase.minecraft.Input
 import nl.sbase.minecraft.MinecraftDocs
 import nl.sbase.minecraft.Section
 import nl.sbase.minecraft.Template
@@ -70,6 +102,7 @@ private fun Wizard(
     title: String,
     steps: List<String>,
     done: String,
+    doing: String,
     busy: Boolean,
     touched: Boolean,
     isReady: (Int) -> Boolean,
@@ -88,27 +121,50 @@ private fun Wizard(
         }
     }
     BackHandler(step > 0 || touched) { back() }
-    SbScreen(title, onBack = back, bottom = {
-        Column(Modifier.imePadding().navigationBarsPadding().padding(16.dp)) {
-            if (!online) Text(t("app.needsConnection"), Modifier.padding(bottom = 8.dp), style = Sb.type.small, color = Sb.colors.warning)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (step > 0) SbButton(t("Previous"), back, Modifier.weight(1f), ButtonKind.Outline, enabled = !busy)
-                SbButton(
-                    if (step < steps.lastIndex) t("Next") else done, { if (step < steps.lastIndex) step++ else onDone() }, Modifier.weight(2f),
-                    ButtonKind.Primary, enabled = isReady(step) && (online || step < steps.lastIndex), busy = busy,
-                )
+
+    SbScreen(title) { room ->
+        Column(
+            Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = room.calculateBottomPadding()),
+            Arrangement.spacedBy(32.dp),
+        ) {
+            StepChips(step, steps)
+            Panel(gap = 24.dp) {
+                key(step) {
+                    Column(Modifier.enter(FADE, key = step), Arrangement.spacedBy(16.dp)) { content(step) }
+                }
+                Line(Mc.edge)
+                if (!online) Text(t("app.needsConnection"), style = Sb.type.small, color = Sb.colors.warning)
+                FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp)) {
+                    if (step > 0) SbButton(t("Previous"), back, kind = ButtonKind.Outline, enabled = !busy) else Box(Modifier)
+                    SbButton(
+                        if (step < steps.lastIndex) t("Next") else if (busy) doing else done, { if (step < steps.lastIndex) step++ else onDone() },
+                        kind = ButtonKind.Light, enabled = isReady(step) && (online || step < steps.lastIndex), busy = busy,
+                    )
+                }
             }
         }
-    }) { room ->
-        Column {
-            WizardHeader(step, steps)
-            AnimatedContent(step, label = "step") { shown ->
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = room.calculateBottomPadding(), top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) { content(shown) }
-            }
-        }
+    }
+}
+
+/** `animate-in fade-in` */
+private val FADE = Entrance(150, Motion.Ease)
+
+/** The steps that are done and the one that is open are bright. */
+@Composable
+private fun StepChips(step: Int, steps: List<String>) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    steps.forEachIndexed { index, name ->
+        val spec = tween<Color>(if (Sb.reducedMotion) 0 else 150, easing = Motion.InOut)
+        val fill by animateColorAsState(if (index <= step) Sb.colors.accent else Tw.zinc800, spec, label = "fill")
+        val ink by animateColorAsState(if (index <= step) Tw.zinc950 else Tw.zinc400, spec, label = "ink")
+        val around = t("minecraft.app.step", "step" to index + 1, "count" to steps.size)
+        Text(
+            "${index + 1}. $name",
+            Modifier.clip(RoundedCornerShape(8.dp)).drawBehind { drawRect(fill) }.semantics {
+                selected = index == step
+                stateDescription = around
+            }.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = ink, maxLines = 1,
+        )
     }
 }
 
@@ -123,17 +179,18 @@ private fun SettingsStep(
     withSeed: Boolean,
 ) {
     var section by rememberSaveable { mutableStateOf(Section.General) }
-    SelectSection(section) { section = it }
-    if (section == Section.Performance) MemoryPicker(javaArgs, engine, onJavaArgs)
-    for (property in WIZARD_PROPERTIES.filter { it.section == section && (withSeed || it.key != "level-seed") }) PropertyInput(
-        property, values[property.key].orEmpty(), { onChange(property.key, it) },
+    Row(Modifier.fillMaxWidth().well(0.4f, Mc.edge).horizontalScroll(rememberScrollState()).padding(4.dp), Arrangement.spacedBy(4.dp)) {
+        for (one in Section.entries) IconTab(t(one.short), ICONS[one], section == one) { section = one }
+    }
+    if (section == Section.Performance) {
+        MemoryPicker(javaArgs, engine, onJavaArgs)
+        Line(Mc.edge)
+    }
+    val rows = WIZARD_PROPERTIES.filter { it.section == section && (withSeed || it.key != "level-seed") }
+    for (property in rows.sortedBy { it.input is Input.Flag }) PropertyInput(
+        property, values[property.key].orEmpty(), { onChange(property.key, it) }, keys = false,
         placeholder = if (property.key == "motd") defaultMotd(name.ifBlank { "Server" }) else property.placeholder?.let { t(it) },
     )
-}
-
-@Composable
-private fun SelectSection(section: Section, onSelect: (Section) -> Unit) = nl.sbase.core.ui.ChipRow(padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-    for (one in Section.entries) nl.sbase.core.ui.SbChip(t(one.title), section == one, { onSelect(one) })
 }
 
 private fun isReady(values: Map<String, String>) = WIZARD_PROPERTIES.all { it.brokenLimit(values[it.key].orEmpty()) == null }
@@ -180,7 +237,7 @@ fun NewServerScreen() {
     }
 
     Wizard(
-        t("Create Server"), listOf(t("Basic Info"), t("Engine & Version"), t("Properties")), t("Create Server"), busy, identity.name.isNotEmpty(),
+        t("Create Server"), listOf(t("Basic Info"), t("Engine & Version"), t("Properties")), t("Create Server"), t("Creating server..."), busy, identity.name.isNotEmpty(),
         { step -> if (step == 0) identity.isValid else if (step == 1) version.isNotBlank() else isReady(values) }, ::create,
     ) { step ->
         when (step) {
@@ -190,7 +247,7 @@ fun NewServerScreen() {
                     templateId, listOf<Pair<Long?, String>>(null to t("None")) + templates.data.orEmpty().map { it.templateId to "${it.name} (v${it.mcVersion})" },
                     ::choose, t("Inherits from template"),
                 )
-                VersionAndEngine(version, { version = it }, engine) { engine = it }
+                VersionAndEngine({ version }, { version = it }, engine) { engine = it }
             }
             else -> SettingsStep(values, { key, value -> values = values + (key to value) }, identity.name, javaArgs, { javaArgs = it }, engine, withSeed = true)
         }
@@ -226,7 +283,7 @@ fun NewTemplateScreen() {
     }
 
     Wizard(
-        t("New Template"), listOf(t("Basic Info"), t("Engine & Version"), t("Settings"), t("Mods & Files")), t("Create Template"), busy, name.isNotEmpty(),
+        t("New Template"), listOf(t("Basic Info"), t("Engine & Version"), t("Settings"), t("Mods & Files")), t("Create Template"), t("Creating template..."), busy, name.isNotEmpty(),
         { step -> if (step == 0) name.isNotBlank() else if (step == 1) version.isNotBlank() else isReady(values) }, ::create,
     ) { step ->
         when (step) {
@@ -240,7 +297,7 @@ fun NewTemplateScreen() {
                     singleLine = false, minLines = 2, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
                 )
             }
-            1 -> VersionAndEngine(version, { version = it }, engine) { engine = it }
+            1 -> VersionAndEngine({ version }, { version = it }, engine) { engine = it }
             2 -> SettingsStep(values, { key, value -> values = values + (key to value) }, name, javaArgs, { javaArgs = it }, engine, withSeed = false)
             else -> FilesStep(files) { files = it }
         }
@@ -258,19 +315,44 @@ private fun FilesStep(files: Map<Folder, List<LocalFile>>, onChange: (Map<Folder
         val kept = latest[folder].orEmpty().filter { old -> picked.none { it.name == old.name } }
         onChange(latest + (folder to kept + picked))
     }
-    Segmented(Folder.entries.map { it to it.title }, folder, { folder = it })
-    SbButton(
-        t(if (folder == Folder.Mods) "Upload Mods (.jar)" else if (folder == Folder.Datapacks) "Upload Datapacks (.zip)" else "Upload Resourcepacks (.zip)"),
-        pick, Modifier.fillMaxWidth(), ButtonKind.Outline, Lucide.Upload,
-    )
-    if (chosen.isEmpty()) Text(t("No files added to this template yet."), style = Sb.type.text, color = Sb.colors.muted)
-    for (file in chosen) SbRow(
-        file.name, detail = fileSize(java.io.File(core.store.uploads, file.token).length()),
-        trailing = {
+    Row(Modifier.fillMaxWidth().well(0.4f, Mc.edge).horizontalScroll(rememberScrollState()).padding(4.dp), Arrangement.spacedBy(4.dp)) {
+        for (one in Folder.entries) IconTab("${one.title} (.${one.extension})", if (one == Folder.Mods) Lucide.Puzzle else null, folder == one) { folder = one }
+    }
+    DropBox(t(if (folder == Folder.Mods) "Upload Mods (.jar)" else if (folder == Folder.Datapacks) "Upload Datapacks (.zip)" else "Upload Resourcepacks (.zip)"), pick)
+    Text("${t("Files")} (${chosen.size})".uppercase(), style = Sb.type.small.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.025.em), color = Tw.zinc400)
+    if (chosen.isEmpty()) Box(Modifier.fillMaxWidth().well().padding(16.dp), Alignment.Center) {
+        Text(t("No files added to this template yet."), style = Sb.type.small, color = Tw.zinc500, textAlign = TextAlign.Center)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (file in chosen) Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Tw.zinc800.copy(alpha = 0.6f)).border(1.dp, Mc.thin, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(file.name, style = monoText(12), color = Tw.zinc200)
+                Text(fileSize(File(core.store.uploads, file.token).length()), style = tinyText(400), color = Tw.zinc500)
+            }
             SbIconButton(Lucide.Trash2, "${t("Delete")}: ${file.name}", {
                 api.forget(file)
                 onChange(files + (folder to chosen - file))
-            }, tint = Sb.colors.muted, iconSize = 18.dp)
-        },
-    )
+            }, tint = Tw.red400, size = 44.dp, iconSize = 16.dp)
+        }
+    }
+}
+
+/** Where files are picked: a dashed box, as the web has for dropping them. */
+@Composable
+private fun DropBox(title: String, onTap: () -> Unit) = Column(
+    Modifier.fillMaxWidth().drawBehind {
+        val line = 2.dp.toPx()
+        drawRoundRect(
+            Mc.edge, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(17.dp.toPx()),
+            Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+        )
+    }.tap(shape = RoundedCornerShape(18.dp), scale = 1f, onTap = onTap).padding(24.dp),
+    Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
+) {
+    Icon(Lucide.Upload, null, Modifier.size(32.dp), tint = Tw.zinc500)
+    Text(title, style = Sb.type.text.copy(fontWeight = FontWeight.SemiBold), color = Tw.zinc200, textAlign = TextAlign.Center)
+    Text(t("minecraft.app.pickFiles"), style = Sb.type.small, color = Tw.zinc500, textAlign = TextAlign.Center)
 }

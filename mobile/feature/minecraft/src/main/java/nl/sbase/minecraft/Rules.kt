@@ -43,8 +43,10 @@ fun fileSize(bytes: Long): String = when {
     else -> "%.2f MB".format(Locale.forLanguageTag("nl-NL"), bytes / (1024.0 * 1024))
 }
 
-enum class Section(val title: String) {
-    General("General & Network"), Gameplay("Gameplay & Rules"), World("World & Generation"), Performance("Performance & Memory")
+/** [short] is the name in a row of tabs. */
+enum class Section(val title: String, val short: String) {
+    General("General & Network", "General"), Gameplay("Gameplay & Rules", "Gameplay"),
+    World("World & Generation", "World & Generation"), Performance("Performance & Memory", "Performance")
 }
 
 sealed interface Input {
