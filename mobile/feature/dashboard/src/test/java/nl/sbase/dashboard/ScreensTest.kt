@@ -13,7 +13,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.time.DayOfWeek
 import kotlinx.coroutines.runBlocking
 import nl.sbase.core.net.Account
 import nl.sbase.core.ui.Dates
