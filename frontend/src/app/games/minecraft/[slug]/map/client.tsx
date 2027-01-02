@@ -145,7 +145,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
   const mapUrl = `/api/minecraft/servers/${slug}/map/`;
 
   return (
-    <div className={`space-y-4 ${isFullscreen ? "fixed inset-0 z-50 bg-black p-0 m-0 overflow-hidden" : "p-4 sm:p-6 max-w-7xl mx-auto"}`}>
+    <div data-theme={isFullscreen ? "dark" : undefined} className={`space-y-4 ${isFullscreen ? "fixed inset-0 z-50 bg-black p-0 m-0 overflow-hidden" : "p-4 sm:p-6 max-w-7xl mx-auto"}`}>
       {!isFullscreen && <InlineAlert>{error}</InlineAlert>}
       {!isFullscreen && (
         <>
@@ -160,7 +160,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
               </Link>
               <div>
                 <h1 className="font-display text-2xl font-black text-zinc-100 flex items-center gap-2.5">
-                  <MapIcon className="size-6 text-emerald-400" />
+                  <MapIcon className="size-6 text-brand" />
                   {t("World Map")}
                 </h1>
                 <div className="flex items-center gap-3 text-xs text-zinc-400 mt-1 flex-wrap">
@@ -206,7 +206,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
 
                   <Button
                     size="sm"
-                    className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 gap-1.5 font-semibold"
+                    className="bg-brand hover:bg-brand-hover text-on-brand gap-1.5 font-semibold"
                     onClick={() => setIsFullscreen(true)}
                   >
                     <Maximize2 className="size-3.5" />
@@ -241,19 +241,20 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
             )}
             <Link
               href={`/games/minecraft/${slug}/map`}
-              className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-800 text-zinc-100 text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-emerald-500/20"
+              className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-800 text-zinc-100 text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-brand/20"
             >
-              <MapIcon className="size-4 text-emerald-400" /> {t("World Map")}
+              <MapIcon className="size-4 text-brand" /> {t("World Map")}
             </Link>
           </div>
         </>
       )}
       <div
         ref={containerRef}
+        data-theme={mapStatus?.webExists || isFullscreen ? "dark" : undefined}
         className={
           isFullscreen
             ? "relative w-full h-full flex flex-col bg-black"
-            : "relative w-full rounded-2xl overflow-hidden border border-white/10 bg-[#0c0c0c] flex flex-col h-[calc(100vh-210px)] min-h-[550px]"
+            : `relative w-full rounded-2xl overflow-hidden border border-white/10 ${mapStatus?.webExists ? "bg-[#0c0c0c]" : "bg-[#0c0c0c] light:bg-zinc-900"} flex flex-col h-[calc(100vh-210px)] min-h-[550px]`
         }
       >
         {isFullscreen && (
@@ -288,7 +289,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
           <div className="relative w-full h-full flex-1">
             {iframeLoading && (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-zinc-950/80 backdrop-blur-sm text-zinc-400">
-                <Loader2 className="size-8 animate-spin text-emerald-400" />
+                <Loader2 className="size-8 animate-spin text-brand" />
                 <span className="text-sm font-medium">{t("Loading...")}</span>
               </div>
             )}
@@ -304,7 +305,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
           </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-5">
-            <div className="size-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <div className="size-16 rounded-2xl bg-brand/10 border border-brand/20 flex items-center justify-center text-brand">
               {status.online ? <Loader2 className="size-8 animate-spin" /> : <MapIcon className="size-8" />}
             </div>
             <div className="max-w-md space-y-2">
@@ -320,7 +321,7 @@ export default function WorldMapPage({ hasFullAccess }: { hasFullAccess: boolean
                 <Button
                   onClick={handleStartServer}
                   disabled={startingServer}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold gap-2"
+                  className="bg-brand hover:bg-brand-hover text-on-brand font-bold gap-2"
                 >
                   {startingServer ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current" />}
                   {t("Start")} Server

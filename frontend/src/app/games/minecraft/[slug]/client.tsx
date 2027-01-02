@@ -298,7 +298,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
               )}
             </>
           ) : (
-            <Button size="sm" className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950" onClick={() => handleAction("start")} disabled={!!loadingAction}>
+            <Button size="sm" className="bg-brand hover:bg-brand-hover text-on-brand" onClick={() => handleAction("start")} disabled={!!loadingAction}>
               {loadingAction === "start" ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 mr-1.5 fill-current" />}
               {t("Start")}
             </Button>
@@ -321,7 +321,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
         )}
         {server.hasMap && (
           <Link href={`/games/minecraft/${slug}/map`} className="max-sm:min-h-11 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors text-sm font-semibold flex items-center gap-2 whitespace-nowrap border border-white/5">
-            <Map className="size-4 text-emerald-400" /> {t("World Map")}
+            <Map className="size-4 text-brand" /> {t("World Map")}
           </Link>
         )}
       </div>
@@ -338,7 +338,7 @@ export default function ServerDashboardPage({ hasFullAccess }: { hasFullAccess: 
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 flex flex-col h-[500px] rounded-2xl bg-[#0c0c0c] border border-white/10 overflow-hidden shadow-xl">
+        <div data-theme="dark" className="lg:col-span-2 flex flex-col h-[500px] rounded-2xl bg-[#0c0c0c] border border-white/10 overflow-hidden shadow-xl">
           <div className="p-3 bg-zinc-900 border-b border-white/10 flex items-center gap-2 text-zinc-400 font-semibold text-sm">
             <Terminal className="size-4" />
             {t("Console")}

@@ -292,7 +292,7 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
               <AlertTriangle className="size-5 text-rose-400" />
               <div>
                 <h2 className="font-display text-lg font-bold text-rose-200">{t("Danger Zone")}</h2>
-                <p className="text-xs text-rose-300/70">
+                <p className="text-xs text-rose-300/70 light:text-rose-300">
                   {t("Irreversible actions that affect this server.")}
                 </p>
               </div>
@@ -309,7 +309,7 @@ export default function PropertiesPage({ hasFullAccess }: { hasFullAccess: boole
                 variant="destructive"
                 onClick={handleDeleteServer}
                 disabled={deleting}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-bold shrink-0 gap-2"
+                className="bg-rose-600 hover:bg-rose-700 text-always-white font-bold shrink-0 gap-2"
               >
                 {deleting ? (
                   <Loader2 className="size-4 animate-spin" />

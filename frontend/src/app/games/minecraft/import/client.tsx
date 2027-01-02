@@ -166,7 +166,7 @@ export default function ImportServerPage() {
           <FolderSearch className="size-3.5" />
           {t("Scan servers directory")}
           {unlinked.length > 0 && (
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${mode === "scan" ? "bg-black/30 text-zinc-950" : "bg-brand/20 text-brand"}`}>
+            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${mode === "scan" ? "bg-always-black/30 text-on-brand" : "bg-brand/20 text-brand"}`}>
               {unlinked.length}
             </span>
           )}
@@ -223,7 +223,7 @@ export default function ImportServerPage() {
                     onClick={() => selectScanItem(item)}
                     className={`p-4 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                       isSelected
-                        ? "bg-brand/10 border-brand/50 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.3)]"
+                        ? "bg-brand/10 border-brand/50 shadow-[0_0_1rem_-0.25rem_color-mix(in_oklab,var(--sb-glow)_30%,transparent)]"
                         : "bg-black/30 border-white/5 hover:border-white/20"
                     }`}
                   >

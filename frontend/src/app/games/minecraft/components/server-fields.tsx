@@ -52,7 +52,7 @@ export function ServerIdentityFields({ displayName, slug, onChange }: ServerIden
 }
 
 const ENGINE_STYLE: Record<Engine, { label: string; active: string }> = {
-  vanilla: { label: "Vanilla", active: "bg-emerald-500 text-zinc-950 hover:bg-emerald-400" },
+  vanilla: { label: "Vanilla", active: "bg-emerald-500 text-zinc-950 light:text-always-white hover:bg-emerald-400" },
   fabric: { label: "Fabric", active: "bg-amber-500 text-zinc-950 hover:bg-amber-400" },
 };
 

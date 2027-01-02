@@ -275,7 +275,7 @@ export function JavaMemorySelector({
                 onClick={() => handleSelectPreset(preset.id)}
                 className={`max-sm:min-h-11 p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
                   isSelected
-                    ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.3)]"
+                    ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_color-mix(in_oklab,var(--sb-glow)_30%,transparent)]"
                     : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"
                 }`}
               >
@@ -307,7 +307,7 @@ export function JavaMemorySelector({
             onClick={() => handleSelectPreset("custom")}
             className={`max-sm:min-h-11 p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1 disabled:opacity-50 ${
               selectedPreset === "custom"
-                ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.3)]"
+                ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_color-mix(in_oklab,var(--sb-glow)_30%,transparent)]"
                 : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"
             }`}
           >
@@ -348,7 +348,7 @@ export function JavaMemorySelector({
                 onClick={() => handleSelectGcProfile(profile.id)}
                 className={`max-sm:min-h-11 p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 disabled:opacity-50 ${
                   isSelected
-                    ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_rgba(0,227,164,0.25)]"
+                    ? "bg-brand/15 border-brand text-zinc-100 shadow-[0_0_1rem_-0.25rem_color-mix(in_oklab,var(--sb-glow)_25%,transparent)]"
                     : "bg-black/30 border-white/10 hover:border-white/20 text-zinc-300 hover:bg-zinc-800/40"
                 }`}
               >
@@ -417,7 +417,7 @@ export function JavaMemorySelector({
             <span>{t("Launch Command Preview")}</span>
           </div>
           {selectedGc === "aikar" && (
-            <span className="text-[10px] text-brand/80 font-mono flex items-center gap-1">
+            <span className="text-[10px] text-brand/80 light:text-brand font-mono flex items-center gap-1">
               <ShieldCheck className="size-3" /> {t("Aikar Flags Active")}
             </span>
           )}
@@ -429,7 +429,7 @@ export function JavaMemorySelector({
         </div>
         <div tabIndex={0} role="region" aria-label={t("Launch Command Preview")} className="text-[11px] font-mono text-zinc-300 bg-black/60 p-2.5 rounded-lg border border-white/5 break-all leading-relaxed max-h-28 overflow-y-auto">
           <span className="text-emerald-400 font-bold">java</span>{" "}
-          <span className="text-brand/90">{previewArgs}</span>{" "}
+          <span className="text-brand/90 light:text-brand">{previewArgs}</span>{" "}
           <span className="text-sky-400 font-medium">-jar {jarName} nogui</span>
         </div>
       </div>

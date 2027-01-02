@@ -22,7 +22,7 @@ export function WorldSection({ activeTab, props, isRunning, handleChange, handle
         {(activeTab === "all" || activeTab === "world") && (
           <div className="p-6 rounded-2xl bg-zinc-900 border border-white/10 space-y-6">
             <div className="flex items-center gap-2.5 pb-4 border-b border-white/10">
-              <Globe className="size-5 text-emerald-400" />
+              <Globe className="size-5 text-brand" />
               <h2 className="font-display text-lg font-bold text-zinc-100">{t("World & Generation")}</h2>
             </div>
 
