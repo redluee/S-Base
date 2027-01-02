@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -152,8 +151,9 @@ class ScreensTest {
         compose.onNodeWithText("Tandarts bellen").performTouchInput { swipeRight() }
         compose.waitUntil(5_000) { tasks().size == 5 }
         compose.shot("completed")
-        compose.onNodeWithText("Ongedaan maken", substring = true, ignoreCase = true).performClick()
+        compose.onNodeWithContentDescription("Ongedaan maken", substring = true, ignoreCase = true).performClick()
         compose.waitUntil(5_000) { tasks().size == 6 }
+        compose.mainClock.advanceTimeBy(1_500)
         compose.shot("taken-back")
     }
 
@@ -174,7 +174,7 @@ class ScreensTest {
         screen { TodoScreen() }
         compose.onNodeWithText("Tandarts bellen").performTouchInput { swipeLeft() }
         compose.waitUntil(5_000) { tasks().size == 5 }
-        compose.onNodeWithText("Ongedaan maken", substring = true).performClick()
+        compose.onNodeWithContentDescription("Ongedaan maken", substring = true).performClick()
         compose.waitUntil(5_000) { tasks().size == 6 }
     }
 
@@ -183,7 +183,7 @@ class ScreensTest {
         compose.onAllNodesWithContentDescription("Presentatie", substring = true).onLast()
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntil(5_000) { tasks().size == 5 }
-        compose.onAllNodesWithText("Presentatie", substring = true).onFirst().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Ongedaan maken", substring = true).assertIsDisplayed()
     }
 
     @Test fun editsSaveThemselves() {
@@ -207,9 +207,12 @@ class ScreensTest {
     @Test fun quickAdd() {
         screen { TodoScreen(add = true, text = "Kaartjes kopen") }
         compose.shot("quick-add")
+        compose.mainClock.autoAdvance = false
         compose.onNodeWithText("Kaartjes kopen").performImeAction()
         compose.waitUntil(5_000) { tasks().size == 7 }
         assertEquals("Kaartjes kopen", tasks().first().title)
+        frames("quick-add-flies", 260)
+        compose.mainClock.advanceTimeBy(1_500)
         compose.shot("quick-add-next")
     }
 
@@ -220,18 +223,68 @@ class ScreensTest {
     }
 
     @Test fun categories() {
-        screen { CategoriesScreen() }
+        screen { TodoScreen(manage = Managing.List) }
         compose.shot("categories")
     }
 
     @Test fun category() {
-        screen { CategoryScreen(1) }
+        screen { TodoScreen(manage = Managing.Edit(1)) }
         compose.shot("category")
     }
 
     @Test fun newCategory() {
-        screen { CategoryScreen(null) }
+        screen { TodoScreen(manage = Managing.New) }
         compose.shot("category-new")
+    }
+
+    /** Pictures at [moments] milliseconds from now. */
+    private fun frames(name: String, vararg moments: Long) {
+        var now = 0L
+        for (moment in moments) {
+            compose.mainClock.advanceTimeBy(moment - now)
+            now = moment
+            compose.shot("$name-$moment")
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test fun completionInSteps() {
+        screen { TodoScreen() }
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Voltooi Tandarts bellen").performClick()
+        frames("completes", 60, 240, 480, 640, 800)
+        compose.waitUntil(5_000) { tasks().size == 5 }
+    }
+
+    @Test fun cardInSteps() {
+        screen { TodoScreen() }
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Band plakken").performClick()
+        frames("opens", 48, 96, 192, 480)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Sluiten").performClick()
+        frames("closes", 120, 260)
+        compose.onNodeWithText("Band plakken").assertIsDisplayed()
+    }
+
+    @Test fun selectsSubtasks() {
+        screen { TodoScreen(openTask = 1) }
+        compose.onNodeWithText("Selecteer").performClick()
+        compose.onNodeWithText("Oefenen").performClick()
+        compose.onNodeWithText("1 geselecteerd").assertIsDisplayed()
+        compose.shot("card-select")
+    }
+
+    @Test fun editsACategory() {
+        screen { TodoScreen() }
+        compose.onNodeWithContentDescription("Categorieën beheren").performClick()
+        compose.onAllNodesWithText("Huis", useUnmergedTree = true).onLast().assertIsDisplayed()
+        compose.onNodeWithText("2 open · 1 project").performClick()
+        compose.onNodeWithContentDescription("Roze").performClick()
+        compose.waitUntil(5_000) { runBlocking { core.store.peek(TodoDocs.snapshot)!!.categories.first { it.id == 2L }.color } == "pink" }
+        compose.onNodeWithContentDescription("Terug naar categorieën").performClick()
+        compose.onNodeWithText("Nieuwe categorie").assertIsDisplayed()
     }
 
     @Test
@@ -241,6 +294,16 @@ class ScreensTest {
         compose.shot("small-list")
         compose.onNodeWithText("Presentatie", substring = true).performClick()
         compose.shot("small-card")
+        assertTrue(tasks().isNotEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "nl-rNL-w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallWithLargeText() {
+        screen { TodoScreen() }
+        compose.shot("large-list")
+        compose.onNodeWithText("Presentatie", substring = true).performClick()
+        compose.shot("large-card")
         assertTrue(tasks().isNotEmpty())
     }
 }

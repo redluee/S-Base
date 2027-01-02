@@ -1,20 +1,24 @@
 package nl.sbase.todo
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +27,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,15 +38,19 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Flag
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Settings
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -52,15 +61,16 @@ import nl.sbase.core.ui.Dates
 import nl.sbase.core.ui.DustBurst
 import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalNavigate
+import nl.sbase.core.ui.Origin
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.RollingNumber
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbFab
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbScreen
+import nl.sbase.core.ui.pressable
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
-import nl.sbase.core.ui.tap
+import nl.sbase.core.ui.rememberOriginAnchor
 
 /** The day, which also turns while the screen stays open. */
 @Composable
@@ -71,9 +81,9 @@ internal fun rememberToday(): LocalDate = produceState(Dates.today()) {
     }
 }.value
 
-/** The task list. [openTask] opens that task, [add] the sheet for a new one with [text] in it. */
+/** The task list. [openTask] opens that task, [add] the sheet for a new one with [text] in it, [manage] that of the categories. */
 @Composable
-fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "") {
+fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "", manage: Managing? = null) {
     val core = LocalCore.current
     val navigate = LocalNavigate.current
     val state by rememberDoc(TodoDocs.snapshot)
@@ -91,9 +101,16 @@ fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "") 
     val origin = remember { arrayOf(Offset.Zero) }
     val keys = remember(core) { StableKeys(core.store) }
     val list = rememberLazyListState()
-    val morph = remember { Animatable(0f) }
-
-    LaunchedEffect(openId) { if (openId == null) morph.snapTo(0f) }
+    val work = rememberCoroutineScope()
+    val calm = Sb.reducedMotion
+    val motion = remember(openId) { CardMotion(work, calm) }
+    val plus = rememberOriginAnchor()
+    var addFrom by remember { mutableStateOf<Origin?>(null) }
+    var managing by rememberSaveable(manage, stateSaver = Managing.Saver) { mutableStateOf(manage) }
+    DisposableEffect(Unit) {
+        listBehind = true
+        onDispose { listBehind = false }
+    }
 
     val data = state.data
     val filter = remember(data, filterText) {
@@ -105,7 +122,10 @@ fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "") 
 
     val events = remember(actions) {
         TaskListEvents(
-            onAdd = { adding = true },
+            onAdd = {
+                addFrom = it
+                adding = true
+            },
             onOpen = { openId = it },
             onComplete = {
                 if (completingId == it.task.id) completingId = null
@@ -124,10 +144,9 @@ fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "") 
         SbScreen(
             t("todo.title"),
             Modifier.graphicsLayer {
-                val blur = 14.dp.toPx() * morph.value.coerceIn(0f, 1f)
+                val blur = 20.dp.toPx() * motion.veil
                 renderEffect = if (blur > 0.5f) BlurEffect(blur, blur) else null
             }.then(if (openId != null) Modifier.clearAndSetSemantics { } else Modifier),
-            
             actions = {
                 Counter(data?.completedCount ?: 0) {
                     val inside = filter as? TodoFilter.In
@@ -136,16 +155,22 @@ fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "") 
                             .joinToString("&").let { if (it.isEmpty()) "" else "?$it" },
                     )
                 }
-                SbIconButton(Lucide.Settings, t("todo.header.manage"), { navigate("/todo/categories") }, tint = Sb.colors.muted)
+                SbIconButton(Lucide.Settings, t("todo.header.manage"), { managing = Managing.List }, tint = Sb.colors.muted, size = 44.dp, iconSize = 20.dp)
             },
-            fab = { SbFab(Lucide.Plus, t("todo.add"), { adding = true }) },
+            fab = {
+                val accent = Sb.colors.accent
+                GlowFab(t("todo.add"), adding, plus) {
+                    addFrom = plus.take(28.dp, accent)
+                    adding = true
+                }
+            },
         ) { bottom ->
-            Loaded(state, { live.refresh(TodoDocs.snapshot) }) { snapshot ->
-                Column {
-                    Filters(snapshot, filter) { filterText = it.encoded() }
-                    PullRefresh(state.refreshing, { live.refresh(TodoDocs.snapshot) }) {
-                        TaskList(snapshot, lines, lineKeys, real, completingId, events, bottom, list)
-                    }
+            Loaded(
+                state, { live.refresh(TodoDocs.snapshot) },
+                skeleton = { Text(t("todo.loading"), Modifier.fillMaxWidth().padding(top = 48.dp), style = Sb.type.text, color = Sb.colors.muted, textAlign = TextAlign.Center) },
+            ) { snapshot ->
+                PullRefresh(state.refreshing, { live.refresh(TodoDocs.snapshot) }) {
+                    TaskList(snapshot, lines, lineKeys, filter.encoded(), completingId, events, bottom, list) { Filters(snapshot, filter) { filterText = it.encoded() } }
                 }
             }
         }
@@ -168,15 +193,15 @@ fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "") 
             val task = data.tasks.firstOrNull { it.id == real }
             if (task == null) LaunchedEffect(Unit) {
                 // Gone, or not on the phone yet when a link opened it.
-                delay(if (morph.value > 0f) 0 else 3_000)
+                delay(if (motion.veil > 0f) 0 else 3_000)
                 openId = null
             } else TaskCard(
-                task, data, morph, { places[task.id]?.translate(-origin[0]) },
+                task, data, motion, { places[task.id]?.translate(-origin[0])?.takeIf { lineKeys[task.id]?.let(list::shows) == true } },
                 onClosed = { after ->
                     openId = null
                     if (after == AfterClose.Delete) actions.delete(task)
                     if (after == AfterClose.Complete) {
-                        if (list.layoutInfo.visibleItemsInfo.any { it.key == lineKeys[task.id] }) completingId = task.id
+                        if (lineKeys[task.id]?.let(list::shows) == true) completingId = task.id
                         else actions.complete(task, data.categories.firstOrNull { it.id == task.categoryId })
                     }
                 },
@@ -187,23 +212,43 @@ fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "") 
         {
             adding = false
             givenText = ""
+            addFrom = null
         },
-        givenText, filter,
+        givenText, filter, addFrom,
     )
+    managing?.let { ManageSheet(it, { view -> managing = view }, { managing = null }) }
 }
+
+private fun LazyListState.shows(key: Long) = layoutInfo.visibleItemsInfo.any { (it.key as? String)?.substringAfter('|') == key.toString() }
+
+/** The word fits beside the title from this width on. */
+private const val WIDE = 480
 
 @Composable
 private fun Counter(value: Int, onClick: () -> Unit) {
     val accent = Sb.colors.accent
-    Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        Modifier.clickable(source, null, role = Role.Button, onClick = onClick).heightIn(min = 44.dp)
+            .clearAndSetSemantics {
+                contentDescription = t("todo.header.history") + ": " + t("todo.header.counter", "count" to value)
+                role = Role.Button
+                onClick {
+                    onClick()
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         Row(
-            Modifier.tap(shape = CircleShape, onTap = onClick).background(accent.copy(alpha = 0.12f), CircleShape)
-                .heightIn(min = 38.dp).padding(horizontal = 12.dp)
-                .clearAndSetSemantics { contentDescription = t("todo.header.history") + ": " + t("todo.header.counter", "count" to value) },
-            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
+            Modifier.pressable(source, 0.96f).background(accent.copy(alpha = 0.1f), CircleShape).ring(CircleShape, 0.25f, accent)
+                .heightIn(min = 36.dp).padding(start = 10.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Lucide.Check, null, Modifier.size(15.dp), tint = accent)
-            RollingNumber(value.toString(), style = Sb.type.label.copy(fontFeatureSettings = "tnum"))
+            Icon(BoldCheck, null, Modifier.size(14.dp), tint = accent)
+            RollingNumber(value.toString(), style = Sb.type.text.copy(fontFeatureSettings = "tnum"))
+            if (LocalConfiguration.current.screenWidthDp >= WIDE) Text(t("todo.header.done"), style = Sb.type.text, color = Sb.colors.muted)
+            Icon(Lucide.ChevronRight, null, Modifier.size(16.dp), tint = accent)
         }
     }
 }
@@ -224,7 +269,7 @@ private fun Filters(data: TodoSnapshot, filter: TodoFilter, onFilter: (TodoFilte
             val flagged = filter == TodoFilter.Flagged
             TodoChip(
                 null, flagged, { onFilter(if (flagged) TodoFilter.All else TodoFilter.Flagged) },
-                icon = Lucide.Flag, label = t("todo.filter.flagged"),
+                icon = if (flagged) FilledFlag else Lucide.Flag, label = t("todo.filter.flagged"),
             )
         },
     )

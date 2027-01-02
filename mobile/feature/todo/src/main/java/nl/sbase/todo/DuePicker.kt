@@ -1,6 +1,7 @@
 package nl.sbase.todo
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,8 +27,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.CalendarDays
-import com.composables.icons.lucide.CalendarX2
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.X
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -35,29 +36,39 @@ import nl.sbase.core.text.t
 import nl.sbase.core.ui.ChipRow
 import nl.sbase.core.ui.Dates
 import nl.sbase.core.ui.DayDialog
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
+import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.tap
 
-/** Shows the date, or an icon when there is none. Opens [DueChoices]. */
+/** `todo/due-picker.tsx`: shows the date, or an icon when there is none. Opens [DueChoices]; [onClear] takes the date away. */
 @Composable
-internal fun DueButton(value: String?, onClick: () -> Unit, modifier: Modifier = Modifier, emptyLabel: String? = null, enabled: Boolean = true) {
+internal fun DueButton(
+    value: String?, onClick: () -> Unit, modifier: Modifier = Modifier, emptyLabel: String? = null, enabled: Boolean = true, onClear: () -> Unit = {},
+) {
     val badge = dueBadge(value)
     if (badge == null && emptyLabel == null) {
-        SbIconButton(Lucide.CalendarDays, t("todo.date.pick"), onClick, modifier, tint = Sb.colors.muted)
+        SbIconButton(Lucide.CalendarDays, t("todo.date.pick"), onClick, modifier, tint = Sb.colors.muted, size = 44.dp)
         return
     }
     val late = badge?.tone == DueTone.Overdue
-    val color = if (late) Sb.colors.danger else if (badge != null && enabled) Sb.colors.accent else Sb.colors.muted
-    Row(
-        modifier.tap(enabled = enabled, shape = CircleShape, label = t("todo.date.pick"), onTap = onClick)
-            .background(if (badge != null) color.copy(alpha = 0.14f) else Sb.colors.raised, CircleShape)
-            .heightIn(min = 44.dp).padding(horizontal = 14.dp)
-            .semantics { if (badge != null) contentDescription = t("todo.date.pick") + ": " + badge.label },
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Lucide.CalendarDays, null, Modifier.size(18.dp), tint = color)
-        Text(badge?.label ?: emptyLabel.orEmpty(), style = Sb.type.label, color = if (late) color else if (badge != null) Sb.colors.text else Sb.colors.muted, maxLines = 1)
+    val fill = if (badge == null) Sb.colors.text.copy(alpha = 0.06f) else (if (late) Tw.red400 else Sb.colors.accent).copy(alpha = 0.12f)
+    val ink = if (badge == null) Sb.colors.muted else if (late) Tw.red300 else Sb.colors.text
+    Row(modifier.background(fill, CircleShape).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.tap(enabled = enabled, shape = CircleShape, label = t("todo.date.pick"), onTap = onClick).heightIn(min = 44.dp)
+                .padding(start = 12.dp, end = if (badge != null && enabled) 4.dp else 12.dp)
+                .semantics { if (badge != null) contentDescription = t("todo.date.pick") + ": " + badge.label },
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Lucide.CalendarDays, null, Modifier.size(18.dp), tint = if (badge == null || late) ink else Sb.colors.accent)
+            Text(badge?.label ?: emptyLabel.orEmpty(), style = Sb.type.text, color = ink, maxLines = 1)
+        }
+        if (badge != null && enabled) SbIconButton(
+            Lucide.X, t("todo.date.clearLabel"), onClear, Modifier.padding(end = 4.dp), tint = if (late) ink else Sb.colors.muted, size = 36.dp, iconSize = 14.dp,
+        )
     }
 }
 
@@ -67,7 +78,11 @@ internal fun DueChoices(open: Boolean, value: String?, onPick: (String?) -> Unit
     var calendar by rememberSaveable { mutableStateOf(false) }
     val today = Dates.today()
     val monday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
-    AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+    AnimatedVisibility(
+        open,
+        enter = expandVertically(tween(280, easing = Motion.EaseOut)) + fadeIn(tween(280, easing = Motion.EaseOut)),
+        exit = shrinkVertically(tween(200, easing = Motion.EaseOut)) + fadeOut(tween(120, easing = Motion.EaseOut)),
+    ) {
         ChipRow(padding = padding) {
             @Composable
             fun day(text: String, date: LocalDate) = TodoChip(text, value == date.toString(), { onPick(date.toString()) })
@@ -75,7 +90,6 @@ internal fun DueChoices(open: Boolean, value: String?, onPick: (String?) -> Unit
             day(t("todo.date.tomorrow"), today.plusDays(1))
             if (monday > today.plusDays(1)) day(t("todo.date.nextWeek"), monday)
             TodoChip(t("todo.date.other"), false, { calendar = true }, icon = Lucide.CalendarDays, color = Sb.colors.muted)
-            if (value != null) TodoChip(t("todo.date.none"), false, { onPick(null) }, icon = Lucide.CalendarX2, color = Sb.colors.danger)
         }
     }
     if (calendar) DayDialog(Dates.day(value), { calendar = false }, clearable = true) { onPick(it?.toString()) }

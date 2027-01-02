@@ -1,14 +1,8 @@
 package nl.sbase.todo
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,11 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -44,16 +40,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowUp
-import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
 import nl.sbase.core.app.LocalCore
+import nl.sbase.core.store.long
 import nl.sbase.core.text.t
+import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.Origin
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbSheet
+import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.anchor
+import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
+import nl.sbase.core.ui.rememberOriginAnchor
 
 /** What was typed stays when the sheet is closed by accident, for as long as the app lives. */
 private object Unfinished {
@@ -66,9 +68,15 @@ private object Unfinished {
  * [filter] is what the list shows now; a new task starts with the same category and project.
  */
 @Composable
-fun TodoQuickAddSheet(onClose: () -> Unit, initialText: String = "", filter: TodoFilter = TodoFilter.All) {
-    SbSheet(onClose) { TodoQuickAdd(initialText, filter) }
+fun TodoQuickAddSheet(onClose: () -> Unit, initialText: String = "", filter: TodoFilter = TodoFilter.All, origin: Origin? = null) {
+    SbSheet(onClose, origin = origin) {
+        Box(Modifier.outset(start = 4.dp, top = 4.dp, end = 4.dp)) { TodoQuickAdd(initialText, filter) }
+        FlightLayer()
+    }
 }
+
+/** Set by a screen that shows new tasks as rows, so the sheet does not have to tell it too. */
+internal var listBehind by mutableStateOf(false)
 
 /** The contents of the sheet, for screens with their own container. */
 @Composable
@@ -91,6 +99,10 @@ fun TodoQuickAdd(initialText: String = "", filter: TodoFilter = TodoFilter.All) 
     var picking by rememberSaveable { mutableStateOf(false) }
     var added by remember { mutableStateOf<String?>(null) }
 
+    val button = rememberOriginAnchor()
+    val accent = Sb.colors.accent
+    val calm = Sb.reducedMotion
+
     fun type(next: TextFieldValue) {
         field = next
         Unfinished.owner = owner
@@ -100,9 +112,11 @@ fun TodoQuickAdd(initialText: String = "", filter: TodoFilter = TodoFilter.All) 
     fun submit() {
         val title = normalizeTitle(field.text)
         if (title.isEmpty()) return
-        actions.create(field.text, selection, dueDate)
-        haptics.confirm()
-        added = title
+        val id = actions.create(field.text, selection, dueDate)
+        if (id != null && !calm) Flights.arm(id, button.take(22.dp, accent))
+        haptics.tick()
+        if (!listBehind) added = title
+        chosen = null
         dueDate = null
         picking = false
         type(TextFieldValue(""))
@@ -120,7 +134,7 @@ fun TodoQuickAdd(initialText: String = "", filter: TodoFilter = TodoFilter.All) 
         added = null
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             BasicTextField(
                 field,
@@ -130,23 +144,23 @@ fun TodoQuickAdd(initialText: String = "", filter: TodoFilter = TodoFilter.All) 
                     else if (next.text.length > field.text.length + 1) type(next)
                 },
                 Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = t("todo.add.placeholder") },
-                textStyle = Sb.type.text.copy(color = Sb.colors.text, fontSize = 17.sp, lineHeight = 24.sp),
-                cursorBrush = SolidColor(Sb.colors.accent), maxLines = 6,
+                textStyle = Sb.type.text.copy(color = Sb.colors.text, fontSize = 16.sp, lineHeight = 24.sp),
+                cursorBrush = SolidColor(Sb.colors.accent), maxLines = 5,
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 decorationBox = { inner ->
-                    Box(Modifier.heightIn(min = 52.dp).padding(vertical = 13.dp), contentAlignment = Alignment.CenterStart) {
-                        if (field.text.isEmpty()) Text(t("todo.add.placeholder"), style = Sb.type.text.copy(fontSize = 17.sp, lineHeight = 24.sp), color = Sb.colors.subtle)
+                    Box(Modifier.heightIn(min = 48.dp).padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
+                        if (field.text.isEmpty()) Text(t("todo.add.placeholder"), style = Sb.type.text.copy(fontSize = 16.sp, lineHeight = 24.sp), color = Sb.colors.muted)
                         inner()
                     }
                 },
             )
-            Row(Modifier.padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                DueButton(dueDate, { picking = !picking })
+            Row(Modifier.padding(start = 4.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                DueButton(dueDate, { picking = !picking }, onClear = { dueDate = null })
                 val ready = field.text.isNotBlank()
                 SbIconButton(
-                    Lucide.ArrowUp, t("todo.add"), ::submit, enabled = ready, iconSize = 21.dp,
-                    tint = if (ready) Sb.colors.onAccent else Sb.colors.muted, fill = if (ready) Sb.colors.accent else Sb.colors.raised,
+                    Lucide.ArrowUp, t("todo.add"), ::submit, Modifier.graphicsLayer { alpha = if (ready) 1f else 0.3f }.anchor(button), enabled = ready,
+                    size = 44.dp, iconSize = 20.dp, tint = Tw.zinc900, fill = accent,
                 )
             }
         }
@@ -155,22 +169,16 @@ fun TodoQuickAdd(initialText: String = "", filter: TodoFilter = TodoFilter.All) 
             picking = false
         })
         CategoryStrip(
-            data.categories.filter { !it.isSystem }, data.projects, selection, { chosen = it }, padding = PaddingValues(0.dp),
+            data.categories.filter { !it.isSystem }, data.projects, selection, { chosen = it }, Modifier.outset(start = 16.dp, end = 16.dp),
         )
         val long = normalizeTitle(field.text).length > TITLE_MAX
-        AnimatedContent(
-            if (long) t("todo.add.longText") else added,
-            transitionSpec = { slideInVertically { it / 2 } + fadeIn() togetherWith fadeOut() }, label = "added",
-        ) { text ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 22.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (text != null) {
-                    if (!long) Icon(Lucide.Check, null, Modifier.size(14.dp), tint = Sb.colors.accent)
-                    Text(text, style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+        val message = if (long) t("todo.add.longText") else added
+        if (message != null) Row(
+            Modifier.fillMaxWidth().enter(Entrance.FadeUp, key = message).semantics { liveRegion = LiveRegionMode.Polite },
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!long) Icon(BoldCheck, null, Modifier.size(14.dp), tint = accent)
+            Text(message, style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

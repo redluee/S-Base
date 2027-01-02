@@ -24,9 +24,11 @@ class TodoFeature : Feature {
             val arguments = entry.arguments
             HistoryScreen(Selection(arguments?.getString("category")?.toLongOrNull(), arguments?.getString("project")?.toLongOrNull()))
         }
-        composable("/todo/categories") { CategoriesScreen() }
-        composable("/todo/categories/new") { CategoryScreen(null) }
-        composable("/todo/categories/{id}") { entry -> CategoryScreen(entry.arguments?.getString("id")?.toLongOrNull()) }
+        composable("/todo/categories") { TodoScreen(manage = Managing.List) }
+        composable("/todo/categories/new") { TodoScreen(manage = Managing.New) }
+        composable("/todo/categories/{id}") { entry ->
+            TodoScreen(manage = entry.arguments?.getString("id")?.toLongOrNull()?.let(Managing::Edit) ?: Managing.List)
+        }
     }
 
     private fun optional(name: String) = navArgument(name) {

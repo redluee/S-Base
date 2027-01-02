@@ -8,7 +8,6 @@
   "todo.change.order": "Volgorde gewijzigd",
   "todo.date.nextWeek": "Maandag",
   "todo.date.other": "Andere dag",
-  "todo.date.none": "Geen datum",
   "todo.add.longText": "De hele tekst komt in de notities",
   "todo.row.up": "Omhoog verplaatsen",
   "todo.row.down": "Omlaag verplaatsen",
@@ -18,6 +17,5 @@
   "todo.history.restored": "Terug in je lijst",
   "todo.history.offline": "Oudere taken laden zodra je verbinding hebt",
   "todo.history.offlineSearch": "Je bent offline: dit zijn de treffers op je telefoon",
-  "todo.copy.done": "Gekopieerd",
   "todo.recent.done": "Afgerond"
 }

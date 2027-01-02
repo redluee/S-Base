@@ -2,18 +2,23 @@ package nl.sbase.todo
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,8 +27,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,6 +36,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -40,17 +48,53 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.*
+import androidx.compose.ui.unit.em
+import com.composables.icons.lucide.BookOpen
+import com.composables.icons.lucide.Briefcase
+import com.composables.icons.lucide.Camera
+import com.composables.icons.lucide.Car
+import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.Code
+import com.composables.icons.lucide.Dumbbell
+import com.composables.icons.lucide.Folder
+import com.composables.icons.lucide.Gamepad2
+import com.composables.icons.lucide.Gift
+import com.composables.icons.lucide.Globe
+import com.composables.icons.lucide.GraduationCap
+import com.composables.icons.lucide.Heart
+import com.composables.icons.lucide.House
+import com.composables.icons.lucide.Leaf
+import com.composables.icons.lucide.Lightbulb
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Music
+import com.composables.icons.lucide.Palette
+import com.composables.icons.lucide.PawPrint
+import com.composables.icons.lucide.Plane
+import com.composables.icons.lucide.Quote
+import com.composables.icons.lucide.ShoppingCart
+import com.composables.icons.lucide.Sparkles
+import com.composables.icons.lucide.Users
+import com.composables.icons.lucide.Utensils
+import com.composables.icons.lucide.Wallet
+import com.composables.icons.lucide.Wrench
+import com.composables.icons.lucide.Zap
 import nl.sbase.core.text.t
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
+import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.enter
+import nl.sbase.core.ui.pressable
 import nl.sbase.core.ui.rememberHaptics
-import nl.sbase.core.ui.tap
 
 /** The fixed set of `TODO_ICONS`; the last one belongs to the automatic category. */
 internal val TodoIcons: Map<String, ImageVector> by lazy {
@@ -71,44 +115,61 @@ fun todoIcon(name: String?): ImageVector = TodoIcons[name] ?: Lucide.Folder
 
 val TodoCategory.displayName get() = if (isSystem) t("todo.manage.system") else name
 
-/** The ring in the colour of the category. [progress] fills it and then draws the check. */
+/** The ring in the colour of the category, `todo/task-check.tsx`. It pops and sends out a wave when [checked] turns on. */
 @Composable
-fun TaskCheck(color: Color, progress: () -> Float, modifier: Modifier = Modifier, size: Dp = 23.dp) {
-    Canvas(modifier.size(size)) {
-        val now = progress().coerceIn(0f, 1f)
-        val line = 2.dp.toPx()
-        val radius = this.size.minDimension / 2
-        drawCircle(color.copy(alpha = 0.10f), radius - line / 2)
-        drawCircle(color, radius - line / 2, style = Stroke(line))
-        if (now <= 0f) return@Canvas
-        drawCircle(color, radius * (now / 0.6f).coerceAtMost(1f))
-        val drawn = ((now - 0.4f) / 0.6f).coerceIn(0f, 1f)
-        if (drawn <= 0f) return@Canvas
-        val check = Path().apply {
-            moveTo(radius * 0.58f, radius * 1.04f)
-            lineTo(radius * 0.90f, radius * 1.34f)
-            lineTo(radius * 1.44f, radius * 0.70f)
+fun TaskCheck(color: Color, checked: Boolean, modifier: Modifier = Modifier, size: Dp = 22.dp) {
+    val calm = Sb.reducedMotion
+    val fill by animateFloatAsState(if (checked) 1f else 0f, tween(150, easing = Motion.Out), label = "checkFill")
+    val mark by animateFloatAsState(
+        if (checked) 1f else 0f, if (calm) snap() else if (checked) tween(200, 75, Motion.Out) else tween(100, easing = Motion.Out), label = "checkMark",
+    )
+    val play = remember { Animatable(1f) }
+    var armed by remember { mutableStateOf(!checked) }
+    LaunchedEffect(checked) {
+        if (!checked) armed = true
+        else if (armed && !calm) {
+            play.snapTo(0f)
+            play.animateTo(1f, tween(CHECK_RING, easing = LinearEasing))
         }
-        val part = Path()
-        PathMeasure().apply { setPath(check, false) }.let { it.getSegment(0f, it.length * drawn, part) }
-        drawPath(part, Color(0xFF09090B), style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    Canvas(modifier.size(size)) {
+        val now = play.value
+        if (now < 1f) {
+            val at = Motion.EaseOut.transform(now)
+            drawCircle(color.copy(alpha = 0.55f * (1 - at)), this.size.minDimension / 2 * (1 + 0.9f * at))
+        }
+        val pop = (now * CHECK_RING / CHECK_POP).coerceAtMost(1f)
+        val grown = if (pop < 0.6f) 0.82f + 0.26f * Motion.EaseOut.transform(pop / 0.6f) else 1.08f - 0.08f * Motion.EaseOut.transform((pop - 0.6f) / 0.4f)
+        scale(if (now < 1f) grown else 1f) {
+            val unit = this.size.minDimension / 24
+            if (fill > 0f) drawCircle(color.copy(alpha = fill), 10.5f * unit)
+            drawCircle(color.copy(alpha = 0.7f + 0.3f * fill), 10.5f * unit, style = Stroke(2 * unit))
+            if (mark <= 0f) return@scale
+            val check = Path().apply {
+                moveTo(7.4f * unit, 12.4f * unit)
+                relativeLineTo(3.1f * unit, 3.1f * unit)
+                relativeLineTo(6.1f * unit, -6.6f * unit)
+            }
+            val part = Path()
+            PathMeasure().apply { setPath(check, false) }.let { it.getSegment(0f, it.length * mark, part) }
+            drawPath(part, Tw.zinc950, style = Stroke(2.6f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
     }
 }
 
+private const val CHECK_RING = 520
+private const val CHECK_POP = 260
+
+/** The icon of a category on a tint of its colour: `CategoryTile` of `motion/category-icon.tsx`. */
 @Composable
-fun TaskCheck(color: Color, checked: Boolean, modifier: Modifier = Modifier, size: Dp = 23.dp) {
-    val progress = animateFloatAsState(if (checked) 1f else 0f, tween(if (Sb.reducedMotion) 0 else 190), label = "check")
-    TaskCheck(color, { progress.value }, modifier, size)
+internal fun CategoryTile(icon: String, color: Color, large: Boolean = false) {
+    Box(
+        Modifier.size(if (large) 56.dp else 36.dp).background(color.copy(alpha = 0.16f), RoundedCornerShape(if (large) 18.dp else 10.dp)),
+        contentAlignment = Alignment.Center,
+    ) { Icon(todoIcon(icon), null, Modifier.size(if (large) 28.dp else 18.dp), tint = color) }
 }
 
-/** The icon of a category on a tint of its colour. */
-@Composable
-internal fun CategoryTile(icon: String, color: Color, size: Dp = 40.dp) {
-    Box(Modifier.size(size).background(color.copy(alpha = 0.16f), RoundedCornerShape(size * 0.28f)), contentAlignment = Alignment.Center) {
-        Icon(todoIcon(icon), null, Modifier.size(size * 0.48f), tint = color)
-    }
-}
-
+/** `motion/chip.tsx`, which may also be only an icon. */
 @Composable
 internal fun TodoChip(
     text: String?,
@@ -120,28 +181,33 @@ internal fun TodoChip(
     count: Int? = null,
     label: String? = null,
 ) {
-    val fill by animateColorAsState(if (selected) color.copy(alpha = 0.18f) else Sb.colors.raised, label = "chip")
-    val edge by animateColorAsState(if (selected) color.copy(alpha = 0.7f) else Color.Transparent, label = "chipEdge")
+    val base = Sb.colors.text
+    val quick = tween<Color>(150, easing = Motion.Out)
+    val fill by animateColorAsState(base.copy(alpha = if (selected) 0.12f else 0.04f), quick, label = "chip")
+    val edge by animateColorAsState(base.copy(alpha = if (selected) 0.15f else 0f), quick, label = "chipEdge")
+    val ink by animateColorAsState(if (selected) base else Sb.colors.muted, quick, label = "chipInk")
     val haptics = rememberHaptics()
-    Box(modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+    val shape = RoundedCornerShape(10.dp)
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier.clickable(source, null, role = Role.Button) {
+            haptics.tick()
+            onClick()
+        }.semantics {
+            this.selected = selected
+            if (label != null) contentDescription = label
+        }.heightIn(min = 44.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Row(
-            Modifier
-                .tap(shape = CircleShape) {
-                    haptics.tick()
-                    onClick()
-                }
-                .background(fill, CircleShape).border(1.dp, edge, CircleShape)
-                .semantics {
-                    this.selected = selected
-                    if (label != null) contentDescription = label
-                }
-                .heightIn(min = 38.dp).padding(horizontal = if (text == null) 11.dp else 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            Modifier.pressable(source).background(fill, shape).border(1.dp, edge, shape).heightIn(min = 32.dp).widthIn(min = 32.dp)
+                .padding(horizontal = if (text == null) 0.dp else 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = color)
-            if (text != null) Text(text, style = Sb.type.label, color = if (selected) Sb.colors.text else Sb.colors.muted, maxLines = 1)
-            if (count != null && count > 0) Text(count.toString(), style = Sb.type.label, color = Sb.colors.subtle, maxLines = 1)
+            if (icon != null) Icon(icon, null, Modifier.size(14.dp), tint = color)
+            if (text != null) Text(text, style = Sb.type.label.copy(letterSpacing = 0.em), color = ink, maxLines = 1)
+            if (count != null && count > 0) Text(count.toString(), style = Sb.type.tiny.copy(fontFeatureSettings = "tnum"), color = ink.copy(alpha = 0.6f), maxLines = 1)
         }
     }
 }
@@ -168,7 +234,7 @@ internal fun CategoryStrip(
     val calm = Sb.reducedMotion
     LaunchedEffect(selection.categoryId) { if (open && scroll.value > 0) if (calm) scroll.scrollTo(0) else scroll.animateScrollTo(0) }
     Row(
-        modifier.fillMaxWidth().semantics { contentDescription = t("todo.filter.label") }.horizontalScroll(scroll).padding(padding),
+        modifier.fillMaxWidth().semantics { contentDescription = t("todo.filter.label") }.horizontalScroll(scroll).padding(padding).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) Reveal(!open) { leading() }
@@ -181,34 +247,41 @@ internal fun CategoryStrip(
                     icon = todoIcon(category.icon), color = todoColor(category.color), count = categoryCount(category.id),
                 )
             }
-            if (own.isNotEmpty()) Reveal(chosen) {
-                Icon(Lucide.ChevronRight, null, Modifier.size(15.dp), tint = Sb.colors.subtle)
+            if (own.isNotEmpty()) Reveal(chosen, PROJECT_DELAY) {
+                Icon(Lucide.ChevronRight, null, Modifier.size(14.dp), tint = Sb.colors.muted.copy(alpha = 0.5f))
             }
-            for (project in own) key(project.id) {
-                Reveal(chosen) {
-                    TodoChip(
-                        project.name, project.id == selection.projectId, { onSelect(selection.toggle(project)) },
-                        color = todoColor(category.color), count = projectCount(project.id),
-                    )
+            own.forEachIndexed { index, project ->
+                key(project.id) {
+                    Reveal(chosen, PROJECT_DELAY + (index + 1) * PROJECT_STAGGER) {
+                        TodoChip(project.name, project.id == selection.projectId, { onSelect(selection.toggle(project)) }, count = projectCount(project.id))
+                    }
                 }
             }
         }
     }
 }
 
+private const val PROJECT_DELAY = 90
+private const val PROJECT_STAGGER = 35
+
 @Composable
-private fun Reveal(show: Boolean, content: @Composable () -> Unit) {
-    val calm = Sb.reducedMotion
+private fun Reveal(show: Boolean, delay: Int = 0, content: @Composable () -> Unit) {
+    if (Sb.reducedMotion) {
+        if (show) Box(Modifier.padding(end = 6.dp)) { content() }
+        return
+    }
+    fun <T> coming() = tween<T>(300, delay, Motion.EaseOut)
+    fun <T> going() = tween<T>(200, easing = Motion.EaseOut)
     AnimatedVisibility(
         show,
-        enter = fadeIn(tween(200)) + if (calm) expandHorizontally(tween(0)) else expandHorizontally(spring(0.85f, Spring.StiffnessMediumLow)),
-        exit = fadeOut(tween(120)) + if (calm) shrinkHorizontally(tween(0)) else shrinkHorizontally(spring(0.9f, Spring.StiffnessMedium)),
-    ) { Box(Modifier.padding(end = 8.dp), contentAlignment = Alignment.Center) { content() } }
+        enter = fadeIn(coming()) + expandHorizontally(coming(), Alignment.Start) + scaleIn(coming(), 0.9f),
+        exit = fadeOut(going()) + shrinkHorizontally(going(), Alignment.Start) + scaleOut(tween(300, easing = Motion.EaseOut), 0.9f),
+    ) { Box(Modifier.padding(end = 6.dp), contentAlignment = Alignment.Center) { content() } }
 }
 
 internal val DueTone.color: Color
     @Composable get() = when (this) {
-        DueTone.Overdue -> Sb.colors.danger
+        DueTone.Overdue -> Tw.red400
         DueTone.Today -> Sb.colors.accent
         DueTone.Soon -> Sb.colors.text.copy(alpha = 0.8f)
         DueTone.Later -> Sb.colors.muted

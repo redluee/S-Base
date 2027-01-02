@@ -1,13 +1,10 @@
 package nl.sbase.todo
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +19,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,46 +37,52 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Undo2
+import com.composables.icons.lucide.X
+import kotlin.math.max
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.sbase.core.app.Core
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.ApiException
+import nl.sbase.core.store.long
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.Dates
-import nl.sbase.core.ui.EmptyState
 import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
+import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.SearchField
 import nl.sbase.core.ui.SwipeAction
 import nl.sbase.core.ui.SwipeRow
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberHaptics
-import nl.sbase.core.ui.smoothPath
+import nl.sbase.core.ui.tap
 
 /** What is loaded beyond the first page that is kept on the phone, or the answers to a search. */
 @Stable
@@ -172,29 +177,31 @@ fun HistoryScreen(start: Selection = Selection()) {
         Loaded(state, { live.refresh(TodoDocs.history(scope)) }) { _ ->
             PullRefresh(state.refreshing, { live.refresh(TodoDocs.history(scope), TodoDocs.pulse(scope)) }) {
                 LazyColumn(Modifier.fillMaxSize(), list, contentPadding = bottom) {
-                    item("pulse") { PulseGraph(pulse.data.orEmpty(), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(56.dp)) }
-                    item("search") { SearchField(typed, { typed = it }, t("todo.history.search"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+                    item("pulse") { PulseGraph(pulse.data.orEmpty(), Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp).height(48.dp)) }
+                    item("search") { HistorySearch(typed, { typed = it }, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp)) }
                     item("filters") {
                         CategoryStrip(snapshot.data?.categories.orEmpty(), snapshot.data?.projects.orEmpty(), scope, { chosen ->
                             scopeText = chosen.categoryId?.let { TodoFilter.In(it, chosen.projectId).encoded() }.orEmpty()
-                        })
+                        }, Modifier.padding(vertical = 12.dp))
                     }
                     if (search.isNotEmpty() && !online && !older.started) item("offline") {
                         Text(t("todo.history.offlineSearch"), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Sb.type.small, color = Sb.colors.muted)
                     }
                     if (items.isEmpty() && !older.loading) item("empty") {
-                        EmptyState(t(if (search.isEmpty() && scope.categoryId == null) "todo.history.empty" else "todo.history.noResults"), icon = Lucide.History)
+                        Text(
+                            t(if (search.isEmpty() && scope.categoryId == null) "todo.history.empty" else "todo.history.noResults"),
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 32.dp), style = Body, color = Sb.colors.muted, textAlign = TextAlign.Center,
+                        )
                     }
-                    for (day in days) {
-                        stickyHeader("day:${day.date}", "day") {
+                    days.forEachIndexed { index, day ->
+                        item("day:${day.date}", "day") {
                             Text(
-                                day.label.replaceFirstChar { it.uppercase() },
-                                Modifier.fillMaxWidth().background(Sb.colors.background).padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
-                                style = Sb.type.label, color = Sb.colors.muted,
+                                day.label, Modifier.padding(start = 16.dp, top = if (index == 0) 8.dp else 24.dp, bottom = 8.dp),
+                                style = Sb.type.small.copy(fontWeight = FontWeight.Medium), color = Sb.colors.muted,
                             )
                         }
                         items(day.items, { it.id }, { "task" }) { task ->
-                            HistoryRow(task, openId == task.id, { openId = if (openId == task.id) null else task.id }, { restore(task) }, Modifier.animateItem())
+                            HistoryRow(task, openId == task.id, { openId = if (openId == task.id) null else task.id }, { restore(task) })
                         }
                     }
                     item("more") { MoreRow(older, first, online) { work.launch { older.load(first) } } }
@@ -213,19 +220,51 @@ private fun LoadWhileScrolling(list: LazyListState, older: OlderTasks, first: To
     }
 }
 
+private val Body @Composable get() = Sb.type.text.copy(fontSize = 16.sp, lineHeight = 24.sp)
+
+@Composable
+private fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, start: Dp = 12.dp, enabled: Boolean = true) {
+    Box(
+        modifier.tap(enabled = enabled, onTap = onClick).heightIn(min = 44.dp).padding(start = start, end = 12.dp).graphicsLayer { alpha = if (enabled) 1f else 0.5f },
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = Sb.type.text, color = Sb.colors.muted, maxLines = 1) }
+}
+
+@Composable
+private fun HistorySearch(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(10.dp)
+    val style = Body.copy(color = Sb.colors.text)
+    BasicTextField(
+        value, onChange, modifier.fillMaxWidth().semantics { contentDescription = t("todo.history.search") },
+        singleLine = true, textStyle = style, cursorBrush = SolidColor(Sb.colors.accent), interactionSource = source,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        decorationBox = { field ->
+            Row(
+                Modifier.background(Sb.colors.text.copy(alpha = 0.045f), shape).ring(shape, if (focused) 0.45f else 0.15f).heightIn(min = 44.dp).padding(start = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text(t("todo.history.search"), style = style, color = Sb.colors.muted, maxLines = 1)
+                    field()
+                }
+                if (value.isNotEmpty()) SbIconButton(Lucide.X, t("app.clear"), { onChange("") }, tint = Sb.colors.muted, size = 44.dp, iconSize = 16.dp)
+            }
+        },
+    )
+}
+
 @Composable
 private fun MoreRow(older: OlderTasks, first: TodoHistoryPage?, online: Boolean, onLoad: () -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(8.dp), contentAlignment = Alignment.Center) {
-        when {
-            older.loading -> CircularProgressIndicator(Modifier.size(22.dp), color = Sb.colors.accent, strokeWidth = 2.dp)
-            !older.hasMore(first) -> Unit
-            !online -> Text(t("todo.history.offline"), style = Sb.type.small, color = Sb.colors.subtle, textAlign = TextAlign.Center)
-            older.error != null -> SbButton(t("todo.history.loadMore"), onLoad, kind = ButtonKind.Ghost)
-        }
+    if (!older.hasMore(first) && !older.loading) return
+    Box(Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+        if (online) QuietButton(t("todo.history.loadMore"), onLoad, enabled = !older.loading)
+        else Text(t("todo.history.offline"), style = Sb.type.small, color = Sb.colors.muted, textAlign = TextAlign.Center)
     }
 }
 
-/** A year of completions as one calm line. */
+/** A year of completions as one calm line: `todo/pulse-graph.tsx`. */
 @Composable
 private fun PulseGraph(points: List<TodoPulsePoint>, modifier: Modifier = Modifier) {
     val values = remember(points) { movingAverage(points.map { it.count }) }
@@ -234,15 +273,20 @@ private fun PulseGraph(points: List<TodoPulsePoint>, modifier: Modifier = Modifi
         if (values.size < 2) return@Canvas
         val top = maxOf(values.max(), 1f)
         val edge = 2.dp.toPx()
-        val line = smoothPath(values.mapIndexed { at, value -> Offset(size.width * at / (values.size - 1), size.height - edge - (size.height - 2 * edge) * value / top) })
-        val area = Path().apply {
-            addPath(line)
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
-        drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.16f), Color.Transparent)))
-        drawPath(line, color.copy(alpha = 0.75f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+        val line = calmPath(values.mapIndexed { at, value -> Offset(size.width * at / (values.size - 1), edge + (size.height - 2 * edge) * (1 - value / top)) })
+        drawPath(line, color.copy(alpha = 0.7f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Catmull-Rom as curves, the way `todo/history-helpers.ts` draws it. */
+private fun calmPath(points: List<Offset>) = Path().apply {
+    moveTo(points[0].x, points[0].y)
+    for (at in 0 until points.lastIndex) {
+        val from = points[at]
+        val to = points[at + 1]
+        val one = from + (to - points[maxOf(at - 1, 0)]) / 6f
+        val two = to - (points[minOf(at + 2, points.lastIndex)] - from) / 6f
+        cubicTo(one.x, one.y, two.x, two.y, to.x, to.y)
     }
 }
 
@@ -250,39 +294,43 @@ private fun PulseGraph(points: List<TodoPulsePoint>, modifier: Modifier = Modifi
 private fun HistoryRow(task: TodoTask, open: Boolean, onToggle: () -> Unit, onRestore: () -> Unit, modifier: Modifier = Modifier) {
     val color = todoColor(task.categoryColor)
     SwipeRow(modifier, toRight = SwipeAction(Lucide.Undo2, color, t("todo.history.restore"), run = onRestore), radius = 0.dp) {
-        Column(Modifier.fillMaxWidth().background(Sb.colors.background)) {
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = t("todo.history.details"), onClick = onToggle)
-                    .heightIn(min = 54.dp).padding(start = 16.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TaskCheck(color, { 1f })
-                Column(Modifier.weight(1f)) {
-                    Text(task.title, style = Sb.type.text, maxLines = if (open) 6 else 1, overflow = TextOverflow.Ellipsis)
-                    val time = Dates.moment(task.completedAt)?.let(Dates::time)
-                    Text(listOfNotNull(time, task.categoryName).joinToString(" · "), style = Sb.type.small, color = Sb.colors.muted, maxLines = 1)
+        Column(Modifier.fillMaxWidth().background(Sb.colors.background).padding(start = 16.dp, end = 4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClickLabel = t("todo.history.details"), onClick = onToggle)
+                        .heightIn(min = 44.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TaskCheck(color, true)
+                    Text(task.title, style = Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                QuietButton(t("todo.history.restore"), onRestore)
             }
-            AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { Details(task, onRestore) }
+            if (open) Details(task, onToggle)
         }
     }
 }
 
 @Composable
-private fun Details(task: TodoTask, onRestore: () -> Unit) {
-    Column(Modifier.padding(start = 53.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun Details(task: TodoTask, onClose: () -> Unit) {
+    val muted = Sb.colors.muted
+    Column(Modifier.padding(start = 36.dp, top = 4.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val moment = Dates.moment(task.completedAt)
         val day = Dates.day(task.completedAt)
-        if (day != null) Text(t("todo.history.completedOn", "date" to "${Dates.long(day)} ${day.year}"), style = Sb.type.small, color = Sb.colors.muted)
-        if (task.subtasks.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            for (step in task.subtasks) Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                TaskCheck(todoColor(task.categoryColor), { if (step.done) 1f else 0f }, Modifier.padding(top = 2.dp), size = 15.dp)
-                Text(
-                    step.title, color = if (step.done) Sb.colors.muted else Sb.colors.text,
-                    style = Sb.type.small.copy(textDecoration = if (step.done) TextDecoration.LineThrough else null),
-                )
-            }
+        if (day != null) Text(
+            listOfNotNull(t("todo.history.completedOn", "date" to "${Dates.long(day)} ${day.year}"), moment?.let(Dates::time)).joinToString(" · "), style = Sb.type.text, color = muted,
+        )
+        if (task.categoryName != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(todoColor(task.categoryColor), CircleShape))
+            Text(task.categoryName, style = Sb.type.text)
         }
-        if (task.notes.isNotBlank()) NoteText(task.notes, color = Sb.colors.muted)
-        SbButton(t("todo.history.restore"), onRestore, icon = Lucide.Undo2, compact = true)
+        if (task.subtasks.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (step in task.subtasks) Text(
+                (if (step.done) "✓ " else "○ ") + step.title, color = if (step.done) muted else Sb.colors.text,
+                style = Sb.type.text.copy(textDecoration = if (step.done) TextDecoration.LineThrough else null),
+            )
+        }
+        if (task.notes.isNotBlank()) NoteText(task.notes, color = muted)
+        QuietButton(t("todo.history.close"), onClose, start = 0.dp)
     }
 }

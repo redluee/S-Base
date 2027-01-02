@@ -43,15 +43,16 @@ class TodoActions internal constructor(private val core: Core, private val notic
         }
     }
 
-    /** Adds a task at the top. A text that is too long for a title is kept in full in the notes. */
-    fun create(text: String, selection: Selection = Selection(), dueDate: String? = null) {
+    /** Adds a task at the top and gives its id. A text that is too long for a title is kept in full in the notes. */
+    fun create(text: String, selection: Selection = Selection(), dueDate: String? = null): Long? {
         val title = normalizeTitle(text)
-        if (title.isEmpty()) return
+        if (title.isEmpty()) return null
         val change = TodoChanges.create(title, selection.categoryId, selection.projectId, dueDate)
         val id = checkNotNull(change.newId)
         Entrances.add(id)
-        if (title.length <= TITLE_MAX) return submit(change)
-        submit(change, TodoChanges.update(TodoTask(id, title.take(TITLE_MAX)), "notes" to text.trim().take(NOTES_MAX)))
+        if (title.length <= TITLE_MAX) submit(change)
+        else submit(change, TodoChanges.update(TodoTask(id, title.take(TITLE_MAX)), "notes" to text.trim().take(NOTES_MAX)))
+        return id
     }
 
     fun complete(task: TodoTask, category: TodoCategory?) =
