@@ -16,6 +16,7 @@ in `feature/` are picked up by themselves. A `class <Name>Feature : Feature` in 
 
 - **Document** (`store/Doc.kt`): the answer of a GET, kept on the phone. `doc<Snapshot>("/todo", "todo") { value, change -> … }`.
   Screens read it with `val state by rememberDoc(Docs.snapshot)` and show it with `Loaded(state, onRetry) { … }`.
+  A path never ends in a slash: Next.js redirects those, and the app does not follow redirects.
 - **Change** (`store/Change.kt`): everything the user does, as the request to send. `actions.submit(change)` saves it, and it shows at
   once because the reducer of each document runs over all unsent changes. Never wait for the network to update a screen.
 - **Reducers** are pure, never throw, return the value unchanged for what they do not know, and are unit tested. They run again when the

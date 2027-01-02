@@ -27,6 +27,9 @@ class FakeServer : AutoCloseable {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 seen += request
+                val path = request.url.encodedPath
+                // Next.js, which is in front of the real server, does the same.
+                if (path.endsWith("/")) return MockResponse.Builder().code(308).addHeader("Location", path.trimEnd('/')).build()
                 return answer(request)
             }
         }

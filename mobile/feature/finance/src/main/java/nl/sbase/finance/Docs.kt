@@ -20,7 +20,7 @@ private const val MODULE = "finance"
 const val LEDGER = "finance.ledger"
 
 object FinanceDocs {
-    val data: Doc<FinanceData> = doc("/finance/", MODULE, reduce = ::reduceData)
+    val data: Doc<FinanceData> = doc("/finance", MODULE, reduce = ::reduceData)
     val subscriptions: Doc<Subscriptions> = doc("/finance/subscriptions", MODULE, reduce = ::reduceSubscriptions)
 
     /** Without a date the server takes today, so the address stays the same and yesterday's answer still works offline. */

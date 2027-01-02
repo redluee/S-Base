@@ -66,7 +66,7 @@ export const createFinanceApi = (request: Fetcher) => ({
   reset: () => request<{ success: boolean; }>("/finance/settings/reset", json("POST", { confirmation: "DELETE_FINANCE" })),
   setAccountAppearance: (id: number, appearance: FinanceAccountAppearanceInput) =>
     request<FinanceAccount>(`/finance/accounts/${id}/appearance`, json("PUT", appearance)),
-  data: () => request<FinanceData>("/finance/"),
+  data: () => request<FinanceData>("/finance"),
   dashboard: (period: FinancePeriod, date: string, start?: string) =>
     request<FinanceDashboard>(
       `/finance/dashboard?period=${period}&date=${date}${start ? `&start=${start}` : ""}`,
