@@ -278,7 +278,7 @@ export function SetsTable({
                           }}
                           aria-label={`${t("Delete set")} ${set.setNumber}`}
                           title={t("Delete set")}
-                          className="mx-auto size-11 inline-flex items-center justify-center rounded-md text-zinc-500 hover:text-destructive hover:bg-red-950/20 group-data-[swipe-armed]/swipe:text-white group-data-[swipe-armed]/swipe:hover:text-white group-data-[swipe-armed]/swipe:hover:bg-transparent transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                          className="mx-auto size-11 inline-flex items-center justify-center rounded-md text-zinc-500 hover:text-destructive hover:bg-red-950/20 group-data-[swipe-armed]/swipe:text-always-white group-data-[swipe-armed]/swipe:hover:text-always-white group-data-[swipe-armed]/swipe:hover:bg-transparent transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
                           <Trash className="size-4 stroke-[2.5px] transition-transform duration-150 group-data-[swipe-armed]/swipe:scale-125" />
                         </button>

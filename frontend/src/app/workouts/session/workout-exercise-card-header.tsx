@@ -80,7 +80,7 @@ export function ExerciseCardHeader({
               <span
                 role="img"
                 aria-label={t("All sets completed")}
-                className="inline-flex items-center justify-center size-5 rounded-full bg-brand/20 text-brand animate-scale-in shrink-0"
+                className="inline-flex items-center justify-center size-5 rounded-full bg-brand/20 light:bg-brand/10 text-brand animate-scale-in shrink-0"
               >
                 <Check className="size-3 stroke-[3px]" />
               </span>

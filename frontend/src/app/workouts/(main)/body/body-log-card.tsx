@@ -148,7 +148,7 @@ export function BodyLogCard({
                   type="button"
                   onClick={() => onDeletePhoto(p.photoId)}
                   aria-label={t("Delete photo")}
-                  className="absolute top-0.5 right-0.5 hidden size-4 items-center justify-center rounded bg-destructive/90 text-white opacity-0 transition-opacity group-hover/photo:opacity-100 focus-visible:opacity-100 cursor-pointer [@media(hover:hover)]:flex"
+                  className="absolute top-0.5 right-0.5 hidden size-4 items-center justify-center rounded bg-destructive/90 text-always-white opacity-0 transition-opacity group-hover/photo:opacity-100 focus-visible:opacity-100 cursor-pointer [@media(hover:hover)]:flex"
                 >
                   <X className="size-3" />
                 </button>
@@ -156,7 +156,7 @@ export function BodyLogCard({
             ))}
 
             {uploadingLogId === log.measurementId && (
-              <div className="relative shrink-0 size-11 rounded-2xl border border-brand/60 overflow-hidden bg-background flex flex-col items-center justify-center animate-in fade-in duration-200">
+              <div data-theme="dark" className="relative shrink-0 size-11 rounded-2xl border border-brand/60 overflow-hidden bg-background flex flex-col items-center justify-center animate-in fade-in duration-200">
                 {optimisticPhotoUrl ? (
                   <img src={optimisticPhotoUrl} alt={t("Preview")} className="w-full h-full object-cover opacity-35" />
                 ) : null}

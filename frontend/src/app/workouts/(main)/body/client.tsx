@@ -307,6 +307,7 @@ export function BodyClient({ initialLogs }: { initialLogs: Measurement[] }) {
           open
           onClose={() => setActivePhoto(null)}
           label={t("Measurement large view")}
+          dark
           backdropClassName="bg-background/90 backdrop-blur-md"
         >
           <div className="absolute top-6 right-6 flex gap-2">

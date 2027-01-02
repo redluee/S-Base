@@ -93,10 +93,10 @@ export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: C
           </span>
         </div>
 
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible">
-          <line x1={padding} y1={padding} x2={width - padding} y2={padding} stroke="rgba(255, 255, 255, 0.08)" strokeWidth={1} strokeDasharray="3 3" />
-          <line x1={padding} y1={height / 2} x2={width - padding} y2={height / 2} stroke="rgba(255, 255, 255, 0.08)" strokeWidth={1} strokeDasharray="3 3" />
-          <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="rgba(255, 255, 255, 0.15)" strokeWidth={1} />
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible [--body-second:#f59e0b] light:[--body-second:var(--color-amber-500)]">
+          <line x1={padding} y1={padding} x2={width - padding} y2={padding} className="stroke-white/[0.08]" strokeWidth={1} strokeDasharray="3 3" />
+          <line x1={padding} y1={height / 2} x2={width - padding} y2={height / 2} className="stroke-white/[0.08]" strokeWidth={1} strokeDasharray="3 3" />
+          <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} className="stroke-white/15" strokeWidth={1} />
 
           <text x={padding - 12} y={padding + 4} fill="var(--color-muted)" fontSize={12} fontWeight="600" textAnchor="end">{formatNumberNl(maxVal, 1)}</text>
           <text x={padding - 12} y={height / 2 + 4} fill="var(--color-muted)" fontSize={12} fontWeight="600" textAnchor="end">{formatNumberNl((maxVal + minVal) / 2, 1)}</text>
@@ -109,14 +109,14 @@ export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: C
           <path d={pathD1} fill="none" stroke="var(--color-brand)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
 
           {chartTab === "muscle" && pathD2 && (
-            <path d={pathD2} fill="none" stroke="#f59e0b" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={pathD2} fill="none" stroke="var(--body-second)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
           )}
 
           {points1.map((p, idx) => (
             <g key={`d1-${idx}`} className="group/dot cursor-pointer">
-              <circle cx={p.x} cy={p.y} r={4.5} fill="var(--color-brand)" stroke="#000000" strokeWidth={1.5} className="transition-all group-hover/dot:r-6" />
+              <circle cx={p.x} cy={p.y} r={4.5} fill="var(--color-brand)" stroke="var(--color-black)" strokeWidth={1.5} className="transition-all group-hover/dot:r-6" />
               <g className="opacity-0 group-hover/dot:opacity-100 transition-opacity duration-200 pointer-events-none">
-                <rect x={p.x - 55} y={p.y - 42} width={110} height={30} rx={6} fill="var(--color-card)" stroke="rgba(255,255,255,0.15)" strokeWidth={1} />
+                <rect x={p.x - 55} y={p.y - 42} width={110} height={30} rx={6} fill="var(--color-card)" className="stroke-white/15" strokeWidth={1} />
                 <text x={p.x} y={p.y - 22} fill="var(--color-foreground)" fontSize={12} fontWeight="700" textAnchor="middle">
                   {formatNumberNl(p.val, 1)} ({formatMeasurementDate(p.date, false)})
                 </text>
@@ -126,9 +126,9 @@ export function BodyChart({ logs, chartTab }: { logs: Measurement[]; chartTab: C
 
           {points2.map((p, idx) => (
             <g key={`d2-${idx}`} className="group/dot cursor-pointer">
-              <circle cx={p.x} cy={p.y} r={4.5} fill="#f59e0b" stroke="#000000" strokeWidth={1.5} className="transition-all group-hover/dot:r-6" />
+              <circle cx={p.x} cy={p.y} r={4.5} fill="var(--body-second)" stroke="var(--color-black)" strokeWidth={1.5} className="transition-all group-hover/dot:r-6" />
               <g className="opacity-0 group-hover/dot:opacity-100 transition-opacity duration-200 pointer-events-none">
-                <rect x={p.x - 55} y={p.y - 42} width={110} height={30} rx={6} fill="var(--color-card)" stroke="rgba(255,255,255,0.15)" strokeWidth={1} />
+                <rect x={p.x - 55} y={p.y - 42} width={110} height={30} rx={6} fill="var(--color-card)" className="stroke-white/15" strokeWidth={1} />
                 <text x={p.x} y={p.y - 22} fill="var(--color-foreground)" fontSize={12} fontWeight="700" textAnchor="middle">
                   {formatNumberNl(p.val, 1)} ({formatMeasurementDate(p.date, false)})
                 </text>

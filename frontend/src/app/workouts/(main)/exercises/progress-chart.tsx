@@ -112,7 +112,7 @@ export function ProgressChart({
             x2={W}
             y1={PAD_TOP + f * (H - PAD_TOP - PAD_BOTTOM)}
             y2={PAD_TOP + f * (H - PAD_TOP - PAD_BOTTOM)}
-            stroke="rgba(255,255,255,0.08)"
+            className="stroke-white/[0.08]"
             strokeDasharray="2 4"
           />
         ))}
@@ -131,7 +131,7 @@ export function ProgressChart({
         {points.length === 1 && <circle cx={points[0].x} cy={points[0].y} r="3" fill="var(--color-brand)" />}
         {active && (
           <>
-            <line x1={active.x} x2={active.x} y1={active.y} y2={H} stroke="rgba(255,255,255,0.3)" />
+            <line x1={active.x} x2={active.x} y1={active.y} y2={H} className="stroke-white/30" />
             <circle cx={active.x} cy={active.y} r="5" fill="var(--color-brand)" stroke="var(--color-card)" strokeWidth="2" />
           </>
         )}

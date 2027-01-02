@@ -111,7 +111,7 @@ export function ExerciseEditBlock({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex items-center gap-2 flex-1 min-w-[12rem]">
           {index !== undefined && (
-            <span className="flex items-center justify-center size-6 rounded-full bg-brand/20 text-xs font-bold text-brand shrink-0">
+            <span className="flex items-center justify-center size-6 rounded-full bg-brand/20 light:bg-brand/10 text-xs font-bold text-brand shrink-0">
               {index + 1}
             </span>
           )}
@@ -196,7 +196,7 @@ export function ExerciseEditBlock({
                 className={cn(
                   "min-h-11 px-4 rounded-lg text-xs font-medium border transition-colors",
                   isActive
-                    ? "bg-brand/15 border-brand/50 text-brand"
+                    ? "bg-brand/15 light:bg-brand/10 border-brand/50 text-brand"
                     : "bg-white/5 border-border/80 text-muted-foreground hover:bg-white/10"
                 )}
               >

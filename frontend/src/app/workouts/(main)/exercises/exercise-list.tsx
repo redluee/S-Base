@@ -175,7 +175,7 @@ export function ExerciseList({
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className={cn(
-                  "w-full appearance-none pl-3.5 min-h-11 pr-8 rounded-full text-xs font-medium truncate border transition-all cursor-pointer bg-[oklch(0.26_0_0)] text-foreground",
+                  "w-full appearance-none pl-3.5 min-h-11 pr-8 rounded-full text-xs font-medium truncate border transition-all cursor-pointer bg-[oklch(0.26_0_0)] light:bg-zinc-800 text-foreground",
                   selectedCategory
                     ? "border-brand bg-brand/10 text-brand"
                     : "border-transparent hover:bg-white/10"
@@ -197,7 +197,7 @@ export function ExerciseList({
                 value={selectedEquipment}
                 onChange={(e) => setSelectedEquipment(e.target.value)}
                 className={cn(
-                  "w-full appearance-none pl-3.5 min-h-11 pr-8 rounded-full text-xs font-medium truncate border transition-all cursor-pointer bg-[oklch(0.26_0_0)] text-foreground",
+                  "w-full appearance-none pl-3.5 min-h-11 pr-8 rounded-full text-xs font-medium truncate border transition-all cursor-pointer bg-[oklch(0.26_0_0)] light:bg-zinc-800 text-foreground",
                   selectedEquipment
                     ? "border-brand bg-brand/10 text-brand"
                     : "border-transparent hover:bg-white/10"
