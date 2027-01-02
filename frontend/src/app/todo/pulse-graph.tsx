@@ -22,7 +22,7 @@ export function PulseGraph({ points }: { points: TodoPulsePoint[] }) {
       <path
         d={path}
         fill="none"
-        stroke="#00e3a4"
+        stroke="var(--sb-brand)"
         strokeOpacity="0.7"
         strokeWidth="1.5"
         strokeLinecap="round"

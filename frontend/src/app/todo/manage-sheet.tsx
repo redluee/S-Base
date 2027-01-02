@@ -53,7 +53,7 @@ function CategoryList({ onOpen, onNew }: { onOpen: (id: number) => void; onNew: 
                 className={cn(
                   "relative select-none [-webkit-touch-callout:none]",
                   index > 0 && "before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-foreground/[0.06]",
-                  dragging && "z-10 rounded-2xl bg-[oklch(0.269_0_0)] ring-1 ring-foreground/10",
+                  dragging && "z-10 rounded-2xl bg-secondary ring-1 ring-foreground/10",
                   reorder.dragging && "cursor-grabbing",
                 )}
               >

@@ -1,6 +1,7 @@
 "use client";
 
 import { todoColorHex } from "@backend/shared/todo";
+import { readableColor } from "@/lib/readable-color";
 import type { TodoHistoryTask } from "@backend/types/todo";
 import { t } from "@/lib/lang";
 import { formatCompletedDate } from "./history-helpers";
@@ -13,7 +14,7 @@ export function HistoryDetails({ item, onClose }: { item: TodoHistoryTask; onClo
       <p className="text-muted-foreground">{t("todo.history.completedOn", { date: formatCompletedDate(item.completedAt) })}</p>
       {item.categoryName ? (
         <p className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: color }} />
+          <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: readableColor(color) }} />
           {item.categoryName}
         </p>
       ) : null}

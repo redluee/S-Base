@@ -114,7 +114,7 @@ export function SubtaskRow({ subtask, color, onToggle, onTitle, onRemove }: Prop
         aria-hidden
         className={cn(
           "absolute inset-0 flex items-center justify-end pr-4 transition-colors",
-          armed ? "bg-red-500/80 text-white" : "bg-red-500/25 text-red-300",
+          armed ? "bg-red-500/80 text-always-white" : "bg-red-500/25 text-red-300",
         )}
       >
         <Trash2 className="size-5" />

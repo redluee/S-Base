@@ -48,7 +48,7 @@ function ProjectList({ category, projects, onDeleteProject }: ProjectListProps) 
                 className={cn(
                   "relative flex min-h-12 items-center pr-1 [-webkit-touch-callout:none]",
                   index > 0 && "before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-foreground/[0.06]",
-                  dragging && "z-10 rounded-xl bg-[oklch(0.269_0_0)] ring-1 ring-foreground/10",
+                  dragging && "z-10 rounded-xl bg-secondary ring-1 ring-foreground/10",
                 )}
               >
                 {locked ? (

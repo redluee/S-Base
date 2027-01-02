@@ -6,6 +6,7 @@ import { Flag, Lock, X } from "lucide-react";
 import type { TodoTask } from "@backend/types/todo";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { t } from "@/lib/lang";
+import { readableColor } from "@/lib/readable-color";
 import { cn } from "@/lib/utils";
 import { createDebouncedSaver } from "@/components/motion/block-motion";
 import { CategoryChips } from "./category-chips";
@@ -113,7 +114,7 @@ function BlockCard({ task, origin, onClose }: { task: TodoTask; origin: DOMRect 
         ref={backdrop}
         aria-hidden
         onClick={() => close()}
-        className="absolute inset-0 bg-black/50 backdrop-blur-md"
+        className="absolute inset-0 bg-black/50 backdrop-blur-md light:bg-(--sb-backdrop)"
       />
       <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-3 sm:items-center sm:p-4">
         <div
@@ -133,7 +134,7 @@ function BlockCard({ task, origin, onClose }: { task: TodoTask; origin: DOMRect 
           </div>
           <div ref={content} className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-5 sm:pt-4">
             <div className="flex items-start gap-1">
-              <span className="mt-4 mr-2 size-3 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden />
+              <span className="mt-4 mr-2 size-3 shrink-0 rounded-full" style={{ backgroundColor: readableColor(color) }} aria-hidden />
               <TitleField task={task} locked={locked} />
               <button
                 type="button"

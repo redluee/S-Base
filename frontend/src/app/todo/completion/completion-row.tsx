@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Trash2 } from "lucide-react";
 import type { TodoTask } from "@backend/types/todo";
+import { readableColor } from "@/lib/readable-color";
 import { useTodoUi } from "../todo-ui";
 import { taskColor } from "../due-label";
 import { haptic } from "@/components/motion/haptics";
@@ -28,7 +29,7 @@ export function useCompletionRow(): CompletionRowApi {
 export function CompletionRow({ task, children }: { task: TodoTask; children: ReactNode }) {
   const { store } = useTodoUi();
   const completion = useCompletion();
-  const color = taskColor(task, store.categories);
+  const color = readableColor(taskColor(task, store.categories));
   const [phase, setPhase] = useState<CompletionPhase>(() => (completion.isReturning(task.id) ? "returning" : "idle"));
   const busy = useRef(phase !== "idle");
   const timers = useRef<number[]>([]);
@@ -142,7 +143,7 @@ export function CompletionRow({ task, children }: { task: TodoTask; children: Re
         <div
           ref={deleteStripRef}
           aria-hidden="true"
-          className="absolute inset-y-0 right-0 flex w-0 items-center justify-end overflow-hidden bg-destructive pr-4 text-white opacity-0"
+          className="absolute inset-y-0 right-0 flex w-0 items-center justify-end overflow-hidden bg-destructive pr-4 text-always-white opacity-0"
         >
           <span className="flex size-6 shrink-0 items-center justify-center">
             <Trash2 className="size-5" />

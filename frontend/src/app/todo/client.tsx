@@ -105,7 +105,7 @@ export function TodoClient({ initial, userId }: { initial: TodoSnapshot | null; 
               }}
               aria-label={t("todo.add")}
               className={cn(
-                "pointer-events-auto flex size-14 items-center justify-center rounded-full bg-brand text-zinc-900 shadow-[0_0_2rem_#00e3a440] transition-[scale,opacity,box-shadow] ease-[cubic-bezier(0.23,1,0.32,1)] hover:shadow-[0_0_2rem_#00e3a480] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                "pointer-events-auto flex size-14 items-center justify-center rounded-full bg-brand text-zinc-900 shadow-[0_0_2rem_color-mix(in_oklab,var(--sb-glow)_25%,transparent)] transition-[scale,opacity,box-shadow] ease-[cubic-bezier(0.23,1,0.32,1)] hover:shadow-[0_0_2rem_color-mix(in_oklab,var(--sb-glow)_50%,transparent)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                 overlay.kind === "quickAdd"
                   ? "pointer-events-none scale-75 opacity-0 duration-0"
                   : "scale-100 opacity-100 delay-150 duration-300",

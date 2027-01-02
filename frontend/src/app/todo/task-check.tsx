@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { readableColor } from "@/lib/readable-color";
 import { cn } from "@/lib/utils";
 
 interface TaskCheckProps {
@@ -14,6 +15,7 @@ export function TaskCheck({ color, checked, animate = true, size = "md" }: TaskC
   const [armed, setArmed] = useState(!checked);
   if (!checked && !armed) setArmed(true);
   const play = checked && animate && armed;
+  const ink = readableColor(color);
   return (
     <span
       aria-hidden="true"
@@ -25,7 +27,7 @@ export function TaskCheck({ color, checked, animate = true, size = "md" }: TaskC
       {play && (
         <span
           className="absolute inset-0 rounded-full motion-safe:animate-[todo-check-ring_520ms_cubic-bezier(0.23,1,0.32,1)_forwards] motion-reduce:hidden"
-          style={{ backgroundColor: color }}
+          style={{ backgroundColor: ink }}
         />
       )}
       <svg
@@ -44,7 +46,7 @@ export function TaskCheck({ color, checked, animate = true, size = "md" }: TaskC
             "transition-[fill,fill-opacity,stroke-opacity] duration-150 ease-out",
             checked ? "[fill-opacity:1]" : "[fill-opacity:0] [@media(hover:hover)]:group-hover:[fill-opacity:0.14]",
           )}
-          style={{ fill: color, stroke: color, strokeOpacity: checked ? 1 : 0.7 }}
+          style={{ fill: ink, stroke: ink, strokeOpacity: checked ? 1 : 0.7 }}
         />
         <path
           d="M7.4 12.4l3.1 3.1 6.1-6.6"
@@ -60,7 +62,7 @@ export function TaskCheck({ color, checked, animate = true, size = "md" }: TaskC
               ? "stroke-zinc-950 opacity-100 [stroke-dashoffset:0] delay-75 duration-200 motion-reduce:delay-0 motion-reduce:duration-0"
               : "[stroke-dashoffset:1] opacity-0 duration-100 [@media(hover:hover)]:group-hover:[stroke-dashoffset:0] [@media(hover:hover)]:group-hover:opacity-40",
           )}
-          style={checked ? undefined : { stroke: color }}
+          style={checked ? undefined : { stroke: ink }}
         />
       </svg>
     </span>
