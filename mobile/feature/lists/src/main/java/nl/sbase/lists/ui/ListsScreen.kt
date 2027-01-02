@@ -65,7 +65,7 @@ fun ListsScreen(list: String? = null, share: String? = null) {
     val day = rememberToday()
     val data = doc.data
     if (data == null) {
-        SbScreen(t("lists.title"), large = true) { Loaded(doc, { refresh.refresh(ListsDocs.snapshot) }) {} }
+        SbScreen(t("lists.title")) { Loaded(doc, { refresh.refresh(ListsDocs.snapshot) }) {} }
         return
     }
     val index = remember(data) { ListsIndex(data) }

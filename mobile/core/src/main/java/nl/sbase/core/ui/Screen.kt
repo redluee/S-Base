@@ -60,8 +60,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composables.icons.lucide.ArrowLeft
+import androidx.navigation.NavBackStackEntry
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import nl.sbase.core.app.AppModule
+import nl.sbase.core.app.Modules
 import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
@@ -75,127 +82,81 @@ import nl.sbase.core.net.Gate
 import nl.sbase.core.store.DocState
 import nl.sbase.core.text.t
 
-/** Short messages and undo, at the bottom of the app. */
-class Notices {
-    data class Notice(val text: String, val isError: Boolean)
-    data class Undo(val text: String, val action: suspend () -> Unit)
-
-    internal var notice by mutableStateOf<Notice?>(null)
-    internal val undos = mutableStateListOf<Undo>()
-    internal var stamp by mutableLongStateOf(0)
-
-    /** Space that the current page needs at the bottom, for a navigation bar of its own. Set it back to 0 on leaving. */
-    var room by mutableStateOf(0.dp)
-
-    fun say(text: String) {
-        notice = Notice(text, false)
-        stamp++
-    }
-
-    fun error(text: String) {
-        notice = Notice(text, true)
-        stamp++
-    }
-
-    /** Offers to take back what was just done, for five seconds. Several undos stack, newest first. */
-    fun undo(text: String, action: suspend () -> Unit) {
-        undos += Undo(text, action)
-        stamp++
-    }
-}
-
 val LocalNotices = staticCompositionLocalOf { Notices() }
 
 /** Goes to a route of the app; an address outside it opens in the browser. */
 val LocalNavigate = staticCompositionLocalOf<(String) -> Unit> { {} }
 val LocalBack = staticCompositionLocalOf<() -> Unit> { {} }
 
-@Composable
-fun BoxScope.NoticeHost(notices: Notices) {
-    val scope = rememberCoroutineScope()
-    val haptics = rememberHaptics()
-    LaunchedEffect(notices.stamp) {
-        if (notices.notice != null || notices.undos.isNotEmpty()) {
-            delay(5_000)
-            notices.notice = null
-            notices.undos.clear()
-        }
-    }
-    Column(
-        Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(bottom = notices.room).padding(16.dp).padding(end = 72.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AnimatedVisibility(notices.undos.isNotEmpty(), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-            var last by remember { mutableStateOf<Notices.Undo?>(null) }
-            notices.undos.lastOrNull()?.let { last = it }
-            Row(
-                Modifier.tap(shape = CircleShape) {
-                    val undo = notices.undos.removeLastOrNull() ?: return@tap
-                    haptics.tick()
-                    notices.stamp++
-                    scope.launch { undo.action() }
-                }.background(Sb.colors.raised, CircleShape).heightIn(min = 52.dp).padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Lucide.Undo2, null, Modifier.size(20.dp), tint = Sb.colors.accent)
-                Text(t("app.undo") + (last?.text?.let { " · $it" } ?: ""), style = Sb.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        AnimatedVisibility(notices.notice != null, enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
-            var last by remember { mutableStateOf<Notices.Notice?>(null) }
-            notices.notice?.let { last = it }
-            Row(
-                Modifier.clip(RoundedCornerShape(16.dp)).background(if (last?.isError == true) Sb.colors.dangerSurface else Sb.colors.raised)
-                    .padding(horizontal = 16.dp, vertical = 14.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (last?.isError == true) Icon(Lucide.TriangleAlert, null, Modifier.size(18.dp), tint = Sb.colors.danger)
-                Text(last?.text.orEmpty(), style = Sb.type.label)
-            }
-        }
-    }
-}
-
 /**
- * The frame of a page: title, back button, actions and the state of the connection. [title] uses the display font
- * only when [large]; a detail page uses a normal title.
+ * The frame of a page: the bar with the icon of the module, the title and the actions of the page. There is no back button: Android has its
+ * own gesture for that. Give [onBack] only when going back has to do something else than leaving the page, such as asking about unsaved
+ * changes. The icon goes to the start of the module, and from there to the dashboard.
  */
 @Composable
 fun SbScreen(
     title: String,
     modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = LocalBack.current,
-    large: Boolean = false,
+    onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     fab: (@Composable () -> Unit)? = null,
     bottom: (@Composable () -> Unit)? = null,
     maxWidth: Dp = 720.dp,
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
+    if (onBack != null) BackHandler(onBack = onBack)
+    val notices = LocalNotices.current
+    val isFin = Sb.isFin
+    SideEffect { notices.isFin = isFin }
     Column(modifier.fillMaxSize().background(Sb.colors.background)) {
+        ModuleBar(title, actions)
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            val room = if (fab != null) 96.dp else 24.dp
+            val system = if (bottom == null) WindowInsets.safeDrawing.bottomPadding() else 0.dp
+            Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) { content(PaddingValues(bottom = room + system)) }
+            if (fab != null) Box(Modifier.align(Alignment.BottomEnd).then(if (bottom == null) Modifier.navigationBarsPadding() else Modifier).padding(end = 16.dp, bottom = 20.dp)) { fab() }
+        }
+        bottom?.invoke()
+    }
+}
+
+/** The module of the page that is in front, from its route. [LocalModule] wins, for places without a route. */
+@Composable
+fun currentModule(): AppModule? {
+    val given = LocalModule.current
+    val route = (LocalLifecycleOwner.current as? NavBackStackEntry)?.destination?.route
+    return given ?: remember(route) { route?.let(Modules::forPath) }
+}
+
+val LocalModule = staticCompositionLocalOf<AppModule?> { null }
+
+@Composable
+fun ModuleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
+    val module = currentModule()
+    val navigate = LocalNavigate.current
+    val route = (LocalLifecycleOwner.current as? NavBackStackEntry)?.destination?.route
+    Column(Modifier.fillMaxWidth().background(Tw.zinc950)) {
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 60.dp).padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(start = if (module != null) 10.dp else 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onBack != null) SbIconButton(Lucide.ArrowLeft, t("app.back"), onBack) else Gap(12.dp)
+            if (module != null) {
+                val isHome = route?.substringBefore('?') == module.href
+                Box(
+                    Modifier.size(44.dp).tap(shape = CircleShape) { navigate(if (isHome) "/dashboard" else module.href) }
+                        .semantics { contentDescription = if (isHome) t("common.page.toDashboard") else module.title },
+                    contentAlignment = Alignment.Center,
+                ) { ModuleBadge(module, size = 32.dp) }
+                Gap(6.dp)
+            }
             Text(
-                title,
-                Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
-                style = if (large) Sb.type.display.copy(fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)) else Sb.type.heading.copy(fontSize = androidx.compose.ui.unit.TextUnit(18f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                title, Modifier.weight(1f).padding(end = 8.dp).semantics { heading() }, style = Sb.type.bar,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             SyncHint()
             actions()
         }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            val room = if (fab != null) 96.dp else 24.dp
-            val system = if (bottom == null) WindowInsets.safeDrawing.bottomPadding() else 0.dp
-            Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) { content(PaddingValues(bottom = room + system)) }
-            if (fab != null) Box(Modifier.align(Alignment.BottomEnd).then(if (bottom == null) Modifier.navigationBarsPadding() else Modifier).padding(20.dp)) { fab() }
-        }
-        bottom?.invoke()
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.1f)))
     }
 }
 

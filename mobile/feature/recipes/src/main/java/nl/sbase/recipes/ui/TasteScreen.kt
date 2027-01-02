@@ -46,7 +46,7 @@ fun TasteScreen(start: TasteTab, query: String = "", filter: String? = null) {
     val calm = Sb.reducedMotion
     SbScreen(
         t("Taste tracker"),
-        large = true,
+        
         maxWidth = 1040.dp,
         fab = {
             if (tab == TasteTab.Recipes) SbFab(Lucide.Plus, t("New Recipe"), { navigate("/recipes/new") })

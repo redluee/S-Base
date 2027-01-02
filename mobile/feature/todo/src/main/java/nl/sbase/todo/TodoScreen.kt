@@ -127,7 +127,7 @@ fun TodoScreen(openTask: Long? = null, add: Boolean = false, text: String = "") 
                 val blur = 14.dp.toPx() * morph.value.coerceIn(0f, 1f)
                 renderEffect = if (blur > 0.5f) BlurEffect(blur, blur) else null
             }.then(if (openId != null) Modifier.clearAndSetSemantics { } else Modifier),
-            large = true,
+            
             actions = {
                 Counter(data?.completedCount ?: 0) {
                     val inside = filter as? TodoFilter.In

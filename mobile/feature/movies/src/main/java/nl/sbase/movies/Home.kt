@@ -91,7 +91,7 @@ fun MoviesHome(start: String?) = MovTheme {
     val calm = Sb.reducedMotion
     val kept = rememberSaveableStateHolder()
     SbScreen(
-        t("movies.nav.${tab.key}"), large = true,
+        t("movies.nav.${tab.key}"),
         actions = { SbIconButton(Lucide.Search, t("movies.nav.search"), { navigate("/movies/search") }) },
         fab = { SbFab(Lucide.Plus, t("movies.logMovieLabel"), { navigate("/movies/search?log=1") }) },
         bottom = { MoviesNav(tab) { tab = it } },

@@ -66,7 +66,7 @@ fun ServersScreen() {
     Poll(10_000, MinecraftDocs.servers)
 
     SbScreen(
-        t("Lobby Control"), large = true,
+        t("Lobby Control"),
         actions = {
             if (full) OverflowMenu(
                 listOf(

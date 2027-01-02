@@ -97,7 +97,7 @@ fun DashboardScreen() {
     var helping by rememberSaveable { mutableStateOf(false) }
 
     SbScreen(
-        t("Minor Tracker"), large = true,
+        t("Minor Tracker"),
         actions = {
             SbIconButton(Lucide.Upload, t("Exporteer Portfolio"), { navigate("/minor/export") })
             SbIconButton(Lucide.Settings, t("Instellingen"), { navigate("/minor/settings") })

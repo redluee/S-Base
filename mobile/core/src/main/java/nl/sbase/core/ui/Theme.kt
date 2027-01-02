@@ -40,6 +40,8 @@ data class Palette(
     val sheet: Color,
     val inset: Color,
     val line: Color,
+    /** The edge of a field. */
+    val field: Color,
     val text: Color,
     val muted: Color,
     val subtle: Color,
@@ -60,8 +62,9 @@ val SignalPalette = Palette(
     surface = Color(0xFF171717),
     raised = Color(0xFF262626),
     sheet = Color(0xFF171717),
-    inset = Color(0x0FFFFFFF),
+    inset = Color(0x0BFFFFFF),
     line = Color(0x1AFFFFFF),
+    field = Color(0x26FFFFFF),
     text = Color(0xFFFAFAFA),
     muted = Color(0xFFA1A1AA),
     subtle = Color(0xFF8B8B95),
@@ -82,6 +85,7 @@ val FinPalette = Palette(
     sheet = Color(0xFF141A19),
     inset = Color(0xFF1B2221),
     line = Color(0xFF2C3634),
+    field = Color.Transparent,
     text = Color(0xFFE6EBEA),
     muted = Color(0xFF8A9491),
     subtle = Color(0xFFA3ADAA),
@@ -93,6 +97,60 @@ val FinPalette = Palette(
     cardRadius = 24.dp,
     controlRadius = 14.dp,
 )
+
+/** Colours of `finance.css` and `movies.css` that go with [FinPalette]. */
+object FinColors {
+    val strong = Color(0xFFF1F5F4)
+    val soft = Color(0xFFC9D1CF)
+    val seg = Color(0xFFB4BEBB)
+    val label = Color(0xFF9FB0AB)
+    val ring = Color(0xFF4A5552)
+    val accentDeep = Color(0xFF00B884)
+    val dangerRaised = Color(0xFF3A2826)
+    val dangerText = Color(0xFFF2D4CF)
+    val dangerInk = Color(0xFF2A0C07)
+    val hairline = Color(0x14E6EBEA)
+    val grid = Color(0x12E6EBEA)
+    val divider = Color(0x0FE6EBEA)
+    val dash = Color(0x29E6EBEA)
+    val cursor = Color(0x59E6EBEA)
+    val glass = Color(0xEB161C1B)
+    val tooltip = Color(0xF0141A19)
+}
+
+/** Tailwind colours as the web app uses them. `zinc500` is the lighter one of `globals.css`. */
+object Tw {
+    val zinc50 = Color(0xFFFAFAFA)
+    val zinc100 = Color(0xFFF4F4F5)
+    val zinc200 = Color(0xFFE4E4E7)
+    val zinc300 = Color(0xFFD4D4D8)
+    val zinc400 = Color(0xFF9F9FA9)
+    val zinc500 = Color(0xFF8A8A94)
+    val zinc600 = Color(0xFF52525C)
+    val zinc700 = Color(0xFF3F3F46)
+    val zinc800 = Color(0xFF27272A)
+    val zinc900 = Color(0xFF18181B)
+    val zinc950 = Color(0xFF09090B)
+    val red300 = Color(0xFFFFA2A2)
+    val red400 = Color(0xFFFF6467)
+    val red500 = Color(0xFFFB2C36)
+    val orange400 = Color(0xFFFF8904)
+    val amber200 = Color(0xFFFEE685)
+    val amber300 = Color(0xFFFFD230)
+    val amber400 = Color(0xFFFFB900)
+    val amber500 = Color(0xFFFE9A00)
+    val yellow400 = Color(0xFFFDC700)
+    val emerald300 = Color(0xFF5EE9B5)
+    val emerald400 = Color(0xFF00D492)
+    val emerald500 = Color(0xFF00BC7D)
+    val emerald950 = Color(0xFF002C22)
+    val sky300 = Color(0xFF74D4FF)
+    val sky400 = Color(0xFF00BCFF)
+    val blue400 = Color(0xFF51A2FF)
+    val purple300 = Color(0xFFDAB2FF)
+    val purple400 = Color(0xFFC27AFF)
+    val rose400 = Color(0xFFFF637E)
+}
 
 @OptIn(ExperimentalTextApi::class)
 private fun variable(resource: Int, vararg weights: Int) = FontFamily(
@@ -108,8 +166,9 @@ object Fonts {
     val mono = variable(R.font.jetbrains_mono, 400, 500, 700)
 }
 
+/** Sizes follow the web app: `fin-*` and `mov-*` for Finance, Cashflow and Filmavond, Tailwind's own for the rest. */
 @Immutable
-class Type(val body: FontFamily) {
+class Type(val body: FontFamily, private val fin: Boolean) {
     private val trim = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
     private fun style(size: Float, weight: Int, height: Float, family: FontFamily = body, spacing: Float = 0f) = TextStyle(
         fontFamily = family,
@@ -120,13 +179,23 @@ class Type(val body: FontFamily) {
         lineHeightStyle = trim,
     )
 
+    private fun sized(tailwind: Float, design: Float) = if (fin) design else tailwind
+
     /** The title of a page. Once per screen. */
-    val display = style(30f, 400, 1.12f, Fonts.display, -0.02f)
-    val heading = style(20f, 500, 1.25f)
-    val title = style(16f, 500, 1.3f)
-    val text = style(15f, 400, 1.45f)
-    val small = style(13f, 400, 1.4f)
-    val label = style(13f, 500, 1.35f, spacing = 0.01f)
+    val display = if (fin) style(34f, 700, 1.05f, Fonts.display, -0.03f) else style(28f, 400, 1.1f, Fonts.display, -0.02f)
+    /** The title in the bar at the top. */
+    val bar = if (fin) style(22f, 700, 1.15f, Fonts.display, -0.02f) else style(22f, 400, 1.15f, Fonts.display, -0.01f)
+    /** The title of a Finance sheet. */
+    val sheet = style(24f, 700, 1.1f, Fonts.display, -0.02f)
+    /** `text-xl font-semibold`, `text-fin-stat`. */
+    val heading = style(20f, 600, 1.3f)
+    /** `text-base font-medium`: card titles. */
+    val title = style(16f, 500, 1.375f)
+    /** `text-sm`, `text-fin-body`. */
+    val text = style(sized(14f, 15f), 400, if (fin) 1.5f else 1.43f)
+    /** `text-xs`, `text-fin-meta`. */
+    val small = style(sized(12f, 13f), 400, sized(1.333f, 1.4f))
+    val label = style(13f, 500, 1.35f, spacing = sized(0.01f, 0f))
     val tiny = style(11f, 500, 1.3f)
     /** Numbers: amounts, counters, timers. Digits keep their width. */
     val number = style(16f, 600, 1.2f, Fonts.display, -0.01f).copy(fontFeatureSettings = "tnum")
@@ -135,8 +204,8 @@ class Type(val body: FontFamily) {
     val mono = style(13f, 400, 1.45f, Fonts.mono)
 }
 
-private val SignalType = Type(Fonts.epilogue)
-private val FinType = Type(Fonts.inter)
+private val SignalType = Type(Fonts.epilogue, false)
+private val FinType = Type(Fonts.inter, true)
 
 private val LocalPalette = staticCompositionLocalOf { SignalPalette }
 private val LocalType = staticCompositionLocalOf { SignalType }
@@ -146,6 +215,9 @@ private val LocalCalm = staticCompositionLocalOf { false }
 object Sb {
     val colors: Palette @Composable @ReadOnlyComposable get() = LocalPalette.current
     val type: Type @Composable @ReadOnlyComposable get() = LocalType.current
+
+    /** Finance, Cashflow or Filmavond, which have shapes and motion of their own. */
+    val isFin: Boolean @Composable @ReadOnlyComposable get() = LocalPalette.current === FinPalette
 
     /** The user asked Android for less motion: replace movement by a fade or nothing. */
     val reducedMotion: Boolean @Composable @ReadOnlyComposable get() = LocalCalm.current

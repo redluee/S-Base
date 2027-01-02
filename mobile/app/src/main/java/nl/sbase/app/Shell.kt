@@ -211,7 +211,7 @@ fun ModuleList() {
     val core = LocalCore.current
     val navigate = LocalNavigate.current
     val credentials by core.session.credentials.collectAsStateWithLifecycle()
-    SbScreen("S-Base", onBack = null, large = true, actions = { SbIconButton(Lucide.Settings, t("shell.settings"), { navigate("/settings") }) }) { room ->
+    SbScreen("S-Base", actions = { SbIconButton(Lucide.Settings, t("shell.settings"), { navigate("/settings") }) }) { room ->
         LazyColumn(Modifier.padding(horizontal = 16.dp), contentPadding = room, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(Modules.openTo(credentials.account ?: return@LazyColumn), { it.id }) { module ->
                 SbCard(onClick = { navigate(module.href) }) {

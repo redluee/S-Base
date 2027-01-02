@@ -46,7 +46,7 @@ fun ListFrame(
     val doc by rememberDoc(ListsDocs.snapshot)
     val refresh = rememberActions()
     SbScreen(
-        list.name, onBack = onBack, large = true,
+        list.name, onBack = onBack,
         actions = {
             actions()
             OverflowMenu(

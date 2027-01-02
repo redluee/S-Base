@@ -104,7 +104,7 @@ fun ResumesScreen() {
         actions.submit(ResumeChanges.remove(resume))
     }
 
-    SbScreen(t("CV Builder"), large = true, fab = { SbFab(Lucide.Plus, t("Nieuw CV"), { creating = true }) }) { room ->
+    SbScreen(t("CV Builder"), fab = { SbFab(Lucide.Plus, t("Nieuw CV"), { creating = true }) }) { room ->
         PullRefresh(resumes.refreshing, {
             actions.refresh(ResumeDocs.resumes, ResumeDocs.profile, ResumeDocs.experiences, ResumeDocs.educations)
         }) {

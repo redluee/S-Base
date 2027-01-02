@@ -101,7 +101,7 @@ fun PulseScreen() {
     var adding by rememberSaveable { mutableStateOf(false) }
     Poll(5_000, PulseDocs.glance)
 
-    SbScreen("Pulse", large = true, fab = if (online) ({ SbFab(Lucide.UserPlus, t("Add user"), { adding = true }) }) else null) { room ->
+    SbScreen("Pulse", fab = if (online) ({ SbFab(Lucide.UserPlus, t("Add user"), { adding = true }) }) else null) { room ->
         PullRefresh(users.refreshing, {
             actions.refresh(PulseDocs.users, PulseDocs.glance, PulseDocs.stats, PulseDocs.shutdown, PulseDocs.update, PulseDocs.modules)
         }) {

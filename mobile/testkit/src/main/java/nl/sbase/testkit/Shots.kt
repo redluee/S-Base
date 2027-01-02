@@ -24,9 +24,11 @@ fun ComposeContentTestRule.show(core: Core, navigate: (String) -> Unit = {}, con
     Lang.load(core.context)
     kotlinx.coroutines.runBlocking { core.store.open(core.session.owner) }
     val notices = Notices()
+    // The package of the test is `nl.sbase.<module>`; in the app the route says which module it is.
+    val module = core.context.packageName.split('.').firstNotNullOfOrNull(nl.sbase.core.app.Modules::byId)
     setContent {
         CompositionLocalProvider(
-            LocalCore provides core, LocalNotices provides notices, LocalNavigate provides navigate, LocalBack provides {},
+            LocalCore provides core, nl.sbase.core.ui.LocalModule provides module, LocalNotices provides notices, LocalNavigate provides navigate, LocalBack provides {},
         ) {
             SbTheme {
                 Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {

@@ -56,5 +56,8 @@ object Modules {
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
+    /** The module that a route belongs to. */
+    fun forPath(path: String) = path.substringBefore('?').let { at -> all.firstOrNull { !it.external && (at == it.href || at.startsWith(it.href + "/")) } }
+
     fun openTo(account: Account) = all.filter { it.isOpenTo(account) }
 }

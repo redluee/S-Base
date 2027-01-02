@@ -1,8 +1,6 @@
 package nl.sbase.core.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -10,10 +8,12 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -26,9 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -70,24 +72,31 @@ fun SwipeRow(
         },
     ) {
         val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val reach = maxOf(width * THRESHOLD, with(LocalDensity.current) { 64.dp.toPx() })
         val place = remember { Animatable(0f) }
         var armed by remember { mutableStateOf(false) }
         val shown = if (place.value > 0) right else if (place.value < 0) left else null
+        val strength = (abs(place.value) / reach).coerceIn(0f, 1f)
         if (shown != null) {
-            val strength = (abs(place.value) / (width * THRESHOLD)).coerceIn(0f, 1f)
-            val grow by animateFloatAsState(if (armed) 1.2f else 0.9f, spring(0.5f, 700f), label = "swipeIcon")
             Box(
-                Modifier.matchParentSize().clip(RoundedCornerShape(radius)).background(shown.color.copy(alpha = 0.15f + 0.6f * strength)),
+                Modifier.matchParentSize().clip(RoundedCornerShape(radius)),
                 contentAlignment = if (place.value > 0) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
-                Icon(shown.icon, null, Modifier.padding(horizontal = 24.dp).size(22.dp).graphicsLayer { scaleX = grow; scaleY = grow }, tint = Color.White)
+                Box(
+                    Modifier.fillMaxHeight().width(with(LocalDensity.current) { abs(place.value).toDp() })
+                        .graphicsLayer { alpha = if (armed) 1f else 0.35f + 0.45f * strength }.background(shown.color).clipToBounds(),
+                    contentAlignment = if (place.value > 0) Alignment.CenterStart else Alignment.CenterEnd,
+                ) {
+                    val grow = if (armed) 1.15f else 0.6f + 0.4f * strength
+                    Icon(shown.icon, null, Modifier.padding(horizontal = 18.dp).requiredSize(20.dp).graphicsLayer { scaleX = grow; scaleY = grow }, tint = if (shown.color == Sb.colors.danger) Color.White else Tw.zinc950)
+                }
             }
         }
         Box(
             Modifier.fillMaxWidth().offset { IntOffset(place.value.roundToInt(), 0) }.draggable(
                 rememberDraggableState { delta ->
                     val next = (place.value + delta).coerceIn(if (left != null) -width else 0f, if (right != null) width else 0f)
-                    val past = abs(next) > width * THRESHOLD
+                    val past = abs(next) >= reach
                     if (past != armed) {
                         armed = past
                         haptics.threshold()
@@ -96,21 +105,30 @@ fun SwipeRow(
                 },
                 Orientation.Horizontal,
                 enabled = toRight != null || toLeft != null,
-                onDragStopped = { velocity ->
+                onDragStopped = {
                     val at = place.value
                     val action = if (at > 0) right else left
+                    val back = tween<Float>(if (calm) 0 else Motion.FILL * 2, easing = Motion.Spring)
                     if (armed && action != null) {
-                        if (action.leaves && !calm) place.animateTo(if (at > 0) width else -width, tween(160))
+                        if (action.leaves && !calm) place.animateTo(if (at > 0) width else -width, tween(Motion.SWIPE_OUT, easing = Motion.EaseOut))
                         action.run()
-                        if (!action.leaves) place.animateTo(0f, spring(0.8f, 500f), velocity) else place.snapTo(if (calm) 0f else place.value)
+                        if (!action.leaves) place.animateTo(0f, back) else place.snapTo(if (calm) 0f else place.value)
                     } else {
-                        place.animateTo(0f, spring(0.75f, 500f), velocity)
+                        place.animateTo(0f, back)
                     }
                     armed = false
                 },
             ),
-        ) { content() }
+        ) {
+            content()
+            if (shown != null) Box(
+                Modifier.matchParentSize().clip(RoundedCornerShape(radius))
+                    .background(shown.color.copy(alpha = if (armed) TINT else strength * TINT * 0.7f)),
+            )
+        }
     }
 }
 
+/** `components/motion/swipe-progress.ts`. */
 private const val THRESHOLD = 0.25f
+private const val TINT = 0.45f

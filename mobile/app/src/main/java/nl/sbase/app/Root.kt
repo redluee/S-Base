@@ -1,15 +1,10 @@
 package nl.sbase.app
 
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -47,13 +41,15 @@ import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.NoticeHost
+import nl.sbase.core.ui.LocalModuleOpening
+import nl.sbase.core.ui.ModuleOpening
+import nl.sbase.core.ui.ModuleOpeningHost
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Notices
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbTheme
 import nl.sbase.pulse.ui.ImpersonationBar
-
-private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
 
 @Composable
 fun Root(
@@ -65,15 +61,17 @@ fun Root(
     onSharedTaken: () -> Unit,
 ) {
     val notices = remember { Notices() }
+    val opening = remember { ModuleOpening() }
     val credentials by core.session.credentials.collectAsStateWithLifecycle()
     SbTheme {
-        CompositionLocalProvider(LocalCore provides core, LocalNotices provides notices) {
+        CompositionLocalProvider(LocalCore provides core, LocalNotices provides notices, LocalModuleOpening provides opening) {
             Box(Modifier.fillMaxSize().background(Sb.colors.background)) {
                 when {
                     lock.isLocked -> Locked(lock)
                     credentials.account == null -> LoginFlow(core) {}
                     else -> Pages(core, lock, notices, route, onRouteTaken, shared, onSharedTaken)
                 }
+                ModuleOpeningHost(opening)
                 NoticeHost(notices)
             }
         }
@@ -116,10 +114,11 @@ private fun Pages(
             if (imitating) ImpersonationBar(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp))
             NavHost(
                 controller, HOME, Modifier.weight(1f).then(if (imitating) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
-                enterTransition = { if (calm) fadeIn(tween(120)) else forwardIn() },
-                exitTransition = { if (calm) fadeOut(tween(120)) else forwardOut() },
-                popEnterTransition = { if (calm) fadeIn(tween(120)) else backIn() },
-                popExitTransition = { if (calm) fadeOut(tween(120)) else backOut() },
+                // The web app swaps pages at once; what moves is inside the page. A short fade keeps that calm on a phone.
+                enterTransition = { fadeIn(tween(if (calm) 0 else 150, easing = Motion.Out)) },
+                exitTransition = { fadeOut(tween(if (calm) 0 else 100, easing = Motion.Out)) },
+                popEnterTransition = { fadeIn(tween(if (calm) 0 else 150, easing = Motion.Out)) },
+                popExitTransition = { fadeOut(tween(if (calm) 0 else 150, easing = Motion.Out)) + if (calm) ExitTransition.None else scaleOut(tween(200, easing = Motion.Out), 0.96f) },
             ) {
                 composable("/settings") { SettingsScreen(lock) }
                 composable("/sync") { SyncScreen() }
@@ -160,8 +159,3 @@ private fun NavHostController.go(path: String, core: Core, context: android.cont
         else notices.error(t("shell.notNative"))
     }
 }
-
-private fun Scope.forwardIn(): EnterTransition = slideInHorizontally(tween(280)) { it / 6 } + fadeIn(tween(200))
-private fun Scope.forwardOut(): ExitTransition = fadeOut(tween(160)) + scaleOut(tween(280), 0.97f)
-private fun Scope.backIn(): EnterTransition = fadeIn(tween(200)) + scaleIn(tween(280), 0.97f)
-private fun Scope.backOut(): ExitTransition = slideOutHorizontally(tween(260)) { it / 6 } + fadeOut(tween(160))

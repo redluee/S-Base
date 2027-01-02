@@ -4,6 +4,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import com.composables.icons.lucide.ChevronDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,100 +68,6 @@ import nl.sbase.core.net.ApiException
 import nl.sbase.core.store.LocalFile
 import nl.sbase.core.text.t
 
-/**
- * A sheet from the bottom. Put it in the composition only while it is open. With [unsaved] a swipe or a tap outside
- * asks first. Call the `close` that the content gets to slide it away before [onClose] runs.
- */
-@Composable
-fun SbSheet(
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-    title: String? = null,
-    unsaved: Boolean = false,
-    scrolls: Boolean = true,
-    actions: @Composable () -> Unit = {},
-    content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    val dirty by rememberUpdatedState(unsaved)
-    var asking by remember { mutableStateOf(false) }
-    var leaving by remember { mutableStateOf(false) }
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true) { target ->
-        val allowed = target != androidx.compose.material3.SheetValue.Hidden || !dirty || leaving
-        if (!allowed) asking = true
-        allowed
-    }
-    val close: () -> Unit = {
-        if (!leaving) {
-            leaving = true
-            scope.launch { state.hide() }.invokeOnCompletion { onClose() }
-        }
-    }
-    ModalBottomSheet(
-        onDismissRequest = { if (dirty && !leaving) asking = true else onClose() },
-        sheetState = state,
-        modifier = modifier,
-        sheetMaxWidth = 640.dp,
-        containerColor = Sb.colors.sheet,
-        contentColor = Sb.colors.text,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        scrimColor = androidx.compose.ui.graphics.Color(0xB3000000),
-        dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(36.dp, 4.dp).background(Sb.colors.line, CircleShape)) },
-    ) {
-        if (title != null) {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f).semantics { heading() }, style = Sb.type.heading)
-                actions()
-                SbIconButton(Lucide.X, t("app.close"), { if (dirty) asking = true else close() })
-            }
-        }
-        Column(
-            Modifier.fillMaxWidth().imePadding().then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) { content(close) }
-    }
-    if (asking) {
-        SbDialog(
-            title = t("app.discardTitle"), text = t("app.discardText"), confirm = t("app.discard"), danger = true,
-            onDismiss = { asking = false },
-        ) {
-            asking = false
-            leaving = true
-            onClose()
-        }
-    }
-}
-
-@Composable
-fun SbDialog(
-    title: String,
-    confirm: String,
-    onDismiss: () -> Unit,
-    text: String? = null,
-    danger: Boolean = false,
-    content: (@Composable () -> Unit)? = null,
-    onConfirm: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Sb.colors.raised,
-        titleContentColor = Sb.colors.text,
-        textContentColor = Sb.colors.subtle,
-        title = { Text(title, style = Sb.type.heading) },
-        text = if (text == null && content == null) null else ({
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (text != null) Text(text, style = Sb.type.text)
-                content?.invoke()
-            }
-        }),
-        confirmButton = {
-            TextButton(onConfirm) { Text(confirm, style = Sb.type.title, color = if (danger) Sb.colors.danger else Sb.colors.accent) }
-        },
-        dismissButton = { TextButton(onDismiss) { Text(t("app.cancel"), style = Sb.type.title, color = Sb.colors.text) } },
-    )
-}
-
 /** `val confirm = rememberConfirm()`, then `confirm(title, text, button) { … }` before anything that cannot be undone. */
 @Stable
 class Confirm {
@@ -181,7 +91,7 @@ fun rememberConfirm(): Confirm {
     return confirm
 }
 
-data class MenuItem(val text: String, val icon: ImageVector? = null, val danger: Boolean = false, val enabled: Boolean = true, val onClick: () -> Unit)
+data class MenuItem(val text: String, val icon: ImageVector? = null, val danger: Boolean = false, val enabled: Boolean = true, val selected: Boolean = false, val onClick: () -> Unit)
 
 /** The ⋮ button with actions behind it. */
 @Composable
@@ -195,9 +105,13 @@ fun OverflowMenu(items: List<MenuItem>, label: String = t("app.more"), icon: Ima
 
 @Composable
 fun SbMenu(open: Boolean, onClose: () -> Unit, items: List<MenuItem>) {
-    DropdownMenu(open, onClose, containerColor = Sb.colors.raised, shape = RoundedCornerShape(16.dp)) {
+    val fin = Sb.isFin
+    DropdownMenu(
+        open, onClose, containerColor = if (fin) Sb.colors.raised else Tw.zinc900, shape = RoundedCornerShape(if (fin) 16.dp else 14.dp),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+    ) {
         for (item in items) {
-            val color = if (item.danger) Sb.colors.danger else Sb.colors.text
+            val color = if (item.danger) Sb.colors.danger else if (item.selected) Sb.colors.accent else Sb.colors.text
             DropdownMenuItem(
                 text = { Text(item.text, style = Sb.type.text, color = color) },
                 onClick = {
@@ -206,7 +120,8 @@ fun SbMenu(open: Boolean, onClose: () -> Unit, items: List<MenuItem>) {
                 },
                 leadingIcon = item.icon?.let { { Icon(it, null, Modifier.size(18.dp), tint = color) } },
                 enabled = item.enabled,
-                modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 200.dp),
+                modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (item.selected) Sb.colors.accent.copy(alpha = 0.2f) else Color.Transparent).heightIn(min = 44.dp).widthIn(min = 192.dp),
             )
         }
     }
@@ -260,10 +175,10 @@ fun <T> SelectField(value: T, options: List<Pair<T, String>>, onSelect: (T) -> U
     Box(modifier) {
         SbField(
             options.firstOrNull { it.first == value }?.second.orEmpty(), {}, label, readOnly = true, enabled = enabled,
-            trailing = { Icon(com.composables.icons.lucide.Lucide.EllipsisVertical, null, Modifier.size(18.dp), tint = Sb.colors.muted) },
+            trailing = { Icon(com.composables.icons.lucide.Lucide.ChevronDown, null, Modifier.size(18.dp), tint = Sb.colors.muted) },
         )
         Box(Modifier.matchParentSize().tap(enabled = enabled, label = label) { open = true })
-        SbMenu(open, { open = false }, options.map { (option, text) -> MenuItem(text) { onSelect(option) } })
+        SbMenu(open, { open = false }, options.map { (option, text) -> MenuItem(text, selected = option == value) { onSelect(option) } })
     }
 }
 

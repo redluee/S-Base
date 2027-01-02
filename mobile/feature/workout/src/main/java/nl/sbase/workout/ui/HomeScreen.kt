@@ -56,7 +56,7 @@ fun WorkoutHome(start: WorkoutTab) {
     var measuring by rememberSaveable { mutableStateOf(false) }
     val calm = Sb.reducedMotion
     SbScreen(
-        t("Workouts"), large = true, maxWidth = 1040.dp,
+        t("Workouts"), maxWidth = 1040.dp,
         fab = {
             when (tab) {
                 WorkoutTab.Workouts -> SbFab(Lucide.Zap, t("workout.app.quickStart"), { starter.start(null) })

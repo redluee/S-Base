@@ -170,7 +170,7 @@ private fun StepPage(recipe: FullRecipe, index: Int) {
     ) {
         used.forEachIndexed { at, ingredient ->
             if (at > 0) HairLine()
-            IngredientLine(ingredient, large = true)
+            IngredientLine(ingredient)
         }
     }
     if (timers.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

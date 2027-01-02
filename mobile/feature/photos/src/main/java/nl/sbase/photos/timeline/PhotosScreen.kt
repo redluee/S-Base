@@ -84,7 +84,7 @@ fun PhotosScreen(startZoom: String? = null, startMonth: String? = null, upload: 
     }
 
     SbScreen(
-        t("photos.title"), large = true,
+        t("photos.title"),
         actions = {
             SbIconButton(Lucide.Search, t("photos.search"), { navigate("/photos/search") })
             if (!months.data.isNullOrEmpty()) SbIconButton(Lucide.CalendarSearch, t("photos.jumpToMonth"), { jumping = true })

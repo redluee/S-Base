@@ -153,7 +153,7 @@ fun FinanceScreen(start: FinanceTab? = null, import: String? = null) {
         }
     }
 
-    SbScreen(t("finance.shell.title"), large = true, maxWidth = 1080.dp) { padding ->
+    SbScreen(t("finance.shell.title"), maxWidth = 1080.dp) { padding ->
         Box(Modifier.fillMaxSize()) {
             PullRefresh(pulling, ::refresh, Modifier.fillMaxSize()) {
                 Loaded(data, ::refresh, skeleton = { ListSkeleton(5, 96.dp) }) { value ->

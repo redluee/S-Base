@@ -24,6 +24,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -63,7 +66,7 @@ fun RollingNumber(text: String, modifier: Modifier = Modifier, style: TextStyle 
                     Modifier.clipToBounds(),
                     transitionSpec = {
                         val up = targetState > initialState
-                        (slideInVertically(tween(260)) { if (up) it else -it } togetherWith slideOutVertically(tween(260)) { if (up) -it else it })
+                        (slideInVertically(tween(Motion.ROLL, easing = Motion.EaseOut)) { if (up) it else -it } togetherWith slideOutVertically(tween(Motion.ROLL, easing = Motion.EaseOut)) { if (up) -it else it })
                             .using(SizeTransform(clip = true))
                     },
                     label = "digit",
@@ -137,27 +140,44 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier, color: Color = S
     }
 }
 
-/** A short burst of dust when [trigger] changes, for something that was finished. */
+private class Grain(val x: Float, val y: Float, val dx: Float, val dy: Float, val size: Float, val delay: Float, val length: Float)
+
+/** A burst of dust along the middle of the element when [trigger] changes, for something that was finished: `motion/dust-particles.ts`. */
 @Composable
 fun DustBurst(trigger: Int, color: Color, modifier: Modifier = Modifier) {
     if (Sb.reducedMotion) return
     val time = remember { Animatable(1f) }
-    val grains = remember(trigger) {
-        List(34) { Triple(Random.nextFloat(), Random.nextFloat() * 2 * PI.toFloat(), 0.3f + Random.nextFloat() * 0.7f) }
+    var width by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val grains = remember(trigger, width > 0f) {
+        val count = Math.round(width / 16).coerceIn(8, 22)
+        List(count) { index ->
+            val angle = -PI.toFloat() / 2 + (Random.nextFloat() - 0.5f) * PI.toFloat() * 1.4f
+            val distance = 10 + Random.nextFloat() * 26
+            Grain(
+                (index + Random.nextFloat()) / count, 0.5f + (Random.nextFloat() - 0.5f) * 0.4f, cos(angle) * distance, sin(angle) * distance + 6,
+                2f + Math.round(Random.nextFloat() * 2), Random.nextFloat() * 0.15f, 0.7f + Random.nextFloat() * 0.3f,
+            )
+        }
     }
     LaunchedEffect(trigger) {
         if (trigger == 0) return@LaunchedEffect
         time.snapTo(0f)
-        time.animateTo(1f, tween(620, easing = LinearEasing))
+        time.animateTo(1.15f, tween((Motion.DUST * 1.15f).toInt(), easing = LinearEasing))
     }
-    Canvas(modifier) {
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    Canvas(modifier.onSizeChanged { width = it.width / density }) {
         val now = time.value
-        if (now >= 1f) return@Canvas
-        val eased = 1 - (1 - now) * (1 - now)
-        for ((x, angle, force) in grains) {
-            val reach = 44.dp.toPx() * force * eased
-            val at = Offset(size.width * x + cos(angle) * reach, size.height / 2 + sin(angle) * reach + 14.dp.toPx() * now * now)
-            drawCircle(color.copy(alpha = (1 - now) * 0.9f), 2.2.dp.toPx() * force, at)
+        if (trigger == 0 || now >= 1.15f) return@Canvas
+        for (grain in grains) {
+            val at = Motion.EaseOut.transform(((now - grain.delay) / grain.length).coerceIn(0f, 1f))
+            if (at <= 0f || at >= 1f) continue
+            val late = at > 0.5f
+            val part = if (late) (at - 0.5f) / 0.5f else at / 0.5f
+            val reach = if (late) 0.7f + 0.3f * part else 0.7f * part
+            val scale = if (late) 0.9f - 0.5f * part else 1 - 0.1f * part
+            val alpha = if (late) 0.8f * (1 - part) else 1 - 0.2f * part
+            val place = Offset(size.width * grain.x + grain.dx.dp.toPx() * reach, size.height * grain.y + grain.dy.dp.toPx() * reach)
+            drawCircle(color.copy(alpha = alpha), grain.size.dp.toPx() / 2 * scale, place)
         }
     }
 }

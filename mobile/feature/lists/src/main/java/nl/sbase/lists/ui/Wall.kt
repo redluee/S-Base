@@ -88,7 +88,7 @@ fun ListsWall(grid: LazyStaggeredGridState, grows: @Composable (String) -> Modif
         }
     }
     SbScreen(
-        t("lists.title"), large = true, maxWidth = 1100.dp,
+        t("lists.title"), maxWidth = 1100.dp,
         actions = { if (lists.isNotEmpty()) SbIconButton(Lucide.Search, t("lists.search.title"), { here.ui.searching = true }) },
         fab = if (lists.isEmpty()) null else ({ SbFab(Lucide.Plus, t("lists.new"), { here.ui.create() }) }),
     ) { padding ->

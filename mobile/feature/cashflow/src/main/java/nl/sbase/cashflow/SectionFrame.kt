@@ -45,7 +45,7 @@ fun <T : Any> SectionScreen(
 ) {
     val does = rememberActions()
     val refresh = { does.refresh(*docs.toTypedArray()) }
-    SbScreen(title, large = true, actions = actions, fab = addLabel?.let { label -> { SbFab(Lucide.Plus, label, onAdd) } }, bottom = bar) { padding ->
+    SbScreen(title, actions = actions, fab = addLabel?.let { label -> { SbFab(Lucide.Plus, label, onAdd) } }, bottom = bar) { padding ->
         PullRefresh(state.refreshing, refresh) {
             Loaded(state, refresh) { data ->
                 LazyColumn(
