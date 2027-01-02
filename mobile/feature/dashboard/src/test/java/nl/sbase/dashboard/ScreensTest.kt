@@ -32,6 +32,7 @@ import nl.sbase.workout.Sport
 import nl.sbase.workout.SportDay
 import nl.sbase.workout.TemplateItem
 import nl.sbase.workout.weekStart
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -188,7 +189,7 @@ class ScreensTest {
 
     @Test fun search() {
         open(full())
-        compose.onNodeWithText("Waar wil je naartoe?").performClick()
+        compose.onNodeWithContentDescription("Zoeken en openen").performClick()
         compose.waitForIdle()
         compose.sheetShot("search")
         compose.onNodeWithContentDescription("Waar wil je naartoe?").performTextInput("nieuw")
@@ -200,10 +201,15 @@ class ScreensTest {
 
     @Test fun cover() {
         open(full())
-        compose.onNodeWithContentDescription("Startpagina aanpassen").performClick()
-        compose.onNodeWithText("Omslag aanpassen").performClick()
+        compose.onNodeWithContentDescription("Omslag aanpassen").performClick()
         compose.waitForIdle()
         compose.sheetShot("cover")
+        compose.onNodeWithContentDescription("Vervaging").performSemanticsAction(SemanticsActions.SetProgress) { it(12f) }
+        compose.onNodeWithText("12px").assertExists()
+        compose.onNodeWithText("Geen").performClick()
+        compose.onNodeWithText("Vervaging").assertDoesNotExist()
+        compose.onNodeWithText("Herstel standaard").performClick()
+        compose.onNodeWithText("0px").assertExists()
     }
 
     @Test fun `a hold on a tile starts arranging, and sizes are saved`() {
@@ -241,8 +247,59 @@ class ScreensTest {
         open(core)
         compose.onNodeWithContentDescription("Planten water geven afvinken").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(5_000) { core.store.pending.value.any { it.change.kind == "task.complete" } }
-        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Planten water geven") == 0 }
+        // It stays in sight, so it can be taken back.
+        compose.onNodeWithContentDescription("Planten water geven weer openzetten").assertExists()
         compose.shot("completed")
+        compose.onNodeWithContentDescription("Planten water geven weer openzetten").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Planten water geven afvinken").assertExists()
+        assertEquals(tasks.size, runBlocking { core.store.peek(TodoDocs.snapshot) }!!.tasks.size)
+    }
+
+    @Test fun `the account menu opens settings`() {
+        open(full())
+        compose.onNodeWithContentDescription("Accountmenu van tester").performClick()
+        compose.waitForIdle()
+        compose.sheetShot("account")
+        compose.onNodeWithText("Instellingen").performClick()
+        assertEquals(listOf("/settings"), visited)
+    }
+
+    @Test fun `the account menu names the administrator behind it`() {
+        open(core(Account(1, "tester", modules = everything, isImpersonated = true, impersonatedBy = "beheer")) { it.put(DashboardDocs.glances, glances) })
+        compose.onNodeWithContentDescription("Accountmenu van tester").performClick()
+        compose.onNodeWithText("door beheer").assertExists()
+        compose.sheetShot("account-impersonated")
+    }
+
+    @Test fun `a tile opens its module`() {
+        open(full())
+        compose.onNodeWithText("Lijstjes").performScrollTo().performClick()
+        assertEquals(listOf("/lists"), visited)
+    }
+
+    @Test fun `money can be hidden`() {
+        val core = full()
+        open(core)
+        compose.onNodeWithContentDescription("Weergave van Finance").performClick()
+        compose.waitForIdle()
+        compose.sheetShot("visibility")
+        compose.onNodeWithText("Alleen de grafiek").performClick()
+        compose.waitUntil(5_000) { core.store.pending.value.any { "chartOnly\":[\"finance" in it.change.body.toString() } }
+    }
+
+    @Test fun `the tiles come in one after another`() {
+        compose.mainClock.autoAdvance = false
+        compose.show(full(), { visited += it }) { DashboardScreen() }
+        for (step in 1..60) {
+            compose.mainClock.advanceTimeByFrame()
+            Thread.sleep(10)
+            if (compose.onAllNodesWithTextCount("Finance") > 0) break
+        }
+        for (frame in 1..5) {
+            compose.mainClock.advanceTimeBy(160)
+            compose.onRoot().captureRoboImage("build/screenshots/entrance-$frame.png")
+        }
     }
 
     @Test fun `one tap logs the last sport for today`() {

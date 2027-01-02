@@ -1,9 +1,10 @@
 package nl.sbase.dashboard.ui
 
+import android.graphics.BlurMaskFilter
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -23,9 +24,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -36,6 +43,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
@@ -45,15 +53,23 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nl.sbase.core.ui.Haptics
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.dashboard.PlacedTile
+import nl.sbase.dashboard.move
 import nl.sbase.dashboard.placeTiles
 
-internal val GAP = 12.dp
-private val ROW = 168.dp
-private val COMPACT_ROW = 64.dp
+private val COMPACT_ROW = 60.dp
+
+internal fun gap(columns: Int) = if (columns == 4) 16.dp else 12.dp
+
+private fun row(columns: Int) = if (columns == 4) 176.dp else 152.dp
+
+/** How tiles make room, land and change size. */
+private const val GLIDE = 420
 
 /** A hold in edit mode picks a tile up; short enough to feel direct, long enough to scroll past. */
 private const val GRAB_MS = 130L
@@ -66,12 +82,12 @@ internal fun rememberGridPlan(tiles: List<PlacedTile>, columns: Int, width: Dp):
     return remember(tiles, columns, width, density) {
         with(density) {
             val text = fontScale.coerceIn(1f, 1.6f)
-            val gap = GAP.toPx()
+            val gap = gap(columns).toPx()
             val unit = (width.toPx() - gap * (columns - 1)) / columns
             val cells = placeTiles(tiles, columns)
             val compact = tiles.filter { it.isCompact }.map { it.id }.toSet()
             val rows = cells.filterKeys { it !in compact }.values.maxOfOrNull { it.row + it.rows } ?: 0
-            val row = ROW.toPx() * text
+            val row = row(columns).toPx() * text
             val compactRow = COMPACT_ROW.toPx() * text
             val open = rows * (row + gap)
             val rects = cells.mapValues { (id, cell) ->
@@ -130,7 +146,7 @@ internal class TileDrag(private val scope: CoroutineScope) {
             val dragged = id ?: return@launch
             val rect = plan().rects[dragged]
             if (rect != null) {
-                Animatable(place(rect) - rect.topLeft, Offset.VectorConverter).animateTo(Offset.Zero, spring(0.8f, 380f)) {
+                Animatable(place(rect) - rect.topLeft, Offset.VectorConverter).animateTo(Offset.Zero, tween(GLIDE, easing = Motion.EaseOut)) {
                     grab = Offset.Zero
                     pointer = rect.topLeft + value
                 }
@@ -177,7 +193,9 @@ internal fun TileGrid(
                 // Buttons on a tile keep their own touches in edit mode; before that a hold anywhere picks the tile up.
                 val down = awaitFirstDown(requireUnconsumed = isEditing)
                 val id = shownPlan.rects.entries.firstOrNull { it.value.contains(down.position) }?.key ?: return@awaitEachGesture
-                if (!holds(down, if (isEditing) GRAB_MS else viewConfiguration.longPressTimeoutMillis)) return@awaitEachGesture
+                val onGrip = isEditing && gripOf(shownTiles.first { it.id == id }, shownPlan.rects.getValue(id)).contains(down.position)
+                if (onGrip) down.consume()
+                else if (!holds(down, if (isEditing) GRAB_MS else viewConfiguration.longPressTimeoutMillis)) return@awaitEachGesture
                 if (!isEditing) edit()
                 haptics.lift()
                 drag.start(id, down.position)
@@ -198,6 +216,13 @@ internal fun TileGrid(
     ) {
         for (placed in tiles) key(placed.id) { TileFrame(placed, plan, drag) { tile(placed, drag.id == placed.id) } }
     }
+}
+
+private fun Density.gripOf(tile: PlacedTile, rect: Rect): Rect {
+    val inset = gripInset(tile.size).toPx()
+    val side = GRIP.toPx()
+    val top = if (tile.isCompact) rect.center.y - side / 2 else rect.top + inset
+    return Rect(Offset(rect.left + inset, top), Size(side, side))
 }
 
 /** False when the finger goes up, moves on or is taken over by the page before [time] is over. */
@@ -263,8 +288,9 @@ private fun TileFrame(placed: PlacedTile, plan: GridPlan, drag: TileDrag, conten
     val calm = Sb.reducedMotion
     val rect = remember { Animatable(target, Rect.VectorConverter) }
     val dragged = drag.id == placed.id
-    LaunchedEffect(target) { if (calm) rect.snapTo(target) else rect.animateTo(target, spring(0.82f, Spring.StiffnessMediumLow)) }
-    val lift = androidx.compose.animation.core.animateFloatAsState(if (dragged && drag.held) 1.035f else 1f, spring(0.6f, 500f), label = "lift")
+    LaunchedEffect(target) { if (calm) rect.snapTo(target) else rect.animateTo(target, tween(GLIDE, easing = Motion.EaseOut)) }
+    // Picked up at once; it only settles slowly.
+    val lift = animateFloatAsState(if (dragged && drag.held) 1f else 0f, if (dragged && drag.held) snap() else tween(GLIDE, easing = Motion.EaseOut), label = "lift")
     Box(
         Modifier
             .zIndex(if (dragged) 1f else 0f)
@@ -275,8 +301,18 @@ private fun TileFrame(placed: PlacedTile, plan: GridPlan, drag: TileDrag, conten
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             }
             .graphicsLayer {
-                scaleX = lift.value
-                scaleY = lift.value
-            },
+                scaleX = 1 + 0.03f * lift.value
+                scaleY = 1 + 0.03f * lift.value
+            }
+            .drawBehind { if (lift.value > 0) shadow(lift.value) },
     ) { content() }
+}
+
+/** `0 24px 48px` of black at 60%, which the elevation of Android cannot make. */
+private fun DrawScope.shadow(strength: Float) = drawIntoCanvas {
+    val paint = android.graphics.Paint().apply {
+        color = android.graphics.Color.argb((153 * strength).toInt(), 0, 0, 0)
+        maskFilter = BlurMaskFilter(24.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+    }
+    it.nativeCanvas.drawRoundRect(0f, 24.dp.toPx(), size.width, size.height + 24.dp.toPx(), 40.dp.toPx(), 40.dp.toPx(), paint)
 }

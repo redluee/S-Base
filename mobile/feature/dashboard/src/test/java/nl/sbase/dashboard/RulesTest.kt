@@ -112,4 +112,14 @@ class RulesTest {
         assertEquals(listOf(2L, 1L) to 1L, before.sports.map { it.sportId } to before.lastSportId)
         assertNull(reduceWorkout(start, WorkoutChanges.logSport(2, "Fietsen", today.minusDays(40))).sports.firstOrNull { it.sportId == 2L })
     }
+
+    @Test fun `a completed task keeps its place until the next look`() {
+        fun line(id: Long) = TodoLine(TodoTask(id, "Taak $id"), null)
+        val before = listOf(line(1), line(2), line(3), line(4))
+        val touched = mapOf(2L to TouchedLine(before[1], 1, true), 4L to TouchedLine(before[3], 3, true))
+        assertEquals(before, withTouched(before, emptyMap()))
+        assertEquals(listOf(1L, 2L, 3L, 4L), withTouched(listOf(line(1), line(3)), touched).map { it.task.id })
+        assertEquals(listOf(5L, 2L, 4L), withTouched(listOf(line(5)), touched).map { it.task.id })
+        assertEquals(listOf(1L, 2L, 3L, 4L), withTouched(before, touched).map { it.task.id })
+    }
 }

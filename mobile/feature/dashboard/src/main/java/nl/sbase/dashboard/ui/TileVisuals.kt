@@ -1,16 +1,27 @@
 package nl.sbase.dashboard.ui
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -21,44 +32,54 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.composables.icons.lucide.Clapperboard
 import com.composables.icons.lucide.Lucide
-import nl.sbase.core.ui.ProgressBar
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbImage
+import nl.sbase.core.ui.Tw
 import nl.sbase.dashboard.Poster
 
-/** One line in the module colour with its last point marked; the text of the tile gives the numbers. */
+/** How far a part of a chart is, [delay] ms after its tile came in. */
+private fun TileEntrance?.at(delay: Int, length: Int, easing: Easing) = if (this == null) 1f else arrival.at(this.delay + delay, length, easing)
+
+/** One line in the module colour that is drawn from left to right, with its last point marked. */
 @Composable
 internal fun TrendLine(points: List<Long>, label: String, color: Color, modifier: Modifier = Modifier) {
-    val ring = Sb.colors.surface
-    Canvas(modifier.fillMaxSize().semantics { contentDescription = label }) {
-        if (points.size < 2) return@Canvas
+    val ground = Sb.colors.surface
+    val entrance = LocalTileEntrance.current
+    Spacer(modifier.fillMaxSize().semantics { contentDescription = label }.drawWithCache {
+        if (points.size < 2) return@drawWithCache onDrawBehind { }
         val low = points.min()
         val range = (points.max() - low).toFloat()
-        val dot = 4.5.dp.toPx()
-        val width = size.width - dot - 2.dp.toPx()
-        val (upper, lower) = dot + 2.dp.toPx() to size.height * 0.84f
+        val width = size.width - 6.dp.toPx()
+        val unit = size.height / 100
         val at = points.mapIndexed { index, value ->
-            Offset(width * index / (points.size - 1), if (range == 0f) size.height / 2 else upper + (1 - (value - low) / range) * (lower - upper))
+            Offset(width * index / (points.size - 1), (if (range == 0f) 50f else 8 + (1 - (value - low) / range) * 76) * unit)
         }
         val line = Path().apply {
             moveTo(at[0].x, at[0].y)
@@ -70,28 +91,48 @@ internal fun TrendLine(points: List<Long>, label: String, color: Color, modifier
             lineTo(0f, size.height)
             close()
         }
-        drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), Color.Transparent)))
-        drawPath(line, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawCircle(ring, dot + 2.dp.toPx(), at.last())
-        drawCircle(color, dot, at.last())
-    }
+        val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0f)))
+        val stroke = Stroke(2.dp.toPx(), join = StrokeJoin.Round)
+        onDrawBehind {
+            val fade = entrance.at(650, 400, Motion.Out)
+            drawPath(area, fill, fade)
+            clipRect(-stroke.width, -stroke.width, width * entrance.at(200, 800, Motion.Draw), size.height + stroke.width) { drawPath(line, color, style = stroke) }
+            val end = Offset(size.width - 5.dp.toPx(), at.last().y)
+            drawCircle(ground, 7.dp.toPx(), end, fade)
+            drawCircle(color, 5.dp.toPx(), end, fade)
+        }
+    })
 }
 
-/** Bars per period, the current one in full colour. Empty periods keep a stub so the rhythm stays readable. */
+/** Bars per period that grow one after another, the current one in full colour. Empty periods keep a stub so the rhythm stays readable. */
 @Composable
 internal fun Bars(values: List<Double>, label: String, color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.fillMaxSize().semantics { contentDescription = label }) {
-        if (values.isEmpty()) return@Canvas
-        val highest = maxOf(1.0, values.max())
+    val entrance = LocalTileEntrance.current
+    Spacer(modifier.fillMaxSize().semantics { contentDescription = label }.drawWithCache {
+        val highest = maxOf(1.0, values.maxOrNull() ?: 0.0)
         val gap = 4.dp.toPx()
         val width = (size.width - gap * (values.size - 1)) / values.size
-        val round = minOf(4.dp.toPx(), width / 2)
-        values.forEachIndexed { index, value ->
-            val height = maxOf(4.dp.toPx(), (value / highest * size.height).toFloat())
-            val fill = if (value <= 0) Color.White.copy(alpha = 0.1f) else if (index == values.lastIndex) color else color.copy(alpha = 0.45f)
-            drawRoundRect(fill, Offset(index * (width + gap), size.height - height), Size(width, height), CornerRadius(round))
+        val round = CornerRadius(minOf(4.dp.toPx(), width / 2))
+        val bars = values.mapIndexed { index, value ->
+            val left = index * (width + gap)
+            val top = size.height - maxOf(4.dp.toPx(), (value / highest * size.height).toFloat())
+            Path().apply { addRoundRect(RoundRect(left, top, left + width, size.height, round, round, CornerRadius.Zero, CornerRadius.Zero)) }
         }
-    }
+        onDrawBehind {
+            bars.forEachIndexed { index, bar ->
+                val fill = if (values[index] <= 0) Color.White.copy(alpha = 0.1f) else if (index == values.lastIndex) color else color.copy(alpha = 0.45f)
+                scale(1f, entrance.at(200 + 25 * index, 600, Motion.Expo), Offset(0f, size.height)) { drawPath(bar, fill) }
+            }
+        }
+    })
+}
+
+@Composable
+internal fun Ring(progress: Float, side: Dp, label: String, color: Color) = Canvas(Modifier.size(side).semantics { contentDescription = label }) {
+    val unit = size.width / 44
+    val stroke = Stroke(5 * unit, cap = StrokeCap.Round)
+    drawCircle(Color.White.copy(alpha = 0.1f), 18 * unit, style = Stroke(5 * unit))
+    if (progress > 0) drawArc(color, -90f, 360 * progress.coerceAtMost(1f), false, Offset(4 * unit, 4 * unit), Size(36 * unit, 36 * unit), style = stroke)
 }
 
 @Composable
@@ -99,38 +140,41 @@ internal fun Meter(label: String, percent: Int, color: Color) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
             Text(label, Modifier.weight(1f), style = Sb.type.small, color = Sb.colors.muted)
-            Text("$percent%", style = Sb.type.label)
+            Text("$percent%", style = Sb.type.small.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"), color = Sb.colors.text)
         }
-        ProgressBar(percent / 100f, Modifier.fillMaxWidth().height(6.dp), if (percent >= 90) Sb.colors.danger else color)
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(percent.coerceIn(0, 100) / 100f).background(if (percent >= 90) Sb.colors.danger else color, CircleShape))
+        }
     }
 }
 
-/** The posters of the watchlist as a hand of cards; the newest lies on top. */
+/** The posters of the watchlist as a hand of cards; the newest lies on top. Never higher than there is room for. */
 @Composable
-internal fun PosterFan(posters: List<Poster>, limit: Int, color: Color, modifier: Modifier = Modifier) {
+internal fun PosterFan(posters: List<Poster>, limit: Int, height: Dp, color: Color) {
     val shown = posters.take(limit)
-    BoxWithConstraints(modifier.fillMaxSize().clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        // The whole fan fits: as high as there is room for, but never wider than the tile.
-        val height = minOf(maxHeight * 0.92f, maxWidth * 0.8f / (1f + (shown.size - 1) * 0.42f) * 1.5f)
+    BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        val high = minOf(height, maxHeight)
         shown.forEachIndexed { index, poster ->
-            val offset = index - (shown.size - 1) / 2f
+            val step = index - (shown.size - 1) / 2f
+            val shape = RoundedCornerShape(10.dp)
             Box(
-                Modifier.zIndex((shown.size - index).toFloat()).size(height / 1.5f, height)
+                Modifier.zIndex((shown.size - index).toFloat()).requiredSize(high / 1.5f, high)
                     .graphicsLayer {
-                        rotationZ = offset * 5f
-                        translationX = offset * size.width * 0.42f
-                        translationY = offset * offset * 1.5.dp.toPx()
-                        transformOrigin = TransformOrigin(0.5f, 1f)
+                        translationX = step * 24.dp.toPx()
+                        rotationZ = step * 5f
                     }
-                    .clip(RoundedCornerShape(8.dp)).background(Color.Black).padding(1.dp)
-                    .clip(RoundedCornerShape(7.dp)).background(Sb.colors.raised),
+                    .clip(shape).background(Sb.colors.raised),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(Modifier.padding(6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-                    Icon(Lucide.Clapperboard, null, Modifier.size(15.dp), tint = color)
-                    Text(poster.title, style = Sb.type.tiny, color = Sb.colors.muted, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    Icon(Lucide.Clapperboard, null, Modifier.size(16.dp), tint = color)
+                    Text(
+                        poster.title, style = Sb.type.tiny.copy(fontSize = 10.sp, lineHeight = 12.5.sp, fontWeight = FontWeight.Normal), color = Sb.colors.muted, maxLines = 3,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    )
                 }
                 poster.posterPath?.let { SbImage(TMDB_IMAGES + it, null, Modifier.fillMaxSize()) }
+                Box(Modifier.fillMaxSize().border(1.dp, Color.Black.copy(alpha = 0.6f), shape))
             }
         }
     }
@@ -141,21 +185,19 @@ private const val TMDB_IMAGES = "https://image.tmdb.org/t/p/w342"
 /** A sheet of paper that sticks out of the tile. */
 @Composable
 internal fun PagePeek(color: Color, modifier: Modifier = Modifier) {
-    val dark = Color(0xFFA1A1AA)
-    val light = Color(0xFFD4D4D8)
     Row(
-        modifier.size(92.dp, 132.dp).graphicsLayer { rotationZ = 5f }.clip(RoundedCornerShape(8.dp)).background(Color(0xFFF4F4F5)).padding(11.dp),
+        modifier.requiredSize(96.dp, 144.dp).graphicsLayer { rotationZ = -7f }.clip(RoundedCornerShape(10.dp)).background(Tw.zinc100).padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
             Box(Modifier.size(20.dp).background(color, CircleShape))
-            PaperLine(1f, dark)
-            for (share in listOf(1f, 0.8f, 1f, 0.6f)) PaperLine(share, light)
+            Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).background(Tw.zinc400, CircleShape))
+            for (share in listOf(1f, 0.8f, 1f, 0.6f)) PaperLine(share, Tw.zinc300)
         }
         Column(Modifier.width(20.dp).padding(top = 4.dp), Arrangement.spacedBy(6.dp)) {
             PaperLine(1f, color)
-            PaperLine(1f, light)
-            PaperLine(0.66f, light)
+            PaperLine(1f, Tw.zinc300)
+            PaperLine(0.66f, Tw.zinc300)
         }
     }
 }
@@ -163,6 +205,21 @@ internal fun PagePeek(color: Color, modifier: Modifier = Modifier) {
 @Composable
 private fun PaperLine(share: Float, color: Color) = Box(Modifier.fillMaxWidth(share).height(4.dp).background(color, CircleShape))
 
+/** A dot that sends out waves as long as something is on. */
 @Composable
-internal fun StatusDot(online: Boolean, color: Color) =
-    Box(Modifier.size(8.dp).background(if (online) color else Color.White.copy(alpha = 0.25f), CircleShape))
+internal fun StatusDot(online: Boolean, color: Color) = Box(Modifier.size(8.dp)) {
+    if (online && !Sb.reducedMotion) {
+        val wave = rememberInfiniteTransition(label = "online").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(1_000, easing = LinearEasing)), label = "wave",
+        )
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            val at = PING.transform((wave.value / 0.75f).coerceAtMost(1f))
+            scaleX = 1 + at
+            scaleY = 1 + at
+            alpha = 1 - at
+        }.background(color.copy(alpha = 0.6f), CircleShape))
+    }
+    Box(Modifier.fillMaxSize().background(if (online) color else Color.White.copy(alpha = 0.25f), CircleShape))
+}
+
+private val PING = CubicBezierEasing(0f, 0f, 0.2f, 1f)

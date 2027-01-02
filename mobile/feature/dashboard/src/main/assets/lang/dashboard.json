@@ -1,13 +1,9 @@
 {
  "dashboard.app.settings": "Instellingen",
  "dashboard.app.sync": "Synchronisatie",
- "dashboard.app.menu": "Startpagina aanpassen",
  "dashboard.app.lastKnown": "stand van {time}",
  "dashboard.app.moveBack": "Naar voren verplaatsen",
  "dashboard.app.moveOn": "Naar achteren verplaatsen",
- "dashboard.app.smaller": "Kleiner maken",
- "dashboard.app.larger": "Groter maken",
- "dashboard.app.hint": "Sleep een tegel of maak hem groter of kleiner.",
  "dashboard.app.coverOwn": "Eigen foto",
  "dashboard.app.coverOnly": "De omslag geldt alleen voor deze telefoon."
 }

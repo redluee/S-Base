@@ -136,3 +136,15 @@ fun filterCommands(commands: List<Command>, query: String): List<Command> {
 }
 
 fun openModules(permissions: List<String>) = Modules.all.filter { module -> module.permissions.any { it in permissions } }
+
+/** A task that was completed or opened again on the start page, and the place it had then. */
+@Immutable
+data class TouchedLine(val line: TodoLine, val index: Int, val done: Boolean)
+
+/** The tasks with the touched ones still at their place, although completing them took them off the list. */
+fun withTouched(lines: List<TodoLine>, touched: Map<Long, TouchedLine>): List<TodoLine> {
+    if (touched.isEmpty()) return lines
+    val result = lines.filterTo(mutableListOf()) { it.task.id !in touched }
+    for (kept in touched.values.sortedBy { it.index }) result.add(kept.index.coerceIn(0, result.size), kept.line)
+    return result
+}
