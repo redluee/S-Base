@@ -97,7 +97,7 @@ class Sample(private val today: LocalDate = LocalDate.of(2027, 1, 1), months: Lo
     }
 
     /** Answers every document the module asks for. */
-    fun serve(server: FakeServer) {
+    fun serve(server: FakeServer, data: FinanceData = this.data) {
         fun <T : Any> Doc<T>.text(value: T) = AppJson.encodeToString(serializer, value)
         val pages = rows.chunked(PAGE_SIZE)
         server.answer = { request: RecordedRequest ->

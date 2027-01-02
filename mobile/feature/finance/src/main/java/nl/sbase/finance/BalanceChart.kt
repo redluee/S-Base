@@ -1,9 +1,7 @@
 package nl.sbase.finance
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -14,12 +12,15 @@ import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellati
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -39,8 +40,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -59,8 +62,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
+import kotlin.Unit
 import kotlin.math.roundToInt
+import kotlinx.coroutines.withTimeoutOrNull
 import nl.sbase.core.text.t
+import nl.sbase.core.ui.FinColors
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.rememberHaptics
 
@@ -71,9 +78,8 @@ internal class Scrub {
     var isActive by mutableStateOf(false)
 }
 
-private val GUTTER = 54.dp
-private val CARD = 196.dp
-private val EaseOutBack = Easing { part -> 1 + 2.15f * (part - 1) * (part - 1) * (part - 1) + 1.15f * (part - 1) * (part - 1) }
+private val GUTTER = 60.dp
+private val CARD = 180.dp
 
 /**
  * The balance per day. Dragging sideways, or holding for a moment, moves a line over it with the day, the balance and
@@ -88,6 +94,7 @@ internal fun BalanceChart(
     modifier: Modifier = Modifier,
     scrub: Scrub = remember { Scrub() },
     label: String = t("finance.chart.label"),
+    onCard: Boolean = false,
     rowsOn: ((LocalDate) -> List<Transaction>)? = null,
 ) {
     val scale = remember(values) { scaleOf(values) }
@@ -100,7 +107,7 @@ internal fun BalanceChart(
         if (to !== target) from = mixed(from, to, progress.value)
         to = target
         progress.snapTo(if (calm) 1f else 0f)
-        progress.animateTo(1f, tween(780, easing = EaseOutBack))
+        progress.animateTo(1f, tween(TWEEN_MS, easing = EaseBack))
     }
     val haptics = rememberHaptics()
     val days by rememberUpdatedState(values.size)
@@ -113,12 +120,16 @@ internal fun BalanceChart(
         if (was != detent(begin.plusDays(next.toLong()), days)) haptics.tick()
     }
     val index = scrub.index.coerceIn(0, values.size - 1)
-    val appear = animateFloatAsState(if (scrub.isActive) 1f else 0f, spring(0.7f, 900f), label = "scrub")
+    val shown = animateFloatAsState(if (scrub.isActive) 1f else 0f, tween(200, easing = Motion.Press), label = "scrubShown")
+    val line = animateFloatAsState(if (scrub.isActive) 1f else 0f, tween(200, easing = Motion.InOut), label = "scrubLine")
+    val grown = animateFloatAsState(if (scrub.isActive || calm) 1f else 0.85f, tween(460, easing = Motion.Press), label = "scrubGrown")
+    val scaleIn = remember(first, values.size) { Animatable(if (calm) 1f else 0f) }
+    LaunchedEffect(scaleIn) { scaleIn.animateTo(1f, tween(TWEEN_MS, easing = Motion.FinOut)) }
     val spoken = "${Days.label(first.plusDays(index.toLong()))}, ${Money.exact(values[index])}"
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.fillMaxWidth().layout { content, room ->
-            val height = (room.maxWidth / 1.25f).roundToInt().coerceAtMost(360.dp.roundToPx())
+            val height = (room.maxWidth / 1.25f).roundToInt().coerceAtMost(440.dp.roundToPx())
             val placed = content.measure(room.copy(minHeight = height, maxHeight = height))
             layout(placed.width, height) { placed.place(0, 0) }
         }) {
@@ -127,7 +138,8 @@ internal fun BalanceChart(
                 fontFamily = Sb.type.tiny.fontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Sb.colors.subtle, fontFeatureSettings = "tnum",
             )
             val accent = Sb.colors.accent
-            val page = Sb.colors.background
+            val page = if (onCard) Sb.colors.surface else Sb.colors.background
+            val text = Sb.colors.text
             Canvas(
                 Modifier.fillMaxSize()
                     .semantics {
@@ -142,20 +154,20 @@ internal fun BalanceChart(
                     .pointerInput(Unit) { scrubbing(::moveTo) { scrub.isActive = false } },
             ) {
                 val width = size.width - GUTTER.toPx()
-                val top = 20.dp.toPx()
-                val bottom = size.height - 2.dp.toPx()
+                val top = size.height * 0.06f
+                val bottom = size.height * 0.995f
                 fun y(part: Float) = top + part * (bottom - top)
-                val line = mixed(from, to, progress.value)
+                val places = mixed(from, to, progress.value)
                 for (tick in scale.ticks) {
                     val at = y(scale.place(tick.toDouble()))
-                    drawLine(Fin.grid, Offset(0f, at), Offset(width, at), 1.dp.toPx())
-                    val text = measurer.measure(Money.axis(tick), tickStyle)
-                    drawText(text, topLeft = Offset(width + 14.dp.toPx(), (at - text.size.height / 2).coerceAtMost(size.height - text.size.height)))
+                    drawLine(FinColors.grid.copy(alpha = FinColors.grid.alpha * scaleIn.value), Offset(0f, at), Offset(width, at), 1.dp.toPx())
+                    val tag = measurer.measure(Money.axis(tick), tickStyle)
+                    drawText(tag, alpha = scaleIn.value, topLeft = Offset(width + 22.dp.toPx(), at - tag.size.height / 2))
                 }
                 val path = Path()
-                for (place in line.indices) {
-                    val x = width * place / (line.size - 1)
-                    if (place == 0) path.moveTo(x, y(line[0])) else path.lineTo(x, y(line[place]))
+                for (place in places.indices) {
+                    val x = width * place / (places.size - 1)
+                    if (place == 0) path.moveTo(x, y(places[0])) else path.lineTo(x, y(places[place]))
                 }
                 val area = Path().apply {
                     addPath(path)
@@ -165,40 +177,40 @@ internal fun BalanceChart(
                 }
                 drawPath(area, Brush.verticalGradient(0f to accent.copy(alpha = 0.5f), 0.6f to accent.copy(alpha = 0.12f), 1f to accent.copy(alpha = 0f)))
                 drawLine(
-                    Fin.dash, Offset(0f, y(line[0])), Offset(width, y(line[0])), 2.dp.toPx(),
+                    FinColors.dash, Offset(0f, y(places[0])), Offset(width, y(places[0])), 2.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())),
                 )
                 drawPath(path, accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                val last = Offset(width, y(line.last()))
-                drawCircle(accent.copy(alpha = 0.18f), 16.dp.toPx(), last)
-                drawCircle(page, 10.dp.toPx(), last)
-                drawCircle(accent, 6.5.dp.toPx(), last)
-                if (appear.value > 0.01f) {
+                val last = Offset(width, y(places.last()))
+                drawCircle(accent.copy(alpha = 0.18f), 18.dp.toPx(), last)
+                drawCircle(page, 11.dp.toPx(), last)
+                drawCircle(accent, 7.dp.toPx(), last)
+                if (shown.value > 0f || line.value > 0f) {
                     val fraction = fractionOf(index, values.size)
-                    val at = Offset(width * fraction, y(line.at(fraction)))
-                    val shown = appear.value.coerceIn(0f, 1f)
-                    drawLine(Fin.cursor.copy(alpha = Fin.cursor.alpha * shown), Offset(at.x, 0f), Offset(at.x, size.height), 2.dp.toPx())
-                    drawCircle(accent.copy(alpha = 0.2f * shown), 17.dp.toPx() * appear.value, at)
-                    drawCircle(accent, 9.dp.toPx() * appear.value, at)
-                    drawCircle(Fin.strong, 5.dp.toPx() * appear.value, at)
+                    val at = Offset(width * fraction, y(places.at(fraction)))
+                    drawLine(FinColors.cursor.copy(alpha = FinColors.cursor.alpha * line.value), Offset(at.x, 0f), Offset(at.x, size.height), 2.dp.toPx())
+                    val seen = shown.value.coerceIn(0f, 1f)
+                    drawCircle(accent.copy(alpha = 0.2f * seen), 17.dp.toPx() * grown.value, at)
+                    drawCircle(accent.copy(alpha = seen), 9.dp.toPx() * grown.value, at)
+                    drawCircle(text.copy(alpha = seen), 5.dp.toPx() * grown.value, at)
                 }
             }
-            if (scrub.isActive || appear.value > 0.01f) {
+            if (scrub.isActive || shown.value > 0f) {
                 val date = first.plusDays(index.toLong())
                 DayCard(
                     date, values[index], rowsOn?.let { find -> remember(date, find) { find(date).filterNot { it.internalTransfer } } },
                     Modifier.graphicsLayer {
-                        alpha = appear.value.coerceIn(0f, 1f)
-                        val grown = 0.9f + 0.1f * appear.value
-                        scaleX = grown
-                        scaleY = grown
+                        alpha = shown.value.coerceIn(0f, 1f)
+                        scaleX = grown.value
+                        scaleY = grown.value
+                        transformOrigin = TransformOrigin(0.5f, 0f)
                     },
                     fraction = { fractionOf(index, values.size) },
                 )
             }
         }
         Row(Modifier.fillMaxWidth().padding(end = GUTTER), horizontalArrangement = Arrangement.SpaceBetween) {
-            val style = Sb.type.label.copy(fontWeight = FontWeight.SemiBold)
+            val style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold)
             Text(startLabel, style = style, color = Sb.colors.muted)
             Text(endLabel, style = style, color = Sb.colors.muted)
         }
@@ -233,32 +245,33 @@ private const val HOLD_MS = 180L
 private fun DayCard(date: LocalDate, balance: Long, rows: List<Transaction>?, modifier: Modifier, fraction: () -> Float) {
     val shape = RoundedCornerShape(16.dp)
     Box(Modifier.fillMaxWidth().padding(end = GUTTER)) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
             val room = constraints.maxWidth
             Column(
                 modifier.offset {
                     val x = room * fraction()
                     val card = CARD.roundToPx()
-                    val place = if (fraction() < 0.5f) x + 18.dp.toPx() else x - card - 18.dp.toPx()
+                    val place = if (fraction() < 0.5f) x + 16.dp.toPx() else x - card - 16.dp.toPx()
                     IntOffset(place.roundToInt().coerceIn(0, (room - card).coerceAtLeast(0)), 0)
-                }.width(CARD).background(Fin.tooltip, shape).border(1.dp, Fin.hairline, shape).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                }.width(CARD).background(FinColors.tooltip, shape).border(1.dp, FinColors.hairline, shape).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(Days.label(date), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold), color = Sb.colors.muted)
-                Figure(Money.exact(balance), Sb.type.number.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold))
-                if (rows != null) {
-                    if (rows.isEmpty()) Text(t("finance.overview.noTransactions"), style = Sb.type.small, color = Sb.colors.muted)
+                val small = Say.tiny.copy(fontWeight = FontWeight.Medium)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(Days.label(date), style = small.copy(fontWeight = FontWeight.SemiBold), color = Sb.colors.muted)
+                    Figure(Money.exact(balance), Num.stat)
+                }
+                if (rows != null) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.padding(bottom = 2.dp).fillMaxWidth().height(1.dp).background(FinColors.hairline))
+                    if (rows.isEmpty()) Text(t("finance.overview.noTransactions"), style = small, color = Sb.colors.muted)
                     for (row in rows.take(3)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(row.name.ifBlank { row.description }, Modifier.weight(1f), style = small, color = FinColors.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            row.name.ifBlank { row.description }, Modifier.weight(1f), style = Sb.type.small.copy(fontSize = 12.sp), color = Fin.soft,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            Money.signed(row.amountCents), style = Sb.type.small.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                            color = if (row.amountCents > 0) Sb.colors.accent else Fin.soft, maxLines = 1,
+                            Money.signed(row.amountCents), style = small.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            color = if (row.amountCents > 0) Sb.colors.accent else FinColors.soft, maxLines = 1,
                         )
                     }
-                    if (rows.size > 3) Text(t("finance.overview.more", "count" to rows.size - 3), style = Sb.type.small.copy(fontSize = 12.sp), color = Sb.colors.muted)
+                    if (rows.size > 3) Text(t("finance.overview.more", "count" to rows.size - 3), style = small, color = Sb.colors.muted)
                 }
             }
         }

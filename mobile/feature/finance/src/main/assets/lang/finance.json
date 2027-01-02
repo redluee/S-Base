@@ -4,8 +4,6 @@
  "finance.import.waitingHelp": "De server leest je bankbestand, dus daar is verbinding voor nodig. Zodra je online bent, gaat het controleren vanzelf verder.",
  "finance.import.chooseApp": ".xml, .csv of een .zip daarvan, maximaal 2 MB",
  "finance.import.appHint": "Je kunt een bankbestand ook vanuit je bank-app of Bestanden met S-Base delen.",
- "finance.search.filters": "Filters",
- "finance.search.filtersOn": "Filters, {count} actief",
  "finance.search.sameParty": "Alles van deze tegenpartij",
  "finance.activity.top": "Naar boven",
  "finance.period.pickMonth": "Kies een maand",

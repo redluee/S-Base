@@ -1,11 +1,5 @@
 package nl.sbase.finance
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +7,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,22 +25,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.ChevronLeft
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.Unit
 import kotlin.math.abs
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.DayField
+import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.Gap
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbSheet
@@ -53,7 +54,9 @@ import nl.sbase.core.ui.tap
 @Composable
 internal fun PeriodPicker(period: Period, onChange: (Period) -> Unit, today: LocalDate, earliest: LocalDate, label: String) {
     var picking by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val first = remember { period.mode }
+    var switched by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Pills(
             listOf(
                 PeriodMode.Month to t("finance.period.month"), PeriodMode.Year to t("finance.period.year"),
@@ -61,10 +64,15 @@ internal fun PeriodPicker(period: Period, onChange: (Period) -> Unit, today: Loc
             ),
             period.mode, { onChange(period.copy(mode = it)) }, accent = true,
         )
-        when (period.mode) {
-            PeriodMode.Month, PeriodMode.Year -> Stepper(period, onChange, today, earliest, label) { picking = true }
-            PeriodMode.All -> Text(label, Modifier.fillMaxWidth(), style = Sb.type.label, color = Sb.colors.muted, textAlign = TextAlign.Center)
-            PeriodMode.Custom -> CustomRange(period, onChange, today)
+        key(period.mode) {
+            if (period.mode != first) switched = true
+            Box(if (switched) Modifier.arrive(Entrance.Rise) else Modifier) {
+                when (period.mode) {
+                    PeriodMode.Month, PeriodMode.Year -> Stepper(period, onChange, today, earliest, label) { picking = true }
+                    PeriodMode.All -> Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) { Text(label, style = Num.step, color = Sb.colors.text, textAlign = TextAlign.Center) }
+                    PeriodMode.Custom -> CustomRange(period, onChange, today)
+                }
+            }
         }
     }
     if (picking) JumpSheet(period, onChange, today, earliest) { picking = false }
@@ -80,8 +88,8 @@ private fun Stepper(period: Period, onChange: (Period) -> Unit, today: LocalDate
         haptics.tick()
         onChange(now.step(delta))
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        RoundButton(Lucide.ChevronLeft, t(if (isMonth) "finance.period.previousMonth" else "finance.period.previousYear"), { step(-1) }, period.canStep(-1, today, earliest))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        RoundButton(t(if (isMonth) "finance.period.previousMonth" else "finance.period.previousYear"), { step(-1) }, enabled = period.canStep(-1, today, earliest)) { LineIcon(Lines.BACK, Sb.colors.text, Modifier.size(18.dp)) }
         var pulled by remember { mutableFloatStateOf(0f) }
         Box(
             Modifier.weight(1f).heightIn(min = 48.dp).pointerInput(today, earliest) {
@@ -92,20 +100,16 @@ private fun Stepper(period: Period, onChange: (Period) -> Unit, today: LocalDate
                     change.consume()
                     pulled += amount
                 }
-            }.tap(onTap = onPick).semantics { contentDescription = t("finance.period.choose", "period" to label) },
+            }.clipToBounds().tap(onTap = onPick).semantics { contentDescription = t("finance.period.choose", "period" to label) },
             contentAlignment = Alignment.Center,
         ) {
-            val calm = Sb.reducedMotion
-            AnimatedContent(
-                period.anchor to label, label = "period",
-                transitionSpec = {
-                    val side = if (targetState.first >= initialState.first) 1 else -1
-                    if (calm) fadeIn() togetherWith fadeOut()
-                    else (slideInHorizontally { side * it / 2 } + fadeIn()) togetherWith (slideOutHorizontally { -side * it / 2 } + fadeOut())
-                },
-            ) { Text(it.second, style = Sb.type.label.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = Fin.strong) }
+            val before = remember { mutableStateOf(period.anchor) }
+            val side = remember(period.anchor) { period.anchor.compareTo(before.value).coerceIn(-1, 1).also { before.value = period.anchor } }
+            key(period.anchor) {
+                Text(label, if (side == 0) Modifier else Modifier.arrive(Entrance.Swipe.copy(x = Entrance.Swipe.x * side)), style = Num.step, color = Sb.colors.text, maxLines = 1)
+            }
         }
-        RoundButton(Lucide.ChevronRight, t(if (isMonth) "finance.period.nextMonth" else "finance.period.nextYear"), { step(1) }, period.canStep(1, today, earliest))
+        RoundButton(t(if (isMonth) "finance.period.nextMonth" else "finance.period.nextYear"), { step(1) }, enabled = period.canStep(1, today, earliest)) { LineIcon(Lines.NEXT, Sb.colors.text, Modifier.size(18.dp)) }
     }
 }
 
@@ -118,18 +122,18 @@ private fun CustomRange(period: Period, onChange: (Period) -> Unit, today: Local
     fun apply() {
         if (customRangeError(from, to, today) == null) onChange(period.copy(from = from, to = to))
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DayField(from, {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DateBox(t("finance.period.from"), from, {
                 if (it != null) from = it
                 apply()
-            }, t("finance.period.from"), Modifier.weight(1f))
-            DayField(to, {
+            }, Modifier.weight(1f), radius = 16.dp, small = false, invalid = error != null)
+            DateBox(t("finance.period.to"), to, {
                 if (it != null) to = it
                 apply()
-            }, t("finance.period.to"), Modifier.weight(1f))
+            }, Modifier.weight(1f), radius = 16.dp, small = false, invalid = error != null)
         }
-        if (error != null) Hint(t(error, "minDays" to CUSTOM_PERIOD_MIN_DAYS), error = true)
+        if (error != null) Text(t(error, "minDays" to CUSTOM_PERIOD_MIN_DAYS), style = Say.note, color = FinColors.dangerText)
     }
 }
 
@@ -140,9 +144,9 @@ private fun JumpSheet(period: Period, onChange: (Period) -> Unit, today: LocalDa
     SbSheet(onClose, title = t(if (isMonth) "finance.period.pickMonth" else "finance.period.pickYear")) { close ->
         if (isMonth) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(Lucide.ChevronLeft, t("finance.period.previousYear"), { year-- }, year > earliest.year)
+                RoundButton(t("finance.period.previousYear"), { year-- }, enabled = year > earliest.year) { LineIcon(Lines.BACK, Sb.colors.text, Modifier.size(18.dp)) }
                 Text(year.toString(), Modifier.weight(1f), style = Sb.type.heading, textAlign = TextAlign.Center)
-                RoundButton(Lucide.ChevronRight, t("finance.period.nextYear"), { year++ }, year < today.year)
+                RoundButton(t("finance.period.nextYear"), { year++ }, enabled = year < today.year) { LineIcon(Lines.NEXT, Sb.colors.text, Modifier.size(18.dp)) }
             }
             Choices((1..12).map { LocalDate.of(year, it, 1) }, period.anchor, { Days.monthName(it) }, {
                 YearMonth.from(it) in YearMonth.from(earliest)..YearMonth.from(today)
@@ -174,7 +178,7 @@ private fun Choices(days: List<LocalDate>, selected: LocalDate, label: (LocalDat
                 ) {
                     Text(
                         label(day), style = Sb.type.label.copy(fontWeight = FontWeight.SemiBold), maxLines = 1,
-                        color = if (isOn) Sb.colors.onAccent else if (open) Fin.strong else Sb.colors.subtle.copy(alpha = 0.6f),
+                        color = if (isOn) Sb.colors.onAccent else if (open) FinColors.strong else Sb.colors.subtle.copy(alpha = 0.6f),
                     )
                 }
             }

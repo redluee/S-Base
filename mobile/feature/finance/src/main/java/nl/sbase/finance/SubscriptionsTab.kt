@@ -1,23 +1,25 @@
 package nl.sbase.finance
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,18 +33,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Combine
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.X
+import kotlin.Unit
+import kotlinx.coroutines.flow.filter
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.ListSkeleton
+import nl.sbase.core.ui.Entrance
+import nl.sbase.core.ui.FinColors
 import nl.sbase.core.ui.LocalNotices
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
@@ -51,10 +58,12 @@ import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberHaptics
+import nl.sbase.core.ui.tap
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SubscriptionsTab(scene: Scene, padding: PaddingValues) {
-    val list = scene.subscriptions ?: return ListSkeleton(6, 84.dp)
+    val list = scene.subscriptions ?: return FinanceSkeleton(Modifier.padding(padding))
     val actions = rememberActions()
     val notices = LocalNotices.current
     val haptics = rememberHaptics()
@@ -75,22 +84,24 @@ internal fun SubscriptionsTab(scene: Scene, padding: PaddingValues) {
         actions.submitWithUndo(FinanceChanges.setInactive(entry, inactive), text) { FinanceChanges.setInactive(entry, !inactive) }
     }
 
-    fun remove(entry: Subscription) = confirm(
-        t("finance.subs.delete"), t("finance.subs.deleteText", "name" to entry.name), t("finance.subs.deleteConfirm"),
-    ) {
+    fun remove(entry: Subscription) {
         open = null
         actions.submit(FinanceChanges.remove(entry))
         notices.say(t("finance.subs.deleted", "name" to entry.name))
     }
 
+    fun askRemove(entry: Subscription) =
+        confirm(t("finance.subs.delete"), t("finance.subs.deleteText", "name" to entry.name), t("finance.subs.deleteConfirm")) { remove(entry) }
+
+    val stagger = rememberStagger()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.widthIn(max = 720.dp).fillMaxSize(), remember { LazyListState() }, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item("total") { Total(list) }
             item("buttons") {
-                Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SbButton(t("finance.subscriptions.add"), { adding = true }, Modifier.weight(1f), kind = ButtonKind.Primary, icon = Lucide.Plus)
-                    if (list.entries.size > 1) RoundButton(
-                        if (chosen != null) Lucide.X else Lucide.Combine, t(if (chosen != null) "finance.subs.cancelSelect" else "finance.subs.select"),
+                FlowRow(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SbButton(t("finance.subscriptions.add"), { adding = true }, kind = ButtonKind.Primary, icon = Lucide.Plus)
+                    if (list.entries.size > 1) SbButton(
+                        t(if (chosen != null) "finance.subs.cancelSelect" else "finance.subs.select"),
                         {
                             chosen = if (chosen == null) emptyList() else null
                             open = null
@@ -98,11 +109,11 @@ internal fun SubscriptionsTab(scene: Scene, padding: PaddingValues) {
                     )
                 }
             }
-            if (chosen != null) item("hint") { Text(t("finance.subs.selectHint"), style = Sb.type.small, color = Sb.colors.muted) }
-            if (list.entries.isEmpty()) item("empty") { Hint(t("finance.subscriptions.empty")) }
-            items(list.entries, { it.id }) { entry ->
-                Column(Modifier.animateItem()) {
-                    if (entry.id == firstInactive) Eyebrow(t("finance.subs.inactiveDivider"), Modifier.padding(start = 6.dp, top = 12.dp, bottom = 10.dp))
+            if (chosen != null) item("hint") { Text(t("finance.subs.selectHint"), Modifier.padding(bottom = 10.dp), style = Say.note, color = Sb.colors.muted) }
+            if (list.entries.isEmpty()) item("empty") { EmptyNote(t("finance.subscriptions.empty")) }
+            itemsIndexed(list.entries, { _, it -> it.id }) { index, entry ->
+                Column(Modifier.animateItem().staggered(stagger, index)) {
+                    if (entry.id == firstInactive) Eyebrow(t("finance.subs.inactiveDivider"), Modifier.padding(start = 6.dp, top = 12.dp, bottom = 10.dp), small = true)
                     SubscriptionRow(
                         scene, entry, isOpen = open == entry.id && chosen == null, isChosen = chosen?.contains(entry.id),
                         onTap = {
@@ -118,7 +129,7 @@ internal fun SubscriptionsTab(scene: Scene, padding: PaddingValues) {
                             chosen = chosen.orEmpty() + entry.id
                         },
                         onToggle = { toggle(entry) },
-                        onRemove = { remove(entry) },
+                        onRemove = { ask -> if (ask) askRemove(entry) else remove(entry) },
                         onRename = { name ->
                             actions.submit(FinanceChanges.rename(entry, name))
                             notices.say(t("finance.subs.renamed", "name" to name))
@@ -128,15 +139,7 @@ internal fun SubscriptionsTab(scene: Scene, padding: PaddingValues) {
             }
             if (chosen != null) item("room") { Box(Modifier.padding(36.dp)) }
         }
-        AnimatedVisibility(
-            chosen != null, Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding() - 12.dp),
-            enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
-        ) {
-            SbButton(
-                if (picked.size >= 2) t("finance.subs.mergeCount", "count" to picked.size) else t("finance.subs.selectMore", "count" to 2 - picked.size),
-                { merging = true }, kind = if (picked.size >= 2) ButtonKind.Primary else ButtonKind.Default, enabled = picked.size >= 2,
-            )
-        }
+        if (chosen != null) MergeButton(picked.size, Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding() - NAV_ROOM + 76.dp)) { merging = true }
     }
     if (adding) AddSubscriptionSheet(scene) { adding = false }
     if (merging && picked.size >= 2) MergeSheet(picked, { merging = false }) { name ->
@@ -151,32 +154,51 @@ internal fun SubscriptionsTab(scene: Scene, padding: PaddingValues) {
 private fun Total(list: Subscriptions) {
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Fin.budget)) {
         Ghost(Shapes.ring, Sb.colors.accent.copy(alpha = 0.14f), 220.dp, Alignment.TopEnd, 60.dp, (-50).dp)
-        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Eyebrow(t("finance.subs.monthlyTotal"), color = Fin.budgetLabel)
-            CountingFigure(list.monthlyCents, Sb.type.number.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp), Modifier.fillMaxWidth())
+            Figure(Money.exact(list.monthlyCents), Num.total, Modifier.fillMaxWidth())
             Text(
                 t("finance.subs.summary", "active" to Money.count(list.entries.count { it.active }), "yearly" to Money.exact(list.yearlyCents)),
-                style = Sb.type.label, color = Fin.budgetNote,
+                style = Say.note.copy(fontWeight = FontWeight.Medium), color = Fin.budgetNote,
             )
         }
+    }
+}
+
+/** Floats above the tabs while choosing. */
+@Composable
+private fun MergeButton(count: Int, modifier: Modifier, onClick: () -> Unit) {
+    val isReady = count >= 2
+    Box(
+        modifier.arrive(Entrance.Rise).dropShadow(CircleShape, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = 0.5f), offset = DpOffset(0.dp, 16.dp)))
+            .tap(isReady, shape = CircleShape, onTap = onClick).background(if (isReady) Sb.colors.accent else Sb.colors.line).height(52.dp).padding(horizontal = 26.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (isReady) t("finance.subs.mergeCount", "count" to count) else t("finance.subs.selectMore", "count" to 2 - count),
+            style = Say.name.copy(fontWeight = FontWeight.Bold), color = if (isReady) Sb.colors.onAccent else Sb.colors.subtle,
+        )
     }
 }
 
 @Composable
 private fun MergeSheet(entries: List<Subscription>, onClose: () -> Unit, onMerge: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf(entries.first().name) }
-    SbSheet(onClose, title = t("finance.subs.mergeTitle")) { close ->
+    SbSheet(
+        onClose, title = t("finance.subs.mergeTitle"), caption = t("finance.subs.selected", "count" to Money.count(entries.size)),
+        icon = { Glyph(Shapes.ring, Sb.colors.accent, Modifier.size(28.dp)) },
+    ) { close ->
         fun save() {
             if (name.isBlank()) return
             onMerge(name.trim())
             close()
         }
         val names = entries.map { it.name }
-        Text(t("finance.subs.mergeIntro", "names" to "${names.dropLast(1).joinToString()} ${t("finance.subs.and")} ${names.last()}"), style = Sb.type.text, color = Fin.soft)
+        Text(t("finance.subs.mergeIntro", "names" to "${names.dropLast(1).joinToString()} ${t("finance.subs.and")} ${names.last()}"), style = Sb.type.text, color = FinColors.soft)
         SbField(
             name, { name = it.take(NAME_MAX) }, t("finance.subs.newName"),
             keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), actions = KeyboardActions { save() },
         )
-        SbButton(t("finance.subs.merge"), ::save, Modifier.fillMaxWidth(), ButtonKind.Primary, enabled = name.isNotBlank())
+        SbButton(t("finance.subs.merge"), ::save, Modifier.fillMaxWidth().heightIn(min = 52.dp), ButtonKind.Primary, enabled = name.isNotBlank())
     }
 }

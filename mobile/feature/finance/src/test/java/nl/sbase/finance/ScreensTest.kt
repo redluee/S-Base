@@ -1,6 +1,7 @@
 package nl.sbase.finance
 
 import android.app.Application
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -80,7 +82,7 @@ class ScreensTest {
     }
 
     @Test fun activity() {
-        open(FinanceTab.Activity, "Aantal")
+        open(FinanceTab.Activity, "AANTAL")
         rule.onNodeWithContentDescription(nl.sbase.core.text.t("finance.period.previousMonth")).performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Filmdienst").fetchSemanticsNodes().isNotEmpty() || rule.onAllNodesWithText("Supermarkt", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.shot("finance-activity")
@@ -90,6 +92,9 @@ class ScreensTest {
         rule.onAllNodesWithText("Filmdienst").onFirst().performClick()
         rule.mainClock.advanceTimeBy(1_000)
         rule.shot("finance-search")
+        rule.onNodeWithContentDescription("Datum").performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("finance-search-date")
     }
 
     @Test fun subscriptions() {
@@ -98,9 +103,18 @@ class ScreensTest {
         rule.onNodeWithText("Filmdienst").performClick()
         rule.mainClock.advanceTimeBy(1_500)
         rule.shot("finance-subscription-open")
+        rule.onNodeWithText("Abonnement verwijderen").performScrollTo().performClick()
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.onNodeWithText("Behouden").performScrollTo()
+        rule.shot("finance-subscription-delete")
+        rule.onNodeWithText("Behouden").performClick()
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         rule.onNodeWithText("Abonnement toevoegen").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(1_500)
-        rule.onAllNodesWithText("Boekhandel Letters").onFirst().performClick()
+        rule.onNodeWithContentDescription("Zoek op ontvanger of omschrijving").performTextInput("boekhandel")
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Bestelling", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithText("Bestelling", substring = true).onFirst().performClick()
         rule.mainClock.advanceTimeBy(1_500)
         rule.shot("finance-subscription-add")
     }
@@ -116,6 +130,14 @@ class ScreensTest {
         rule.shot("finance-account-editor")
     }
 
+    @Test fun empty() {
+        sample.serve(server, sample.data.copy(accounts = emptyList(), observations = emptyList()))
+        rule.show(testCore(server)) { SbTheme(FinPalette) { FinanceScreen() } }
+        rule.waitUntil(20_000) { rule.onAllNodesWithText("Nog geen gegevens").fetchSemanticsNodes().isNotEmpty() }
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.shot("finance-empty")
+    }
+
     @Test fun settings() {
         val core = open(FinanceTab.Settings, "Maandbudget")
         rule.shot("finance-settings")
@@ -123,6 +145,9 @@ class ScreensTest {
         rule.mainClock.advanceTimeBy(1_500)
         rule.onNodeWithText("voorbeeld.csv").performScrollTo()
         rule.shot("finance-import")
+        rule.onNodeWithText("Gevarenzone").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.shot("finance-danger")
         rule.onNodeWithText("Alle gegevens verwijderen…").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.mainClock.advanceTimeBy(1_500)
         rule.shot("finance-wipe")
