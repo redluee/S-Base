@@ -1,22 +1,19 @@
 package nl.sbase.minor.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
@@ -24,49 +21,44 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CornerDownRight
-import com.composables.icons.lucide.FileUp
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.RotateCcw
-import com.composables.icons.lucide.X
+import com.composables.icons.lucide.Sparkles
+import com.composables.icons.lucide.Square
+import com.composables.icons.lucide.SquareCheckBig
+import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.Unlink
 import java.util.Locale
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.serializer
 import nl.sbase.core.net.AppJson
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.ChipRow
-import nl.sbase.core.ui.FileSourceSheet
-import nl.sbase.core.ui.HairLine
-import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbChip
-import nl.sbase.core.ui.SbField
-import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbSheet
-import nl.sbase.core.ui.Segmented
-import nl.sbase.core.ui.SelectField
 import nl.sbase.core.ui.rememberDoc
-import nl.sbase.core.ui.rememberFilePicker
-import nl.sbase.core.ui.rememberHaptics
+import nl.sbase.core.ui.tap
 import nl.sbase.minor.CriterionInput
 import nl.sbase.minor.DEFAULT_STORY_TYPES
-import nl.sbase.minor.EVIDENCE_TYPES
-import nl.sbase.minor.EvidenceInput
 import nl.sbase.minor.LEARNING_OUTCOMES
 import nl.sbase.minor.MinorChanges
 import nl.sbase.minor.MinorDocs
+import nl.sbase.minor.Sprint
 import nl.sbase.minor.Story
 import nl.sbase.minor.StoryInput
 import nl.sbase.minor.StoryStatus
 import nl.sbase.minor.StoryType
 import nl.sbase.minor.outcomeShort
+import nl.sbase.minor.pretty
 import nl.sbase.minor.rememberMinorActions
+import nl.sbase.minor.storyJson
 import nl.sbase.minor.storyType
 import nl.sbase.minor.toInput
 
@@ -97,11 +89,20 @@ private val DraftSaver = Saver<androidx.compose.runtime.MutableState<StoryInput>
 
 /**
  * Makes or changes a story. Without [story] it is new, in [sprintId] or as a concept; [chooseSprint] lets the user
- * pick. [onSaved] gets the id.
+ * pick. [onMove] takes a story out of its sprint. [onSaved] gets the id.
  */
 @Composable
-internal fun StoryEditor(story: Story?, sprintId: Long?, onClose: () -> Unit, chooseSprint: Boolean = false, count: Int = 0, onSaved: (Long) -> Unit = {}) {
+internal fun StoryEditor(
+    story: Story?,
+    sprintId: Long?,
+    onClose: () -> Unit,
+    chooseSprint: Boolean = false,
+    count: Int = 0,
+    onMove: () -> Unit = {},
+    onSaved: (Long) -> Unit = {},
+) {
     val minor = rememberMinorActions()
+    val ink = LocalInk.current
     val typeState by rememberDoc(MinorDocs.types)
     val sprints by rememberDoc(MinorDocs.sprints)
     val types = typeState.data ?: DEFAULT_STORY_TYPES
@@ -109,162 +110,102 @@ internal fun StoryEditor(story: Story?, sprintId: Long?, onClose: () -> Unit, ch
     var draft by rememberSaveable(saver = DraftSaver) { mutableStateOf(first) }
     var target by rememberSaveable { mutableStateOf(sprintId) }
     var missing by rememberSaveable { mutableStateOf(false) }
-
-    SbSheet(onClose, title = t(if (story == null) "Nieuwe Story Aanmaken" else "Story Bewerken"), unsaved = draft != first) { close ->
-        ChipRow(padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-            for (type in types) SbChip(
-                "${type.code} · ${type.name}", type.code == draft.type,
-                { draft = if (story == null) draft.withType(type.code, types) else draft.copy(type = type.code) }, color = typeColor(type),
-            )
-            if (types.none { it.code == draft.type }) SbChip(draft.type, true, {})
+    fun save() {
+        if (draft.title.isBlank()) {
+            missing = true
+            return
         }
-        SbField(
-            draft.title, { draft = draft.copy(title = it); missing = false }, t("Titel"), Modifier.fillMaxWidth(), placeholder = t("Korte omschrijving"),
-            error = if (missing) t("minor.storyTitleRequired") else null, singleLine = false, maxLines = 4,
-            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
-            SbField(
-                draft.number.orEmpty(), { draft = draft.copy(number = it) }, t("Story nummer"), Modifier.weight(1f), placeholder = t("bijv. US 1.1"),
+        val change = if (story == null) MinorChanges.createStory(target, draft) else MinorChanges.saveStory(story, draft)
+        minor.submit(change)
+        onClose()
+        onSaved(story?.id ?: checkNotNull(change.newId))
+    }
+
+    Window(
+        onClose, t(if (story == null) "Nieuwe Story Aanmaken" else "Story Bewerken"), Lucide.Sparkles, unsaved = draft != first, width = 768.dp, size = 18,
+        gap = 20.dp,
+        footer = {
+            if (story != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Lucide.Trash2, t("Verwijderen"), { minor.delete(story); onClose() }, tint = ink.red400)
+                if (story.sprintId != null) Push(t("Loskoppelen"), onMove, look = Look.Plain, icon = Lucide.Unlink, iconTint = ink.amber400, iconSize = 16.dp, color = ink.amber400)
+                CopyButton(t("Exporteer story als JSON naar klembord"), framed = true) { minor.copy(pretty(storyJson(story))) }
+            }
+            FormButtons(onClose, t(if (story == null) "Story Aanmaken" else "Opslaan"), ::save)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val names = types.map { it.code to "${it.code} - ${it.name}" }
+            Select(
+                draft.type, if (types.any { it.code == draft.type }) names else names + (draft.type to draft.type),
+                { draft = if (story == null) draft.withType(it, types) else draft.copy(type = it) }, t("Story Type"), strong = true,
+            )
+            Field(
+                draft.number.orEmpty(), { draft = draft.copy(number = it) }, t("Story nummer"), placeholder = t("bijv. US 1.1"), isMono = true, strong = true,
                 keyboard = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
             )
-            if (chooseSprint) SelectField(
-                target, listOf<Pair<Long?, String>>(null to t("minor.concept")) + sprints.data.orEmpty().reversed().map { it.id to sprintName(it) },
-                { target = it }, t("Sprint Koppeling"), Modifier.weight(1f),
+            if (chooseSprint) Select(target, sprintOptions(sprints.data.orEmpty()), { target = it }, t("Sprint Koppeling"), strong = true)
+            Field(
+                draft.title, { draft = draft.copy(title = it); missing = false }, t("Titel"), placeholder = t("Korte omschrijving"), strong = true,
+                error = if (missing) t("minor.storyTitleRequired") else null, maxLines = 4,
+                keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
             )
         }
-        Segmented(StoryStatus.entries.map { it to t(it.text) }, draft.status, { draft = draft.copy(status = it) }, Modifier.fillMaxWidth())
-
-        Label(t("User Story Template"))
-        Template(draft.asA, { draft = draft.copy(asA = it) }, "Als [rol]", "bijv. beheerder, gebruiker...")
-        Template(draft.iWant, { draft = draft.copy(iWant = it) }, "wil ik [wens]", "bijv. kunnen inloggen met wachtwoord...")
-        Template(draft.soThat, { draft = draft.copy(soThat = it) }, "zodat [doel]", "bijv. alleen geautoriseerde personen toegang hebben...")
-
-        OutcomePicker(draft.learningOutcomes) { draft = draft.copy(learningOutcomes = it) }
-        HairLine()
-        CriteriaEditor(t("Acceptatiecriteria"), draft.acceptance, { draft = draft.copy(acceptance = it) })
-        HairLine()
-        CriteriaEditor(t("Kwaliteitscriteria"), draft.quality, { draft = draft.copy(quality = it) }) {
-            SbIconButton(Lucide.RotateCcw, t("Herlaad de standaard kwaliteitscriteria voor dit story type"), { draft = draft.copy(quality = defaultQuality(draft.type, types)) })
+        Well(gap = 12.dp) {
+            TemplateTitle()
+            Template(draft.asA, { draft = draft.copy(asA = it) }, "Als [rol]", "bijv. beheerder, gebruiker...")
+            Template(draft.iWant, { draft = draft.copy(iWant = it) }, "Wil ik [wens]", "bijv. kunnen inloggen met wachtwoord...")
+            Template(draft.soThat, { draft = draft.copy(soThat = it) }, "Zodat [doel]", "bijv. alleen geautoriseerde personen toegang hebben...")
         }
-        HairLine()
+        OutcomePicker(draft.learningOutcomes) { draft = draft.copy(learningOutcomes = it) }
+        Select(draft.status, StoryStatus.entries.map { it to t(it.text) }, { draft = draft.copy(status = it) }, t("Status"), strong = true)
+        CriteriaEditor(t("Acceptatiecriteria"), draft.acceptance, { draft = draft.copy(acceptance = it) })
+        CriteriaEditor(
+            t("Kwaliteitscriteria"), draft.quality, { draft = draft.copy(quality = it) }, { draft = draft.copy(quality = defaultQuality(draft.type, types)) },
+        )
         EvidenceEditor(draft.evidence) { draft = it(draft.evidence).let { list -> draft.copy(evidence = list) } }
-
-        SbButton(t(if (story == null) "Story Aanmaken" else "app.save"), {
-            if (draft.title.isBlank()) missing = true else {
-                val change = if (story == null) MinorChanges.createStory(target, draft) else MinorChanges.saveStory(story, draft)
-                minor.submit(change)
-                close()
-                onSaved(story?.id ?: checkNotNull(change.newId))
-            }
-        }, Modifier.fillMaxWidth(), ButtonKind.Primary)
     }
 }
 
+/** The sprints to put a story in, with the concepts first. */
 @Composable
-private fun Template(value: String?, onChange: (String) -> Unit, label: String, placeholder: String) = SbField(
-    value.orEmpty(), onChange, t(label), Modifier.fillMaxWidth(), placeholder = t(placeholder), singleLine = false, maxLines = 5,
+internal fun sprintOptions(sprints: List<Sprint>, without: Long? = null): List<Pair<Long?, String>> =
+    listOf<Pair<Long?, String>>(null to t("Geen sprint (Concept / Backlog)")) + sprints.filter { it.id != without }.map { it.id to "${it.sprintNumber}: ${sprintName(it)}" }
+
+@Composable
+internal fun TemplateTitle() = Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Icon(Lucide.Sparkles, null, Modifier.size(16.dp), tint = LocalInk.current.brand)
+    Text(t("User Story Template"), style = type(14, 700), color = LocalInk.current.zinc200)
+}
+
+/** A heading in small capitals. */
+@Composable
+internal fun Caps(text: String) = Text(text.uppercase(), style = type(12, 700, spacing = 0.05f), color = LocalInk.current.zinc400)
+
+@Composable
+private fun Template(value: String?, onChange: (String) -> Unit, label: String, placeholder: String) = Field(
+    value.orEmpty(), onChange, t(label), placeholder = t(placeholder), maxLines = 5, fill = LocalInk.current.zinc900,
     keyboard = KeyboardOptions(KeyboardCapitalization.None, imeAction = ImeAction.Next),
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OutcomePicker(selected: List<Int>, onChange: (List<Int>) -> Unit) {
-    Label(t("Gekoppelde Leeruitkomsten (1 t/m 5)"))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (number in LEARNING_OUTCOMES) SbChip(
-            "LU $number · ${t(outcomeShort(number))}", number in selected,
-            { onChange((if (number in selected) selected - number else selected + number).sorted()) }, color = Violet,
-        )
-    }
-}
-
-/** Lines of text with one level of indent. Enter goes on with the next line. */
-@Composable
-internal fun CriteriaEditor(title: String, items: List<CriterionInput>, onChange: (List<CriterionInput>) -> Unit, extra: @Composable () -> Unit = {}) {
-    val haptics = rememberHaptics()
-    var focusAt by remember { mutableIntStateOf(-1) }
-    fun insert(at: Int, indent: Int) {
-        onChange(items.take(at) + CriterionInput(indent = indent) + items.drop(at))
-        focusAt = at
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = Sb.type.title)
-            extra()
-        }
-        items.forEachIndexed { index, item ->
-            key(index) {
-                val focus = remember { FocusRequester() }
-                LaunchedEffect(focusAt) {
-                    if (focusAt == index) {
-                        runCatching { focus.requestFocus() }
-                        focusAt = -1
-                    }
-                }
-                val sub = item.indent > 0
-                Row(Modifier.padding(start = if (sub) 20.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SbField(
-                        item.text, { text -> onChange(items.mapIndexed { at, one -> if (at == index) one.copy(text = text.replace('\n', ' ')) else one }) },
-                        if (sub) "↳" else "${index + 1}.", Modifier.weight(1f).focusRequester(focus),
-                        placeholder = t(if (sub) "Subtaak omschrijving..." else "Criterium omschrijving..."), singleLine = false, maxLines = 5,
-                        keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                        actions = KeyboardActions(onNext = { if (item.text.isNotBlank()) insert(index + 1, item.indent) else defaultKeyboardAction(ImeAction.Next) }),
-                    )
-                    SbIconButton(
-                        Lucide.CornerDownRight, t(if (sub) "Terugspringen naar hoofdtaak" else "Inspringen als subtaak"),
-                        { haptics.tick(); onChange(items.mapIndexed { at, one -> if (at == index) one.copy(indent = if (sub) 0 else 1) else one }) },
-                        tint = if (sub) Violet else Sb.colors.subtle, iconSize = 18.dp,
-                    )
-                    SbIconButton(Lucide.X, t("app.delete"), { onChange(items.filterIndexed { at, _ -> at != index }) }, tint = Sb.colors.subtle, iconSize = 18.dp)
-                }
+private fun OutcomePicker(selected: List<Int>, onChange: (List<Int>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val ink = LocalInk.current
+    Caps(t("Gekoppelde Leeruitkomsten (1 t/m 5)"))
+    Flow(gap = 8.dp) {
+        for (number in LEARNING_OUTCOMES) {
+            val isOn = number in selected
+            val color = (if (isOn) ink.brand else ink.zinc400).eased()
+            Row(
+                Modifier.tap(shape = Control, role = Role.Checkbox) { onChange((if (isOn) selected - number else selected + number).sorted()) }
+                    .semantics { toggleableState = if (isOn) ToggleableState.On else ToggleableState.Off }
+                    .background((if (isOn) ink.brand.copy(alpha = 0.15f) else ink.zinc950).eased(), Control)
+                    .border(1.dp, (if (isOn) ink.brand.copy(alpha = 0.4f) else ink.edge).eased(), Control).heightIn(min = 44.dp).padding(horizontal = 12.dp),
+                Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+            ) {
+                Icon(if (isOn) Lucide.SquareCheckBig else Lucide.Square, null, Modifier.size(16.dp), tint = color)
+                Text("LU $number", style = mono(12, 700), color = color)
+                Text("· ${t(outcomeShort(number))}", style = type(12, if (isOn) 500 else 400), color = color)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SbButton(t("Criterium"), { insert(items.size, 0) }, kind = ButtonKind.Ghost, icon = Lucide.Plus, compact = true)
-            SbButton(t("Subtaak"), { insert(items.size, 1) }, kind = ButtonKind.Ghost, icon = Lucide.CornerDownRight, compact = true)
-        }
     }
-}
-
-@Composable
-private fun EvidenceEditor(items: List<EvidenceInput>, onChange: ((List<EvidenceInput>) -> List<EvidenceInput>) -> Unit) {
-    val minor = rememberMinorActions()
-    var adding by remember { mutableStateOf(false) }
-    val picker = rememberFilePicker { file ->
-        minor.submit(MinorChanges.upload(file))
-        onChange { it + EvidenceInput("document", file.name, file.url) }
-    }
-    fun edit(index: Int, item: EvidenceInput) = onChange { list -> list.mapIndexed { at, one -> if (at == index) item else one } }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(t("Bewijsstukken & resultaten"), style = Sb.type.title)
-        items.forEachIndexed { index, item ->
-            key(index) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ChipRow(Modifier.weight(1f), androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                            for (type in EVIDENCE_TYPES) SbChip(t(evidenceName(type)), item.type == type, { edit(index, item.copy(type = type)) }, icon = evidenceIcon(type), color = Violet)
-                        }
-                        SbIconButton(Lucide.X, t("app.delete"), { onChange { list -> list.filterIndexed { at, _ -> at != index } } }, tint = Sb.colors.subtle, iconSize = 18.dp)
-                    }
-                    SbField(
-                        item.title, { edit(index, item.copy(title = it)) }, t("Titel"), Modifier.fillMaxWidth(),
-                        keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                    )
-                    if (item.url.startsWith("local-file:") || item.url.startsWith("/api/")) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(evidenceIcon("document"), null, Modifier.size(16.dp), tint = Sb.colors.muted)
-                        Text(t("minor.fileAdded"), Modifier.padding(start = 8.dp), style = Sb.type.small, color = Sb.colors.muted)
-                    } else SbField(
-                        item.url, { edit(index, item.copy(url = it)) }, "URL", Modifier.fillMaxWidth(), placeholder = "https://",
-                        keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                    )
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SbButton("Link", { onChange { it + EvidenceInput("github") } }, kind = ButtonKind.Ghost, icon = Lucide.Plus, compact = true)
-            SbButton(t("Document"), { adding = true }, kind = ButtonKind.Ghost, icon = Lucide.FileUp, compact = true)
-        }
-    }
-    if (adding) FileSourceSheet(picker, { adding = false }, DOCUMENT_TYPES)
 }

@@ -1,46 +1,40 @@
 package nl.sbase.minor.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
+import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Save
 import com.composables.icons.lucide.Sparkles
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.Pill
-import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbCard
-import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.Segmented
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.minor.LearningOutcome
@@ -53,51 +47,56 @@ import nl.sbase.minor.StoryStatus
 import nl.sbase.minor.TEACHER_LEVELS
 import nl.sbase.minor.TeacherAssessment
 import nl.sbase.minor.filledEvaluation
-import nl.sbase.minor.isProjectedPass
 import nl.sbase.minor.rememberMinorActions
 import nl.sbase.minor.withEvidence
 
-@Composable
-internal fun EvaluationTab(sprint: SprintFull, padding: PaddingValues) {
-    val minor = rememberMinorActions()
-    val haptics = rememberHaptics()
-    var open by rememberSaveable { mutableStateOf<Int?>(null) }
-    val passed = LearningOutcome.entries.filter { outcome ->
-        isProjectedPass(
-            sprint.selfEvaluations.firstOrNull { it.learningOutcome == outcome.number }?.level,
-            sprint.teacherAssessments.firstOrNull { it.learningOutcome == outcome.number }?.assessment,
-        )
-    }
-    LazyColumn(
-        Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, padding.calculateBottomPadding()),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item("head") {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (passed.isEmpty()) t("minor.noPasses") else t("minor.passes", "lus" to passed.joinToString(", ") { it.number.toString() }),
-                        style = Sb.type.title,
-                    )
-                    SbButton(t("Automatisch invullen"), {
-                        haptics.confirm()
-                        minor.submit(MinorChanges.fillEvaluations(sprint))
-                        minor.notices.say(t("minor.filled"))
-                    }, kind = ButtonKind.Ghost, icon = Lucide.Sparkles, compact = true)
-                }
-                Text(t("Per sprint kan de docent per leeruitkomst maximaal 1 voldoende (V) toekennen."), style = Sb.type.small, color = Sb.colors.muted)
+internal fun Page.evaluation(sprint: SprintFull, unsaved: Unsaved) {
+    block("evaluation") {
+        val minor = rememberMinorActions()
+        val haptics = rememberHaptics()
+        val ink = LocalInk.current
+        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            TabHead(t("Zelfevaluatie & Docentbeoordeling"), t("Onderbouw per leeruitkomst je niveau met bewijslast uit voltooide stories.")) {
+                Push(null, {
+                    haptics.confirm()
+                    minor.submit(MinorChanges.fillEvaluations(sprint))
+                    minor.notices.say(t("minor.filled"))
+                }, icon = Lucide.Sparkles, label = t("Automatisch invullen"), iconTint = ink.brand)
+                SaveAll(unsaved, t("Wijzigingen opslaan"))
+            }
+            Row(
+                Modifier.fillMaxWidth().background(ink.zinc950.copy(alpha = 0.6f), Inner).border(1.dp, ink.faint, Inner).padding(14.dp),
+                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(8.dp).background(ink.brand, CircleShape))
+                Text(t("Per sprint kan de docent per leeruitkomst maximaal 1 voldoende (V) toekennen."), Modifier.weight(1f), style = type(12), color = ink.zinc400)
+                val passed = sprint.teacherAssessments.filter { it.assessment == "V" }.map { it.learningOutcome }.sorted()
+                if (passed.isNotEmpty()) Text(t("Voldoendes: LU {lus}", "lus" to passed.joinToString(", ")), Modifier.widthIn(max = 130.dp), style = mono(11, 600), color = ink.brand)
             }
         }
-        items(LearningOutcome.entries, { it.number }) { outcome ->
-            OutcomeCard(sprint, outcome, open == outcome.number, { open = if (open == outcome.number) null else outcome.number })
-        }
     }
+    blocks(LearningOutcome.entries, { "outcome:${it.number}" }, 16.dp, 24.dp, "outcome") { _, outcome -> OutcomeCard(sprint, outcome, unsaved) }
+}
+
+/** The save button of the web. The fields save themselves too, so it only hurries them. */
+@Composable
+internal fun SaveAll(unsaved: Unsaved, label: String) {
+    val minor = rememberMinorActions()
+    val haptics = rememberHaptics()
+    val focus = LocalFocusManager.current
+    Push(null, {
+        unsaved.flush()
+        focus.clearFocus()
+        haptics.confirm()
+        minor.notices.say(t("Opgeslagen!"))
+    }, look = Look.Brand, icon = Lucide.Save, label = label)
 }
 
 @Composable
-private fun OutcomeCard(sprint: SprintFull, outcome: LearningOutcome, open: Boolean, onToggle: () -> Unit) {
+private fun OutcomeCard(sprint: SprintFull, outcome: LearningOutcome, unsaved: Unsaved) {
     val minor = rememberMinorActions()
     val haptics = rememberHaptics()
+    val ink = LocalInk.current
     val number = outcome.number
     val self = sprint.selfEvaluations.firstOrNull { it.learningOutcome == number } ?: SelfEvaluation(0, number, NOT_RATED, "")
     val teacher = sprint.teacherAssessments.firstOrNull { it.learningOutcome == number } ?: TeacherAssessment(0, number, NOT_RATED, "")
@@ -106,62 +105,92 @@ private fun OutcomeCard(sprint: SprintFull, outcome: LearningOutcome, open: Bool
     fun save(next: SelfEvaluation) = minor.submit(MinorChanges.saveEvaluation(sprint.id, next))
     fun save(next: TeacherAssessment) = minor.submit(MinorChanges.saveAssessment(sprint.id, next))
 
-    SbCard(padding = PaddingValues(0.dp)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).tap(onTap = onToggle).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("LU $number · ${t(outcome.short)}", style = Sb.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    if (done > 0) t("minor.realised", "count" to done) else if (linked.isNotEmpty()) t("minor.planned", "count" to linked.size) else t("minor.noStories"),
-                    style = Sb.type.small, color = if (done > 0) Sb.colors.accent else Sb.colors.muted,
-                )
+    Panel(gap = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Flow(gap = 8.dp) {
+                Tag("LU $number", color = ink.brand, fill = ink.zinc800, edge = ink.brand.copy(alpha = 0.2f), size = 12, horizontal = 10.dp)
+                Text(buildAnnotatedString {
+                    append(t("Leeruitkomst $number"))
+                    withStyle(SpanStyle(color = ink.zinc400, fontWeight = FontWeight.Normal, fontSize = 12.sp)) { append(" (${t(outcome.short)})") }
+                }, style = type(14, 700), color = ink.white)
+                if (done > 0) Round(t("Gerealiseerd ({count} voltooide {stories})", "count" to done, "stories" to t(if (done == 1) "story" else "stories")), ink.emerald400, Lucide.Check)
+                if (teacher.assessment == "V") Round(t("Sprint Voldoende").uppercase(), ink.brand)
             }
-            Level(t("minor.self"), self.level)
-            Level(t("minor.teacher"), teacher.assessment)
-            Icon(Lucide.ChevronDown, null, Modifier.size(18.dp).rotate(if (open) 180f else 0f), tint = Sb.colors.subtle)
+            Flow(gap = 12.dp, row = 8.dp) {
+                Level(t("Zelf (Niv.)"), self.level, SELF_LEVELS, false) { haptics.tick(); save(self.copy(level = it)) }
+                Level(t("Docentoordeel"), teacher.assessment, TEACHER_LEVELS, true) { haptics.tick(); save(teacher.copy(assessment = it)) }
+            }
+            Line()
         }
-        AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(t(outcome.text), style = Sb.type.small, color = Sb.colors.muted)
-                Label(t("Zelfevaluatie"))
-                Segmented(SELF_LEVELS.map { it to levelName(it) }, self.level, { haptics.tick(); save(self.copy(level = it)) }, Modifier.fillMaxWidth())
-                SavedField(
-                    self.argumentation.orEmpty(), { text -> save(self.copy(argumentation = text)) }, t("Argumentatie en bewijs"), Modifier.fillMaxWidth(),
-                    placeholder = t("Beschrijf concrete beroepsproducten, acties en linkjes naar bewijslast voor deze leeruitkomst..."), minLines = 4,
-                )
-                SbButton(t("Vul aan uit stories"), {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Flow(Modifier.fillMaxWidth(), 8.dp) {
+                Text(buildAnnotatedString {
+                    append(t("Argumentatie en bewijs"))
+                    withStyle(SpanStyle(color = ink.zinc500, fontWeight = FontWeight.Normal, fontSize = 11.sp)) { append("  ${t("(Excel kolom D)")}") }
+                }, style = type(12, 600), color = ink.zinc300)
+                Push(t("Vul aan uit stories"), {
                     haptics.confirm()
                     save(filledEvaluation(number, sprint.stories, self))
-                }, icon = Lucide.Sparkles, compact = true)
-                val evidence = linked.flatMap { it.evidence }
-                if (evidence.isNotEmpty()) Column {
-                    Label(t("minor.evidenceForOutcome", "outcome" to number))
-                    for (item in evidence) EvidenceRow(item, { minor.open(item.url, item.title) }) {
-                        SbIconButton(Lucide.Plus, t("Invoegen"), { haptics.tick(); save(self.copy(argumentation = withEvidence(self.argumentation.orEmpty(), item))) }, tint = Violet)
+                }, icon = Lucide.Sparkles, iconTint = ink.brand, iconSize = 12.dp, padding = 8.dp, radius = 4.dp)
+            }
+            Saved(
+                self.argumentation.orEmpty(), { save(self.copy(argumentation = it)) }, t("minor.evidenceForOutcome", "outcome" to number), showLabel = false,
+                placeholder = t("Beschrijf concrete beroepsproducten, acties en linkjes naar bewijslast voor deze leeruitkomst..."), lines = 4, radius = 12.dp, unsaved = unsaved,
+            )
+            val evidence = linked.flatMap { it.evidence }
+            if (evidence.isNotEmpty()) Column(Modifier.padding(top = 4.dp), Arrangement.spacedBy(4.dp)) {
+                Text(t("Gekoppeld bewijsmateriaal uit stories:"), style = type(11, 500), color = ink.zinc400)
+                Flow {
+                    for (item in evidence) Row(
+                        Modifier.background(ink.zinc950.copy(alpha = 0.8f), Control).border(1.dp, ink.edge, Control).padding(horizontal = 10.dp),
+                        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+                    ) {
+                        Text("${item.type}:", style = type(11, 600), color = ink.brand)
+                        Text(
+                            item.title, Modifier.tap(shape = Small) { minor.open(item.url, item.title) }.widthIn(max = 130.dp), style = type(11), color = ink.zinc200,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Box(Modifier.heightIn(min = 44.dp).tap(shape = Small) {
+                            haptics.tick()
+                            save(self.copy(argumentation = withEvidence(self.argumentation.orEmpty(), item)))
+                        }, Alignment.Center) { Text("+ ${t("Invoegen")}", style = type(10, 500), color = ink.brand) }
                     }
                 }
-                Label(t("Docentoordeel"))
-                Segmented(
-                    TEACHER_LEVELS.map { it to levelName(it) }, teacher.assessment, { haptics.tick(); save(teacher.copy(assessment = it)) }, Modifier.fillMaxWidth(),
-                )
-                SavedField(teacher.notes.orEmpty(), { save(teacher.copy(notes = it)) }, t("Notities docent (optioneel)"), Modifier.fillMaxWidth(), minLines = 2)
             }
         }
+        Saved(
+            teacher.notes.orEmpty(), { save(teacher.copy(notes = it)) }, t("Notities docent (optioneel)"), maxLines = 6,
+            placeholder = t("Eventuele opmerkingen of voorwaarden van de docent..."), unsaved = unsaved,
+        )
     }
 }
 
 @Composable
-private fun levelName(level: String) = when (level) {
-    "V" -> t("Voldoende")
-    "NV" -> t("Niet Voldaan")
-    "O" -> t("Onvoldoende")
-    else -> t("minor.notRated")
+private fun Round(text: String, color: Color, icon: ImageVector? = null) = Row(
+    Modifier.background(color.copy(alpha = 0.1f), CircleShape).border(1.dp, color.copy(alpha = 0.2f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
+    Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+) {
+    if (icon != null) Icon(icon, null, Modifier.size(12.dp), tint = color)
+    Text(text, style = type(10, 600), color = color)
 }
 
 @Composable
-private fun Level(label: String, level: String) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(label, style = Sb.type.tiny, color = Sb.colors.subtle)
-    Pill(if (level == NOT_RATED) "–" else level, color = levelColor(level))
+private fun Level(label: String, level: String, options: List<String>, isTeacher: Boolean, onSelect: (String) -> Unit) {
+    val ink = LocalInk.current
+    val color = if (isTeacher && level == "V") ink.emerald400 else if (isTeacher && level == "O") ink.red400 else if (isTeacher) ink.zinc300 else ink.white
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("$label:", style = type(12, 600), color = ink.zinc400)
+        Select(
+            level, options.map { it to levelName(it, isTeacher) }, onSelect, label, Modifier.weight(1f, fill = false), showLabel = false, color = color,
+            edge = if (isTeacher && level != NOT_RATED) color.copy(alpha = 0.4f) else ink.edge, style = type(16, 700), wide = false,
+        )
+    }
 }
+
+@Composable
+private fun levelName(level: String, isTeacher: Boolean) = t(when (level) {
+    "V" -> "V (Voldoende)"
+    "NV" -> "NV (Niet Voldaan)"
+    "O" -> "O (Onvoldoende)"
+    else -> if (isTeacher) "- (Geen beoordeling)" else "- (N.v.t.)"
+})

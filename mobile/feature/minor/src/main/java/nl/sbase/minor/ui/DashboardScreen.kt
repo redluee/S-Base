@@ -1,19 +1,23 @@
 package nl.sbase.minor.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,45 +30,44 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CalendarRange
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.ArrowRight
+import com.composables.icons.lucide.Calendar
+import com.composables.icons.lucide.CircleCheck
+import com.composables.icons.lucide.Clock
+import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Layers
-import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Presentation
-import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.TrendingUp
 import com.composables.icons.lucide.TriangleAlert
 import com.composables.icons.lucide.Upload
 import com.composables.icons.lucide.Users
+import kotlin.math.round
+import kotlinx.serialization.json.put
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.Dates
+import nl.sbase.core.ui.Entrance
 import nl.sbase.core.ui.FailureState
-import nl.sbase.core.ui.Gap
 import nl.sbase.core.ui.ListSkeleton
 import nl.sbase.core.ui.LocalNavigate
-import nl.sbase.core.ui.ProgressBar
-import nl.sbase.core.ui.PullRefresh
-import nl.sbase.core.ui.RollingNumber
-import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbCard
-import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbRow
-import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.SectionTitle
+import nl.sbase.core.ui.Motion
+import nl.sbase.core.ui.Tw
+import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.rememberDocById
+import nl.sbase.core.ui.tap
 import nl.sbase.minor.DashboardStats
-import nl.sbase.minor.LearningOutcome
 import nl.sbase.minor.MinorDocs
 import nl.sbase.minor.PeerHelp
 import nl.sbase.minor.Sprint
@@ -72,6 +75,7 @@ import nl.sbase.minor.SprintFull
 import nl.sbase.minor.TOTAL_REQUIRED_PASSES
 import nl.sbase.minor.dashboardStats
 import nl.sbase.minor.passProgress
+import nl.sbase.minor.rememberMinorActions
 
 /** Every sprint with its stories, and whether all of them are on the phone. */
 @Composable
@@ -96,229 +100,214 @@ fun DashboardScreen() {
     var adding by rememberSaveable { mutableStateOf(false) }
     var helping by rememberSaveable { mutableStateOf(false) }
 
-    SbScreen(
-        t("Minor Tracker"),
-        actions = {
-            SbIconButton(Lucide.Upload, t("Exporteer Portfolio"), { navigate("/minor/export") })
-            SbIconButton(Lucide.Settings, t("Instellingen"), { navigate("/minor/settings") })
-        },
-    ) { padding ->
-        PullRefresh(sprintState.refreshing && !sprintState.isLoading, { actions.refresh(*MinorDocs.all.toTypedArray()) }) {
-            if (stats == null) {
-                if (sprintState.error != null && !sprintState.refreshing) FailureState(sprintState.error, { actions.refresh(MinorDocs.sprints, MinorDocs.dashboard) })
-                else ListSkeleton()
-                return@PullRefresh
-            }
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, padding.calculateBottomPadding()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item("hero") { Hero(stats, { adding = true }) }
-                if (stats.activeSprint != null) item("warnings") { SprintWarnings(stats) }
-                item("links") { Links() }
-                item("progress") { Progress(stats) }
-                item("sprints") {
-                    RecentSprints(sprints.takeLast(3).reversed(), { adding = true }, Modifier.animateItem())
+    MinorPage(t("Future-proof met AI"), Place.Dashboard, sprintState.refreshing && !sprintState.isLoading, { actions.refresh(*MinorDocs.all.toTypedArray()) }) {
+        block("lead") {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Lead(t("Centraal overzicht van je sprintplanning, Show & Grow sessies en leeruitkomsten."))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Push(null, { navigate("/minor/sprints") }, icon = Lucide.Layers, label = t("Alle sprints bekijken"))
+                    Push(null, { navigate("/minor/export") }, look = Look.Brand, icon = Lucide.Upload, label = t("Exporteer Portfolio"))
                 }
-                item("help") { Help(stats.recentPeerHelp, { helping = true }) }
             }
         }
+        if (stats == null) {
+            block("wait", wide = true) {
+                if (sprintState.error != null && !sprintState.refreshing) FailureState(sprintState.error, { actions.refresh(MinorDocs.sprints, MinorDocs.dashboard) })
+                else ListSkeleton()
+            }
+            return@MinorPage
+        }
+        val warnings = stats.activeSprintWarnings
+        if (stats.activeSprint != null && warnings != null && (warnings.fewLearningOutcomes || warnings.missingLU5)) block("warnings", 32.dp) { Warnings(stats) }
+        block("hero", 32.dp) { Hero(stats) { adding = true } }
+        block("status", 20.dp) { Status(stats) }
+        block("progress", 32.dp) { OutcomeProgress(stats) }
+        block("sprints", 32.dp) { RecentSprints(sprints.takeLast(3)) { adding = true } }
+        block("help", 24.dp) { Help(stats.recentPeerHelp) { helping = true } }
     }
     if (adding) SprintForm(null, { adding = false }) { navigate("/minor/sprints/$it") }
     if (helping) PeerHelpForm(null, stats?.activeSprint?.id, { helping = false })
 }
 
 @Composable
+private fun Warnings(stats: DashboardStats) {
+    val ink = LocalInk.current
+    val warnings = stats.activeSprintWarnings ?: return
+    Column(
+        Modifier.enter(Entrance(200, Motion.Ease)).fillMaxWidth().clip(Inner).background(Tw.amber500.copy(alpha = 0.1f))
+            .border(1.dp, Tw.amber500.copy(alpha = 0.2f), Inner).padding(16.dp),
+        Arrangement.spacedBy(6.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Lucide.TriangleAlert, null, Modifier.size(16.dp), tint = ink.amber400)
+            Text(t("Waarschuwingssysteem Minorvereisten"), style = type(12, 600), color = ink.amber300)
+        }
+        @Composable
+        fun point(text: String) = Text("•  $text", Modifier.padding(start = 4.dp), style = type(12), color = ink.zinc300)
+        if (warnings.fewLearningOutcomes) point("${t("Minder dan 3 leeruitkomsten geselecteerd in deze sprint.")} (${warnings.uniqueLUsCount} ${t("geselecteerd")})")
+        if (warnings.missingLU5) point("${t("Leeruitkomst 5 (LU 5) ontbreekt in deze sprint.")} ${t("Vergeet niet om professionele vaardigheden of peer-hulp in te plannen.")}")
+    }
+}
+
+@Composable
 private fun Hero(stats: DashboardStats, onAdd: () -> Unit) {
     val navigate = LocalNavigate.current
+    val ink = LocalInk.current
     val sprint = stats.activeSprint
-    if (sprint == null) {
-        SbCard(padding = PaddingValues(20.dp)) {
-            Text(t("Geen actieve sprint gevonden"), style = Sb.type.heading)
-            Gap(4.dp)
-            Text(t("Maak je eerste sprint aan om je planning en Show & Grow cyclus te starten."), style = Sb.type.text, color = Sb.colors.muted)
-            Gap(16.dp)
-            SbButton(t("Nieuwe Sprint"), onAdd, kind = ButtonKind.Primary, icon = Lucide.Plus)
+    val open = { navigate("/minor/sprints/${sprint?.id}") }
+    Column(
+        Modifier.fillMaxWidth().then(if (sprint != null) Modifier.tap(shape = Outer, onTap = open) else Modifier).clip(Outer).background(ink.background)
+            .background(Brush.linearGradient(listOf(ink.emerald950.copy(alpha = 0.3f), ink.zinc900.copy(alpha = 0.9f), ink.zinc900.copy(alpha = 0.6f)), Offset.Zero, Offset.Infinite))
+            .border(1.dp, Tw.emerald500.copy(alpha = 0.2f), Outer).padding(24.dp),
+    ) {
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(
+                t("Actieve Sprint").uppercase(),
+                Modifier.background(ink.brand.copy(alpha = 0.1f), CircleShape).border(1.dp, ink.brand.copy(alpha = 0.2f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                style = type(12, 600, spacing = 0.05f), color = ink.brand,
+            )
+            if (sprint != null) Text("${sprint.startDate} → ${sprint.endDate}", style = mono(12), color = ink.zinc400)
         }
-        return
-    }
-    val open = { navigate("/minor/sprints/${sprint.id}") }
-    SbCard(onClick = open, padding = PaddingValues(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(sprintName(sprint), style = Sb.type.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(period(sprint), style = Sb.type.small, color = Sb.colors.muted)
-            }
-            SprintPill(sprint.status)
-        }
-        if (sprint.extendedDays > 0) Text(
-            t("minor.longer", "days" to sprint.extendedDays) + sprint.extensionReason?.let { " ($it)" }.orEmpty(),
-            Modifier.padding(top = 4.dp), style = Sb.type.small, color = Sb.colors.warning,
-        )
-        Gap(18.dp)
-        FlowRow(itemVerticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val days = stats.daysUntilShowAndGrow
-            when {
-                days == null -> Unit
-                days > 0 -> RollingNumber(days.toString(), style = Sb.type.hero, color = Violet)
-                else -> Text(if (days == 0) t("Vandaag!") else t("Verstreken"), style = Sb.type.figure, color = if (days == 0) Violet else Sb.colors.muted)
-            }
-            Column(Modifier.padding(bottom = 6.dp)) {
-                if (days != null && days > 0) Text(if (days == 1) t("minor.dayLeft") else t("dagen te gaan"), style = Sb.type.label)
-                Text("Show & Grow · ${Dates.day(sprint.showAndGrowDate)?.let(Dates::weekday) ?: sprint.showAndGrowDate}", style = Sb.type.small, color = Sb.colors.muted)
+        if (sprint == null) {
+            Text(t("Geen actieve sprint gevonden"), Modifier.padding(top = 12.dp), style = type(20, 600), color = ink.zinc300)
+            Text(t("Maak je eerste sprint aan om je planning en Show & Grow cyclus te starten."), Modifier.padding(top = 4.dp), style = type(12), color = ink.zinc400)
+        } else {
+            Text(sprintName(sprint), Modifier.padding(top = 12.dp), style = type(24, 700, spacing = -0.025f), color = ink.white)
+            if (sprint.extendedDays > 0) Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Icon(Lucide.Calendar, null, Modifier.size(14.dp), tint = ink.emerald400)
+                Text(extended(sprint.extendedDays, sprint.extensionReason), style = type(12), color = ink.emerald400)
             }
         }
-        Gap(18.dp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SbButton(t("minor.openSprint"), open, Modifier.weight(1f), ButtonKind.Primary)
-            SbButton(t("Presentatie"), { navigate("/minor/sprints/${sprint.id}/present") }, icon = Lucide.Presentation)
+        Line(Modifier.padding(top = 16.dp, bottom = 24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Lucide.Clock, null, Modifier.size(16.dp), tint = ink.brand)
+            Text(buildAnnotatedString {
+                append("${t("Show & Grow op woensdag")}: ")
+                withStyle(SpanStyle(color = ink.white, fontWeight = FontWeight.Bold)) { append(stats.nextShowAndGrowDate ?: "-") }
+            }, Modifier.weight(1f, fill = false), style = type(12), color = ink.zinc300)
+            stats.daysUntilShowAndGrow?.let { days ->
+                Text("(${if (days > 0) "$days ${t(if (days == 1) "minor.dayLeft" else "dagen te gaan")}" else if (days == 0) t("Vandaag!") else t("Verstreken")})", style = mono(11), color = ink.zinc400)
+            }
         }
-    }
-}
-
-@Composable
-private fun SprintWarnings(stats: DashboardStats) {
-    val warnings = stats.activeSprintWarnings ?: return
-    if (!warnings.fewLearningOutcomes && !warnings.missingLU5) return
-    Notice(Sb.colors.warning) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Lucide.TriangleAlert, null, Modifier.padding(top = 2.dp).size(18.dp), tint = Sb.colors.warning)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (warnings.fewLearningOutcomes) Text(
-                    t("Minder dan 3 leeruitkomsten geselecteerd in deze sprint.") + " (${warnings.uniqueLUsCount})", style = Sb.type.small,
-                )
-                if (warnings.missingLU5) {
-                    Text(t("Leeruitkomst 5 (LU 5) ontbreekt in deze sprint."), style = Sb.type.small)
-                    Text(t("Vergeet niet om professionele vaardigheden of peer-hulp in te plannen."), style = Sb.type.small, color = Sb.colors.muted)
+        Row(Modifier.fillMaxWidth().padding(top = if (sprint == null) 12.dp else 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            if (sprint == null) Push(t("Nieuwe Sprint"), onAdd, look = Look.Brand, icon = Lucide.Plus) else {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(t("Sprintplanning openen"), style = type(12, 600), color = ink.brand)
+                    Icon(Lucide.ArrowRight, null, Modifier.size(14.dp), tint = ink.brand)
                 }
+                Glyph(Lucide.Presentation, t("Presentatie"), { navigate("/minor/sprints/${sprint.id}/present") })
             }
         }
     }
 }
 
+internal fun extended(days: Int, reason: String?) = t("Verlengd met {days} vakantiedagen", "days" to days) + reason?.let { " ($it)" }.orEmpty()
+
 @Composable
-private fun Links() {
+private fun Status(stats: DashboardStats) {
+    val ink = LocalInk.current
+    val official = passProgress(stats.officialPasses).total
+    val projected = passProgress(stats.projectedPasses).total
+    Panel(padding = PaddingValues(24.dp), gap = 16.dp) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(t("Minor Status").uppercase(), style = type(12, 700, spacing = 0.05f), color = ink.zinc400)
+            Icon(Lucide.CircleCheck, null, Modifier.size(16.dp), tint = ink.brand)
+        }
+        Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
+            val tile = Modifier.weight(1f).fillMaxHeight().clip(Inner).background(ink.zinc950.copy(alpha = 0.6f)).border(1.dp, ink.faint, Inner).padding(12.dp)
+            Column(tile) {
+                Text(t("Totaal Sprints"), style = type(11), color = ink.zinc500)
+                Text("${stats.totalSprints}", style = mono(20, 700), color = ink.white)
+            }
+            Column(tile) {
+                Text(t("Behaalde V's"), style = type(11), color = ink.zinc500)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("$official", Modifier.alignByBaseline(), style = mono(20, 700), color = ink.brand)
+                    Text("/ $TOTAL_REQUIRED_PASSES", Modifier.alignByBaseline(), style = mono(12), color = ink.zinc500)
+                }
+                Bar(official.toFloat() / TOTAL_REQUIRED_PASSES, Modifier.fillMaxWidth().padding(top = 8.dp))
+            }
+        }
+        Column {
+            Row(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                Icon(Lucide.TrendingUp, null, Modifier.size(14.dp), tint = ink.emerald400)
+                Text("${t("Prognose inclusief actieve sprints")}:", style = type(12, 500), color = ink.zinc300)
+            }
+            Text("$projected / $TOTAL_REQUIRED_PASSES ${t("voldoendes verwacht")} (${percent(projected)}%)", style = mono(12, 600), color = ink.emerald400)
+            Text(t("Max. 1 voldoende per leeruitkomst per sprint"), Modifier.padding(top = 2.dp), style = type(11), color = ink.zinc500)
+        }
+    }
+}
+
+internal fun percent(passes: Int) = minOf(100, Math.round(passes * 100f / TOTAL_REQUIRED_PASSES))
+
+@Composable
+private fun RecentSprints(sprints: List<Sprint>, onAdd: () -> Unit) {
     val navigate = LocalNavigate.current
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        @Composable
-        fun link(text: String, icon: ImageVector, route: String) = SbCard(
-            Modifier.weight(1f), onClick = { navigate(route) }, padding = PaddingValues(12.dp, 14.dp),
+    val ink = LocalInk.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Heading(t("Sprintoverzicht"), Modifier.weight(1f), size = 16)
+            Glyph(Lucide.Plus, t("Sprint toevoegen"), onAdd, tint = ink.zinc300, size = 14.dp)
+            Text("·", style = type(12), color = ink.zinc600)
+            More(t("Beheer sprints"), { navigate("/minor/sprints") })
+        }
+        if (sprints.isEmpty()) Nothing(t("Nog geen sprints aangemaakt. Maak je eerste sprint aan."))
+        for (sprint in sprints) Row(
+            Modifier.fillMaxWidth().tap(shape = Inner) { navigate("/minor/sprints/${sprint.id}") }.background(ink.zinc900.copy(alpha = 0.7f), Inner).border(1.dp, ink.edge, Inner).padding(14.dp),
+            Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
         ) {
-            Icon(icon, null, Modifier.size(20.dp), tint = Violet)
-            Gap(8.dp)
-            Text(text, style = Sb.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        link(t("Sprints"), Lucide.Layers, "/minor/sprints")
-        link(t("Stories"), Lucide.ListChecks, "/minor/stories")
-        link(t("minor.helpShort"), Lucide.Users, "/minor/peer-help")
-    }
-}
-
-@Composable
-private fun Progress(stats: DashboardStats) {
-    val official = passProgress(stats.officialPasses)
-    val projected = passProgress(stats.projectedPasses)
-    SbCard(padding = PaddingValues(20.dp)) {
-        Text(t("Leeruitkomsten & Voortgang"), style = Sb.type.title)
-        Gap(14.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            NumberTile(sprint.sprintNumber, 32, ink.zinc300)
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    RollingNumber(official.total.toString(), style = Sb.type.figure)
-                    Text("/$TOTAL_REQUIRED_PASSES", Modifier.padding(bottom = 3.dp), style = Sb.type.small, color = Sb.colors.muted)
-                }
-                Text(t("Officieel behaald"), style = Sb.type.small, color = Sb.colors.muted)
+                Text(sprintName(sprint), style = type(12, 600), color = ink.white, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${sprint.startDate} t/m ${sprint.endDate} · Show & Grow: ${sprint.showAndGrowDate}", style = type(11), color = ink.zinc400, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    RollingNumber(projected.total.toString(), style = Sb.type.figure, color = Violet)
-                    Text("/$TOTAL_REQUIRED_PASSES", Modifier.padding(bottom = 3.dp), style = Sb.type.small, color = Sb.colors.muted)
-                }
-                Text(t("Prognose"), style = Sb.type.small, color = Sb.colors.muted)
-            }
+            SprintBadge(sprint.status)
         }
-        Gap(12.dp)
-        TwoBars(official.total.toFloat() / TOTAL_REQUIRED_PASSES, projected.total.toFloat() / TOTAL_REQUIRED_PASSES)
-        Gap(6.dp)
-        Text(
-            if (official.allMinimumsMet && official.totalTargetMet) t("Doel Bereikt!")
-            else "${official.total * 100 / TOTAL_REQUIRED_PASSES}% ${t("compleet")}",
-            style = Sb.type.small, color = Sb.colors.muted,
-        )
-        Gap(18.dp)
-        for (outcome in LearningOutcome.entries) {
-            val done = stats.officialPasses[outcome.number] ?: 0
-            val expected = stats.projectedPasses[outcome.number] ?: 0
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {
-                    contentDescription = "LU ${outcome.number}, ${outcome.short}: $done van ${outcome.target}, prognose $expected"
-                },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row {
-                        Text("LU ${outcome.number}", style = Sb.type.label, color = Violet)
-                        Text("  ${t(outcome.short)}", Modifier.weight(1f), style = Sb.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("$done/${outcome.target}", style = Sb.type.label)
-                        if (expected > done) Text("  → $expected", style = Sb.type.label, color = Violet)
-                    }
-                    TwoBars(done.toFloat() / outcome.target, expected.toFloat() / outcome.target)
-                }
-                val reached = done >= outcome.target
-                Box(
-                    Modifier.size(20.dp).clip(CircleShape).background(if (reached) Sb.colors.accent else Sb.colors.raised), contentAlignment = Alignment.Center,
-                ) { if (reached) Icon(Lucide.Check, t("Behaald"), Modifier.size(13.dp), tint = Sb.colors.onAccent) }
-            }
-        }
-        Gap(8.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Legend(Sb.colors.accent, t("Officieel toegekend"))
-            Legend(Violet, t("Prognose"))
-        }
-        Gap(8.dp)
-        Text(t("Max. 1 voldoende per leeruitkomst per sprint"), style = Sb.type.small, color = Sb.colors.muted)
     }
 }
 
+/** The number of a sprint as a tile. */
 @Composable
-private fun Legend(color: androidx.compose.ui.graphics.Color, text: String) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(8.dp).background(color, CircleShape))
-    Text(text, Modifier.padding(start = 6.dp), style = Sb.type.tiny, color = Sb.colors.muted)
-}
-
-/** What is certain on top of what is expected. */
-@Composable
-private fun TwoBars(certain: Float, expected: Float) = Box(Modifier.fillMaxWidth().height(6.dp)) {
-    ProgressBar(expected.coerceIn(0f, 1f), Modifier.fillMaxWidth().height(6.dp), Violet.copy(alpha = 0.45f))
-    Box(Modifier.fillMaxWidth(certain.coerceIn(0f, 1f)).height(6.dp).background(Sb.colors.accent, CircleShape))
-}
-
-@Composable
-private fun RecentSprints(sprints: List<Sprint>, onAdd: () -> Unit, modifier: Modifier) {
-    val navigate = LocalNavigate.current
-    Column(modifier) {
-        SectionTitle(t("Sprintoverzicht")) { SbIconButton(Lucide.Plus, t("Sprint toevoegen"), onAdd) }
-        if (sprints.isEmpty()) {
-            Text(t("Nog geen sprints aangemaakt. Maak je eerste sprint aan."), style = Sb.type.text, color = Sb.colors.muted)
-            return
-        }
-        for (sprint in sprints) SbRow(
-            sprintName(sprint), detail = period(sprint) + if (sprint.extendedDays > 0) " (+${sprint.extendedDays}d)" else "",
-            leading = { Icon(Lucide.CalendarRange, null, Modifier.size(20.dp), tint = Violet) },
-            trailing = { SprintPill(sprint.status) }, onClick = { navigate("/minor/sprints/${sprint.id}") },
-        )
-    }
+internal fun NumberTile(number: String, size: Int, color: Color) {
+    val ink = LocalInk.current
+    val shape = RoundedCornerShape(if (size > 32) 12.dp else 8.dp)
+    Box(
+        Modifier.defaultMinSize(size.dp, size.dp).background(ink.zinc800, shape).border(1.dp, ink.edge, shape).padding(horizontal = if (size > 32) 10.dp else 8.dp), Alignment.Center,
+    ) { Text(number, style = mono(12, 700), color = color, maxLines = 1) }
 }
 
 @Composable
 private fun Help(entries: List<PeerHelp>, onAdd: () -> Unit) {
     val navigate = LocalNavigate.current
-    Column {
-        SectionTitle(t("Kennisdeling")) { SbIconButton(Lucide.Plus, t("Kennisdeling loggen"), onAdd) }
-        if (entries.isEmpty()) Text(t("Geen kennisdeling geregistreerd."), style = Sb.type.text, color = Sb.colors.muted)
-        for (entry in entries.take(3)) SbRow(
-            entry.peerName, detail = "${day(entry.date)} · ${entry.description}", onClick = { navigate("/minor/peer-help") },
-            trailing = { Icon(Lucide.ChevronRight, null, Modifier.size(18.dp), tint = Sb.colors.subtle) },
-        )
+    val minor = rememberMinorActions()
+    val ink = LocalInk.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Heading(t("Kennisdeling"), icon = Lucide.Users, size = 16, tint = ink.purple400)
+            More(t("Alles bekijken"), { navigate("/minor/peer-help") }, ink.purple400)
+        }
+        Push(t("Kennisdeling loggen"), onAdd, Modifier.fillMaxWidth(), icon = Lucide.Plus, radius = 12.dp)
+        if (entries.isEmpty()) Nothing(t("Geen kennisdeling geregistreerd."))
+        for (entry in entries) Panel(padding = PaddingValues(12.dp), shape = Inner, fill = ink.zinc900.copy(alpha = 0.7f), gap = 4.dp) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Text(entry.peerName, Modifier.weight(1f), style = type(12, 600), color = ink.white)
+                Text(entry.date, style = mono(10), color = ink.zinc500)
+            }
+            Text(entry.description, style = type(11), color = ink.zinc400, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            entry.links?.let { link ->
+                Row(
+                    Modifier.tap(shape = Small) { minor.open(firstLink(link), entry.peerName) }.heightIn(min = 24.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+                ) {
+                    Icon(Lucide.ExternalLink, null, Modifier.size(10.dp), tint = ink.sky400)
+                    Text(t("Link naar bewijs"), style = type(10), color = ink.sky400)
+                }
+            }
+        }
     }
 }
+
+internal fun firstLink(links: String) = links.trim().substringBefore(' ').substringBefore('\n')

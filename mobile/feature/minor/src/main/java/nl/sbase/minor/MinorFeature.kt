@@ -16,6 +16,7 @@ import nl.sbase.minor.ui.SettingsScreen
 import nl.sbase.minor.ui.SprintScreen
 import nl.sbase.minor.ui.SprintsScreen
 import nl.sbase.minor.ui.StoriesScreen
+import nl.sbase.minor.ui.Themed
 
 class MinorFeature : Feature {
     override val id = "minor"
@@ -29,16 +30,16 @@ class MinorFeature : Feature {
             type = NavType.IntType
             defaultValue = 0
         }
-        composable("/minor") { DashboardScreen() }
-        composable("/minor/sprints") { SprintsScreen() }
+        composable("/minor") { Themed { DashboardScreen() } }
+        composable("/minor/sprints") { Themed { SprintsScreen() } }
         composable("/minor/sprints/{id}?tab={tab}", listOf(id, tab)) { entry ->
             val arguments = entry.arguments!!
-            SprintScreen(arguments.getLong("id"), SprintTab.entries.getOrElse(arguments.getInt("tab")) { SprintTab.Planning })
+            Themed { SprintScreen(arguments.getLong("id"), SprintTab.entries.getOrElse(arguments.getInt("tab")) { SprintTab.Planning }) }
         }
         composable("/minor/sprints/{id}/present", listOf(id)) { entry -> PresentationScreen(entry.arguments!!.getLong("id")) }
-        composable("/minor/stories") { StoriesScreen() }
-        composable("/minor/peer-help") { PeerHelpScreen() }
-        composable("/minor/settings") { SettingsScreen() }
-        composable("/minor/export") { ExportScreen() }
+        composable("/minor/stories") { Themed { StoriesScreen() } }
+        composable("/minor/peer-help") { Themed { PeerHelpScreen() } }
+        composable("/minor/settings") { Themed { SettingsScreen() } }
+        composable("/minor/export") { Themed { ExportScreen() } }
     }
 }

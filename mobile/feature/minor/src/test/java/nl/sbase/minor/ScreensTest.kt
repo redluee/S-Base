@@ -1,9 +1,13 @@
 package nl.sbase.minor
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -26,6 +31,7 @@ import nl.sbase.minor.ui.SettingsScreen
 import nl.sbase.minor.ui.SprintScreen
 import nl.sbase.minor.ui.SprintsScreen
 import nl.sbase.minor.ui.StoriesScreen
+import nl.sbase.minor.ui.Themed
 import nl.sbase.testkit.FakeServer
 import nl.sbase.testkit.json
 import nl.sbase.testkit.shot
@@ -69,12 +75,13 @@ class ScreensTest {
     private fun sees(text: String) = compose.waitUntil(20_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(text: String) = compose.onAllNodesWithText(text).onFirst().performClick().also { compose.waitForIdle() }
     private fun press(name: String) = compose.onNodeWithContentDescription(name).performClick().also { compose.waitForIdle() }
+    private fun reach(what: SemanticsMatcher) = compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(what).also { compose.waitForIdle() }
     private fun full(id: Long) = runBlocking { core.store.peek(MinorDocs.sprint(id))!! }
 
     @Test fun dashboard() {
         show(ready = "Leeruitkomsten") { DashboardScreen() }
         compose.shot("dashboard")
-        tap("Open sprint")
+        tap("Sprintplanning openen")
         assertEquals(listOf("/minor/sprints/${pickActiveSprint(Sample.sprints)!!.id}"), went)
     }
 
@@ -88,14 +95,14 @@ class ScreensTest {
         compose.shot("dashboard-empty")
         tap("Nieuwe Sprint")
         compose.shot("sprint-form")
-        tap("Sprint toevoegen")
+        tap("Opslaan")
         compose.waitUntil { runBlocking { core.store.peek(MinorDocs.sprints)!! }.size == 1 }
     }
 
     @Test fun sprints() {
         show(ready = "Sprint 2") { SprintsScreen() }
         compose.shot("sprints")
-        press("Sprint Importeren (JSON)")
+        press("Sprint Importeren")
         compose.onNode(hasSetTextAction()).performTextInput(pretty(sprintJson(Sample.details.getValue(1))))
         compose.shot("sprint-import")
     }
@@ -108,16 +115,16 @@ class ScreensTest {
         compose.onNodeWithText("Ook bij een wijziging", substring = true).performScrollTo().performClick()
         compose.waitForIdle()
         compose.waitUntil { !full(2).stories[0].criteria[2].isCompleted }
-        compose.onNodeWithText("Bewerken").performScrollTo().performClick()
+        compose.onNodeWithText("Story Bewerken").performScrollTo().performClick()
         compose.waitForIdle()
         compose.shot("story-edit")
     }
 
     @Test @Config(qualifiers = "nl-rNL-w412dp-h2400dp-420dpi") fun `story form whole`() {
         show(ready = "Chatbot") { SprintScreen(2) }
-        press("Nieuwe Story")
+        tap("Nieuwe Story")
         compose.shot("story-new-whole")
-        compose.onNode(hasSetTextAction() and hasText("Titel")).performTextInput("Nieuwe functie")
+        compose.onNode(hasSetTextAction() and hasContentDescription("Titel")).performTextInput("Nieuwe functie")
         compose.onNodeWithText("Story Aanmaken").performScrollTo().performClick()
         compose.waitForIdle()
         compose.waitUntil { full(2).stories.last().title == "Nieuwe functie" }
@@ -126,61 +133,66 @@ class ScreensTest {
 
     @Test fun feedback() {
         show(ready = "Chatbot") { SprintScreen(2) }
-        tap("Feedback")
+        tap("2. Feedback")
         compose.shot("sprint-feedback")
-        tap("Toevoegen")
+        compose.onNodeWithContentDescription("Toevoegen").performScrollTo().performClick()
+        compose.waitForIdle()
         compose.shot("feedback-form")
     }
 
     @Test fun evaluation() {
         show(ready = "Chatbot") { SprintScreen(2) }
-        tap("Evaluatie")
-        tap("LU 1 · Impact")
+        tap("3. Zelfevaluatie & Beoordeling")
         compose.shot("sprint-evaluation")
-        tap("Automatisch invullen")
+        press("Automatisch invullen")
         compose.waitUntil { full(2).selfEvaluations[2].argumentation!!.startsWith("In uitvoering") }
     }
 
     @Test fun reflection() {
         show(ready = "Chatbot") { SprintScreen(2) }
-        tap("Reflectie")
+        tap("4. Reflectie")
         compose.shot("sprint-reflection")
     }
 
     @Test fun stories() {
-        show(ready = "Chatbot") { StoriesScreen() }
+        show(ready = "Volledig overzicht") { StoriesScreen() }
         compose.shot("stories")
-        compose.onAllNodesWithText("Criteria en bewijs").onFirst().performScrollTo().performClick()
+        reach(hasText("Chatbot", substring = true))
+        compose.onAllNodesWithText("Criteria").onFirst().performClick()
+        compose.waitForIdle()
         compose.shot("stories-open")
     }
 
     @Test fun help() {
         show(ready = "Klasgenoot A") { PeerHelpScreen() }
         compose.shot("peer-help")
-        tap("Klasgenoot A")
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Sprint 2").fetchSemanticsNodes().size > 1 }
+        compose.onAllNodesWithContentDescription("Bewerken").onFirst().performScrollTo().performClick()
+        sees("2: Sprint 2")
         compose.shot("peer-help-form")
     }
 
     @Test @Config(qualifiers = "nl-rNL-w412dp-h1500dp-420dpi") fun settings() {
         show(ready = "Herfstvakantie") { SettingsScreen() }
         compose.shot("settings")
-        tap("Technical Story")
+        compose.onAllNodesWithContentDescription("Story type en kwaliteitscriteria bewerken")[1].performScrollTo().performClick()
+        compose.waitForIdle()
         compose.shot("type-form")
     }
 
     @Test fun vacation() {
         show(ready = "Herfstvakantie") { SettingsScreen() }
-        tap("Herfstvakantie")
+        compose.onAllNodesWithContentDescription("Bewerken").onFirst().performScrollTo().performClick()
+        compose.waitForIdle()
         compose.shot("vacation-form")
     }
 
     @Test fun export() {
-        show(ready = "2. Sprint 2") { ExportScreen() }
+        show(ready = "Genereer met") { ExportScreen() }
         compose.shot("export")
-        tap("Excel")
+        reach(hasText("Download Excel"))
+        tap("Download Excel")
         compose.shot("export-issues")
-        compose.onNodeWithText("Negeren en downloaden").performScrollTo().performClick()
+        compose.onNodeWithText("Negeren en downloaden").performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText("Bestand klaar").fetchSemanticsNodes().isNotEmpty() }
         compose.shot("export-ready")
     }
@@ -198,12 +210,58 @@ class ScreensTest {
         compose.shot("present-bullets")
     }
 
+    @Test fun `presentation windows`() {
+        show { PresentationScreen(2) }
+        sees("Start Presentatie")
+        press("Klik voor overzicht")
+        compose.shot("present-overview")
+        tap("02.")
+        press("Acceptatie- & Kwaliteitscriteria bekijken (C)")
+        compose.shot("present-criteria")
+    }
+
+    @Test fun `light theme`() {
+        show(ready = "Leeruitkomsten") { Themed(light = true) { DashboardScreen() } }
+        compose.shot("light-dashboard")
+    }
+
+    @Test fun `light planning`() {
+        show(ready = "Chatbot") { Themed(light = true) { SprintScreen(2) } }
+        compose.shot("light-planning")
+        tap(Sample.chat.title)
+        compose.shot("light-story")
+    }
+
+    @Test fun `concept stories to link`() {
+        show(ready = "Chatbot") { SprintScreen(2) }
+        press("Bestaande concept story koppelen")
+        compose.shot("link-window")
+    }
+
+    @Test fun `nothing yet`() {
+        show(filled = false, ready = "Nog geen sprints") { SprintsScreen() }
+        compose.shot("sprints-empty")
+    }
+
+    @Test fun `no stories yet`() {
+        show(filled = false) { StoriesScreen() }
+        compose.shot("stories-empty")
+    }
+
+    @Test fun `no help yet`() {
+        show(filled = false) { PeerHelpScreen() }
+        compose.shot("peer-help-empty")
+    }
+
     @Test @Config(qualifiers = "nl-rNL-w892dp-h412dp-land-420dpi") fun `presentation sideways`() {
         compose.mainClock.autoAdvance = false
         show { PresentationScreen(2) }
         repeat(40) { Thread.sleep(20); compose.mainClock.advanceTimeBy(100) }
         compose.shot("present-wide-intro")
-        compose.onNodeWithText("Start Presentatie").performScrollTo().performClick()
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Start Presentatie").performScrollTo()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Start Presentatie").performClick()
         compose.mainClock.advanceTimeBy(6000)
         compose.shot("present-wide")
     }
@@ -216,12 +274,12 @@ class ScreensTest {
     @Test @Config(qualifiers = "nl-rNL-w360dp-h740dp-420dpi", fontScale = 1.5f) fun `small screen with large text`() {
         show(ready = "Chatbot") { SprintScreen(2) }
         compose.shot("large-planning")
-        tap("Evaluatie")
+        tap("3. Zelfevaluatie & Beoordeling")
         compose.shot("large-evaluation")
     }
 
     @Test @Config(qualifiers = "nl-rNL-w360dp-h740dp-420dpi", fontScale = 1.5f) fun `dashboard with large text`() {
-        show(ready = "Leeruitkomsten") { DashboardScreen() }
+        show(ready = "Centraal overzicht") { DashboardScreen() }
         compose.shot("large-dashboard")
     }
 

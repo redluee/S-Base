@@ -1,14 +1,16 @@
 package nl.sbase.minor.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,39 +19,34 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CalendarRange
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.FileInput
+import com.composables.icons.lucide.Calendar
+import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.Clock
+import com.composables.icons.lucide.Download
+import com.composables.icons.lucide.Layers
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.Pen
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Presentation
+import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Trash2
 import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import nl.sbase.core.store.DocState
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.ChipRow
 import nl.sbase.core.ui.Dates
-import nl.sbase.core.ui.DayField
-import nl.sbase.core.ui.EmptyState
-import nl.sbase.core.ui.Loaded
+import nl.sbase.core.ui.FailureState
+import nl.sbase.core.ui.ListSkeleton
 import nl.sbase.core.ui.LocalNavigate
-import nl.sbase.core.ui.MenuItem
-import nl.sbase.core.ui.OverflowMenu
-import nl.sbase.core.ui.PullRefresh
-import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbCard
-import nl.sbase.core.ui.SbChip
-import nl.sbase.core.ui.SbFab
-import nl.sbase.core.ui.SbField
-import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
@@ -79,70 +76,83 @@ fun SprintsScreen() {
     var adding by rememberSaveable { mutableStateOf(false) }
     var importing by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    val all = state.data
+    val shown = all.orEmpty().filter { filter == null || it.status == filter }
 
-    SbScreen(
-        t("Sprintbeheer"),
-        actions = { SbIconButton(Lucide.FileInput, t("Sprint Importeren (JSON)"), { importing = true }) },
-        fab = { SbFab(Lucide.Plus, t("Nieuwe Sprint"), { adding = true }, color = Violet) },
-    ) { padding ->
-        PullRefresh(state.refreshing && !state.isLoading, { actions.refresh(MinorDocs.sprints) }) {
-            Loaded(state, { actions.refresh(MinorDocs.sprints) }) { all ->
-                val shown = all.filter { filter == null || it.status == filter }.reversed()
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, padding.calculateBottomPadding()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    item("filters") {
-                        ChipRow(padding = PaddingValues(0.dp)) {
-                            SbChip("${t("Alle")} ${all.size}", filter == null, { filter = null }, color = Violet)
-                            for (status in listOf(SprintStatus.Active, SprintStatus.Planned, SprintStatus.Completed)) SbChip(
-                                "${t("minor.sprintStatus.${status.key}")} ${all.count { it.status == status }}", filter == status,
-                                { filter = if (filter == status) null else status }, color = Violet,
-                            )
-                        }
-                    }
-                    if (shown.isEmpty()) item("empty") {
-                        EmptyState(
-                            if (all.isEmpty()) t("Nog geen sprints aangemaakt. Maak je eerste sprint aan.") else t("Geen sprints gevonden voor dit filter."),
-                            icon = Lucide.CalendarRange,
-                        ) { SbButton(t("Maak een nieuwe sprint aan"), { adding = true }, kind = ButtonKind.Primary) }
-                    }
-                    items(shown, { it.id }, { "sprint" }) { sprint ->
-                        SprintCard(
-                            sprint, Modifier.animateItem(), onEdit = { editing = sprint.id },
-                            onCopy = details[sprint.id]?.let { detail -> { minor.copy(pretty(sprintJson(detail))) } },
-                        )
-                    }
+    MinorPage(t("Sprintbeheer"), Place.Sprints, state.refreshing && !state.isLoading, { actions.refresh(MinorDocs.sprints) }) {
+        block("lead") {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Lead(t("Beheer je sprints, Show & Grow data en automatische vakantieverlengingen."))
+                Flow(gap = 8.dp) {
+                    Push(null, { importing = true }, icon = Lucide.Download, label = t("Sprint Importeren"))
+                    Push(null, { adding = true }, look = Look.Brand, icon = Lucide.Plus, label = t("Nieuwe Sprint"), iconSize = 16.dp)
                 }
             }
         }
+        block("filters", wide = true) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+                    for (status in listOf(null, SprintStatus.Active, SprintStatus.Planned, SprintStatus.Completed)) Choice(
+                        if (status == null) t("Alle") else t("minor.sprintStatus.${status.key}"), filter == status, { filter = status },
+                    )
+                }
+                Line(color = LocalInk.current.edge)
+            }
+        }
+        if (all == null) block("wait", wide = true) { Waiting(state) { actions.refresh(MinorDocs.sprints) } }
+        else if (shown.isEmpty()) block("empty") {
+            Nothing(t(if (all.isEmpty()) "Nog geen sprints aangemaakt. Maak je eerste sprint aan." else "Geen sprints gevonden voor dit filter."), Lucide.Layers) {
+                Push(t("Maak een nieuwe sprint aan"), { adding = true })
+            }
+        }
+        blocks(shown, { it.id }, 12.dp, 24.dp, "sprint") { _, sprint ->
+            SprintCard(sprint, { editing = sprint.id }, details[sprint.id]?.let { detail -> { minor.copy(pretty(sprintJson(detail))) } })
+        }
     }
     if (adding) SprintForm(null, { adding = false }) { navigate("/minor/sprints/$it") }
-    if (importing) SprintImportSheet({ importing = false }) { navigate("/minor/sprints/$it") }
-    state.data?.firstOrNull { it.id == editing }?.let { SprintForm(it, { editing = null }) }
+    if (importing) SprintImport({ importing = false }) { navigate("/minor/sprints/$it") }
+    all?.firstOrNull { it.id == editing }?.let { SprintForm(it, { editing = null }) }
 }
 
+/** What stands where the data comes: blocks that wait, or what went wrong. */
 @Composable
-private fun SprintCard(sprint: Sprint, modifier: Modifier, onEdit: () -> Unit, onCopy: (() -> Unit)?) {
+internal fun Waiting(state: DocState<*>, onRetry: () -> Unit) =
+    if (state.error != null && !state.refreshing) FailureState(state.error, onRetry) else ListSkeleton()
+
+@Composable
+private fun SprintCard(sprint: Sprint, onEdit: () -> Unit, onCopy: (() -> Unit)?) {
     val navigate = LocalNavigate.current
-    SbCard(modifier, onClick = { navigate("/minor/sprints/${sprint.id}") }, onLongPress = onEdit, padding = PaddingValues(start = 16.dp, top = 12.dp, bottom = 14.dp, end = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(sprint.sprintNumber, Modifier.padding(end = 14.dp), style = Sb.type.figure, color = Violet, maxLines = 1)
+    val ink = LocalInk.current
+    val open = { navigate("/minor/sprints/${sprint.id}") }
+    Panel(onClick = open) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            NumberTile(sprint.sprintNumber, 40, ink.white)
             Column(Modifier.weight(1f)) {
-                Text(sprintName(sprint), style = Sb.type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    period(sprint) + if (sprint.extendedDays > 0) " (+${sprint.extendedDays}d)" else "", style = Sb.type.small, color = Sb.colors.muted,
-                )
-                Text("Show & Grow ${day(sprint.showAndGrowDate)}", style = Sb.type.small, color = Sb.colors.muted)
+                Flow(gap = 8.dp, row = 2.dp) {
+                    Text(sprintName(sprint), style = type(16, 700), color = ink.white)
+                    SprintBadge(sprint.status)
+                }
+                Text("${sprint.startDate} → ${sprint.endDate}", Modifier.padding(top = 2.dp), style = mono(12), color = ink.zinc400)
             }
-            SprintPill(sprint.status)
-            OverflowMenu(
-                listOf(
-                    MenuItem(t("Presentatie"), Lucide.Presentation) { navigate("/minor/sprints/${sprint.id}/present") },
-                    MenuItem(t("Sprint Bewerken"), Lucide.Pencil, onClick = onEdit),
-                    MenuItem(t("Sprint kopiëren naar klembord"), Lucide.Copy, enabled = onCopy != null) { onCopy?.invoke() },
-                ),
-            )
+        }
+        Line(Modifier.padding(top = 12.dp, bottom = 10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Flow(Modifier.weight(1f), 12.dp, 4.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Lucide.Clock, null, Modifier.size(14.dp), tint = ink.brand)
+                    Text(buildAnnotatedString {
+                        append("Show & Grow: ")
+                        withStyle(SpanStyle(color = ink.zinc200, fontWeight = FontWeight.Bold)) { append(sprint.showAndGrowDate) }
+                    }, style = type(12), color = ink.zinc400)
+                }
+                if (sprint.extendedDays > 0) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Lucide.Calendar, null, Modifier.size(14.dp), tint = ink.emerald400)
+                    Text("+${sprint.extendedDays}d", style = type(12), color = ink.emerald400)
+                }
+            }
+            CopyButton(t("Sprint kopiëren naar klembord"), onCopy != null) { onCopy?.invoke() }
+            Glyph(Lucide.Pen, t("Sprint Bewerken"), onEdit)
+            Icon(Lucide.ChevronRight, null, Modifier.size(20.dp), tint = ink.zinc500)
         }
     }
 }
@@ -164,55 +174,58 @@ internal fun SprintForm(sprint: SprintInfo?, onClose: () -> Unit, onDeleted: () 
     val dates = days.toIntOrNull()?.let { sprintDates(start, it, vacations.data.orEmpty()) }
     val dirty = number != firstNumber || start != firstStart || days != firstDays
 
-    SbSheet(onClose, title = if (sprint == null) t("Nieuwe Sprint Aanmaken") else t("Sprint Bewerken"), unsaved = dirty) { close ->
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SbField(
-                number, { number = it.take(20) }, t("Sprintnummer"), Modifier.weight(1f), placeholder = t("bijv. 1 of 2b"),
-                keyboard = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-            SbField(
-                days, { days = it.filter(Char::isDigit).take(3) }, t("Sprintlengte (dagen)"), Modifier.weight(1f),
-                error = if (dates == null) t("minor.invalidDuration", "days" to 365) else null,
-                keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            )
-        }
-        ChipRow(padding = PaddingValues(0.dp)) {
-            for (weeks in 1..4) SbChip(t(if (weeks == 1) "minor.week" else "minor.weeks", "count" to weeks), days == "${weeks * 7}", { days = "${weeks * 7}" }, color = Violet)
-        }
-        DayField(start, { if (it != null) start = it }, t("Startdatum"), Modifier.fillMaxWidth())
-        if (dates != null) Notice(Violet) {
-            Fact(t("Berekende Einddatum"), day(dates.endDate))
-            Fact(t("Show & Grow Datum (woensdag)"), day(dates.showAndGrowDate))
-            Fact(t("Automatische Status"), t("minor.sprintStatus.${sprintStatus(dates.startDate, dates.endDate).key}"))
-            if (dates.extendedDays > 0) Text(
-                t("minor.longer", "days" to dates.extendedDays) + dates.extensionReason?.let { " ($it)" }.orEmpty(),
-                style = Sb.type.small, color = Sb.colors.warning,
-            )
-        }
-        SbButton(if (sprint == null) t("Sprint toevoegen") else t("app.save"), onClick = {
-            val made = dates ?: return@SbButton
-            val clean = number.trim().ifEmpty { firstNumber }
-            val next = Sprint(
-                sprint?.id ?: 0, clean, sprint?.name?.ifBlank { null } ?: "Sprint $clean", iso(start), made.endDate, made.durationDays,
-                made.showAndGrowDate, made.extendedDays, made.extensionReason, sprintStatus(made.startDate, made.endDate),
-            )
-            val change = if (sprint == null) MinorChanges.createSprint(next) else MinorChanges.updateSprint(next)
-            minor.submit(change)
-            close()
-            change.newId?.let(onMade)
-        }, Modifier.fillMaxWidth(), ButtonKind.Primary, enabled = dates != null)
-        if (sprint != null) SbButton(t("Sprint verwijderen"), {
-            confirm(t("Sprint verwijderen"), t("minor.sprintDeleteText")) {
-                minor.submit(MinorChanges.deleteSprint(sprint))
-                onClose()
-                onDeleted()
+    val ink = LocalInk.current
+    fun save() {
+        val made = dates ?: return
+        val clean = number.trim().ifEmpty { firstNumber }
+        val next = Sprint(
+            sprint?.id ?: 0, clean, sprint?.name?.ifBlank { null } ?: "Sprint $clean", iso(start), made.endDate, made.durationDays,
+            made.showAndGrowDate, made.extendedDays, made.extensionReason, sprintStatus(made.startDate, made.endDate),
+        )
+        val change = if (sprint == null) MinorChanges.createSprint(next) else MinorChanges.updateSprint(next)
+        minor.submit(change)
+        onClose()
+        change.newId?.let(onMade)
+    }
+    Window(
+        onClose, t(if (sprint == null) "Nieuwe Sprint Aanmaken" else "Sprint Bewerken"), Lucide.Sparkles, unsaved = dirty, width = 512.dp, size = 18,
+        footer = {
+            FormButtons(onClose, t("Opslaan"), ::save, null, dates != null) {
+                if (sprint != null) Push(t("Verwijderen"), {
+                    confirm(t("Sprint verwijderen"), t("minor.sprintDeleteText")) {
+                        minor.submit(MinorChanges.deleteSprint(sprint))
+                        onClose()
+                        onDeleted()
+                    }
+                }, look = Look.Red, icon = Lucide.Trash2, padding = 12.dp)
             }
-        }, Modifier.fillMaxWidth(), ButtonKind.Danger, Lucide.Trash2)
+        },
+    ) {
+        Field(
+            number, { number = it.take(20) }, t("Sprintnummer"), placeholder = t("bijv. 1 of 2b"), isMono = true,
+            keyboard = KeyboardOptions(imeAction = ImeAction.Next),
+        )
+        Day(start, { start = it }, t("Startdatum"))
+        Field(
+            days, { days = it.filter(Char::isDigit).take(3) }, t("Sprintlengte (dagen)"), isMono = true,
+            error = if (dates == null) t("minor.invalidDuration", "days" to 365) else null,
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        )
+        if (dates != null) Panel(padding = PaddingValues(14.dp), shape = Inner, fill = ink.zinc950.copy(alpha = 0.8f), gap = 8.dp) {
+            Fact(t("Berekende Einddatum")) { Text(dates.endDate, style = mono(12, 700), color = ink.white) }
+            Fact(t("Show & Grow Datum (woensdag)")) { Text(dates.showAndGrowDate, style = mono(12, 700), color = ink.brand) }
+            Line()
+            Fact(t("Automatische Status")) { SprintBadge(sprintStatus(dates.startDate, dates.endDate)) }
+            if (dates.extendedDays > 0) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Lucide.Calendar, null, Modifier.size(12.dp), tint = ink.emerald400)
+                Text(extended(dates.extendedDays, dates.extensionReason), style = type(11), color = ink.emerald400)
+            }
+        }
     }
 }
 
 @Composable
-private fun Fact(label: String, value: String) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(label, Modifier.weight(1f), style = Sb.type.small, color = Sb.colors.muted)
-    Text(value, style = Sb.type.label)
+private fun Fact(label: String, value: @Composable () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Text("$label:", Modifier.weight(1f), style = type(12), color = LocalInk.current.zinc400)
+    value()
 }

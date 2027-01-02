@@ -1,14 +1,16 @@
 package nl.sbase.minor.ui
 
+import android.view.View
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,51 +20,35 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
+import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Layers
-import com.composables.icons.lucide.List
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.X
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.ChipRow
-import nl.sbase.core.ui.EmptyState
-import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalNavigate
-import nl.sbase.core.ui.MenuItem
-import nl.sbase.core.ui.PullRefresh
-import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbChip
-import nl.sbase.core.ui.SbFab
-import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbMenu
-import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.SearchField
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
-import nl.sbase.minor.CRITERION_TYPES
+import nl.sbase.core.ui.tap
 import nl.sbase.minor.DEFAULT_STORY_TYPES
-import nl.sbase.minor.LEARNING_OUTCOMES
-import nl.sbase.minor.MinorChanges
 import nl.sbase.minor.MinorDocs
 import nl.sbase.minor.Sprint
 import nl.sbase.minor.Story
 import nl.sbase.minor.StoryStatus
-import nl.sbase.minor.rememberMinorActions
+import nl.sbase.minor.storyType
 
 /** [sprint]: null for all, 0 for the concepts. */
 data class StoryFilter(
     val query: String = "", val sprint: Long? = null, val type: String? = null, val status: StoryStatus? = null, val outcome: Int? = null,
 ) {
-    val active get() = listOfNotNull(sprint, type, status, outcome).size
+    val isActive get() = query.isNotEmpty() || listOfNotNull(sprint, type, status, outcome).isNotEmpty()
 
     fun matches(story: Story): Boolean {
         val wanted = query.trim()
@@ -102,136 +88,97 @@ fun StoriesScreen() {
     var adding by rememberSaveable { mutableStateOf(false) }
     var viewing by rememberSaveable { mutableStateOf<Long?>(null) }
     var window by rememberSaveable { mutableStateOf<StoryWindow?>(null) }
+    var open by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val filter = StoryFilter(query, sprint, type, status, outcome)
     val all = state.data.orEmpty()
     val found = remember(all, filter) { all.filter(filter::matches) }
-    val reset = {
-        query = ""
-        sprint = null
-        type = null
-        status = null
-        outcome = null
-    }
-    val open = { id: Long, which: StoryWindow ->
-        viewing = id
-        window = which
+    val change = { next: StoryFilter ->
+        query = next.query
+        sprint = next.sprint
+        type = next.type
+        status = next.status
+        outcome = next.outcome
     }
 
-    SbScreen(
-        t("User Stories"),
-        actions = {
-            SbIconButton(if (bySprint) Lucide.Layers else Lucide.List, t(if (bySprint) "Gegroepeerd per sprint" else "Vlakke lijst"), { bySprint = !bySprint })
-        },
-        fab = { SbFab(Lucide.Plus, t("Nieuwe Story"), { adding = true }, color = Violet) },
-    ) { padding ->
-        PullRefresh(state.refreshing && !state.isLoading, { actions.refresh(MinorDocs.stories, MinorDocs.sprints) }) {
-            Loaded(state, { actions.refresh(MinorDocs.stories) }) {
-                LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, padding.calculateBottomPadding()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item("search") { SearchField(query, { query = it }, t("Zoek op titel, nummer, criterium, rol..."), Modifier.fillMaxWidth()) }
-                    item("filters") {
-                        ChipRow(padding = PaddingValues(0.dp)) {
-                            if (filter.active > 0) SbChip(t("minor.reset"), false, reset, icon = Lucide.X)
-                            Filter(
-                                t("Sprint"), sprint, listOf(0L to t("minor.concepts")) + sprints.reversed().map { it.id to sprintName(it) }, { sprint = it },
-                            )
-                            Filter(t("Status"), status, StoryStatus.entries.map { it to t(it.text) }, { status = it })
-                            Filter(t("Type"), type, types.map { it.code to "${it.code} · ${it.name}" }, { type = it }, short = { it })
-                            Filter("LU", outcome, LEARNING_OUTCOMES.map { it to "LU $it · ${t(nl.sbase.minor.outcomeShort(it))}" }, { outcome = it }, short = { "LU $it" })
-                        }
-                    }
-                    if (all.isNotEmpty()) item("counts") { Counts(all) }
-                    if (found.isEmpty()) item("empty") {
-                        EmptyState(
-                            t("Geen user stories gevonden"), icon = Lucide.ListChecks,
-                            text = if (all.isEmpty()) null else t("Er zijn geen stories die voldoen aan de geselecteerde zoekcriteria of filters."),
-                        ) {
-                            if (all.isEmpty()) SbButton(t("Nieuwe Story"), { adding = true }, kind = ButtonKind.Primary, icon = Lucide.Plus)
-                            else SbButton(t("Filters resetten"), reset)
-                        }
-                    }
-                    val groups = if (bySprint) grouped(found, sprints) else listOf(null to found)
-                    for ((group, stories) in groups) {
-                        if (bySprint) item("group:${group?.id ?: 0}", "group") { GroupHead(group, stories.size) { group?.let { navigate("/minor/sprints/${it.id}") } } }
-                        items(stories, { it.id }, { "story" }) { story ->
-                            Expandable(story) { below, modifier ->
-                                StoryCard(
-                                    story, types, { open(story.id, StoryWindow.View) }, modifier.then(Modifier.animateItem()),
-                                    sprint = if (bySprint) null else sprints.firstOrNull { it.id == story.sprintId }?.let(::sprintName) ?: t("Concept Story"),
-                                    below = below,
-                                )
-                            }
-                        }
-                    }
+    MinorPage(
+        t("User Stories Overzicht"), Place.Stories, state.refreshing && !state.isLoading, { actions.refresh(MinorDocs.stories, MinorDocs.sprints) },
+    ) {
+        block("lead", 32.dp) {
+            val ink = LocalInk.current
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Lead(t("Volledig overzicht van alle user stories, research stories, concepten en backlog items."))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Push(
+                        t(if (bySprint) "Gegroepeerd" else "Lijst"), { bySprint = !bySprint }, icon = Lucide.Layers, radius = 12.dp, padding = 12.dp,
+                        label = t(if (bySprint) "Gegroepeerd per sprint" else "Vlakke lijst"), color = if (bySprint) ink.white else ink.zinc400,
+                        fill = if (bySprint) ink.zinc800 else ink.zinc900.copy(alpha = 0.6f),
+                    )
+                    Push(null, { adding = true }, look = Look.Brand, icon = Lucide.Plus, label = t("Nieuwe Story"), radius = 12.dp)
+                }
+            }
+        }
+        if (state.data == null) {
+            block("wait", wide = true) { Waiting(state) { actions.refresh(MinorDocs.stories) } }
+            return@MinorPage
+        }
+        block("metrics", 32.dp) { StoryMetrics(all) }
+        block("filters", 32.dp) { StoryFilters(filter, change, all, sprints, types) }
+        if (found.isEmpty()) block("empty", 32.dp) {
+            Panel(padding = PaddingValues(48.dp), shape = RoundedCornerShape(24.dp), fill = LocalInk.current.zinc900.copy(alpha = 0.4f)) {
+                Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                    Icon(Lucide.ListChecks, null, Modifier.size(40.dp), tint = LocalInk.current.zinc600)
+                    Text(t("Geen user stories gevonden"), style = type(16, 700), color = LocalInk.current.white, textAlign = TextAlign.Center)
+                    Text(
+                        t("Er zijn geen stories die voldoen aan de geselecteerde zoekcriteria of filters."), style = type(12), color = LocalInk.current.zinc400,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        val groups = if (bySprint) grouped(found, sprints) else listOf(null to found)
+        for ((group, stories) in groups) {
+            if (stories.isEmpty()) continue
+            if (bySprint) block("group:${group?.id ?: 0}", 32.dp) { GroupHead(group, stories.size) { group?.let { navigate("/minor/sprints/${it.id}") } } }
+            blocks(stories, { it.id }, 16.dp, if (bySprint) 16.dp else 32.dp, "story") { _, story ->
+                StoryCard(
+                    story, storyType(story.storyTypeCode, types), sprints.firstOrNull { it.id == story.sprintId }, story.id in open,
+                    { open = if (story.id in open) open - story.id else open + story.id },
+                    { navigate("/minor/sprints/$it") },
+                ) {
+                    viewing = story.id
+                    window = StoryWindow.View
                 }
             }
         }
     }
-    if (adding) StoryEditor(null, sprint?.takeIf { it != 0L }, { adding = false }, chooseSprint = true, count = all.count { it.sprintId == (sprint ?: 0) }) {
-        reset()
-        open(it, StoryWindow.View)
-    }
+    if (adding) StoryEditor(
+        null, sprint?.takeIf { it != 0L }, { adding = false }, chooseSprint = true, count = all.count { it.sprintId == (sprint?.takeIf { id -> id != 0L }) },
+    ) { change(StoryFilter()) }
     val story = viewing?.let { wanted -> all.firstOrNull { it.id == core.store.currentId(wanted) } }
     val shown = window
     if (story != null && shown != null) StoryWindows(story, shown, { window = it }) { navigate("/minor/sprints/$it") }
 }
 
 @Composable
-private fun <T : Any> Filter(name: String, value: T?, options: List<Pair<T, String>>, onPick: (T?) -> Unit, short: (T) -> String = { wanted -> options.firstOrNull { it.first == wanted }?.second ?: name }) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        SbChip(value?.let(short) ?: name, value != null, { open = true }, icon = Lucide.ChevronDown, color = Violet)
-        SbMenu(open, { open = false }, listOf(MenuItem(t("Alle"), if (value == null) Lucide.Check else null) { onPick(null) }) + options.map { (option, text) ->
-            MenuItem(text, if (option == value) Lucide.Check else null) { onPick(option) }
-        })
-    }
-}
-
-@Composable
-private fun Counts(stories: List<Story>) {
-    val done = stories.count { it.status == StoryStatus.Done }
-    val concepts = stories.count { it.sprintId == null }
-    val types = stories.groupingBy { it.storyTypeCode }.eachCount().entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ${it.value}" }
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            listOfNotNull(
-                "${stories.size} ${t("stories")}", "$done ${t("Voltooid").lowercase()} (${done * 100 / stories.size}%)",
-                stories.count { it.status == StoryStatus.InProgress }.takeIf { it > 0 }?.let { "$it ${t("Bezig").lowercase()}" },
-                concepts.takeIf { it > 0 }?.let { "$it ${t("concept")}" },
-            ).joinToString(" · "),
-            style = Sb.type.small, color = Sb.colors.muted,
-        )
-        Text(types, style = Sb.type.small, color = Sb.colors.subtle)
-    }
-}
-
-@Composable
-private fun GroupHead(sprint: Sprint?, count: Int, onOpen: () -> Unit) = Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(
-        "${sprint?.let(::sprintName) ?: t("Concept Stories / Backlog")} ($count)", Modifier.weight(1f), style = Sb.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
-    if (sprint != null) SbButton(t("Bekijk sprint"), onOpen, kind = ButtonKind.Ghost, compact = true)
-}
-
-/** A card that can show its criteria and evidence without opening the story. */
-@Composable
-private fun Expandable(story: Story, card: @Composable (below: @Composable () -> Unit, modifier: Modifier) -> Unit) {
-    val minor = rememberMinorActions()
-    var open by rememberSaveable(story.id) { mutableStateOf(false) }
-    val content = @Composable {
-        if (story.criteria.isNotEmpty() || story.evidence.isNotEmpty()) Column {
-            SbButton(
-                t(if (open) "Inklappen" else "minor.showParts"), { open = !open }, kind = ButtonKind.Ghost, compact = true, icon = if (open) Lucide.ChevronUp else Lucide.ChevronDown,
+private fun GroupHead(sprint: Sprint?, count: Int, onOpen: () -> Unit) {
+    val ink = LocalInk.current
+    Column(if (sprint != null) Modifier.tap(shape = Small, scale = 1f, onTap = onOpen) else Modifier) {
+        Row(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Tag(
+                sprint?.sprintNumber ?: t("Concept"), color = if (sprint == null) ink.amber400 else ink.white,
+                fill = if (sprint == null) Tw.amber500.copy(alpha = 0.1f) else ink.zinc800, edge = if (sprint == null) Tw.amber500.copy(alpha = 0.3f) else ink.edge,
+                size = 12, horizontal = 10.dp, vertical = 4.dp,
             )
-            if (open) {
-                for (type in CRITERION_TYPES) {
-                    val items = story.criteriaOf(type)
-                    if (items.isEmpty()) continue
-                    CountTitle(t(criteriaTitle(type)), items.count { it.isCompleted }, items.size)
-                    items.forEachIndexed { index, item -> CriterionRow(item, index + 1, { minor.submit(MinorChanges.toggleCriterion(item, it)) }) }
+            Text(sprint?.let(::sprintName) ?: t("Concept Stories / Backlog"), Modifier.weight(1f, fill = false), style = type(16, 700), color = ink.white)
+            Text("($count ${t(if (count == 1) "story" else "stories")})", style = type(12), color = ink.zinc500)
+            if (sprint != null) {
+                Spacer(Modifier.weight(0.01f))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(t("Bekijk sprint"), style = type(12, 600), color = ink.brand)
+                    Icon(Lucide.ArrowRight, null, Modifier.size(14.dp), tint = ink.brand)
                 }
-                for (item in story.evidence) EvidenceRow(item, { minor.open(item.url, item.title) })
             }
         }
+        Line(color = ink.edge)
     }
-    card(content, Modifier)
 }
