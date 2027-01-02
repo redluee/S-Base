@@ -109,7 +109,7 @@ Tokens live in `finance.css` (imported once from `app/globals.css`) as Tailwind 
 Characteristics:
 - Green-black canvas (`fin-bg`) with two tonal surface steps (`fin-surface`, `fin-raised`). No borders on cards; tone does the layering.
 - Huge Space Grotesk numbers with tabular figures; Inter for all words.
-- Signal green for the active state of controls, the chart line, positive amounts and the one primary action per view.
+- The accent (signal green as standard) for the active state of controls, the chart line and the one primary action per view; green (`fin-income`) for positive amounts.
 - Pill and round shapes; no square corners anywhere.
 - Motion is part of the meaning: thumbs slide, labels swipe in the direction you stepped, sheets bounce up, buttons squash when pressed.
 
@@ -129,7 +129,8 @@ Characteristics:
 - **Danger** (coral, never red): `fin-danger` #FF8A7A text/outline, `fin-danger-bg` #2A1C1A confirm panels, `fin-danger-raised` #3A2826 cancel inside them, `fin-danger-fg` #F2D4CF text on them, `fin-danger-ink` #2A0C07 on a solid coral button.
 - **Hairlines** (white at low alpha): `fin-grid` chart gridlines, `fin-hairline` tooltip border and separators, `fin-divider` expanded-panel top border, `fin-dash` chart baseline, `fin-cursor` scrub line.
 - **Overlays**: `fin-backdrop` behind sheets, `fin-glass` nav background (with 14px blur), `fin-tooltip` chart tooltip.
-- **Account colours** `fin-acct-*` (`--color-fin-acct-green` … `-cyan`, used as `text-fin-acct-*` + `currentColor`): green #00E3A4, lime #A8EB3C, yellow #FFD84A, orange #FF9A3D, pink #FF5FB0, violet #A07CFF, blue #4D9DFF, cyan #2ED3F0. All as bright as the accent; no red (reserved for deleting).
+- **Account colours** `fin-acct-*` (`--color-fin-acct-green` … `-cyan`, used as `text-fin-acct-*` + `currentColor`): green #00E3A4, lime #A8EB3C, yellow #FFD84A, orange #FF9A3D, pink #FF5FB0, violet #A07CFF, blue #4D9DFF, cyan #2ED3F0. All as bright as the accent; no red (reserved for deleting). In the light theme each is darkened so it reads on a card.
+- **Themes and accent**: the hex values here are the dark theme with the standard accent; the light values are in `app/theme.css`. `fin-accent*` and `fin-budget*` follow the accent the user picked for the module. Money that comes in is `fin-income` / `fin-income-deep`, which stays green.
 
 ## 3. Typography
 
@@ -214,4 +215,4 @@ Don't:
 | Restrained, mostly static | Motion carries state (direction, progress, confirmation) |
 | Glassmorphism forbidden | One exception: the floating bottom nav (blurred glass) |
 
-Shared with root: the same signal green (#00E3A4), dark-only, Dutch UI via `t()`, 44px tap targets, reduced-motion support.
+Shared with root: the same standard accent (#00E3A4, per module the user's own choice), dark and light theme, Dutch UI via `t()`, 44px tap targets, reduced-motion support.

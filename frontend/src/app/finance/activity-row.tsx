@@ -9,7 +9,7 @@ import { ShapeIcon } from "./shapes";
 import { cx } from "./ui";
 
 const kindShape = { in: "circle", out: "square", transfer: "diamond" } as const;
-const kindColour = { in: "text-fin-accent", out: "text-fin-out", transfer: "text-fin-transfer" } as const;
+const kindColour = { in: "text-fin-income", out: "text-fin-out", transfer: "text-fin-transfer" } as const;
 
 interface ActivityRowProps {
   entry: FinanceTransaction;
@@ -32,7 +32,7 @@ export function ActivityRow({ entry, meta, accountName, open, onToggle, style }:
         <span className="truncate text-fin-body font-semibold text-fin-fg">{entry.name.trim() || t("finance.transactions.unnamed")}</span>
         <span className="truncate text-fin-meta font-medium text-fin-muted">{meta}</span>
       </span>
-      <span className={cx("fin-num flex-none text-base", kind === "in" ? "text-fin-accent" : "text-fin-fg")}>{activityAmount(entry)}</span>
+      <span className={cx("fin-num flex-none text-base", kind === "in" ? "text-fin-income" : "text-fin-fg")}>{activityAmount(entry)}</span>
     </span>
   );
 

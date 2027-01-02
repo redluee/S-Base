@@ -95,7 +95,7 @@ export function Overview({ data, report, today, period, periodLabel, periodSelec
                 <span className="fin-eyebrow-sm whitespace-nowrap text-fin-muted">
                   {t(over ? "finance.overview.budgetOver" : "finance.overview.budgetLeft")}
                 </span>
-                <span className={cx("fin-num text-fin-amount leading-none whitespace-nowrap", over ? "text-fin-danger" : "text-fin-accent")}>
+                <span className={cx("fin-num text-fin-amount leading-none whitespace-nowrap", over ? "text-fin-danger" : "text-fin-income")}>
                   {formatMoney(shownBudget)}
                 </span>
               </div>
@@ -103,7 +103,7 @@ export function Overview({ data, report, today, period, periodLabel, periodSelec
           </div>
           {shownChange !== null && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-fin-body font-semibold text-fin-fg">
-              <svg viewBox="0 0 12 12" aria-hidden="true" className={cx("size-3", up ? "fill-fin-accent" : "fill-fin-muted")}>
+              <svg viewBox="0 0 12 12" aria-hidden="true" className={cx("size-3", up ? "fill-fin-income" : "fill-fin-muted")}>
                 <polygon points={up ? "6,1 11,11 1,11" : "1,1 11,1 6,11"} />
               </svg>
               <span className="whitespace-nowrap tabular-nums">{formatSignedMoney(shownChange)}</span>
@@ -141,7 +141,7 @@ export function Overview({ data, report, today, period, periodLabel, periodSelec
             label={t("finance.overview.incoming")}
             amount={scope ? formatSignedMoney(shownIn, { zero: "plus" }) : null}
             onOpen={() => setBreakdown("income")}
-            decoration={<span aria-hidden="true" className="absolute -bottom-16 -left-11 size-[150px] rounded-full bg-fin-accent opacity-16" />}
+            decoration={<span aria-hidden="true" className="absolute -bottom-16 -left-11 size-[150px] rounded-full bg-fin-income opacity-16" />}
           />
           <FlowCard
             label={t("finance.overview.outgoing")}

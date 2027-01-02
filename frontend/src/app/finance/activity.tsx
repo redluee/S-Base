@@ -280,7 +280,7 @@ function ActivityStat({ label, value, accent = false, compact = false }: { label
       )}
     >
       <span className="fin-eyebrow-sm text-fin-muted">{label}</span>
-      <span className={cx("fin-num text-fin-stat-fit [overflow-wrap:anywhere]", accent ? "text-fin-accent" : "text-fin-strong")}>{value}</span>
+      <span className={cx("fin-num text-fin-stat-fit [overflow-wrap:anywhere]", accent ? "text-fin-income" : "text-fin-strong")}>{value}</span>
     </div>
   );
 }

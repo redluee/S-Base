@@ -249,7 +249,7 @@ export function BalanceChart({
                   {entries.slice(0, 3).map((entry) => (
                     <div key={entry.id} className="flex justify-between gap-2">
                       <span className="min-w-0 truncate text-fin-soft">{entry.name || entry.description}</span>
-                      <span className={cx("shrink-0 font-bold tabular-nums", entry.amountCents > 0 ? "text-fin-accent" : "text-fin-soft")}>
+                      <span className={cx("shrink-0 font-bold tabular-nums", entry.amountCents > 0 ? "text-fin-income" : "text-fin-soft")}>
                         {formatSignedMoney(entry.amountCents)}
                       </span>
                     </div>

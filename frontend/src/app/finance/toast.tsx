@@ -63,7 +63,7 @@ export function Toast({ toast }: { toast: ToastState | null }) {
             toast.shown ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0",
           )}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5 shrink-0 text-fin-accent-deep">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5 shrink-0 text-fin-accent-deep light:text-[color-mix(in_oklab,var(--color-fin-accent)_45%,white)]">
             <circle cx="12" cy="12" r="10" fill="currentColor" />
           </svg>
           {toast.message}

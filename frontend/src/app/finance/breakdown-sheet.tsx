@@ -80,7 +80,7 @@ export function BreakdownSheet({
       onClose={onClose}
       title={t(incoming ? "finance.overview.incoming" : "finance.overview.outgoing")}
       caption={t(incoming ? "finance.overview.incomingCaption" : "finance.overview.outgoingCaption", { period: periodLabel })}
-      icon={<ShapeIcon shape={incoming ? "circle" : "square"} className={incoming ? "text-fin-accent" : "text-fin-out"} />}
+      icon={<ShapeIcon shape={incoming ? "circle" : "square"} className={incoming ? "text-fin-income" : "text-fin-out"} />}
     >
       {current?.error ? (
         <div className="flex flex-col items-start gap-3">
@@ -179,7 +179,7 @@ export function BreakdownSheet({
                       <div
                         className={cx(
                           "h-full rounded-full transition-[width] duration-760 ease-fin-bounce",
-                          incoming ? "bg-fin-accent" : "bg-fin-out",
+                          incoming ? "bg-fin-income" : "bg-fin-out",
                         )}
                         style={{ ...delay, width: animateIn ? `${item.width}%` : "0%" }}
                       />
