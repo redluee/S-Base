@@ -102,6 +102,13 @@ class ScreensTest {
             }
             content()
         }
+        // The documents come from another thread, so an idle screen can still be an empty one.
+        val names = value.tasks.map { it.title } + history.items.map { it.title } + value.categories.map { it.name }
+        if (value.tasks.isNotEmpty()) compose.waitUntil(5_000) {
+            names.any { name ->
+                compose.onAllNodes(hasText(name, substring = true) or hasContentDescription(name, substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
         compose.waitForIdle()
     }
 
