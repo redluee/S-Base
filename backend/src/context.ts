@@ -13,6 +13,7 @@ import { MoviesService } from "./modules/movies";
 import { ListsService } from "./modules/lists";
 import { PhotosService } from "./modules/photos";
 import { DashboardService } from "./modules/dashboard";
+import { AppearanceService } from "./modules/appearance";
 import { resolveHost } from "./security";
 import { ConflictError, ForbiddenError } from "./utils/errors";
 import { readSessionId } from "./auth/session-cookie";
@@ -38,6 +39,7 @@ export const todo = new TodoService();
 export const movies = new MoviesService();
 export const lists = new ListsService();
 export const photos = new PhotosService();
+export const appearance = new AppearanceService();
 export const dashboard = new DashboardService({
   todo,
   workout,

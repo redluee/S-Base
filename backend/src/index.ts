@@ -22,6 +22,7 @@ import { resumeRoutes } from "./routes/resume";
 import { pulseRoutes } from "./routes/pulse";
 import { minecraftRoutes } from "./routes/minecraft";
 import { dashboardRoutes } from "./routes/dashboard";
+import { appearanceRoutes } from "./routes/appearance";
 import { uploadRoutes } from "./routes/uploads";
 import { idempotency } from "./utils/idempotency";
 import { PORT, HOST, auth, minecraft, photos, pulse } from "./context";
@@ -91,6 +92,7 @@ export const app = new Elysia()
   .use(pulseRoutes)
   .use(minecraftRoutes)
   .use(dashboardRoutes)
+  .use(appearanceRoutes)
   .use(uploadRoutes);
 
 if (process.env.NODE_ENV !== "test") {
