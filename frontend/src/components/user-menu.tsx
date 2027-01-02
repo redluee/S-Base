@@ -4,6 +4,7 @@ import { ArrowRightLeft, ChevronDown, LogOut, Settings, User } from "lucide-reac
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useAppearance } from "@/components/appearance";
 import { useStopImpersonation } from "@/components/impersonation-banner";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { api, type AuthUser } from "@/lib/api";
@@ -11,6 +12,7 @@ import { t } from "@/lib/lang";
 
 export function UserMenu({ user }: { user: AuthUser }) {
   const router = useRouter();
+  const { scheme } = useAppearance();
   const [open, setOpen] = useState(false);
   const { stop: handleStopImpersonation, isStopping, error } = useStopImpersonation();
   const menu = useRef<HTMLDivElement>(null);
@@ -64,7 +66,7 @@ export function UserMenu({ user }: { user: AuthUser }) {
       </button>
 
       {open && (
-        <div className="absolute top-full right-0 z-50 mt-2 w-64 origin-top-right rounded-xl border border-zinc-800 bg-zinc-900 py-1.5 shadow-2xl duration-150 animate-in fade-in slide-in-from-top-2">
+        <div data-theme={scheme} className="absolute top-full right-0 z-50 mt-2 w-64 origin-top-right rounded-xl border border-zinc-800 bg-zinc-900 py-1.5 text-foreground shadow-2xl duration-150 animate-in fade-in slide-in-from-top-2">
           <div className="px-3.5 py-2 text-xs">
             <p className="text-zinc-400">{t("Logged in as")}</p>
             <p className="mt-0.5 truncate font-semibold text-zinc-100">{username}</p>

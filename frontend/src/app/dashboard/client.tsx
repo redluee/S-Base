@@ -65,6 +65,9 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
   const { grid, capture, grab, draggedId } = useTileMotion(tiles, (id, target) => update(moveTile(layout, tiles, id, target)));
   const signals = signalsFrom(glances);
   const activeWorkout = glances.workout?.active;
+  // Whatever lies on the photo keeps the dark look in both themes; without a photo the header follows the theme.
+  const onPhoto = cover?.image !== NO_COVER_IMAGE;
+  const headerTheme = onPhoto ? "dark" : undefined;
 
   const refresh = useCallback(async (merge?: typeof keepTasks) => {
     const request = ++latestRequest.current;
@@ -151,14 +154,17 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
       {isImpersonated && impersonatedBy && <ImpersonationBanner username={username} impersonatedBy={impersonatedBy} />}
 
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[27rem] overflow-hidden sm:h-[30rem]">
-        {cover && cover.image !== NO_COVER_IMAGE && <CoverPhoto cover={cover} />}
-        <div className="absolute inset-0 bg-linear-to-r from-black/55 to-transparent to-70%" />
-        <div className="absolute inset-0 bg-linear-to-b from-black/45 via-black/35 via-40% to-black to-95%" />
-        <div className="dash-grain absolute inset-0" />
+        <div data-theme={headerTheme} className={cn("absolute inset-0", onPhoto && "bg-black")}>
+          {cover && onPhoto && <CoverPhoto cover={cover} />}
+          <div className="absolute inset-0 bg-linear-to-r from-black/55 to-transparent to-70%" />
+          <div className={cn("absolute inset-0 bg-linear-to-b from-black/45 via-black/35 via-40% to-black to-95%", onPhoto && "light:via-black/50 light:to-black/35")} />
+          <div className="dash-grain absolute inset-0" />
+        </div>
+        {onPhoto && <div className="absolute inset-x-0 bottom-0 hidden h-36 bg-linear-to-b from-transparent to-black light:block" />}
       </div>
 
       <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing ? "pb-28" : "pb-12")}>
-        <header style={{ "--order": 0 } as CSSProperties} className="dash-enter relative z-20 flex h-20 items-center justify-between">
+        <header data-theme={headerTheme} style={{ "--order": 0 } as CSSProperties} className="dash-enter relative z-20 flex h-20 items-center justify-between text-foreground">
           <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
             <Logo width={48} />
             <span className="max-[22rem]:sr-only">S-Base</span>
@@ -182,7 +188,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
         </header>
 
         <main id="main-content">
-          <section className="flex min-h-40 flex-col justify-end pb-6 sm:min-h-52 sm:pb-8">
+          <section data-theme={headerTheme} className="flex min-h-40 flex-col justify-end pb-6 text-foreground sm:min-h-52 sm:pb-8">
             <p style={{ "--order": 0 } as CSSProperties} className="dash-enter text-sm font-medium text-zinc-200">{date}</p>
             <h1 style={{ "--order": 1 } as CSSProperties} className="dash-enter mt-1.5 mb-4 font-display text-[clamp(2.125rem,5.5vw,3.75rem)] leading-[1.05] font-medium tracking-tight text-balance wrap-break-word">
               {greeting}

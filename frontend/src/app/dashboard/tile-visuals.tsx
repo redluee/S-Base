@@ -112,7 +112,7 @@ export function PosterFan({ posters, limit, className }: { posters: DashboardMov
 /** A sheet of paper sticking out of the tile. */
 export function PagePeek() {
   return (
-    <div aria-hidden="true" className="dash-peek absolute right-4 -bottom-10 flex h-36 w-24 gap-2 rounded-lg bg-zinc-100 p-3">
+    <div data-theme="dark" aria-hidden="true" className="dash-peek absolute right-4 -bottom-10 flex h-36 w-24 gap-2 rounded-lg bg-zinc-100 p-3 light:ring-1 light:ring-black/20">
       <span className="flex flex-1 flex-col gap-1.5">
         <span className="size-5 rounded-full bg-(--module-color)" />
         <span className="mt-1 h-1.5 w-full rounded-full bg-zinc-400" />

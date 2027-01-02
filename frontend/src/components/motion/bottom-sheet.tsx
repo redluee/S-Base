@@ -167,7 +167,7 @@ export function BottomSheet({
         aria-hidden="true"
         onClick={onClose}
         className={cn(
-          "stick-bottom fixed inset-0 z-40 bg-background/60 backdrop-blur-[2px] motion-safe:transition-opacity motion-safe:duration-200",
+          "stick-bottom fixed inset-0 z-40 bg-background/60 backdrop-blur-[2px] light:bg-(--sb-backdrop) motion-safe:transition-opacity motion-safe:duration-200",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />

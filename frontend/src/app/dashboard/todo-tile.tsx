@@ -9,6 +9,7 @@ import { haptic } from "@/components/motion/haptics";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { api } from "@/lib/api";
 import { t } from "@/lib/lang";
+import { readableColor } from "@/lib/readable-color";
 import { useActionError } from "@/lib/use-action-error";
 import { cn } from "@/lib/utils";
 import { plural } from "./signals";
@@ -113,7 +114,7 @@ function TaskRow({ task, done, onToggle, className }: { task: DashboardTask; don
         aria-checked={done}
         aria-label={t(done ? "dashboard.todo.reopen" : "dashboard.todo.complete", { title: task.title })}
         onClick={onToggle}
-        style={{ "--task-color": todoColorHex(task.color) } as CSSProperties}
+        style={{ "--task-color": readableColor(todoColorHex(task.color)) } as CSSProperties}
         className="group/check pointer-events-auto -ml-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-(--module-color)"
       >
         <span

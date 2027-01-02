@@ -38,13 +38,13 @@ export function ImpersonationBanner({ username, impersonatedBy }: ImpersonationB
   const { stop: handleStopImpersonation, isStopping, error } = useStopImpersonation();
 
   return (
-    <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-200 px-4 py-2 text-xs backdrop-blur-md sticky top-0 z-50 transition-all animate-in fade-in slide-in-from-top-1">
+    <div className="bg-amber-500/15 light:bg-amber-950 border-b border-amber-500/30 text-amber-200 px-4 py-2 text-xs backdrop-blur-md sticky top-0 z-50 transition-all animate-in fade-in slide-in-from-top-1">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-center sm:text-left">
           <div className="size-5 rounded-md bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
             <UserCheck className="size-3.5" />
           </div>
-          <span className="font-medium text-amber-100">
+          <span className="font-medium text-amber-100 light:text-amber-200">
             {t("Test mode active")}:{" "}
             <span className="text-zinc-300">
               {t("You are currently logged in as {username} (impersonated by {admin})", {

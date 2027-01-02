@@ -31,6 +31,7 @@ import {
   Zap,
 } from "lucide-react";
 import { DEFAULT_TODO_ICON, type TodoIcon } from "@backend/shared/todo";
+import { readableColor } from "@/lib/readable-color";
 import { cn } from "@/lib/utils";
 
 export const CATEGORY_ICONS: Record<TodoIcon, LucideIcon> = {
@@ -65,10 +66,11 @@ export const CATEGORY_ICONS: Record<TodoIcon, LucideIcon> = {
 
 export function CategoryIcon({ icon, color, className }: { icon: TodoIcon | null; color?: string; className?: string }) {
   const Icon = CATEGORY_ICONS[icon ?? DEFAULT_TODO_ICON];
-  return <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", className)} style={color ? { color } : undefined} />;
+  return <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", className)} style={color ? { color: readableColor(color) } : undefined} />;
 }
 
 export function CategoryTile({ icon, color, size = "md" }: { icon: TodoIcon; color: string; size?: "md" | "lg" }) {
+  const ink = readableColor(color);
   return (
     <span
       aria-hidden="true"
@@ -76,7 +78,7 @@ export function CategoryTile({ icon, color, size = "md" }: { icon: TodoIcon; col
         "flex shrink-0 items-center justify-center",
         size === "md" ? "size-9 rounded-[10px]" : "size-14 rounded-2xl",
       )}
-      style={{ backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`, color }}
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`, color: ink }}
     >
       <CategoryIcon icon={icon} className={size === "md" ? "size-[18px]" : "size-7"} />
     </span>

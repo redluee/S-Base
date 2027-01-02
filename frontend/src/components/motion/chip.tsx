@@ -30,7 +30,7 @@ export function Chip({ active, className, children, ...rest }: ChipProps) {
 export function ChipCount({ value, active }: { value: number; active: boolean }) {
   if (value === 0) return null;
   return (
-    <span className={cn("text-[11px] tabular-nums", active ? "text-foreground/60" : "text-muted-foreground/60")}>
+    <span className={cn("text-[11px] tabular-nums", active ? "text-foreground/60 light:text-muted-foreground" : "text-muted-foreground/60 light:text-muted-foreground")}>
       {value}
     </span>
   );

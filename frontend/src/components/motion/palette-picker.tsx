@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { TODO_COLORS, TODO_ICONS, TODO_PALETTE, type TodoColor, type TodoIcon } from "@backend/shared/todo";
+import { readableColor } from "@/lib/readable-color";
 import { cn } from "@/lib/utils";
 import { CategoryIcon } from "./category-icon";
 
@@ -34,7 +35,7 @@ export function PalettePicker({ value, onChange, label, colorLabel }: PalettePic
               )}
               style={{ backgroundColor: TODO_PALETTE[color] }}
             >
-              {selected && <Check className="size-3.5 text-zinc-950" strokeWidth={3} aria-hidden="true" />}
+              {selected && <Check className="size-3.5 text-always-black" strokeWidth={3} aria-hidden="true" />}
             </span>
           </button>
         );
@@ -72,7 +73,7 @@ export function IconPicker({ value, color, onChange, label, iconLabel }: IconPic
             style={
               selected
                 ? {
-                    color,
+                    color: readableColor(color),
                     backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
                     ["--tw-ring-color" as string]: `color-mix(in srgb, ${color} 45%, transparent)`,
                   }
