@@ -1,6 +1,7 @@
 /* Movies module tokens: the finance visual language (frontend/src/app/finance/DESIGN.md) under a mov-* prefix,
    plus the generative art palette. See frontend/src/app/movies/DESIGN.md. Imported once from app/globals.css.
-   The Inter @font-face is declared in finance.css. */
+   The Inter @font-face is declared in finance.css. Except for the art palette, app/theme.css gives the colours their
+   values: those of finance, in both themes. */
 
 @theme {
   --color-mov-bg: #0e1211;
@@ -97,9 +98,9 @@
   --radius-mov-card: 24px;
   --radius-mov-sheet: 28px;
 
-  --shadow-mov-float: 0 12px 32px rgb(0 0 0 / 0.45);
-  --shadow-mov-nav: 0 16px 40px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(230 235 234 / 0.06);
-  --shadow-mov-halo: 0 0 0 5px rgb(0 227 164 / 0.14);
+  --shadow-mov-float: 0 12px 32px var(--sb-shadow);
+  --shadow-mov-nav: 0 16px 40px var(--sb-shadow), inset 0 0 0 1px var(--color-mov-divider);
+  --shadow-mov-halo: 0 0 0 5px var(--sb-halo);
 
   --ease-mov-press: cubic-bezier(0.34, 1.8, 0.64, 1);
   --ease-mov-slide: cubic-bezier(0.34, 1.45, 0.64, 1);

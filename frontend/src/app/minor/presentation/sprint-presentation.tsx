@@ -305,7 +305,7 @@ export function SprintPresentation({
       }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      data-minor-theme="dark"
+      data-theme="dark"
       className="fixed inset-0 z-[100] bg-black text-white flex flex-col justify-between select-none overflow-hidden outline-none"
     >
       <PresentationBackground

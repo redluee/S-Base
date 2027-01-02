@@ -1,5 +1,5 @@
-import type { CSSProperties } from "react";
 import { ModuleIcon } from "@/components/module-icon";
+import { moduleColor } from "@/lib/appearance-css";
 import { t } from "@/lib/lang";
 import { moduleById } from "@/lib/modules";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ export function SignalLinks({ signals }: { signals: Signal[] }) {
       {signals.map((signal) => {
         const appModule = moduleById(signal.module);
         return (
-          <li key={signal.text} style={{ "--module-color": appModule.accentColor } as CSSProperties} className="shrink-0">
+          <li key={signal.text} style={moduleColor(signal.module)} className="shrink-0">
             <ModuleLink
               module={appModule}
               className="flex min-h-11 items-center gap-2 rounded-full bg-black/65 pr-4 pl-3.5 text-[0.8125rem] font-medium whitespace-nowrap ring-1 ring-white/15 transition-colors outline-none ring-inset hover:bg-black/85 focus-visible:ring-2 focus-visible:ring-(--module-color) sm:min-h-10"

@@ -19,7 +19,7 @@ interface ModalOverlayProps {
   initialFocus?: React.ComponentProps<typeof DialogPrimitive.Popup>["initialFocus"]
   /** The content has a place for the message of a failed action: a `WindowActionError` with `inFlow`. */
   placesActionError?: boolean
-  /** Stays dark on a page with the light theme of the minor module. */
+  /** Stays dark in the light theme, for a photo or a presentation. */
   dark?: boolean
 }
 
@@ -52,9 +52,9 @@ function ModalOverlay({
     >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop
-          data-minor-theme={theme}
+          data-theme={theme}
           className={cn(
-            "stick-bottom fixed inset-0 z-50 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200",
+            "stick-bottom fixed inset-0 z-50 bg-(--sb-backdrop) backdrop-blur-sm animate-in fade-in duration-200",
             backdropClassName,
           )}
         />
@@ -62,7 +62,7 @@ function ModalOverlay({
             base-ui's Popup bounding box matches the visible content box, and
             clicking the empty padding/backdrop area still dismisses the dialog. */}
         <div
-          data-minor-theme={theme}
+          data-theme={theme}
           className={cn(
             "stick-bottom fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none",
             className,

@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import type { SheetOrigin } from "@/components/motion/sheet-morph";
 import { ModuleBadge } from "@/components/module-icon";
+import { moduleColor } from "@/lib/appearance-css";
 import { t } from "@/lib/lang";
 import { type AppModule, type ModuleId, moduleById } from "@/lib/modules";
 import { cn } from "@/lib/utils";
@@ -75,7 +76,7 @@ export function ModuleTile({ tile, index, revision, glances, layout, editing, dr
       data-size={tile.size}
       data-dragging={dragging || undefined}
       onPointerDown={editing ? (event) => actions.onGrab(event, tile.id) : undefined}
-      style={{ "--module-color": appModule.accentColor, "--index": index } as CSSProperties}
+      style={{ ...moduleColor(tile.id), "--index": index } as CSSProperties}
       className={cn(
         "dash-tile group squircle-card",
         SPANS[tile.size],

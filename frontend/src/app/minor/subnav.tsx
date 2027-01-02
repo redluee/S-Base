@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Layers, ListChecks, Users, Settings, Upload } from "lucide-react";
 import { t } from "@/lib/lang";
-import { MinorThemeToggle } from "./theme";
+import { ThemeToggle } from "./theme-toggle";
 
 const links = [
   { href: "/minor", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -36,7 +36,7 @@ export function MinorSubnav() {
           </Link>
         );
       })}
-      <MinorThemeToggle />
+      <ThemeToggle />
     </nav>
   );
 }

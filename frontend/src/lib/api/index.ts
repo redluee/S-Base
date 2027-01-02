@@ -16,6 +16,7 @@ import { moviesApi } from "./movies";
 import { photosApi } from "./photos";
 import { listsApi } from "./lists";
 import { dashboardApi } from "./dashboard";
+import { appearanceApi } from "./appearance";
 
 export const api = {
   login: (username: string, password: string) =>
@@ -52,6 +53,7 @@ export const api = {
   lists: listsApi,
   photos: photosApi,
   dashboard: dashboardApi,
+  appearance: appearanceApi,
 };
 
 export { ApiError, apiErrorMessage, isUserChanged } from "./core";

@@ -16,7 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { CSSProperties } from "react";
-import { type ModuleId, moduleById } from "@/lib/modules";
+import type { ModuleId } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 
 const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
@@ -48,13 +48,13 @@ const BADGE_SIZES = {
   lg: "size-20 rounded-[24px] [&_svg]:size-10",
 } as const;
 
-/** App-icon style badge: the module's identity colour with a dark glyph, the same everywhere. */
+/** App-icon style badge: the module's identity colour with a glyph that stands out on it, the same everywhere. */
 export function ModuleBadge({ id, size = "md", className }: { id: ModuleId; size?: keyof typeof BADGE_SIZES; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      style={{ "--module-color": moduleById(id).accentColor } as CSSProperties}
-      className={cn("module-badge flex shrink-0 items-center justify-center text-zinc-950", BADGE_SIZES[size], className)}
+      style={{ "--badge": `var(--badge-${id})`, "--badge-ink": `var(--badge-ink-${id})` } as CSSProperties}
+      className={cn("module-badge flex shrink-0 items-center justify-center text-(--badge-ink)", BADGE_SIZES[size], className)}
     >
       <ModuleIcon id={id} />
     </span>

@@ -3,11 +3,11 @@
 import type { DashboardLayout } from "@backend/shared/dashboard";
 import type { DashboardGlances } from "@backend/types/dashboard";
 import { LayoutDashboard } from "lucide-react";
-import Image from "next/image";
 import { type CSSProperties, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RunningWorkoutCard } from "@/app/workouts/running-workout-card";
 import type { SheetOrigin } from "@/components/motion/sheet-morph";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
+import { Logo } from "@/components/logo";
 import { UserMenu } from "@/components/user-menu";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { api, type AuthUser } from "@/lib/api";
@@ -160,7 +160,7 @@ export function DashboardClient({ user, initialGlances, greeting, date, initialL
       <div className={cn("relative mx-auto flex w-full max-w-[82rem] flex-col px-4 sm:px-6 lg:px-10", editing ? "pb-28" : "pb-12")}>
         <header style={{ "--order": 0 } as CSSProperties} className="dash-enter relative z-20 flex h-20 items-center justify-between">
           <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
-            <Image src="/logo.svg" alt="" width={48} height={18} priority />
+            <Logo width={48} />
             <span className="max-[22rem]:sr-only">S-Base</span>
           </span>
           <div className="flex items-center gap-2">

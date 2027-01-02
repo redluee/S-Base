@@ -1,5 +1,8 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+import { type Appearance, DEFAULT_APPEARANCE, THEME_CHOICES } from "@backend/shared/appearance";
+import { THEME_COOKIE } from "@/lib/theme";
 import { canOpen, moduleById, type ModuleId } from "@/lib/modules";
 import { BACKEND_API_URL, SESSION_COOKIE } from "@/lib/backend";
 import { createCashflowApi } from "@/lib/api/cashflow";
@@ -16,6 +19,7 @@ import { createMoviesApi } from "@/lib/api/movies";
 import { createPhotosApi } from "@/lib/api/photos";
 import { createListsApi } from "@/lib/api/lists";
 import { createDashboardApi } from "@/lib/api/dashboard";
+import { createAppearanceApi } from "@/lib/api/appearance";
 import type { AuthUser } from "@/lib/api";
 import { loginPath, RETURN_TO_HEADER } from "@/lib/login-redirect";
 
@@ -81,6 +85,20 @@ export async function requireModuleUser(id: ModuleId): Promise<AuthUser> {
   return user;
 }
 
+/** The look of the app. Never in the way: without a user, or without a server, it is the theme last used on this device. */
+export const getAppearance = cache(async (): Promise<Appearance> => {
+  const cookieStore = await cookies();
+  if (cookieStore.get(SESSION_COOKIE)?.value) {
+    try {
+      return await serverApi.appearance.get();
+    } catch (error) {
+      if (!(error instanceof ServerApiError && error.status === 401)) console.error("Could not load the appearance:", error);
+    }
+  }
+  const remembered = cookieStore.get(THEME_COOKIE)?.value;
+  return { ...DEFAULT_APPEARANCE, theme: THEME_CHOICES.find((choice) => choice === remembered) ?? DEFAULT_APPEARANCE.theme };
+});
+
 export const serverApi = {
   me: () => serverFetch<{ user: AuthUser }>("/auth/me"),
 
@@ -103,4 +121,5 @@ export const serverApi = {
   lists: createListsApi(serverFetch),
   photos: createPhotosApi(serverFetch),
   dashboard: createDashboardApi(serverFetch),
+  appearance: createAppearanceApi(serverFetch),
 };

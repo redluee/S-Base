@@ -2,7 +2,8 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { ChartNoAxesColumn, Check, ChevronDown, Eye, EyeOff, GripVertical, type LucideIcon, Minus, Plus, RotateCcw } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { moduleColor } from "@/lib/appearance-css";
 import { t } from "@/lib/lang";
 import { type AppModule } from "@/lib/modules";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,7 @@ export function VisibilityMenu({ module, value, onChange }: { module: AppModule;
       <Menu.Portal>
         <Menu.Positioner sideOffset={8} align="end" collisionPadding={16} className="z-50">
           <Menu.Popup
-            style={{ "--module-color": module.accentColor } as CSSProperties}
+            style={moduleColor(module.id)}
             className="w-64 rounded-2xl bg-popover p-1.5 text-popover-foreground shadow-2xl ring-1 ring-foreground/10 outline-none duration-150 data-open:animate-in data-open:fade-in data-open:zoom-in-95"
           >
             <Menu.RadioGroup value={value} onValueChange={(next) => onChange(next as Visibility)}>

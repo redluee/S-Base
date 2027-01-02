@@ -17,7 +17,7 @@ export async function ModuleShell({
 }) {
   const user = await requireModuleUser(module);
   return (
-    <div className="min-h-screen flex flex-col">
+    <div data-module={module} className="min-h-screen flex flex-col">
       <PageUser id={user.id} />
       <NavHeader user={user} search={search} />
       {subnav}

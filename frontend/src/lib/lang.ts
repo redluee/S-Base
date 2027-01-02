@@ -1,3 +1,4 @@
+import { appearanceNl } from "./appearance-lang";
 import { commonNl } from "./common-lang";
 import { financeImportNl } from "./finance-import-lang";
 import { financeNl } from "./finance-lang";
@@ -25,6 +26,7 @@ import { workoutNl } from "./workout-lang";
 
 const nl: Record<string, string> = {
   ...commonNl,
+  ...appearanceNl,
   ...cashflowNl,
   ...dashboardNl,
   ...minecraftNl,

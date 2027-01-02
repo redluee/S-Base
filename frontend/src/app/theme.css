@@ -1,0 +1,234 @@
+/* The two themes. `data-theme` is on <html> (see components/appearance.tsx) and on parts that stay dark in both, such
+   as a photo viewer. Accents come from lib/appearance-css.ts, which overrides --sb-brand per module; the values here are
+   only for pages without it. White, black and the zinc scale turn around in the light theme, so the usual utilities
+   work in both. What must not turn around uses `always-white` and `always-black`. */
+
+[data-theme] {
+  --sb-glow: var(--sb-brand);
+  --sb-halo: color-mix(in oklab, var(--sb-brand) 14%, transparent);
+
+  --color-fin-accent: var(--sb-brand);
+  --color-fin-accent-ink: var(--sb-on-brand);
+  --color-fin-accent-deep: color-mix(in oklab, var(--sb-brand) 80%, black);
+  --color-fin-budget: color-mix(in oklab, var(--sb-brand) 9%, var(--color-fin-surface));
+  --color-fin-budget-track: color-mix(in oklab, var(--sb-brand) 19%, var(--color-fin-surface));
+  --color-fin-budget-label: color-mix(in oklab, var(--sb-brand) 14%, var(--color-fin-subtle));
+  --color-fin-budget-note: color-mix(in oklab, var(--sb-brand) 14%, var(--color-fin-soft));
+
+  /* Filmavond wears the colours of finance. */
+  --color-mov-bg: var(--color-fin-bg);
+  --color-mov-surface: var(--color-fin-surface);
+  --color-mov-raised: var(--color-fin-raised);
+  --color-mov-sheet: var(--color-fin-sheet);
+  --color-mov-inset: var(--color-fin-inset);
+  --color-mov-line: var(--color-fin-line);
+  --color-mov-fg: var(--color-fin-fg);
+  --color-mov-strong: var(--color-fin-strong);
+  --color-mov-soft: var(--color-fin-soft);
+  --color-mov-subtle: var(--color-fin-subtle);
+  --color-mov-muted: var(--color-fin-muted);
+  --color-mov-seg: var(--color-fin-seg);
+  --color-mov-label: var(--color-fin-label);
+  --color-mov-ring: var(--color-fin-ring);
+  --color-mov-accent: var(--color-fin-accent);
+  --color-mov-accent-ink: var(--color-fin-accent-ink);
+  --color-mov-accent-deep: var(--color-fin-accent-deep);
+  --color-mov-danger: var(--color-fin-danger);
+  --color-mov-danger-bg: var(--color-fin-danger-bg);
+  --color-mov-danger-raised: var(--color-fin-danger-raised);
+  --color-mov-danger-fg: var(--color-fin-danger-fg);
+  --color-mov-danger-ink: var(--color-fin-danger-ink);
+  --color-mov-hairline: var(--color-fin-hairline);
+  --color-mov-grid: var(--color-fin-grid);
+  --color-mov-divider: var(--color-fin-divider);
+  --color-mov-dash: var(--color-fin-dash);
+  --color-mov-cursor: var(--color-fin-cursor);
+  --color-mov-backdrop: var(--color-fin-backdrop);
+  --color-mov-glass: var(--color-fin-glass);
+  --color-mov-tooltip: var(--color-fin-tooltip);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --sb-background: #000;
+  --sb-foreground: #fff;
+  --sb-brand: #00e3a4;
+  --sb-on-brand: #09090b;
+  --sb-brand-hover: color-mix(in oklab, var(--sb-brand) 88%, white);
+  --sb-brand-active: color-mix(in oklab, var(--sb-brand) 42%, black);
+  --sb-muted: #a1a1aa;
+  --sb-border: rgb(255 255 255 / 0.2);
+  /* The thin edge of a card, and the shadow under what floats. */
+  --sb-edge: rgb(255 255 255 / 0.07);
+  --sb-shadow: rgb(0 0 0 / 0.5);
+  /* Behind a window. */
+  --sb-backdrop: rgb(0 0 0 / 0.8);
+  /* How a colour that a user picked for a story type stays readable as text. */
+  --sb-type-text: 78%;
+  --sb-type-darkest: 0.7;
+  --sb-type-lightest: 1;
+
+  --color-black: #000;
+  --color-white: #fff;
+  --color-zinc-50: oklch(98.5% 0 0);
+  --color-zinc-100: oklch(96.7% 0.001 286.375);
+  --color-zinc-200: oklch(92% 0.004 286.32);
+  --color-zinc-300: oklch(87.1% 0.006 286.286);
+  --color-zinc-400: oklch(70.5% 0.015 286.067);
+  --color-zinc-500: oklch(64% 0.016 285.938);
+  --color-zinc-600: oklch(44.2% 0.017 285.786);
+  --color-zinc-700: oklch(37% 0.013 285.805);
+  --color-zinc-800: oklch(27.4% 0.006 286.033);
+  --color-zinc-900: oklch(21% 0.006 285.885);
+  --color-zinc-950: oklch(14.1% 0.005 285.823);
+
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+
+  --color-fin-bg: #0e1211;
+  --color-fin-surface: #161c1b;
+  --color-fin-raised: #1f2725;
+  --color-fin-sheet: #141a19;
+  --color-fin-inset: #1b2221;
+  --color-fin-line: #2c3634;
+  --color-fin-fg: #e6ebea;
+  --color-fin-strong: #f1f5f4;
+  --color-fin-soft: #c9d1cf;
+  --color-fin-subtle: #a3adaa;
+  --color-fin-muted: #8a9491;
+  --color-fin-seg: #b4bebb;
+  --color-fin-label: #9fb0ab;
+  --color-fin-out: #9aa6a3;
+  --color-fin-transfer: #d9cbb0;
+  --color-fin-ring: #4a5552;
+  --color-fin-danger: #ff8a7a;
+  --color-fin-danger-bg: #2a1c1a;
+  --color-fin-danger-raised: #3a2826;
+  --color-fin-danger-fg: #f2d4cf;
+  --color-fin-danger-ink: #2a0c07;
+  --color-fin-hairline: rgb(230 235 234 / 0.08);
+  --color-fin-grid: rgb(230 235 234 / 0.07);
+  --color-fin-divider: rgb(230 235 234 / 0.06);
+  --color-fin-dash: rgb(230 235 234 / 0.16);
+  --color-fin-cursor: rgb(230 235 234 / 0.35);
+  --color-fin-backdrop: rgb(4 7 6 / 0.72);
+  --color-fin-glass: rgb(22 28 27 / 0.92);
+  --color-fin-tooltip: rgb(20 26 25 / 0.94);
+  --color-fin-acct-green: #00e3a4;
+  --color-fin-acct-lime: #a8eb3c;
+  --color-fin-acct-yellow: #ffd84a;
+  --color-fin-acct-orange: #ff9a3d;
+  --color-fin-acct-pink: #ff5fb0;
+  --color-fin-acct-violet: #a07cff;
+  --color-fin-acct-blue: #4d9dff;
+  --color-fin-acct-cyan: #2ed3f0;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --sb-background: oklch(0.965 0.002 286);
+  --sb-foreground: oklch(0.18 0.004 286);
+  --sb-brand: #007653;
+  --sb-on-brand: #fff;
+  --sb-brand-hover: color-mix(in oklab, var(--sb-brand) 88%, black);
+  --sb-brand-active: color-mix(in oklab, var(--sb-brand) 70%, black);
+  --sb-glow: color-mix(in oklab, var(--sb-brand) 35%, transparent);
+  --sb-muted: oklch(0.44 0.017 286);
+  --sb-border: rgb(20 20 30 / 0.15);
+  --sb-edge: rgb(20 20 30 / 0.1);
+  --sb-shadow: rgb(20 20 40 / 0.16);
+  --sb-backdrop: rgb(20 20 30 / 0.45);
+  --sb-type-text: 60%;
+  --sb-type-darkest: 0;
+  --sb-type-lightest: 0.48;
+
+  /* The page is a light grey and a card is white; what is pressed or selected goes a step darker. */
+  --color-black: oklch(0.965 0.002 286);
+  --color-white: oklch(0.18 0.004 286);
+  --color-zinc-50: oklch(18% 0.005 285.823);
+  --color-zinc-100: oklch(21% 0.006 285.885);
+  --color-zinc-200: oklch(27.4% 0.006 286.033);
+  --color-zinc-300: oklch(37% 0.013 285.805);
+  --color-zinc-400: oklch(44.2% 0.017 285.786);
+  --color-zinc-500: oklch(49% 0.016 285.938);
+  --color-zinc-600: oklch(55.2% 0.016 285.938);
+  --color-zinc-700: oklch(86% 0.006 286.286);
+  --color-zinc-800: oklch(93% 0.004 286.32);
+  --color-zinc-900: oklch(100% 0 0);
+  --color-zinc-950: oklch(97.8% 0.001 286.375);
+
+  --background: oklch(0.965 0.002 286);
+  --foreground: oklch(0.18 0.004 286);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.004 286);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.004 286);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.94 0.002 286);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.94 0.002 286);
+  --muted-foreground: oklch(0.45 0.01 286);
+  --accent: oklch(0.94 0.002 286);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.51 0.2 27.325);
+  --border: rgb(20 20 30 / 0.12);
+  --input: rgb(20 20 30 / 0.18);
+  --ring: oklch(0.55 0 0);
+
+  --color-fin-bg: #f1f4f3;
+  --color-fin-surface: #ffffff;
+  --color-fin-raised: #e6ecea;
+  --color-fin-sheet: #fafcfb;
+  --color-fin-inset: #eff3f2;
+  --color-fin-line: #cfd9d6;
+  --color-fin-fg: #17201d;
+  --color-fin-strong: #0b1210;
+  --color-fin-soft: #33403c;
+  --color-fin-subtle: #465450;
+  --color-fin-muted: #53615d;
+  --color-fin-seg: #465450;
+  --color-fin-label: #4a5a55;
+  --color-fin-out: #53615d;
+  --color-fin-transfer: #75581d;
+  --color-fin-ring: #8d9c97;
+  --color-fin-danger: #ae2f1c;
+  --color-fin-danger-bg: #fdece8;
+  --color-fin-danger-raised: #f9dad4;
+  --color-fin-danger-fg: #6d1c10;
+  --color-fin-danger-ink: #ffffff;
+  --color-fin-hairline: rgb(18 32 28 / 0.11);
+  --color-fin-grid: rgb(18 32 28 / 0.09);
+  --color-fin-divider: rgb(18 32 28 / 0.08);
+  --color-fin-dash: rgb(18 32 28 / 0.22);
+  --color-fin-cursor: rgb(18 32 28 / 0.4);
+  --color-fin-backdrop: rgb(18 28 25 / 0.45);
+  --color-fin-glass: rgb(255 255 255 / 0.92);
+  --color-fin-tooltip: rgb(255 255 255 / 0.96);
+  --color-fin-acct-green: #008f67;
+  --color-fin-acct-lime: #5a8a00;
+  --color-fin-acct-yellow: #a07800;
+  --color-fin-acct-orange: #c65d00;
+  --color-fin-acct-pink: #d02c83;
+  --color-fin-acct-violet: #7449e6;
+  --color-fin-acct-blue: #1f6fd6;
+  --color-fin-acct-cyan: #00839c;
+}

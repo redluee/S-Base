@@ -4,7 +4,7 @@ import { today } from "@backend/shared/dates";
 import type { DashboardWorkout } from "@backend/types/dashboard";
 import { Check, LoaderCircle, type LucideIcon, Plus, Zap } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { templateIcon } from "@/app/workouts/templates/template-meta";
 import { useStartTemplate } from "@/app/workouts/templates/use-start-template";
@@ -13,8 +13,8 @@ import { SportIcon } from "@/components/sports/sport-icon";
 import { SportSheet } from "@/components/sports/sport-sheet";
 import { useSports } from "@/components/sports/use-sports";
 import { InlineAlert } from "@/components/ui/inline-alert";
+import { moduleColor } from "@/lib/appearance-css";
 import { t } from "@/lib/lang";
-import { moduleById } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import type { TileSize } from "./tile-layout";
 import { WeekDots } from "./week-dots";
@@ -123,7 +123,7 @@ export function WorkoutTile({ workout, size, header, onChanged }: {
       {dialog}
       {inBrowser &&
         createPortal(
-          <div className="contents" style={{ "--module-color": moduleById("workout").accentColor } as CSSProperties}>
+          <div className="contents" style={moduleColor("workout")}>
             <SportSheet open={sheetOpen} onClose={() => setSheetOpen(false)} sports={workout.sportList} logs={workout.sports} actions={sport} />
           </div>,
           document.body,

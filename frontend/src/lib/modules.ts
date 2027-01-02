@@ -8,8 +8,6 @@ export interface AppModule {
   title: string;
   subtitle: string;
   permissions: ModuleName[];
-  /** Identity colour: one hue per module at equal lightness (oklch L 0.79), so no module outshines another. */
-  accentColor: string;
   href: string;
   external?: boolean;
 }
@@ -20,7 +18,6 @@ export const MODULES: AppModule[] = [
     title: "Get Shit Done",
     subtitle: "todo.dashboardSubtitle",
     permissions: ["todo"],
-    accentColor: "#00e3a4",
     href: "/todo",
   },
   {
@@ -28,7 +25,6 @@ export const MODULES: AppModule[] = [
     title: "finance.title",
     subtitle: "finance.dashboardSubtitle",
     permissions: ["finance"],
-    accentColor: "#1dcef8",
     href: "/finance",
   },
   {
@@ -36,7 +32,6 @@ export const MODULES: AppModule[] = [
     title: "Workout Studio",
     subtitle: "Kracht & conditie",
     permissions: ["workout"],
-    accentColor: "#fea06e",
     href: "/workouts",
   },
   {
@@ -44,7 +39,6 @@ export const MODULES: AppModule[] = [
     title: "Lijstjes",
     subtitle: "lists.dashboardSubtitle",
     permissions: ["lists"],
-    accentColor: "#d6ba14",
     href: "/lists",
   },
   {
@@ -52,7 +46,6 @@ export const MODULES: AppModule[] = [
     title: "Momenten",
     subtitle: "photos.dashboardSubtitle",
     permissions: ["photos"],
-    accentColor: "#adc94a",
     href: "/photos",
   },
   {
@@ -60,7 +53,6 @@ export const MODULES: AppModule[] = [
     title: "Filmavond",
     subtitle: "movies.dashboardSubtitle",
     permissions: ["movies"],
-    accentColor: "#fe9b92",
     href: "/movies",
   },
   {
@@ -68,7 +60,6 @@ export const MODULES: AppModule[] = [
     title: "Cashflow",
     subtitle: "Facturatie & financieel overzicht",
     permissions: ["cashflow"],
-    accentColor: "#88bffc",
     href: "/cashflow",
   },
   {
@@ -76,7 +67,6 @@ export const MODULES: AppModule[] = [
     title: "Taste Tracker",
     subtitle: "Recipes & Wines",
     permissions: ["recipes"],
-    accentColor: "#f7a921",
     href: "/recipes",
   },
   {
@@ -84,7 +74,6 @@ export const MODULES: AppModule[] = [
     title: "Minor Tracker",
     subtitle: "Sprints & Log",
     permissions: ["minor"],
-    accentColor: "#b3b1ff",
     href: "/minor",
   },
   {
@@ -92,7 +81,6 @@ export const MODULES: AppModule[] = [
     title: "Lobby Control",
     subtitle: "Game servers",
     permissions: ["minecraft", "minecraft:monitor"],
-    accentColor: "#85d269",
     href: "/games/minecraft",
   },
   {
@@ -100,7 +88,6 @@ export const MODULES: AppModule[] = [
     title: "CV Builder",
     subtitle: "Resume & PDF",
     permissions: ["resume"],
-    accentColor: "#fb8fde",
     href: "/resume",
   },
   {
@@ -108,7 +95,6 @@ export const MODULES: AppModule[] = [
     title: "Pulse",
     subtitle: "Monitoring & beheer",
     permissions: ["pulse"],
-    accentColor: "#c4c8cf",
     href: "/pulse",
   },
   {
@@ -116,7 +102,6 @@ export const MODULES: AppModule[] = [
     title: "Lyric Quotes",
     subtitle: "Quotes",
     permissions: ["lyric_quotes"],
-    accentColor: "#da9efe",
     href: "https://stevenheijn.nl/lyric_quotes/",
     external: true,
   },
@@ -125,7 +110,6 @@ export const MODULES: AppModule[] = [
     title: "You",
     subtitle: "Persoonlijk",
     permissions: ["you"],
-    accentColor: "#fe97b0",
     href: "https://stevenheijn.nl/you",
     external: true,
   },
@@ -133,6 +117,7 @@ export const MODULES: AppModule[] = [
 
 export const PROTECTED_PATH_PREFIXES = [
   "/dashboard",
+  "/settings",
   ...MODULES.filter((m) => !m.external).map((m) => `/${m.href.split("/")[1]}`),
 ];
 

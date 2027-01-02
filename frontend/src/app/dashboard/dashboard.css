@@ -15,9 +15,9 @@
     var(--dash-grain),
     linear-gradient(
       to bottom,
-      color-mix(in oklab, var(--module-color) 86%, white),
-      var(--module-color) 45%,
-      color-mix(in oklab, var(--module-color) 88%, black)
+      color-mix(in oklab, var(--badge) 86%, white),
+      var(--badge) 45%,
+      color-mix(in oklab, var(--badge) 88%, black)
     );
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
 }

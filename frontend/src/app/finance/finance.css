@@ -1,5 +1,6 @@
 /* Finance module tokens. Source of truth: frontend/src/app/finance/DESIGN.md.
-   Imported once from app/globals.css so Tailwind generates the fin-* utilities. */
+   Imported once from app/globals.css so Tailwind generates the fin-* utilities. The colours here give the names; the
+   values of both themes are in app/theme.css. */
 
 @font-face {
   font-family: "inter";
@@ -103,9 +104,9 @@
   --radius-fin-card: 24px;
   --radius-fin-sheet: 28px;
 
-  --shadow-fin-float: 0 12px 32px rgb(0 0 0 / 0.45);
-  --shadow-fin-nav: 0 16px 40px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(230 235 234 / 0.06);
-  --shadow-fin-halo: 0 0 0 5px rgb(0 227 164 / 0.14);
+  --shadow-fin-float: 0 12px 32px var(--sb-shadow);
+  --shadow-fin-nav: 0 16px 40px var(--sb-shadow), inset 0 0 0 1px var(--color-fin-divider);
+  --shadow-fin-halo: 0 0 0 5px var(--sb-halo);
 
   --ease-fin-press: cubic-bezier(0.34, 1.8, 0.64, 1);
   --ease-fin-slide: cubic-bezier(0.34, 1.45, 0.64, 1);

@@ -1,9 +1,11 @@
 "use client";
 
-import { ArrowRightLeft, ChevronDown, LogOut, User } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, LogOut, Settings, User } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useStopImpersonation } from "@/components/impersonation-banner";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { api, type AuthUser } from "@/lib/api";
 import { t } from "@/lib/lang";
 
@@ -62,7 +64,7 @@ export function UserMenu({ user }: { user: AuthUser }) {
       </button>
 
       {open && (
-        <div className="absolute top-full right-0 z-50 mt-2 w-56 origin-top-right rounded-xl border border-zinc-800 bg-zinc-900 py-1.5 shadow-2xl duration-150 animate-in fade-in slide-in-from-top-2">
+        <div className="absolute top-full right-0 z-50 mt-2 w-64 origin-top-right rounded-xl border border-zinc-800 bg-zinc-900 py-1.5 shadow-2xl duration-150 animate-in fade-in slide-in-from-top-2">
           <div className="px-3.5 py-2 text-xs">
             <p className="text-zinc-400">{t("Logged in as")}</p>
             <p className="mt-0.5 truncate font-semibold text-zinc-100">{username}</p>
@@ -72,6 +74,15 @@ export function UserMenu({ user }: { user: AuthUser }) {
               </span>
             )}
           </div>
+          <ThemeSwitch className="mx-2.5 my-1" />
+          <Link
+            href="/settings"
+            onClick={() => setOpen(false)}
+            className="flex min-h-11 items-center gap-2 px-3.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-800/60 hover:text-white"
+          >
+            <Settings className="size-3.5" aria-hidden="true" />
+            {t("appearance.settings")}
+          </Link>
           {isImpersonated && (
             <button
               type="button"
