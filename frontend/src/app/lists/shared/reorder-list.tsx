@@ -42,7 +42,7 @@ export function ReorderList<T extends { id: string }>({
             {...props}
             className={cn(
               "relative select-none [-webkit-touch-callout:none]",
-              dragging && "z-10 rounded-xl bg-[oklch(0.269_0_0)] ring-1 ring-foreground/10",
+              dragging && "z-10 rounded-xl bg-secondary ring-1 ring-foreground/10",
               reorder.dragging && "cursor-grabbing",
               rowClassName,
             )}

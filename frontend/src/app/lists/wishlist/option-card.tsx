@@ -46,7 +46,7 @@ export function OptionCard({ option, options, color, liRef }: Props) {
       className={cn(
         "flex w-[252px] shrink-0 snap-start flex-col gap-2 rounded-xl bg-foreground/[0.04] p-3 transition-[opacity,box-shadow,background-color] duration-300 motion-reduce:transition-none",
         look !== "chosen" && "ring-1 ring-foreground/[0.06]",
-        (look === "dimmed" || look === "rejected") && "opacity-55",
+        (look === "dimmed" || look === "rejected") && "opacity-55 light:opacity-85",
       )}
       style={look === "chosen" ? { boxShadow: `0 0 0 2px ${color}`, backgroundColor: tint(color, 10) } : undefined}
       aria-label={option.title}

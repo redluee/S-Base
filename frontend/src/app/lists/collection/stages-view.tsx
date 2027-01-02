@@ -60,7 +60,7 @@ export function StagesView({ list }: { list: SList }) {
               )}
             >
               {t(`lists.status.${status}`)}
-              <span className="text-xs tabular-nums opacity-60">{counts[status]}</span>
+              <span className="text-xs tabular-nums opacity-60 light:opacity-100">{counts[status]}</span>
             </button>
           );
         })}

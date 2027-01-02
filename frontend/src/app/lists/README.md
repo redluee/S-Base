@@ -94,7 +94,7 @@ import { useListsUi } from "@/app/lists/lists-ui";
 - `ItemCard` is mounted once by the client. Per kind, `card-spec.tsx` returns `{ features: { image, link, notes }, Before?, After? }`; `Before`/`After` get `{ item, list, color }` and render above/below the generic fields (title, image, link with preview button, notes with `LightMarkdown`). Build person, price, author, status and options UI there.
 - Field parts for your own cards (also for options): `fields/ImageField({ id, imageUrl, label })`, `fields/LinkField({ id, url, onSave })`, `fields/NotesField({ value, onSave })`, `fields/TitleField({ value, onSave })`, `fields/Photo({ url, label?, className })` (background-image based, no `<img>`). `id` may be an item or option id.
 - `SchedulePicker({ value, onChange })`, `scheduleLabel(schedule)`.
-- `list-theme.ts`: `listColor(list)` (hex), `tint(color, percent)`, class strings `surface`, `iconButton`, `pillButton`.
+- `list-theme.ts`: `listColor(list)` (a CSS colour, through `readableColor` from `lib/readable-color.ts`), `tint(color, percent)`, class strings `surface`, `iconButton`, `pillButton`.
 - `Chip` and `ChipCount` come from `components/motion/chip`.
 
 ## Parsers and prices (`shared/parsers.ts`, `shared/price.ts`, pure and tested)

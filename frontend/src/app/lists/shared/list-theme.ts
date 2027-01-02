@@ -1,8 +1,9 @@
 import { todoColorHex } from "@backend/shared/todo";
 import type { SList } from "@backend/types/lists";
+import { readableColor } from "@/lib/readable-color";
 
 export function listColor(list: Pick<SList, "color">): string {
-  return todoColorHex(list.color);
+  return readableColor(todoColorHex(list.color));
 }
 
 export function tint(color: string, percent: number): string {

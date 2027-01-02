@@ -132,7 +132,7 @@ export function QuickAdd({ open, request, origin, onClose }: Props) {
   };
 
   const groups = list ? index.groupsOf(list.id) : [];
-  const color = list ? listColor(list) : "#00e3a4";
+  const color = list ? listColor(list) : "var(--sb-brand)";
   const placeholder = request?.placeholder ?? t(`lists.add.placeholder.${list?.kind ?? "wishlist"}`);
 
   return (

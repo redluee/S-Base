@@ -63,7 +63,7 @@ export function ListHost({ routeId, origin, onMissing }: Props) {
     const box = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
     const from = { rect: openOrigin, radius: 16 };
     el.animate(morphFrames(from, box, "0px"), { duration: MORPH_MS, easing: MORPH_EASING });
-    el.animate([{ backgroundColor: "oklch(0.205 0 0)" }, { backgroundColor: "oklch(0 0 0)" }], { duration: MORPH_MS, easing: MORPH_EASING });
+    el.animate([{ backgroundColor: "var(--card)" }, { backgroundColor: "var(--sb-background)" }], { duration: MORPH_MS, easing: MORPH_EASING });
     content.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 140, easing: MORPH_EASING, fill: "backwards" });
   }, [openId, openOrigin, listFound]);
 
@@ -85,7 +85,7 @@ export function ListHost({ routeId, origin, onMissing }: Props) {
       const box = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
       const options = { duration: MORPH_MS * 0.8, easing: MORPH_EASING, fill: "forwards" } as const;
       content.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: MORPH_EASING, fill: "forwards" });
-      el.animate([{ backgroundColor: "oklch(0 0 0)" }, { backgroundColor: "oklch(0.205 0 0)" }], options);
+      el.animate([{ backgroundColor: "var(--sb-background)" }, { backgroundColor: "var(--card)" }], options);
       done = el.animate(morphFrames({ rect, radius: 16 }, box, "0px").reverse(), options).finished;
     }
     done.then(finish, () => undefined);

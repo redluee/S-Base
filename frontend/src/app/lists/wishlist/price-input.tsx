@@ -52,7 +52,7 @@ export function PriceInput({ value, label, placeholder = "0,00", invalid = false
             e.preventDefault();
             e.currentTarget.blur();
           }}
-          className="min-w-0 flex-1 bg-transparent tabular-nums outline-none placeholder:text-muted-foreground/60"
+          className="min-w-0 flex-1 bg-transparent tabular-nums outline-none placeholder:text-muted-foreground/60 light:placeholder:text-muted-foreground"
         />
       </span>
     </label>

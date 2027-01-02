@@ -103,6 +103,7 @@ export function QuoteReader({ quotes, startId, color, onClose, onEdit }: Props) 
       aria-modal="true"
       aria-label={t("lists.collection.reader.label")}
       tabIndex={-1}
+      data-theme="dark"
       className="stick-bottom fixed inset-0 z-[70] flex touch-pan-y flex-col bg-black text-white outline-none motion-safe:animate-[todo-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both]"
       onTouchStart={(e) => {
         const point = e.touches[0];

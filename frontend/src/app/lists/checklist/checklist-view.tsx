@@ -118,7 +118,7 @@ export function ChecklistView({ list }: { list: SList }) {
             >
               <ChevronDown className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", !laterOpen && "-rotate-90")} aria-hidden="true" />
               {t("lists.checklist.later")}
-              <span className="tabular-nums text-muted-foreground/70">{model.later.reduce((n, s) => n + s.total, 0)}</span>
+              <span className="tabular-nums text-muted-foreground/70 light:text-muted-foreground">{model.later.reduce((n, s) => n + s.total, 0)}</span>
             </button>
             {laterOpen &&
               model.later.map((section) => (

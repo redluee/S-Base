@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { COLLECTION_STYLES, LIST_NAME_MAX, normalizeLine, type CollectionStyle, type ListKind } from "@backend/shared/lists";
 import { DEFAULT_TODO_ICON, TODO_COLORS, TODO_PALETTE, type TodoColor, type TodoIcon } from "@backend/shared/todo";
 import type { SList } from "@backend/types/lists";
+import { readableColor } from "@/lib/readable-color";
 import { t } from "@/lib/lang";
 import { cn } from "@/lib/utils";
 import { BottomSheet } from "@/components/motion/bottom-sheet";
@@ -52,7 +53,7 @@ function SheetBody({ existing, initialKind, onClose, onCreated, onDeleted }: Pro
   const [color, setColor] = useState<TodoColor>(existing?.color ?? freeColor(index.lists));
   const [icon, setIcon] = useState<TodoIcon>(existing?.icon ?? DEFAULT_TODO_ICON);
   const [confirming, setConfirming] = useState(false);
-  const hex = TODO_PALETTE[color];
+  const hex = readableColor(TODO_PALETTE[color]);
   const cleanName = normalizeLine(name);
 
   const patch = (values: Parameters<typeof actions.patch<"lists">>[2]) => {

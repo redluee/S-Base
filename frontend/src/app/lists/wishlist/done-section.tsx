@@ -30,7 +30,7 @@ export function DoneSection({ items, groups, color, showPerson }: Props) {
       >
         <ChevronDown className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", !open && "-rotate-90")} aria-hidden="true" />
         {t("lists.wishlist.done")}
-        <span className="tabular-nums text-muted-foreground/60">{items.length}</span>
+        <span className="tabular-nums text-muted-foreground/60 light:text-muted-foreground">{items.length}</span>
       </button>
       <div
         id={panel}

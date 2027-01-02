@@ -60,9 +60,9 @@ export function OptionsSection({ item, color }: CardExtraProps) {
     <section aria-label={t("lists.wishlist.optionsTitle")}>
       <h3 className="flex min-h-11 items-center gap-2 px-1 text-xs text-muted-foreground">
         {t("lists.wishlist.optionsTitle")}
-        {options.length > 0 && <span className="tabular-nums text-muted-foreground/60">{options.length}</span>}
+        {options.length > 0 && <span className="tabular-nums text-muted-foreground/60 light:text-muted-foreground">{options.length}</span>}
       </h3>
-      <p className="px-1 pb-2 text-xs text-muted-foreground/80">{t("lists.wishlist.optionsHint")}</p>
+      <p className="px-1 pb-2 text-xs text-muted-foreground/80 light:text-muted-foreground">{t("lists.wishlist.optionsHint")}</p>
       <ul className="-mx-4 flex snap-x snap-proximity scroll-px-4 items-start gap-3 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:thin]">
         {options.map((option) => (
           <OptionCard key={option.id} option={option} options={options} color={color} liRef={(el) => track(option.id, el)} />

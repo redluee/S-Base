@@ -24,7 +24,7 @@ export const Tile = memo(function Tile({ list, preview, onOpen, dragging, dropTa
       data-list-tile={list.id}
       onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
       className={cn(
-        "flex w-full touch-manipulation flex-col gap-3 rounded-2xl bg-card p-3.5 text-left ring-1 ring-foreground/[0.06] transition-[scale,background-color,box-shadow] duration-200 ease-out select-none [-webkit-touch-callout:none] hover:bg-[oklch(0.235_0_0)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+        "flex w-full touch-manipulation flex-col gap-3 rounded-2xl bg-card p-3.5 text-left ring-1 ring-foreground/[0.06] transition-[scale,background-color,box-shadow] duration-200 ease-out select-none [-webkit-touch-callout:none] hover:bg-[color-mix(in_oklab,var(--card),var(--secondary))] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         dragging && "ring-2 ring-foreground/25",
         dropTarget && "ring-2 ring-foreground/40",
         className,

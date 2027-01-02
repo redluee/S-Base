@@ -20,7 +20,7 @@ function GroupMove({ item }: CardExtraProps) {
         {groups.map((group) => (
           <Chip key={group.id} active={item.groupId === group.id} onClick={() => actions.moveItem(item.id, group.id)}>
             {group.name}
-            <span className="text-[11px] font-normal text-muted-foreground/70">{scheduleLabel(group.schedule)}</span>
+            <span className="text-[11px] font-normal text-muted-foreground/70 light:text-muted-foreground">{scheduleLabel(group.schedule)}</span>
           </Chip>
         ))}
       </div>
