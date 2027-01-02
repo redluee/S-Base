@@ -1,7 +1,7 @@
 /* Movies module tokens: the finance visual language (frontend/src/app/finance/DESIGN.md) under a mov-* prefix,
    plus the generative art palette. See frontend/src/app/movies/DESIGN.md. Imported once from app/globals.css.
-   The Inter @font-face is declared in finance.css. Except for the art palette, app/theme.css gives the colours their
-   values: those of finance, in both themes. */
+   The Inter @font-face is declared in finance.css. Except for the art canvases and the chip, app/theme.css gives the colours their
+   values for both themes: those of finance, and the art inks and light pill of this module. */
 
 @theme {
   --color-mov-bg: #0e1211;

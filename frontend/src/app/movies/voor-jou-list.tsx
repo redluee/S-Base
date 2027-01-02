@@ -94,7 +94,7 @@ function RecCard({
         className="mov-focus relative block overflow-hidden rounded-mov-tile"
       >
         <MovieArt movie={movie} className="aspect-[3/4] w-full" />
-        <span className="mov-num absolute bottom-2.5 left-2.5 flex h-7 items-center rounded-full bg-mov-art-chip px-2.5 text-[13px] text-mov-strong">
+        <span data-theme="dark" className="mov-num absolute bottom-2.5 left-2.5 flex h-7 items-center rounded-full bg-mov-art-chip px-2.5 text-[13px] text-mov-strong">
           {match.percent}%
         </span>
       </Link>

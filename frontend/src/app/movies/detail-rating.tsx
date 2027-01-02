@@ -46,7 +46,7 @@ export function DetailRating({
                 aria-hidden="true"
                 className={cx(
                   "block rounded-full transition-all duration-500 ease-mov-bounce",
-                  on ? "size-10 bg-mov-art-amber" : "size-5 bg-mov-art-amber/40",
+                  on ? "size-10 bg-mov-art-amber" : "size-5 bg-mov-art-amber/40 light:bg-mov-art-amber/65",
                 )}
               />
             </button>

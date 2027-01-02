@@ -64,7 +64,7 @@ export function MovieArt({
   const palette = paletteClasses[seed.palette];
   const layout = layouts[variant];
   return (
-    <div className={cx("relative isolate shrink-0 overflow-hidden", palette.canvas, className)}>
+    <div data-theme="dark" className={cx("relative isolate shrink-0 overflow-hidden", palette.canvas, className)}>
       {showImage ? (
         <img
           src={url}

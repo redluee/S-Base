@@ -70,7 +70,7 @@ function RatingShape({
         className={cx(
           "block rounded-full bg-mov-art-amber transition-all duration-500 ease-mov-pop",
           delays[rating - 1],
-          lit ? "size-10 opacity-100" : "size-5 opacity-40",
+          lit ? "size-10 opacity-100" : "size-5 opacity-40 light:opacity-70",
         )}
       />
     </button>

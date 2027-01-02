@@ -241,6 +241,7 @@ function OverlayButton({
       title={label}
       aria-pressed={pressed}
       disabled={disabled}
+      data-theme="dark"
       onClick={onClick}
       {...press}
       className="mov-press mov-focus flex size-11 cursor-pointer items-center justify-center rounded-full bg-mov-art-chip text-mov-fg backdrop-blur-sm disabled:cursor-wait disabled:opacity-60"
@@ -258,6 +259,7 @@ function FavouriteButton({ on, onToggle }: { on: boolean; onToggle: () => void }
     <button
       type="button"
       aria-pressed={on}
+      data-theme="dark"
       aria-label={t("movies.favourite.label")}
       title={t("movies.favourite.label")}
       onClick={onToggle}
