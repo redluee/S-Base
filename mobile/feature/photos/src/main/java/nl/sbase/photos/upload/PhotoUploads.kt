@@ -19,7 +19,7 @@ import kotlinx.coroutines.sync.withLock
 import nl.sbase.core.app.Core
 import nl.sbase.photos.PHOTOS
 
-data class UploadSummary(val total: Int, val open: Int, val done: Int, val duplicates: Int, val failed: Int, val fraction: Float) {
+data class UploadSummary(val total: Int, val open: Int, val done: Int, val duplicates: Int, val failed: Int, val fraction: Float, val sent: Long = 0, val size: Long = 0) {
     val percent get() = (fraction * 100).toInt().coerceIn(0, 100)
 
     companion object {
@@ -29,7 +29,7 @@ data class UploadSummary(val total: Int, val open: Int, val done: Int, val dupli
             val sent = items.sumOf { if (it.state.isOpen) it.sent.coerceIn(0, maxOf(1, it.size)) else maxOf(1, it.size) }
             return UploadSummary(
                 items.size, items.count { it.state.isOpen }, count(UploadState.Done), count(UploadState.Duplicate, UploadState.Deleted),
-                count(UploadState.Error, UploadState.Unsupported), if (bytes == 0L) 1f else (sent.toDouble() / bytes).toFloat(),
+                count(UploadState.Error, UploadState.Unsupported), if (bytes == 0L) 1f else (sent.toDouble() / bytes).toFloat(), sent, bytes,
             )
         }
     }

@@ -1,24 +1,31 @@
 package nl.sbase.photos.map
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,27 +47,36 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus
 import com.composables.icons.lucide.Plus
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.sbase.core.text.t
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbIconButton
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberHaptics
 import nl.sbase.core.ui.tap
 import nl.sbase.photos.AssetImage
@@ -76,9 +92,8 @@ import nl.sbase.photos.fitView
 import nl.sbase.photos.project
 import nl.sbase.photos.zoomMap
 
-private val sea = Color(0xFF0B0F12)
-private val land = Color(0xFF262B2E)
-private val border = Color(0xFF3B4347)
+/** `oklch(0.13 0 0)`, which is not among the colours of the app. */
+private val sea = Color(0xFF080808)
 
 /** The world, drawn by the app itself: no map service ever learns where the photos were taken. */
 @Composable
@@ -103,7 +118,7 @@ fun WorldMap(places: List<Place>, selected: String?, onSelect: (List<String>) ->
         val from = view ?: return
         scope.launch {
             settle.snapTo(0f)
-            settle.animateTo(1f, spring(1f, 220f)) {
+            settle.animateTo(1f, tween(300, easing = Motion.EaseOut)) {
                 // Zooming feels even when the scale grows by the same factor every moment.
                 val scale = exp(ln(from.scale) + (ln(target.scale) - ln(from.scale)) * value)
                 val middle = Offset(size.width / 2, size.height / 2)
@@ -149,6 +164,8 @@ fun WorldMap(places: List<Place>, selected: String?, onSelect: (List<String>) ->
     ) {
         val now = view
         val shapes = levels
+        val land = Sb.colors.surface
+        val border = Color.White.copy(alpha = 0.15f)
         if (now != null && shapes != null) Canvas(Modifier.fillMaxSize()) {
             val level = shapes.first { now.scale <= it.maxScale }
             val corner = now.toWorld(Offset.Zero)
@@ -158,12 +175,12 @@ fun WorldMap(places: List<Place>, selected: String?, onSelect: (List<String>) ->
                 scale(now.scale, now.scale, Offset.Zero)
             }) {
                 for (shape in level.land) if (shape.bounds.overlaps(shown)) drawPath(shape.path, land)
-                val line = Stroke(0.8.dp.toPx() / now.scale)
-                if (now.scale > 0.9f) for (shape in level.borders) if (shape.bounds.inflate(0.01f).overlaps(shown)) drawPath(shape.path, border, style = line)
+                val line = Stroke(1.dp.toPx() / now.scale)
+                for (shape in level.borders) if (shape.bounds.inflate(0.01f).overlaps(shown)) drawPath(shape.path, border, style = line)
             }
         }
         if (now != null) {
-            val clusters = remember(pins, now.scale) { clusterPins(pins, now.scale, with(density) { 50.dp.toPx() }) }
+            val clusters = remember(pins, now.scale) { clusterPins(pins, now.scale, with(density) { 56.dp.toPx() }) }
             for (cluster in clusters.reversed()) key(cluster.key) {
                 val at = now.toScreen(cluster.at)
                 if (at.x in -100f..size.width + 100 && at.y in -100f..size.height + 100) PinMark(cluster, byId[cluster.key], selected != null && selected in cluster.ids, at) {
@@ -175,29 +192,34 @@ fun WorldMap(places: List<Place>, selected: String?, onSelect: (List<String>) ->
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomEnd).padding(12.dp).clip(CircleShape).background(Sb.colors.raised.copy(alpha = 0.92f))) {
+        if (shapes == null) Text(t("photos.loading"), Modifier.align(Alignment.Center), style = Sb.type.text, color = Sb.colors.muted)
+        Column(Modifier.align(Alignment.BottomEnd).padding(12.dp), Arrangement.spacedBy(8.dp)) {
             val middle = Offset(size.width / 2, size.height / 2)
-            SbIconButton(Lucide.Plus, t("photos.map.zoomIn"), { view?.let { moveTo(zoomMap(it, 2f, middle, size, largest)) } })
-            SbIconButton(Lucide.Minus, t("photos.map.zoomOut"), { view?.let { moveTo(zoomMap(it, 0.5f, middle, size, largest)) } })
+            MapButton(Lucide.Plus, t("photos.map.zoomIn")) { view?.let { moveTo(zoomMap(it, 2f, middle, size, largest)) } }
+            MapButton(Lucide.Minus, t("photos.map.zoomOut")) { view?.let { moveTo(zoomMap(it, 0.5f, middle, size, largest)) } }
         }
     }
 }
 
 @Composable
-private fun PinMark(cluster: Cluster, place: Place?, selected: Boolean, at: Offset, onTap: () -> Unit) {
-    val grow by animateFloatAsState(if (selected) 1.18f else 1f, spring(0.6f), label = "pin")
-    val side = 46.dp * grow
+private fun MapButton(icon: ImageVector, label: String, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
     Box(
-        Modifier.offset { IntOffset((at.x - side.toPx() / 2).roundToInt(), (at.y - side.toPx() / 2).roundToInt()) }.size(side)
-            .semantics { contentDescription = t("photos.map.pin", "place" to place?.name.orEmpty(), "count" to cluster.count) }.tap(shape = CircleShape, onTap = onTap),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(Sb.colors.raised).border(2.dp, if (selected) Sb.colors.accent else Color.White, CircleShape)) {
-            place?.cover?.let { AssetImage(it, Modifier.fillMaxSize()) }
-        }
-        Text(
-            cluster.count.toString(), Modifier.align(Alignment.BottomCenter).clip(CircleShape).background(if (selected) Sb.colors.accent else Color.White).padding(horizontal = 6.dp),
-            style = Sb.type.tiny, color = Color.Black,
-        )
+        Modifier.size(44.dp).clip(shape).background(Sb.colors.surface).border(1.dp, Color.White.copy(alpha = 0.1f), shape).tap(shape = shape, scale = 1f, onTap = onTap).semantics { contentDescription = label }, Alignment.Center,
+    ) { Icon(icon, null, Modifier.size(20.dp), tint = Color.White) }
+}
+
+@Composable
+private fun PinMark(cluster: Cluster, place: Place?, selected: Boolean, at: Offset, onTap: () -> Unit) = Box(
+    Modifier.offset { IntOffset((at.x - 26.dp.toPx()).roundToInt(), (at.y - 26.dp.toPx()).roundToInt()) }.size(52.dp)
+        .semantics { contentDescription = t("photos.map.pin", "place" to place?.name.orEmpty(), "count" to cluster.count) }
+        .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onTap),
+) {
+    Box(Modifier.fillMaxSize().clip(CircleShape).background(Sb.colors.raised).border(2.dp, if (selected) Sb.colors.accent else Color.White, CircleShape).padding(2.dp).clip(CircleShape)) {
+        place?.cover?.let { AssetImage(it, Modifier.fillMaxSize()) }
     }
+    Box(
+        Modifier.align(Alignment.TopEnd).wrapContentSize(Alignment.TopEnd, unbounded = true).offset(8.dp, (-4).dp).height(20.dp).widthIn(min = 24.dp).clip(CircleShape).background(Color.White).padding(horizontal = 6.dp),
+        Alignment.Center,
+    ) { Text(cluster.count.toString(), style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = Tw.zinc950, maxLines = 1) }
 }

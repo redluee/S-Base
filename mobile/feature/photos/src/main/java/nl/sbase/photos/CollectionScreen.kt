@@ -1,18 +1,13 @@
 package nl.sbase.photos
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,71 +18,55 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
-import com.composables.icons.lucide.MapPinOff
-import com.composables.icons.lucide.Star
+import kotlinx.coroutines.isActive
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.EmptyState
-import nl.sbase.core.ui.FailureState
-import nl.sbase.core.ui.MenuItem
 import nl.sbase.core.ui.LocalBack
+import nl.sbase.core.ui.MenuItem
 import nl.sbase.core.ui.OverflowMenu
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbScreen
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
-import nl.sbase.photos.timeline.TimelineSkeleton
 import nl.sbase.photos.viewer.Viewer
 
 /** The bar for the selected photos, over whatever it belongs to. */
 @Composable
 fun BoxScope.SelectionOverlay(selection: Selection, photos: PhotoActions, extra: List<SelectionExtra> = emptyList()) {
     BackHandler(selection.isActive) { selection.clear() }
-    AnimatedVisibility(selection.isActive, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-        SelectionBar(selection, photos, extra = extra)
-    }
+    if (selection.isActive) SelectionBar(selection, photos, Modifier.align(Alignment.BottomCenter), extra)
 }
 
-/** All photos of one query, by month, with selecting and the viewer. [header] is above them. */
+/** All photos of one query in one grid, with selecting and the viewer. [header] is above them. */
 @Composable
 fun Collection(
     query: AssetQuery,
     padding: PaddingValues,
+    nav: @Composable () -> Unit,
     selection: Selection = remember { Selection() },
     extra: List<SelectionExtra> = emptyList(),
-    empty: @Composable () -> Unit = { EmptyState(t("photos.eventEmpty")) },
+    empty: @Composable () -> Unit = { Nothing(t("photos.eventEmpty"), Modifier.padding(horizontal = 16.dp)) },
     header: (@Composable () -> Unit)? = null,
 ) {
     val actions = rememberActions()
     val pages = rememberPages(query)
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
-    val months = remember(pages.assets) { pages.assets.groupBy { it.month }.toList() }
-    Box(Modifier.fillMaxSize()) {
-        PullRefresh(pages.refreshing, { actions.refresh(PhotoDocs.assets(query)) }) {
-            PhotoGrid(pages.assets, { opened = it.id }, selection = selection, padding = padding, onEnd = pages.loadMore) {
-                if (header != null) full("header") { header() }
-                when {
-                    pages.isLoading -> full("loading") { TimelineSkeleton() }
-                    !pages.loaded -> full("failed") { FailureState(pages.error, { actions.refresh(PhotoDocs.assets(query)) }) }
-                    pages.assets.isEmpty() -> full("empty") { empty() }
-                }
-                for ((month, assets) in months) {
-                    full("month:$month") {
-                        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(PhotoText.month(month).replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = Sb.type.title)
-                            if (selection.isActive) SbButton(t("photos.select"), { selection.toggleAll(assets) }, kind = ButtonKind.Ghost, compact = true)
-                        }
-                    }
-                    photos(assets)
-                }
+    PullRefresh(pages.refreshing, { actions.refresh(PhotoDocs.assets(query)) }) {
+        PhotoGrid(pages.assets, { opened = it.id }, selection = selection, padding = padding, onEnd = pages.loadMore) {
+            full("nav") { nav() }
+            full("header") { Box(Modifier.padding(top = 12.dp)) { header?.invoke() } }
+            when {
+                pages.isLoading -> full("loading") { Loading() }
+                !pages.loaded -> full("failed") { LoadFailed(pages.error, { actions.refresh(PhotoDocs.assets(query)) }, Modifier.padding(horizontal = 16.dp)) }
+                pages.assets.isEmpty() -> full("empty") { empty() }
             }
+            photos(pages.assets)
+            if (pages.hasMore && pages.loaded) full("more") { Loading() }
         }
         SelectionOverlay(selection, rememberPhotoActions(), extra)
     }
@@ -95,33 +74,49 @@ fun Collection(
 }
 
 @Composable
-private fun CollectionScreen(title: String, query: AssetQuery, selection: Selection = remember { Selection() }, actions: @Composable RowScope.() -> Unit = {}, empty: @Composable () -> Unit, header: (@Composable () -> Unit)? = null) =
-    SbScreen(title, actions = actions, maxWidth = 1100.dp) { padding -> Collection(query, padding, selection, empty = empty, header = header) }
+private fun CollectionScreen(
+    title: String, tab: PhotosTab, query: AssetQuery, selection: Selection = remember { Selection() }, actions: @Composable RowScope.() -> Unit = {},
+    empty: @Composable () -> Unit, header: (@Composable () -> Unit)? = null,
+) = PhotosPage(title, tab, selecting = selection.isActive, actions = actions) { padding, nav -> Collection(query, padding, nav, selection, empty = empty, header = header) }
 
 @Composable
 fun FavoritesScreen() = CollectionScreen(
-    t("photos.favorites"), AssetQuery(favorite = true), empty = { EmptyState(t("photos.noFavoritesTitle"), text = t("photos.noFavoritesText"), icon = Lucide.Star) },
+    t("photos.favorites"), PhotosTab.Favorites, AssetQuery(favorite = true),
+    empty = { Nothing(t("photos.noFavoritesTitle"), Modifier.padding(horizontal = 16.dp), t("photos.noFavoritesText")) },
 )
 
 /** Photos outside any moment, from one day to another. */
 @Composable
-fun PeriodScreen(from: String, to: String) =
-    CollectionScreen(PhotoText.range(from, to), AssetQuery(from = minOf(from, to), to = maxOf(from, to)), empty = { EmptyState(t("photos.emptyTitle")) })
+fun PeriodScreen(from: String, to: String) = CollectionScreen(
+    PhotoText.range(from, to), PhotosTab.Timeline, AssetQuery(from = minOf(from, to), to = maxOf(from, to)), empty = { Nothing(t("photos.emptyTitle"), Modifier.padding(horizontal = 16.dp)) },
+)
+
+@Composable
+private fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(horizontal = 16.dp), style = Sb.type.text, color = Sb.colors.muted)
 
 @Composable
 fun WithoutPlaceScreen() {
     val selection = remember { Selection() }
+    val photos = rememberPhotoActions()
     val query = AssetQuery(noPlace = true)
+    var placing by rememberSaveable { mutableStateOf(false) }
     CollectionScreen(
-        t("photos.map.without"), query, selection, empty = { EmptyState(t("photos.map.allPlaced"), icon = Lucide.MapPinOff) },
+        t("photos.map.without"), PhotosTab.Map, query, selection, empty = { Hint(t("photos.map.allPlaced")) },
         header = {
             val shown = rememberPages(query).assets
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(t("photos.map.withoutHint"), style = Sb.type.small, color = Sb.colors.muted)
-                if (shown.isNotEmpty()) SbButton(t("photos.map.selectShown", "count" to shown.size), { selection.toggleAll(shown) }, Modifier.padding(top = 10.dp), ButtonKind.Outline)
+            if (shown.isNotEmpty()) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(16.dp)) {
+                Text(t("photos.map.withoutHint"), style = Sb.type.text, color = Sb.colors.muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SbButton(t("photos.map.selectShown", "count" to shown.size), { selection.toggleAll(shown) })
+                    SbButton(t("photos.map.givePlace", "count" to selection.assets.size), { placing = true }, kind = ButtonKind.Primary, icon = Lucide.MapPin, enabled = selection.isActive)
+                }
             }
         },
     )
+    if (placing) PlaceSheet({ placing = false }, canClear = false) { place ->
+        photos.place(selection.assets, place)
+        selection.clear()
+    }
 }
 
 @Composable
@@ -133,7 +128,7 @@ fun PlaceScreen(key: String) {
     val place = rememberDoc(PhotoDocs.places).value.data?.firstOrNull { it.id == id }
     var renaming by rememberSaveable { mutableStateOf(false) }
     CollectionScreen(
-        place?.name ?: t("photos.place"), AssetQuery(placeId = id),
+        place?.name ?: t("photos.place"), PhotosTab.Map, AssetQuery(placeId = id),
         actions = {
             if (place?.custom == true) OverflowMenu(
                 listOf(
@@ -147,13 +142,7 @@ fun PlaceScreen(key: String) {
                 ),
             )
         },
-        empty = { EmptyState(t("photos.map.noPhotos"), icon = Lucide.MapPin) },
-        header = {
-            Text(
-                listOfNotNull(place?.country ?: place?.let { t("photos.places.own") }, place?.let { PhotoText.count(it.count) }).joinToString(" · "),
-                Modifier.padding(horizontal = 16.dp), style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        },
+        empty = { Hint(t("photos.map.noPhotos")) },
     )
     if (renaming && place != null) TextSheet(t("app.photos.renamePlace"), t("photos.places.own"), place.name, { renaming = false }) {
         actions.submit(PhotoChanges.updatePlace(id, it, place.lat, place.lon))

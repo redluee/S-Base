@@ -49,8 +49,11 @@ data class StoryState(
 fun storyDuration(asset: Asset?): Long =
     if (asset?.isVideo == true && asset.durationMs != null) maxOf(1_000, asset.durationMs) else PHOTO_STORY_MS
 
-fun flashbackStories(flashbacks: List<Flashback>): List<Story> = flashbacks.filter { it.assets.isNotEmpty() }.map {
-    Story(it.id, PhotoText.yearsAgo(it.yearsAgo), listOfNotNull(PhotoText.shortDay(it.date), it.title).joinToString(" · "), it.assets, it.eventId)
+/** A day with photos of a moment links to that moment as well. */
+fun flashbackStories(flashbacks: List<Flashback>): List<Story> = flashbacks.filter { it.assets.isNotEmpty() }.map { flashback ->
+    val about = flashback.title ?: flashback.assets.first().place?.name
+    val eventId = flashback.eventId ?: flashback.assets.firstNotNullOfOrNull { it.eventId }
+    Story(flashback.id, PhotoText.yearsAgo(flashback.yearsAgo), listOfNotNull(PhotoText.shortDay(flashback.date), about).joinToString(", "), flashback.assets, eventId)
 }
 
 fun eventStory(event: Event, assets: List<Asset>) =

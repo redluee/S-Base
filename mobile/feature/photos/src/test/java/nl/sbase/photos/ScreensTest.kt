@@ -1,6 +1,18 @@
 package nl.sbase.photos
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onRoot
+import nl.sbase.photos.upload.UploadPillBody
+import nl.sbase.photos.upload.UploadSummary
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -15,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -129,6 +142,7 @@ class ScreensTest {
 
     @Test fun `select and favourite`() {
         show { EventScreen("e1") }
+        rule.onRoot().performTouchInput { swipeUp(startY = bottom * 0.9f, endY = bottom * 0.3f) }
         photo().performTouchInput { longClick() }
         photo(1).performClick()
         rule.shot("selection")
@@ -147,7 +161,7 @@ class ScreensTest {
 
     @Test fun `split a moment`() {
         show { EventScreen("e1") }
-        rule.onNodeWithContentDescription("Meer", substring = true).performClick()
+        rule.onNodeWithContentDescription("Meer opties").performClick()
         rule.onNodeWithText("Moment splitsen").performClick()
         sheetShot("split")
         rule.onNodeWithText("za 15 aug 2026", substring = true).performClick()
@@ -160,11 +174,94 @@ class ScreensTest {
 
     @Test fun `naming someone like someone else asks to merge`() {
         show { PersonScreen("h4") }
-        rule.onAllNodesWithText("Wie is dit?").onLast().performClick()
-        rule.onNode(hasSetTextAction()).performTextInput("noor")
+        rule.onNode(hasSetTextAction() and hasContentDescription("Naam")).performTextInput("noor")
         rule.onNodeWithText("Opslaan").performClick()
         sheetShot("merge-question")
         assertEquals(emptyList<Any>(), changes())
+    }
+
+    @Test fun month() = show { PhotosScreen("all", "2026-08", false) }.also { rule.shot("month") }
+
+    @Test fun `event menu`() {
+        show { EventScreen("e1") }
+        rule.onNodeWithContentDescription("Meer opties").performClick()
+        sheetShot("event-menu")
+    }
+
+    @Test fun `move and place`() {
+        var moving by mutableStateOf(true)
+        show { if (moving) MoveSheet(FakeLibrary.trip.take(2), rememberPhotoActions(), {}) {} else PlaceSheet({}, true) {} }
+        sheetShot("move")
+        moving = false
+        sheetShot("place-pick")
+    }
+
+    @Test fun `who is it`() {
+        show { PersonScreen("h1") }
+        rule.onNodeWithText("Samenvoegen", substring = true).performClick()
+        sheetShot("merge")
+    }
+
+    @Test fun `story while holding`() {
+        show { StoryContent(flashbackStories(FakeLibrary.flashbacks), 0, {}, {}) }
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.shot("story-hold")
+        rule.onRoot().performTouchInput { up() }
+    }
+
+    @Test fun `upload pill`() = show {
+        Box(Modifier.padding(24.dp)) { UploadPillBody(UploadSummary(5, 2, 3, 0, 0, 0.6f, 30_000_000, 50_000_000), true, {}) }
+    }.also { rule.shot("upload-pill") }
+
+    @Test fun `nothing there yet`() {
+        runBlocking {
+            core.store.put(PhotoDocs.people, emptyList())
+            core.store.put(PhotoDocs.places, emptyList())
+        }
+        var people by mutableStateOf(true)
+        show { if (people) PeopleScreen() else MapScreen() }
+        rule.shot("people-empty")
+        people = false
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.shot("map-empty")
+    }
+
+    @Test fun `not loaded`() = show { EventScreen("unknown") }.also { rule.shot("event-failed") }
+
+    /** A yes slides onto the known face while the next one comes up. */
+    @Test fun `answer in motion`() {
+        show { PeopleScreen() }
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Ja").performClick()
+        for (ms in listOf(96, 112, 160)) {
+            rule.mainClock.advanceTimeBy(ms.toLong())
+            rule.shot("review-$ms")
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.mainClock.autoAdvance = true
+        waitFor { changes().isNotEmpty() }
+    }
+
+    @Test @Config(qualifiers = "nl-rNL-w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun narrow() {
+        var page by mutableIntStateOf(0)
+        show {
+            when (page) {
+                0 -> PhotosScreen(null, null, false)
+                1 -> EventScreen("e1")
+                2 -> PeopleScreen()
+                3 -> PersonScreen("h1")
+                else -> TrashScreen()
+            }
+        }
+        for (name in listOf("moments", "event", "people", "person", "trash")) {
+            if (name == "trash") waitFor { rule.onAllNodesWithText("Wis").fetchSemanticsNodes().isNotEmpty() }
+            rule.shot("narrow-$name")
+            page++
+        }
     }
 
     /** Sheets and dialogs have a window of their own. */

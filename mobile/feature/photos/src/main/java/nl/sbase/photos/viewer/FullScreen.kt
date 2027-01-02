@@ -3,18 +3,14 @@ package nl.sbase.photos.viewer
 import android.view.WindowManager
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
@@ -23,13 +19,14 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import nl.sbase.core.ui.LocalNotices
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.NoticeHost
 import nl.sbase.core.ui.Sb
 
-/** Covers the whole app, bars included. It grows in, follows the back gesture and fades away. */
+/** Covers the whole app, bars included. It is there at once, as on the web, and follows the back gesture. */
 @Composable
 fun FullScreen(onClose: () -> Unit, immersive: Boolean, content: @Composable (close: () -> Unit) -> Unit) {
     Dialog(onClose, DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -49,32 +46,25 @@ fun FullScreen(onClose: () -> Unit, immersive: Boolean, content: @Composable (cl
             }
         }
         val calm = Sb.reducedMotion
-        val shown = remember { Animatable(0f) }
+        val leaving = remember { Animatable(0f) }
         val scope = rememberCoroutineScope()
-        val close: () -> Unit = {
-            scope.launch {
-                shown.animateTo(0f, tween(if (calm) 90 else 150))
-                onClose()
-            }
-        }
-        LaunchedEffect(Unit) { shown.animateTo(1f, if (calm) tween(120) else spring(0.9f, 500f)) }
         PredictiveBackHandler { progress ->
             try {
-                progress.collect { shown.snapTo(1f - it.progress * 0.35f) }
-                close()
+                progress.collect { leaving.snapTo(it.progress * 0.35f) }
+                onClose()
             } catch (_: CancellationException) {
-                scope.launch { shown.animateTo(1f) }
+                scope.launch { leaving.animateTo(0f, tween(150, easing = Motion.InOut)) }
             }
         }
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                alpha = shown.value.coerceIn(0f, 1f)
-                val scale = if (calm) 1f else 0.92f + 0.08f * shown.value
+                alpha = 1f - leaving.value
+                val scale = if (calm) 1f else 1f - 0.08f * leaving.value
                 scaleX = scale
                 scaleY = scale
-            }.background(Color.Transparent),
+            },
         ) {
-            content(close)
+            content(onClose)
             NoticeHost(LocalNotices.current)
         }
     }

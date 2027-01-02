@@ -1,22 +1,28 @@
 package nl.sbase.photos.viewer
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import coil3.imageLoader
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import nl.sbase.photos.newestFirst
+import nl.sbase.photos.filled
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,19 +32,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.imageLoader
 import coil3.request.ImageRequest
-import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Info
@@ -46,19 +54,25 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Star
 import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.X
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.LocalNavigate
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbChip
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbImage
 import nl.sbase.core.ui.rememberHaptics
+import nl.sbase.core.ui.tap
 import nl.sbase.photos.Asset
+import nl.sbase.photos.AssetPage
 import nl.sbase.photos.AssetQuery
 import nl.sbase.photos.PhotoText
+import nl.sbase.photos.Spinner
 import nl.sbase.photos.assetUrl
-import nl.sbase.photos.newestFirst
 import nl.sbase.photos.rememberPages
 import nl.sbase.photos.rememberPhotoActions
 import nl.sbase.photos.tintOf
@@ -120,8 +134,34 @@ internal fun ViewerContent(
     LaunchedEffect(index, assets.size) { if (index >= assets.size - 6) end() }
     Preload(listOfNotNull(assets.getOrNull(index + 2), assets.getOrNull(index - 2)))
 
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - 0.75f * pulled)).semantics { contentDescription = t("photos.photo") }) {
-        HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 16.dp, beyondViewportPageCount = 1, key = { assets.getOrNull(it)?.id ?: it }) { page ->
+    val show by animateFloatAsState(if (chrome && pulled < 0.1f) 1f else 0f, if (Sb.reducedMotion) snap() else tween(150, easing = Motion.InOut), label = "chrome")
+    Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - 0.75f * pulled)).semantics { contentDescription = t("photos.photo") }) {
+        // The bar keeps its room while it is hidden, so the photo stays where it is.
+        Row(
+            Modifier.graphicsLayer { alpha = show }.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).padding(8.dp),
+            Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+        ) {
+            val active = chrome && pulled < 0.1f
+            BarIcon(Lucide.X, t("photos.close"), active, close)
+            Text(t("photos.position", "index" to index + 1, "total" to assets.size), Modifier.weight(1f), style = Sb.type.text, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (asset.hasLive && asset.isReady) Box(
+                Modifier.heightIn(min = 44.dp).tap(active, scale = 1f) { live = if (live == asset.id) null else asset.id }.padding(horizontal = 12.dp), Alignment.Center,
+            ) { Text(t("photos.live"), style = Sb.type.text.copy(fontWeight = FontWeight.Medium), color = if (live == asset.id) Sb.colors.accent else Color.White) }
+            BarIcon(if (favorite) Lucide.Star.filled else Lucide.Star, t(if (favorite) "photos.unfavorite" else "photos.favorite"), active, {
+                haptics.confirm()
+                stars = stars + (asset.id to !favorite)
+                photos.favorite(listOf(asset), !favorite)
+            }, if (favorite) Sb.colors.accent else Color.White)
+            BarIcon(Lucide.Share2, t("app.photos.send"), active, { photos.send(listOf(asset)) })
+            BarIcon(Lucide.Download, t("photos.download"), active, { photos.download(listOf(asset)) })
+            BarIcon(Lucide.Info, t("photos.details"), active, { details = !details })
+            BarIcon(Lucide.Trash2, t("photos.toTrash"), active, {
+                haptics.confirm()
+                gone = gone + asset.id
+                photos.trash(listOf(asset))
+            })
+        }
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 16.dp, beyondViewportPageCount = 1, key = { assets.getOrNull(it)?.id ?: it }) { page ->
             val item = assets.getOrNull(page) ?: return@HorizontalPager
             AssetPage(
                 item, active = page == pager.settledPage, chrome = chrome && !pager.isScrollInProgress, live = live == item.id, onLiveEnd = { live = null },
@@ -135,54 +175,17 @@ internal fun ViewerContent(
                 onLeaving = { if (page == pager.currentPage) pulled = it },
             )
         }
-        AnimatedVisibility(chrome && pulled < 0.1f, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
-            Row(
-                Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent))).safeDrawingPadding().padding(start = 4.dp, end = 8.dp, bottom = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SbIconButton(Lucide.ArrowLeft, t("photos.back"), close, tint = Color.White)
-                Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                    Text(PhotoText.shortDay(asset.takenAt), style = Sb.type.title, color = Color.White)
-                    Text("${PhotoText.time(asset.takenAt)} · ${t("photos.position", "index" to index + 1, "total" to assets.size)}", style = Sb.type.small, color = Color.White.copy(alpha = 0.75f))
-                }
-                if (asset.hasLive && asset.isReady) SbChip(t("photos.live"), live == asset.id, { live = if (live == asset.id) null else asset.id })
-            }
+        if (details) DetailsPanel(asset, { details = false }) { route ->
+            details = false
+            close()
+            navigate(route)
         }
-        AnimatedVisibility(chrome && pulled < 0.1f, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
-            Row(
-                Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))).safeDrawingPadding().padding(top = 20.dp, bottom = 4.dp),
-                Arrangement.SpaceEvenly, Alignment.CenterVertically,
-            ) {
-                SbIconButton(Lucide.Share2, t("photos.share"), { photos.send(listOf(asset)) }, tint = Color.White)
-                SbIconButton(
-                    Lucide.Star, t(if (favorite) "photos.unfavorite" else "photos.favorite"),
-                    {
-                        haptics.confirm()
-                        stars = stars + (asset.id to !favorite)
-                        photos.favorite(listOf(asset), !favorite)
-                    },
-                    tint = if (favorite) Sb.colors.accent else Color.White,
-                )
-                SbIconButton(Lucide.Info, t("photos.details"), { details = true }, tint = Color.White)
-                SbIconButton(Lucide.Download, t("photos.download"), { photos.download(listOf(asset)) }, tint = Color.White)
-                SbIconButton(
-                    Lucide.Trash2, t("photos.toTrash"),
-                    {
-                        haptics.confirm()
-                        gone = gone + asset.id
-                        photos.trash(listOf(asset))
-                    },
-                    tint = Color.White,
-                )
-            }
-        }
-    }
-    if (details) DetailsSheet(asset, { details = false }) { route ->
-        details = false
-        close()
-        navigate(route)
     }
 }
+
+@Composable
+private fun BarIcon(icon: ImageVector, label: String, active: Boolean, onTap: () -> Unit, tint: Color = Color.White) =
+    SbIconButton(icon, label, { if (active) onTap() }, tint = tint, size = 44.dp, iconSize = 20.dp)
 
 /** Gets the neighbours of a photo ready, so swiping on never waits. */
 @Composable
@@ -236,7 +239,7 @@ private fun AssetPage(
         }
         if (video != null && chrome) {
             VideoButton(video)
-            VideoTimeline(video, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 64.dp))
+            VideoTimeline(video, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp))
         }
     }
 }
@@ -250,6 +253,6 @@ private fun LivePhoto(asset: Asset, onEnd: () -> Unit) {
 
 @Composable
 private fun Waiting(text: String, failed: Boolean) = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    if (failed) Icon(Lucide.CircleAlert, null, Modifier.size(32.dp), tint = Color.White) else CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp)
+    if (failed) Icon(Lucide.CircleAlert, null, Modifier.size(32.dp), tint = Color.White) else Spinner(32.dp, Color.White)
     Text(text, color = Color.White.copy(alpha = 0.8f))
 }

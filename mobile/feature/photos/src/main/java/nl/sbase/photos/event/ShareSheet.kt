@@ -1,12 +1,17 @@
 package nl.sbase.photos.event
 
+import nl.sbase.core.net.body
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
@@ -20,39 +25,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.Link
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.Share2
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.put
+import kotlinx.serialization.serializer
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.AppJson
-import nl.sbase.core.net.body
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.Dates
-import nl.sbase.core.ui.FailureState
-import nl.sbase.core.ui.Gap
-import nl.sbase.core.ui.ListSkeleton
-import nl.sbase.core.ui.LocalNotices
+import nl.sbase.core.ui.HairLine
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbSheet
-import nl.sbase.core.ui.SbSwitch
+import nl.sbase.core.ui.SwitchKnob
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.photos.Event
+import nl.sbase.photos.LoadFailed
+import nl.sbase.photos.Loading
 import nl.sbase.photos.PHOTOS
+import nl.sbase.photos.PhotoDialog
 import nl.sbase.photos.PhotoDocs
 import nl.sbase.photos.PhotoText
 import nl.sbase.photos.QrCode
 import nl.sbase.photos.Share
+import nl.sbase.photos.TextLink
 import nl.sbase.photos.shareMessage
 import nl.sbase.photos.shareUrl
 import nl.sbase.photos.whatsappUrl
@@ -94,35 +96,59 @@ fun ShareSheet(event: Event, onClose: () -> Unit) {
         if (share != null) save()
     }
 
-    SbSheet(onClose, title = t("photos.share.title")) {
-        when {
-            state.data == null && state.isLoading -> ListSkeleton(3)
-            state.data == null -> FailureState(state.error, { actions.refresh(doc) })
-            share != null -> ShareLink(event, share)
-            else -> Text(t("photos.share.intro"), color = Sb.colors.muted)
-        }
-        if (state.data == null) return@SbSheet
-        Gap(8.dp)
-        SbSwitch(t("photos.share.allowUpload"), upload, { change { upload = it } }, enabled = !busy)
-        SbSwitch(t("photos.share.allowDownload"), download, { change { download = it } }, enabled = !busy)
-        SbSwitch(t("photos.share.expires"), expires, { change { expires = it } }, enabled = !busy)
-        Text(t("photos.share.cloudflare"), Modifier.padding(vertical = 8.dp), style = Sb.type.small, color = Sb.colors.muted)
-        if (share == null) SbButton(t("photos.share.create"), ::save, Modifier.fillMaxWidth(), ButtonKind.Primary, Lucide.Link, busy = busy)
-        else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            SbButton(t("photos.share.renew"), {
-                confirm(t("photos.share.renewTitle"), t("photos.share.renewHint"), t("photos.share.renew"), danger = false) {
-                    run { core.api.request("POST", "/photos/events/${event.id}/share/renew") }
-                }
-            }, kind = ButtonKind.Ghost, enabled = !busy)
-            SbButton(t("photos.share.stop"), {
-                confirm(t("photos.share.stopTitle"), t("photos.share.stopHint"), t("photos.share.stop")) {
-                    run {
-                        core.api.request("DELETE", "/photos/events/${event.id}/share")
-                        JsonNull
+    PhotoDialog(onClose, t("photos.share.title")) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            when {
+                state.data == null && state.isLoading -> Loading()
+                state.data == null -> LoadFailed(state.error, { actions.refresh(doc) })
+                share != null -> ShareLink(event, share)
+                else -> Text(t("photos.share.intro"), style = Sb.type.text, color = Sb.colors.muted)
+            }
+            if (state.data != null) Controls(
+                listOf(
+                    Option(t("photos.share.allowUpload"), upload) { change { upload = it } }, Option(t("photos.share.allowDownload"), download) { change { download = it } },
+                    Option(t("photos.share.expires"), expires) { change { expires = it } },
+                ),
+                shared = share != null, busy = busy, onCreate = ::save,
+                onRenew = {
+                    confirm(t("photos.share.renewTitle"), t("photos.share.renewHint"), t("photos.share.renew"), danger = false) {
+                        run { core.api.request("POST", "/photos/events/${event.id}/share/renew") }
                     }
-                }
-            }, kind = ButtonKind.Danger, enabled = !busy)
+                },
+                onStop = {
+                    confirm(t("photos.share.stopTitle"), t("photos.share.stopHint"), t("photos.share.stop")) {
+                        run {
+                            core.api.request("DELETE", "/photos/events/${event.id}/share")
+                            JsonNull
+                        }
+                    }
+                },
+            )
         }
+    }
+}
+
+private class Option(val label: String, val on: Boolean, val set: (Boolean) -> Unit)
+
+@Composable
+private fun Controls(options: List<Option>, shared: Boolean, busy: Boolean, onCreate: () -> Unit, onRenew: () -> Unit, onStop: () -> Unit) {
+    Column {
+        for (option in options) {
+            HairLine()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(option.on, remember { MutableInteractionSource() }, null, !busy, Role.Switch, option.set),
+                Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+            ) {
+                Text(option.label, Modifier.weight(1f), style = Sb.type.text)
+                SwitchKnob(option.on)
+            }
+        }
+    }
+    Text(t("photos.share.cloudflare"), style = Sb.type.small, color = Sb.colors.muted)
+    if (!shared) SbButton(t("photos.share.create"), onCreate, Modifier.fillMaxWidth().heightIn(min = 48.dp), ButtonKind.Primary, enabled = !busy)
+    else FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp)) {
+        SbButton(t("photos.share.renew"), onRenew, kind = ButtonKind.Ghost, enabled = !busy)
+        SbButton(t("photos.share.stop"), onStop, kind = ButtonKind.Danger, enabled = !busy)
     }
 }
 
@@ -130,24 +156,26 @@ fun ShareSheet(event: Event, onClose: () -> Unit) {
 private fun ShareLink(event: Event, share: Share) {
     val core = LocalCore.current
     val context = LocalContext.current
-    val notices = LocalNotices.current
     val url = shareUrl(core.session.current.server, share.token)
     val message = shareMessage(PhotoText.title(event), url, share.allowUpload)
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-        QrCode(url, t("photos.share.qrLabel"), Modifier.size(190.dp))
-        Text(t("photos.share.scan"), style = Sb.type.small, color = Sb.colors.muted)
-        SelectionContainer {
-            Text(url, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Sb.colors.raised).padding(12.dp), style = Sb.type.small)
+    var copied by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            QrCode(url, t("photos.share.qrLabel"), Modifier.size(176.dp).clip(RoundedCornerShape(14.dp)))
+            Text(t("photos.share.scan"), style = Sb.type.small, color = Sb.colors.muted)
         }
-        SbButton(t("photos.share.native"), { core.files.shareText(context, message) }, Modifier.fillMaxWidth(), ButtonKind.Primary, Lucide.Share2)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SbButton(t("app.photos.whatsapp"), { core.files.browse(context, whatsappUrl(message)) }, Modifier.weight(1f), ButtonKind.Outline, Lucide.MessageCircle)
-            SbButton(t("photos.share.copy"), {
+        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            SelectionContainer {
+                Text(url, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Sb.colors.raised).padding(horizontal = 12.dp, vertical = 8.dp), style = Sb.type.text)
+            }
+            SbButton(t("photos.share.whatsapp"), { core.files.browse(context, whatsappUrl(message)) }, Modifier.fillMaxWidth(), ButtonKind.Primary)
+            SbButton(t(if (copied) "photos.share.copied" else "photos.share.copy"), {
                 context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(null, url))
-                notices.say(t("photos.share.copied"))
-            }, Modifier.weight(1f), ButtonKind.Outline, Lucide.Copy)
+                copied = true
+            }, Modifier.fillMaxWidth())
+            SbButton(t("photos.share.native"), { core.files.shareText(context, message) }, Modifier.fillMaxWidth(), ButtonKind.Outline)
+            share.expiresAt?.let { Text(t("photos.share.expiresOn", "date" to Dates.day(it)?.let { day -> PhotoText.dayMonth(day.toString()) }.orEmpty()), style = Sb.type.small, color = Sb.colors.muted) }
+            TextLink(t("photos.share.preview"), { core.files.browse(context, url) })
         }
-        SbButton(t("photos.share.preview"), { core.files.browse(context, url) }, kind = ButtonKind.Ghost, icon = Lucide.ExternalLink)
-        share.expiresAt?.let { Text(t("photos.share.expiresOn", "date" to Dates.day(it)?.let { day -> PhotoText.dayMonth(day.toString()) }.orEmpty()), style = Sb.type.small, color = Sb.colors.muted) }
     }
 }

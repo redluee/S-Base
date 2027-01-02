@@ -1,27 +1,15 @@
 package nl.sbase.photos.map
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,27 +18,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPinOff
+import kotlinx.coroutines.flow.filter
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.ChipRow
 import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbChip
-import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbScreen
 import nl.sbase.core.ui.rememberDoc
-import nl.sbase.core.ui.tap
 import nl.sbase.photos.AssetQuery
+import nl.sbase.photos.OutlinePill
 import nl.sbase.photos.PhotoDocs
-import nl.sbase.photos.PhotoText
-import nl.sbase.photos.PhotoTile
-import nl.sbase.photos.Place
+import nl.sbase.photos.PhotoGrid
+import nl.sbase.photos.PhotosPage
+import nl.sbase.photos.PhotosTab
+import nl.sbase.photos.Pills
+import nl.sbase.photos.SectionHeading
+import nl.sbase.photos.TextLink
 import nl.sbase.photos.rememberPages
 import nl.sbase.photos.viewer.QueryViewer
 
@@ -65,61 +57,48 @@ fun MapScreen() {
     val inGroup = used.filter { it.id in group }.sortedByDescending { it.count }
     val selected = used.firstOrNull { it.id == placeId }
 
-    SbScreen(
-        t("photos.map"), maxWidth = 2000.dp,
-        actions = { SbIconButton(Lucide.MapPinOff, t("photos.map.without"), { navigate("/photos/map/without") }) },
-    ) {
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+    val strip = selected?.let { rememberPages(AssetQuery(placeId = it.id)).assets.take(PREVIEW) }.orEmpty()
+    var opened by remember { mutableStateOf<String?>(null) }
+
+    PhotosPage(t("photos.map"), PhotosTab.Map) { padding, nav ->
+        PhotoGrid(strip, { opened = it.id }, padding = padding, pinch = false) {
+            full("nav") { nav() }
+            full("without") {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), Arrangement.End) {
+                    SbButton(t("photos.map.without"), { navigate("/photos/map/without") }, kind = ButtonKind.Outline, icon = Lucide.MapPinOff)
+                }
+            }
+            if (state.data != null && used.isEmpty()) full("empty") { Text(t("photos.map.empty"), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), style = Sb.type.text, color = Sb.colors.muted) }
+            full("map") {
+                val shape = RoundedCornerShape(18.dp)
                 WorldMap(used, placeId, { ids ->
                     group = ids
                     placeId = used.filter { it.id in ids }.maxByOrNull { it.count }?.id
-                }, Modifier.fillMaxSize())
-                if (state.data != null && used.isEmpty()) Text(
-                    t("photos.map.empty"), Modifier.align(Alignment.Center).padding(32.dp).clip(RoundedCornerShape(16.dp)).background(Sb.colors.surface).padding(16.dp), color = Sb.colors.muted,
-                )
+                }, Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(maxOf(288.dp, LocalConfiguration.current.screenHeightDp.dp * 0.55f)).clip(shape).border(1.dp, Color.White.copy(alpha = 0.1f), shape))
             }
-            AnimatedVisibility(selected != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                // Keeps its contents while it folds away.
-                var last by remember { mutableStateOf(selected) }
-                LaunchedEffect(selected) { if (selected != null) last = selected }
-                Column(Modifier.padding(top = 8.dp)) {
-                    if (inGroup.size > 1) ChipRow { for (place in inGroup) SbChip("${place.name} · ${place.count}", place.id == placeId, { placeId = place.id }) }
-                    (selected ?: last)?.let { PlaceStrip(it) }
+            if (inGroup.size > 1) full("group") {
+                Pills(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { contentDescription = t("photos.map.placesHere") }) {
+                    for (place in inGroup) OutlinePill("${place.name} · ${place.count}", { placeId = place.id }, place.id == placeId)
                 }
             }
-            if (unmapped.isNotEmpty() && selected == null) Column(Modifier.padding(vertical = 8.dp)) {
-                Text(t("photos.map.unmapped"), Modifier.padding(horizontal = 16.dp), style = Sb.type.small, color = Sb.colors.muted)
-                ChipRow { for (place in unmapped) SbChip("${place.name} · ${place.count}", false, { navigate("/photos/map/${place.id}") }) }
+            if (selected != null) {
+                full("place") {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        Text(selected.name, Modifier.weight(1f).semantics { heading() }, style = Sb.type.heading.copy(fontSize = 18.sp))
+                        TextLink(if (selected.count == 1) t("photos.map.allOne") else t("photos.map.all", "count" to selected.count), { navigate("/photos/map/${selected.id}") })
+                    }
+                }
+                photos(strip)
             }
-            Box(Modifier.navigationBarsPadding())
+            if (unmapped.isNotEmpty()) full("unmapped") {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), Arrangement.spacedBy(8.dp)) {
+                    SectionHeading(t("photos.map.unmapped"))
+                    Pills { for (place in unmapped) OutlinePill("${place.name} · ${place.count}", { navigate("/photos/map/${place.id}") }) }
+                }
+            }
         }
     }
+    opened?.let { QueryViewer(AssetQuery(placeId = placeId), strip, it, { opened = null }) }
 }
 
-@Composable
-private fun PlaceStrip(place: Place) {
-    val navigate = LocalNavigate.current
-    val query = AssetQuery(placeId = place.id)
-    val assets = rememberPages(query).assets.take(12)
-    var opened by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.padding(bottom = 10.dp)) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(place.name, style = Sb.type.title)
-                if (place.country != null) Text(place.country, style = Sb.type.small, color = Sb.colors.muted)
-            }
-            SbButton(
-                if (place.count == 1) t("photos.map.allOne") else t("photos.map.all", "count" to place.count), { navigate("/photos/map/${place.id}") }, kind = ButtonKind.Ghost, compact = true,
-            )
-        }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(assets, { it.id }) { asset ->
-                PhotoTile(
-                    asset, Modifier.size(92.dp).clip(RoundedCornerShape(12.dp)).semantics { contentDescription = PhotoText.describe(asset) }.tap(shape = RoundedCornerShape(12.dp)) { opened = asset.id },
-                )
-            }
-        }
-    }
-    opened?.let { QueryViewer(query, assets, it, { opened = null }) }
-}
+private const val PREVIEW = 8

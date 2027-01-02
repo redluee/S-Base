@@ -1,13 +1,15 @@
 package nl.sbase.photos.viewer
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -29,7 +31,10 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.toSize
 import kotlin.math.abs
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import nl.sbase.core.ui.Motion
 
 const val MAX_ZOOM = 5f
 const val TAP_ZOOM = 2.5f
@@ -88,7 +93,7 @@ fun Modifier.photoStage(state: StageState, width: Int, height: Int, zooms: Boole
     fun photo() = fitted(state.size, width, height)
     fun animate(from: Zoom, to: Zoom) = scope.launch {
         settle.snapTo(0f)
-        settle.animateTo(1f, spring(0.86f, 380f)) {
+        settle.animateTo(1f, tween(200, easing = Motion.EaseOut)) {
             state.zoom = Zoom(from.scale + (to.scale - from.scale) * value, from.offset + (to.offset - from.offset) * value)
         }
     }
@@ -156,7 +161,7 @@ fun Modifier.photoStage(state: StageState, width: Int, height: Int, zooms: Boole
                     if (result != Pull.Close) scope.launch {
                         val from = state.pull
                         settle.snapTo(0f)
-                        settle.animateTo(1f, spring(0.8f, 500f)) { state.pull = from * (1 - value) }
+                        settle.animateTo(1f, tween(200, easing = Motion.EaseOut)) { state.pull = from * (1 - value) }
                     }
                 }
             }

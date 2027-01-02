@@ -6,20 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,126 +22,115 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SearchX
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.isActive
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.EmptyState
-import nl.sbase.core.ui.FailureState
-import nl.sbase.core.ui.Pill
+import nl.sbase.core.ui.LocalNavigate
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbChip
-import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.SearchField
-import nl.sbase.core.ui.SectionTitle
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.tap
 import nl.sbase.photos.FaceAvatar
+import nl.sbase.photos.LoadFailed
+import nl.sbase.photos.OutlinePill
 import nl.sbase.photos.PHOTO_COLORS
 import nl.sbase.photos.PhotoDocs
 import nl.sbase.photos.PhotoGrid
+import nl.sbase.photos.PhotosPage
+import nl.sbase.photos.Pills
 import nl.sbase.photos.SEARCH_EXAMPLES
+import nl.sbase.photos.SearchChip
+import nl.sbase.photos.SectionHeading
 import nl.sbase.photos.Selection
 import nl.sbase.photos.SelectionOverlay
 import nl.sbase.photos.rememberPhotoActions
-import nl.sbase.photos.timeline.TimelineSkeleton
+import nl.sbase.photos.urlPart
 import nl.sbase.photos.viewer.Viewer
 import nl.sbase.photos.withColor
 
 @Composable
 fun SearchScreen(start: String) {
-    var text by rememberSaveable { mutableStateOf(start) }
-    var query by rememberSaveable { mutableStateOf(start.trim()) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(text) {
-        if (text.trim() == query) return@LaunchedEffect
-        // Searching by what is on a photo is work for the server, so wait for a pause in the typing.
-        if (text.isNotBlank()) delay(450)
-        query = text.trim()
-    }
-    LaunchedEffect(Unit) { if (start.isBlank()) runCatching { focus.requestFocus() } }
-    fun search(value: String) {
-        text = value
-        query = value.trim()
-    }
-    SbScreen(t("photos.search.title"), maxWidth = 1100.dp) { padding ->
-        Column(Modifier.fillMaxSize()) {
-            SearchField(text, { text = it }, t("photos.searchPlaceholder"), Modifier.padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focus))
-            if (query.isEmpty()) Ideas(padding, ::search) else Results(query, padding, ::search)
-        }
-    }
-}
-
-@Composable
-private fun Colors(query: String, onSearch: (String) -> Unit) = Row(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = t("photos.search.colors") }) {
-    for (color in PHOTO_COLORS) Box(
-        Modifier.size(50.dp).semantics { contentDescription = color.key }.tap(shape = CircleShape) { onSearch(withColor(query, color.key)) }, contentAlignment = Alignment.Center,
-    ) { Box(Modifier.size(32.dp).clip(CircleShape).background(Color(color.color)).border(1.5.dp, Color.White.copy(alpha = 0.3f), CircleShape)) }
-}
-
-@Composable
-private fun Ideas(padding: PaddingValues, onSearch: (String) -> Unit) {
-    val people = rememberDoc(PhotoDocs.people).value.data.orEmpty().filter { it.name != null && !it.hidden }.sortedByDescending { it.count }.take(12)
-    val places = rememberDoc(PhotoDocs.places).value.data.orEmpty().filter { it.count > 0 }.take(12)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(padding)) {
-        SectionTitle(t("photos.search.examples"))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (example in SEARCH_EXAMPLES) SbChip(example, false, { onSearch(example) }) }
-        SectionTitle(t("photos.search.colors"))
-        Colors("", onSearch)
-        if (people.isNotEmpty()) {
-            SectionTitle(t("photos.people"))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (person in people) Column(Modifier.tap(shape = RoundedCornerShape(16.dp)) { onSearch(person.name!!) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FaceAvatar(person.faceId, person.name, 60.dp)
-                    Text(person.name.orEmpty(), style = Sb.type.small)
-                }
-            }
-        }
-        if (places.isNotEmpty()) {
-            SectionTitle(t("photos.place"))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (place in places) SbChip(place.name, false, { onSearch(place.name) }) }
-        }
-    }
-}
-
-@Composable
-private fun Results(query: String, padding: PaddingValues, onSearch: (String) -> Unit) {
+    val query = start.trim()
+    val navigate = LocalNavigate.current
     val actions = rememberActions()
-    val doc = PhotoDocs.search(query)
-    val state = androidx.compose.runtime.key(query) { rememberDoc(doc).value }
-    val result = state.data
     val selection = remember { Selection() }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val doc = PhotoDocs.search(query)
+    val state = if (query.isEmpty()) null else key(query) { rememberDoc(doc).value }
+    val result = state?.data
     val assets = result?.assets.orEmpty()
-    Box(Modifier.fillMaxSize()) {
+    fun search(value: String) = navigate("/photos/search?q=${urlPart(value)}")
+
+    PhotosPage(t("photos.search.title"), null, query = query, selecting = selection.isActive) { padding, nav ->
         PhotoGrid(assets, { opened = it.id }, selection = selection, padding = padding) {
+            full("nav") { nav() }
             full("about") {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-                    if (!result?.chips.isNullOrEmpty()) FlowRow(Modifier.semantics { contentDescription = t("photos.search.understood") }, Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
-                        for (chip in result.chips) Pill("${t("photos.search.chip.${chip.kind}")}: ${chip.label}", color = Sb.colors.accent)
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp), Arrangement.spacedBy(16.dp)) {
+                    if (!result?.chips.isNullOrEmpty()) Pills(Modifier.semantics { contentDescription = t("photos.search.understood") }) { for (chip in result.chips) Understood(chip) }
+                    if (query.isEmpty()) Pills(Modifier.semantics { contentDescription = t("photos.search.examples") }) { for (example in SEARCH_EXAMPLES) OutlinePill(example, { search(example) }) }
+                    Colors(query, ::search)
+                    when {
+                        state == null -> Known(::search)
+                        state.isLoading -> Text(t("photos.search.busy"), style = Sb.type.text, color = Sb.colors.muted)
+                        result == null -> LoadFailed(state.error, { actions.refresh(doc) })
+                        else -> {
+                            if (!result.semantic) Text(t("photos.search.noSemantic"), style = Sb.type.text, color = Sb.colors.muted)
+                            val found = when (assets.size) {
+                                0 -> t("photos.search.none", "query" to query)
+                                1 -> t("photos.search.one", "query" to query)
+                                else -> t("photos.search.many", "count" to assets.size, "query" to query)
+                            }
+                            Text(found, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Sb.type.text, color = Sb.colors.muted)
+                        }
                     }
-                    if (result?.semantic == false) Text(t("photos.search.noSemantic"), style = Sb.type.small, color = Sb.colors.muted)
-                    if (assets.isNotEmpty()) Text(
-                        if (assets.size == 1) t("photos.search.one", "query" to query) else t("photos.search.many", "count" to assets.size, "query" to query), style = Sb.type.small, color = Sb.colors.muted,
-                    )
-                    Colors(query, onSearch)
                 }
-            }
-            when {
-                state.isLoading -> full("loading") { TimelineSkeleton(2) }
-                result == null -> full("failed") { FailureState(state.error, { actions.refresh(doc) }) }
-                assets.isEmpty() -> full("none") { EmptyState(t("photos.search.none", "query" to query), icon = Lucide.SearchX) }
             }
             photos(assets)
         }
         SelectionOverlay(selection, rememberPhotoActions())
     }
     opened?.let { id -> Viewer(assets, id, { opened = null }) }
+}
+
+@Composable
+private fun Understood(chip: SearchChip) = Row(
+    Modifier.heightIn(min = 36.dp).clip(CircleShape).background(Sb.colors.raised).padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    Text(t("photos.search.chip.${chip.kind}"), style = Sb.type.text, color = Sb.colors.muted)
+    Text(chip.label, style = Sb.type.text)
+}
+
+@Composable
+private fun Colors(query: String, onSearch: (String) -> Unit) = FlowRow(
+    Modifier.semantics { contentDescription = t("photos.search.colors") }, Arrangement.spacedBy(4.dp), Arrangement.spacedBy(4.dp),
+) {
+    for (color in PHOTO_COLORS) Box(
+        Modifier.size(44.dp).semantics { contentDescription = color.key }.tap(shape = CircleShape, scale = 1f) { onSearch(withColor(query, color.key)) }, Alignment.Center,
+    ) { Box(Modifier.size(36.dp).border(2.dp, Color.White.copy(alpha = 0.25f), CircleShape).padding(4.dp).clip(CircleShape).background(Color(color.color))) }
+}
+
+/** People and places of the user, one tap away. The web has no such list. */
+@Composable
+private fun Known(onSearch: (String) -> Unit) {
+    val people = rememberDoc(PhotoDocs.people).value.data.orEmpty().filter { it.name != null && !it.hidden }.sortedByDescending { it.count }.take(12)
+    val places = rememberDoc(PhotoDocs.places).value.data.orEmpty().filter { it.count > 0 }.take(12)
+    if (people.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading(t("photos.people"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (person in people) Row(Modifier.heightIn(min = 44.dp).tap(shape = CircleShape, scale = 1f) { onSearch(person.name!!) }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                FaceAvatar(person.faceId, person.name, 36.dp)
+                Text(person.name.orEmpty(), style = Sb.type.text)
+            }
+        }
+    }
+    if (places.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading(t("photos.place"))
+        Pills { for (place in places) OutlinePill(place.name, { onSearch(place.name) }) }
+    }
 }

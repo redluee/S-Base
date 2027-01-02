@@ -8,7 +8,6 @@ import java.time.Instant
 import nl.sbase.core.text.Lang
 import nl.sbase.photos.event.shareOf
 import nl.sbase.photos.timeline.MonthPlaces
-import nl.sbase.photos.timeline.mosaicRows
 import nl.sbase.photos.viewer.Pull
 import nl.sbase.photos.viewer.Zoom
 import nl.sbase.photos.viewer.fitted
@@ -157,12 +156,31 @@ class RulesTest {
     }
 
     @Test fun `the grid of all photos`() {
-        for (count in 0..8) assertEquals(count, mosaicRows(count).sum())
-        assertTrue((2..40).all { count -> mosaicRows(count).all { it in 2..4 } })
+        val photos = (0..40).map { FakeLibrary.all[it % FakeLibrary.all.size].copy(id = "p$it") }
+        for (count in 0..40) assertEquals(photos.take(count), justify(photos.take(count), 380f, 118f).flatMap { row -> row.tiles.map { it.asset } })
         val places = MonthPlaces(listOf(MonthCount("2026-08", 3), MonthCount("2026-07", 2)))
         assertEquals(7, places.total)
         assertEquals(4, places.startOf("2026-07"))
         assertEquals(listOf(0, 0, 1, 1), listOf(0, 3, 4, 6).map(places::indexAt))
         assertEquals(listOf("2026-08-14", "2026-08-15", "2026-08-16"), eventDays(FakeLibrary.trip).map { it.date })
+    }
+
+    private fun sized(id: String, width: Int, height: Int) = FakeLibrary.all.first().copy(id = id, width = width, height = height)
+
+    @Test fun `rows of photos fill the width`() {
+        val assets = (0 until 20).map { if (it % 3 == 0) sized("$it", 800, 1200) else sized("$it", 1200, 800) }
+        val rows = justify(assets, 1000f, 160f)
+        for (row in rows.dropLast(1)) {
+            assertEquals(1000f, row.tiles.map { it.width }.sum() + GRID_GAP * (row.tiles.size - 1), 0.01f)
+            assertTrue(row.height <= 160f)
+        }
+        assertEquals(assets.map { it.id }, rows.flatMap { row -> row.tiles.map { it.asset.id } })
+        val single = justify(listOf(sized("a", 1200, 800)), 1000f, 160f).single()
+        assertEquals(160f, single.height, 0.01f)
+        assertEquals(240f, single.tiles.single().width, 0.01f)
+        assertEquals(133.33f, justify(listOf(sized("a", 0, 0)), 1000f, 100f).single().tiles.single().width, 0.01f)
+        assertEquals(emptyList<TileRow>(), justify(assets, 0f, 160f))
+        assertEquals(0, expectedRows(0, 380f, 118f))
+        assertEquals(1, expectedRows(3, 380f, 118f))
     }
 }
