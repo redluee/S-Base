@@ -33,7 +33,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => addAcceptanceCriterion(1)}
-                  className="max-sm:min-h-11 text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand/80 light:text-brand hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                   title={t("Subtaak toevoegen")}
                 >
                   <CornerDownRight className="size-3.5" />
@@ -136,7 +136,7 @@ export function StoryEditCriteria({ editor }: StoryEditCriteriaProps) {
                 <button
                   type="button"
                   onClick={() => addQualityCriterion(1)}
-                  className="max-sm:min-h-11 text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
+                  className="max-sm:min-h-11 text-brand/80 light:text-brand hover:text-brand hover:underline flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
                   title={t("Subtaak toevoegen")}
                 >
                   <CornerDownRight className="size-3.5" />

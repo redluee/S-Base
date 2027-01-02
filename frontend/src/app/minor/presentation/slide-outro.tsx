@@ -14,7 +14,7 @@ interface SlideOutroProps {
 export function SlideOutro({}: SlideOutroProps = {}) {
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col justify-center items-center min-h-[72vh] px-4 sm:px-8 py-6 text-center animate-in fade-in duration-300">
-      <div className="w-16 h-16 rounded-3xl bg-brand/10 border border-brand/30 flex items-center justify-center text-brand mb-6 shadow-[0_0_2rem_rgba(0,227,164,0.2)]">
+      <div className="w-16 h-16 rounded-3xl bg-brand/10 border border-brand/30 flex items-center justify-center text-brand mb-6 shadow-[0_0_2rem_color-mix(in_oklab,var(--sb-glow)_20%,transparent)]">
         <MessageSquare className="size-8" />
       </div>
 

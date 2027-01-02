@@ -27,7 +27,7 @@ export function MinorSubnav() {
             href={href}
             className={`flex items-center gap-2 px-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               active
-                ? "bg-emerald-500/15 border border-emerald-500/30 text-emerald-400"
+                ? "bg-brand/15 light:bg-brand/[0.07] border border-brand/30 text-brand"
                 : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
             }`}
           >

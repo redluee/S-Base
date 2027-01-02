@@ -135,7 +135,7 @@ export function StoryViewModal({
                       <span>
                         LU {lu}
                         {learningOutcomeShort(lu) && (
-                          <span className="text-brand/80 font-normal ml-1">
+                          <span className="text-brand/80 light:text-brand font-normal ml-1">
                             · {learningOutcomeShort(lu)}
                           </span>
                         )}

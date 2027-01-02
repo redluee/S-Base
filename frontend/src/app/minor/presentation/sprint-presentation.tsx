@@ -114,7 +114,7 @@ export function SprintPresentation({
 
   const currentAccentColor = useMemo(() => {
     if (isIntroSlide || isOutroSlide || !currentStory) {
-      return "#00e3a4"; // Brand signal green
+      return "var(--sb-brand)";
     }
     const typeDetails = getStoryTypeDetails(currentStory.storyTypeCode, storyTypes);
     return typeDetails.color;

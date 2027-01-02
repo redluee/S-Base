@@ -104,7 +104,7 @@ export function StoryTypeSection({ storyTypes, onCreate, onEdit, onDelete }: Sto
                     <ul className="text-[11px] text-zinc-400 space-y-1 pl-1">
                       {st.defaultQualityCriteria!.slice(0, 3).map((crit, cIdx) => (
                         <li key={cIdx} className="truncate flex items-center gap-1 text-zinc-300">
-                          <span className="text-brand/70 font-mono text-[10px]">
+                          <span className="text-brand/70 light:text-brand font-mono text-[10px]">
                             {crit.indent ? "↳" : "•"}
                           </span>
                           <span className="truncate">{crit.text}</span>

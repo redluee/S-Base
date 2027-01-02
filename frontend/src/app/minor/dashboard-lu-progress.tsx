@@ -56,7 +56,7 @@ export function DashboardLuProgress({ stats, totalOfficial, totalProjected, offi
             <div className="h-8 w-px bg-white/10 hidden sm:block" />
             <div className="text-left sm:text-right">
               <span className="text-zinc-500 block text-[11px]">{t("Prognose")}</span>
-              <span className="text-base font-bold text-emerald-400">{totalProjected} <span className="text-xs text-zinc-500">/ {TOTAL_REQUIRED_PASSES}</span></span>
+              <span className="text-base font-bold text-brand">{totalProjected} <span className="text-xs text-zinc-500">/ {TOTAL_REQUIRED_PASSES}</span></span>
             </div>
           </div>
         </div>
@@ -68,7 +68,7 @@ export function DashboardLuProgress({ stats, totalOfficial, totalProjected, offi
               style={{ width: `calc(${projectedPercentage}% - 4px)` }}
             />
             <div
-              className="relative h-full bg-brand rounded-full transition-all duration-500 shadow-[0_0_12px_rgba(0,227,164,0.4)]"
+              className="relative h-full bg-brand rounded-full transition-all duration-500 shadow-[0_0_12px_color-mix(in_oklab,var(--sb-glow)_40%,transparent)]"
               style={{ width: `${officialPercentage}%` }}
             />
           </div>
@@ -102,9 +102,9 @@ export function DashboardLuProgress({ stats, totalOfficial, totalProjected, offi
                     isMet
                       ? "bg-brand/10 border-brand/30 text-brand"
                       : isProjectedMet
-                      ? "bg-emerald-950/20 border-emerald-500/30 text-zinc-200"
+                      ? "bg-brand/[0.04] border-brand/30 text-zinc-200"
                       : pendingCount > 0
-                      ? "bg-zinc-950/60 border-emerald-500/20 text-zinc-300"
+                      ? "bg-zinc-950/60 border-brand/20 text-zinc-300"
                       : "bg-zinc-950/40 border-white/5 text-zinc-400"
                   }`}
                 >
@@ -112,7 +112,7 @@ export function DashboardLuProgress({ stats, totalOfficial, totalProjected, offi
                     {isMet ? (
                       <Check className="size-3.5 text-brand shrink-0" />
                     ) : pendingCount > 0 ? (
-                      <span className="size-1.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_6px_rgba(52,211,153,0.6)]" />
+                      <span className="size-1.5 rounded-full bg-brand shrink-0 shadow-[0_0_6px_color-mix(in_oklab,var(--sb-glow)_60%,transparent)]" />
                     ) : (
                       <span className="size-1.5 rounded-full bg-zinc-600 shrink-0" />
                     )}

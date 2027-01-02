@@ -159,7 +159,7 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
             onClick={openCreateModal}
             title={t("Nieuwe Sprint")}
             aria-label={t("Nieuwe Sprint")}
-            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer"
+            className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_color-mix(in_oklab,var(--sb-glow)_30%,transparent)] transition-all cursor-pointer"
           >
             <Plus className="size-4" />
             <span className="hidden sm:inline">{t("Nieuwe Sprint")}</span>
@@ -179,7 +179,7 @@ export function MinorSprintsClient({ initialSprints }: MinorSprintsClientProps) 
             onClick={() => setStatusFilter(tab.id)}
             className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               statusFilter === tab.id
-                ? "bg-brand/15 text-brand border border-brand/30"
+                ? "bg-brand/15 light:bg-brand/[0.07] text-brand border border-brand/30"
                 : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40"
             }`}
           >

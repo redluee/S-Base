@@ -73,42 +73,14 @@ function getPresetForType(typeCode?: string): StoryTypePreset {
   return PRESETS[index];
 }
 
-function parseHexColor(color: string): { r: number; g: number; b: number } {
-  if (!color) return { r: 0, g: 227, b: 164 };
-  const trimmed = color.trim();
-  if (trimmed.startsWith("#")) {
-    const hex = trimmed.replace("#", "");
-    if (hex.length === 3) {
-      return {
-        r: parseInt(hex[0] + hex[0], 16),
-        g: parseInt(hex[1] + hex[1], 16),
-        b: parseInt(hex[2] + hex[2], 16),
-      };
-    } else if (hex.length === 6) {
-      return {
-        r: parseInt(hex.slice(0, 2), 16),
-        g: parseInt(hex.slice(2, 4), 16),
-        b: parseInt(hex.slice(4, 6), 16),
-      };
-    }
-  } else if (trimmed.startsWith("rgb")) {
-    const match = trimmed.match(/\d+/g);
-    if (match && match.length >= 3) {
-      return {
-        r: parseInt(match[0], 10),
-        g: parseInt(match[1], 10),
-        b: parseInt(match[2], 10),
-      };
-    }
-  }
-  return { r: 0, g: 227, b: 164 };
+function faded(color: string, opacity: number): string {
+  return `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)`;
 }
 
 export function PresentationBackground({
-  accentColor = "#00e3a4",
+  accentColor = "var(--sb-brand)",
   storyTypeCode,
 }: PresentationBackgroundProps) {
-  const { r, g, b } = useMemo(() => parseHexColor(accentColor), [accentColor]);
   const preset = useMemo(() => getPresetForType(storyTypeCode), [storyTypeCode]);
 
   return (
@@ -152,7 +124,7 @@ export function PresentationBackground({
           className="w-full h-full rounded-full relative"
           style={{
             animation: "dynamicGradientFloat1 14s ease-in-out infinite",
-            backgroundColor: `rgba(${r}, ${g}, ${b}, ${preset.grad1.opacity})`,
+            backgroundColor: faded(accentColor, preset.grad1.opacity),
             WebkitMaskImage:
               "radial-gradient(circle at 50% 50%, black 0%, rgba(0, 0, 0, 0.82) 32%, rgba(0, 0, 0, 0.35) 60%, transparent 80%)",
             maskImage:
@@ -164,7 +136,7 @@ export function PresentationBackground({
           <div
             className="absolute inset-[22%] rounded-full"
             style={{
-              backgroundColor: `rgba(${r}, ${g}, ${b}, 0.40)`,
+              backgroundColor: faded(accentColor, 0.4),
               WebkitMaskImage:
                 "radial-gradient(circle at 50% 50%, black 0%, rgba(0, 0, 0, 0.6) 40%, transparent 75%)",
               maskImage:
@@ -191,7 +163,7 @@ export function PresentationBackground({
           className="w-full h-full rounded-full relative"
           style={{
             animation: "dynamicGradientFloat2 18s ease-in-out infinite",
-            backgroundColor: `rgba(${r}, ${g}, ${b}, ${preset.grad2.opacity})`,
+            backgroundColor: faded(accentColor, preset.grad2.opacity),
             WebkitMaskImage:
               "radial-gradient(circle at 50% 50%, black 0%, rgba(0, 0, 0, 0.8) 32%, rgba(0, 0, 0, 0.35) 60%, transparent 80%)",
             maskImage:
@@ -203,7 +175,7 @@ export function PresentationBackground({
           <div
             className="absolute inset-[24%] rounded-full"
             style={{
-              backgroundColor: `rgba(${r}, ${g}, ${b}, 0.32)`,
+              backgroundColor: faded(accentColor, 0.32),
               WebkitMaskImage:
                 "radial-gradient(circle at 50% 50%, black 0%, rgba(0, 0, 0, 0.6) 40%, transparent 75%)",
               maskImage:

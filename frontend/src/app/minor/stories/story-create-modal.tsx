@@ -167,7 +167,7 @@ export function StoryCreateModal({ storyTypes, sprints, getDefaultQualityCriteri
                       }}
                       className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-all flex items-center gap-1.5 ${
                         selected
-                          ? "bg-brand/20 border-brand/40 text-brand"
+                          ? "bg-brand/20 light:bg-brand/[0.07] border-brand/40 text-brand"
                           : "bg-zinc-950 border-white/10 text-zinc-400 hover:text-white"
                       }`}
                     >

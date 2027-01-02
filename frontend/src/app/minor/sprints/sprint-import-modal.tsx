@@ -233,7 +233,7 @@ export function MinorSprintImportModal({
                   name="importTarget"
                   checked={importTarget === "current"}
                   onChange={() => setImportTarget("current")}
-                  className="accent-[#00e3a4]"
+                  className="accent-brand"
                 />
                 <span>
                   {t("Toevoegen aan huidige sprint")} ({currentSprintName || `#${currentSprintId}`})
@@ -245,7 +245,7 @@ export function MinorSprintImportModal({
                   name="importTarget"
                   checked={importTarget === "new"}
                   onChange={() => setImportTarget("new")}
-                  className="accent-[#00e3a4]"
+                  className="accent-brand"
                 />
                 <span>{t("Als nieuwe sprint aanmaken")}</span>
               </label>
@@ -345,7 +345,7 @@ export function MinorSprintImportModal({
                     value="overwrite"
                     checked={conflictAction === "overwrite"}
                     onChange={() => setConflictAction("overwrite")}
-                    className="mt-0.5 accent-[#00e3a4]"
+                    className="mt-0.5 accent-brand"
                   />
                   <div className="space-y-0.5">
                     <span className="text-xs font-medium text-white block">
@@ -366,7 +366,7 @@ export function MinorSprintImportModal({
                     value="new"
                     checked={conflictAction === "new"}
                     onChange={() => setConflictAction("new")}
-                    className="mt-0.5 accent-[#00e3a4]"
+                    className="mt-0.5 accent-brand"
                   />
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div>

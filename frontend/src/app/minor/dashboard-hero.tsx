@@ -21,7 +21,7 @@ export function DashboardHero({ stats, activeSprint, totalOfficial, totalProject
       {activeSprint ? (
         <Link
           href={`/minor/sprints/${activeSprint.id}`}
-          className="group lg:col-span-2 p-6 rounded-2xl bg-gradient-to-br from-emerald-950/30 via-zinc-900/90 to-zinc-900/60 border border-emerald-500/20 hover:border-emerald-500/50 shadow-xl relative overflow-hidden flex flex-col justify-between transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_2rem_-0.5rem_rgba(16,185,129,0.2)] block cursor-pointer"
+          className="group lg:col-span-2 p-6 rounded-2xl bg-gradient-to-br from-brand/[0.07] via-zinc-900/90 to-zinc-900/60 border border-brand/20 hover:border-brand/50 shadow-xl relative overflow-hidden flex flex-col justify-between transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_2rem_-0.5rem_color-mix(in_oklab,var(--sb-glow)_20%,transparent)] block cursor-pointer"
         >
           <div className="space-y-3 relative z-10">
             <div className="flex items-center justify-between">
@@ -34,11 +34,11 @@ export function DashboardHero({ stats, activeSprint, totalOfficial, totalProject
             </div>
 
             <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight group-hover:text-emerald-300 transition-colors">
+              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight group-hover:text-brand transition-colors">
                 {activeSprint.name}
               </h2>
               {activeSprint.extendedDays > 0 && (
-                <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1.5">
+                <p className="text-xs text-brand mt-1 flex items-center gap-1.5">
                   <Calendar className="size-3.5" />
                   <span>
                     {t("Verlengd met {days} vakantiedagen", { days: String(activeSprint.extendedDays) })} ({activeSprint.extensionReason})
@@ -71,7 +71,7 @@ export function DashboardHero({ stats, activeSprint, totalOfficial, totalProject
           </div>
         </Link>
       ) : (
-        <div className="lg:col-span-2 p-6 rounded-2xl bg-gradient-to-br from-emerald-950/30 via-zinc-900/90 to-zinc-900/60 border border-emerald-500/20 shadow-xl relative overflow-hidden flex flex-col justify-between">
+        <div className="lg:col-span-2 p-6 rounded-2xl bg-gradient-to-br from-brand/[0.07] via-zinc-900/90 to-zinc-900/60 border border-brand/20 shadow-xl relative overflow-hidden flex flex-col justify-between">
           <div className="space-y-3 relative z-10">
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-wider font-semibold text-brand bg-brand/10 border border-brand/20 px-2.5 py-1 rounded-full">
@@ -143,10 +143,10 @@ export function DashboardHero({ stats, activeSprint, totalOfficial, totalProject
 
           <div className="text-xs text-zinc-400">
             <span className="flex items-center gap-1 text-zinc-300 font-medium mb-1">
-              <TrendingUp className="size-3.5 text-emerald-400" />
+              <TrendingUp className="size-3.5 text-brand" />
               {t("Prognose inclusief actieve sprints")}:
             </span>
-            <span className="font-mono text-emerald-400 font-semibold">
+            <span className="font-mono text-brand font-semibold">
               {totalProjected} / {TOTAL_REQUIRED_PASSES} {t("voldoendes verwacht")} ({projectedPercentage}%)
             </span>
             <span className="text-[11px] text-zinc-500 block mt-0.5">

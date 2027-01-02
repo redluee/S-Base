@@ -161,7 +161,7 @@ export function StoryEditModal({ storyTypes, editor, linking }: StoryEditModalPr
                     }}
                     className={`max-sm:min-h-11 px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
                       isChecked
-                        ? "bg-brand/15 border-brand/40 text-brand"
+                        ? "bg-brand/15 light:bg-brand/[0.07] border-brand/40 text-brand"
                         : "bg-zinc-950 border-white/10 text-zinc-400 hover:text-white"
                     }`}
                   >

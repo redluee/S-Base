@@ -81,7 +81,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
           onClick={() => setSelectedLU("all")}
           className={`max-sm:min-h-11 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
             selectedLU === "all"
-              ? "bg-brand/20 border border-brand/40 text-brand"
+              ? "bg-brand/20 light:bg-brand/[0.07] border border-brand/40 text-brand"
               : "bg-zinc-950 border border-white/5 text-zinc-400 hover:text-zinc-200"
           }`}
         >
@@ -93,7 +93,7 @@ export function StoryFilters({ storyTypes, sprints, searchQuery, setSearchQuery,
             onClick={() => setSelectedLU(selectedLU === String(lu) ? "all" : String(lu))}
             className={`max-sm:min-h-11 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
               selectedLU === String(lu)
-                ? "bg-brand/20 border border-brand/40 text-brand"
+                ? "bg-brand/20 light:bg-brand/[0.07] border border-brand/40 text-brand"
                 : "bg-zinc-950 border border-white/5 text-zinc-400 hover:text-zinc-200"
             }`}
           >

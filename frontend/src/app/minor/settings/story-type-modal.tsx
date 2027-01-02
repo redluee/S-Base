@@ -142,7 +142,7 @@ export function StoryTypeModal({
               <button
                 type="button"
                 onClick={() => addTypeQualityCriterion(1)}
-                className="max-sm:min-h-11 text-brand/80 hover:text-brand hover:underline flex items-center gap-1 text-xs font-semibold cursor-pointer"
+                className="max-sm:min-h-11 text-brand/80 light:text-brand hover:text-brand hover:underline flex items-center gap-1 text-xs font-semibold cursor-pointer"
                 title={t("Subtaak toevoegen")}
               >
                 <CornerDownRight className="size-3" />

@@ -79,7 +79,7 @@ export function MinorPeerHelpClient({ initialPeerHelp, initialSprints: sprints }
           onClick={openCreateModal}
           title={t("Nieuwe hulp registratie")}
           aria-label={t("Nieuwe hulp registratie")}
-          className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_rgba(0,227,164,0.3)] transition-all cursor-pointer self-start sm:self-auto"
+          className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:shrink-0 flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold bg-brand text-zinc-950 hover:bg-brand-hover hover:shadow-[0_0_1.5rem_color-mix(in_oklab,var(--sb-glow)_30%,transparent)] transition-all cursor-pointer self-start sm:self-auto"
         >
           <Plus className="size-4" />
           <span className="hidden sm:inline">{t("Nieuwe hulp registratie")}</span>

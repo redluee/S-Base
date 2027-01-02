@@ -143,7 +143,7 @@ export function PresentationStoryEditor({ story, onSave, onClose, onStage }: Pre
       onClose={handleSafeClose}
       label={t("Show & Tell Presentatie Content")}
       className="z-[110]"
-      backdropClassName="z-[110] bg-black/85"
+      backdropClassName="z-[110] bg-(--sb-backdrop) dark:bg-black/85"
       popupClassName="w-full max-w-2xl"
     >
       {dialog}

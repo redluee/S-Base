@@ -109,7 +109,7 @@ export function SlideIntro({ sprint, stories, storyTypes, onStart }: SlideIntroP
         <button
           type="button"
           onClick={onStart}
-          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-brand text-zinc-950 font-bold text-sm sm:text-base hover:bg-brand-hover hover:shadow-[0_0_2rem_rgba(0,227,164,0.4)] transition-all cursor-pointer"
+          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-brand text-zinc-950 font-bold text-sm sm:text-base hover:bg-brand-hover hover:shadow-[0_0_2rem_color-mix(in_oklab,var(--sb-glow)_40%,transparent)] transition-all cursor-pointer"
         >
           <span>{t("Start Presentatie")}</span>
           <ArrowRight className="size-4.5" />
