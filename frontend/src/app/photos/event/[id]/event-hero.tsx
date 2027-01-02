@@ -27,7 +27,7 @@ export function EventHero({ event, onSaved }: { event: PhotoEvent; onSaved: (eve
   };
 
   return (
-    <section className="relative mb-4 flex min-h-[clamp(340px,42vw,540px)] items-end overflow-hidden rounded-2xl">
+    <section data-theme="dark" className="relative mb-4 flex min-h-[clamp(340px,42vw,540px)] items-end overflow-hidden rounded-2xl text-white">
       <CoverImage asset={event.cover} large />
       <span className="absolute inset-x-0 top-1/3 bottom-0 bg-gradient-to-t from-black/90 to-transparent" />
       <div className="relative w-full p-4 md:p-9">

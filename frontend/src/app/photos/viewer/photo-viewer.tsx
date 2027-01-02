@@ -104,6 +104,7 @@ function Viewer({ index, ...props }: PhotoViewerProps & { index: number }) {
       aria-modal="true"
       aria-label={t("photos.photo")}
       tabIndex={-1}
+      data-theme="dark"
       className="fixed inset-0 z-50 flex h-dvh flex-col bg-black text-white outline-none"
     >
       <div className="flex items-center gap-1 px-2 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 lg:px-4">

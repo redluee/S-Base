@@ -52,7 +52,7 @@ export function MoveDialog({
           onChange={(event) => setTitle(event.target.value)}
           aria-label={t("photos.newEventName")}
           placeholder={t("photos.newEventName")}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/20 bg-black px-3 text-base text-white"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/20 bg-black px-3 text-base text-white light:placeholder:text-zinc-400"
         />
         <ActionButton type="submit" tone="primary" disabled={busy || !title.trim()}>
           {t("photos.create")}

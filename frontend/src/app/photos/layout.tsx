@@ -5,8 +5,6 @@ import { ToastHost } from "./shared/toast-host";
 import { UploadHost } from "./upload/upload-host";
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
-  colorScheme: "dark",
   viewportFit: "cover",
 };
 

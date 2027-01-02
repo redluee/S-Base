@@ -40,7 +40,7 @@ export function WorldMap({ places, selected, onSelect }: { places: PhotoMapPlace
 
   return (
     <div className="relative">
-      <div ref={ref} {...handlers} className="relative h-[55dvh] min-h-72 cursor-grab touch-none overflow-hidden rounded-2xl bg-[oklch(0.13_0_0)] ring-1 ring-foreground/10 select-none active:cursor-grabbing sm:h-[65dvh]">
+      <div ref={ref} {...handlers} className="relative h-[55dvh] min-h-72 cursor-grab touch-none overflow-hidden rounded-2xl bg-[oklch(0.13_0_0)] light:bg-[oklch(0.89_0.015_240)] ring-1 ring-foreground/10 select-none active:cursor-grabbing sm:h-[65dvh]">
         <svg aria-hidden="true" className="absolute inset-0 size-full">
           {view && world && (
             <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>

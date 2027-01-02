@@ -105,6 +105,7 @@ export const GridTile = memo(function GridTile(props: GridTileProps) {
           type="button"
           aria-label={t(selected ? "photos.deselect" : "photos.select")}
           aria-pressed={selected}
+          data-theme={selected ? undefined : "dark"}
           onClick={(event) => props.onSelect(asset.id, event.shiftKey)}
           className={cn(
             "absolute top-0 left-0 grid size-11 cursor-pointer place-items-center",
@@ -126,6 +127,7 @@ export const GridTile = memo(function GridTile(props: GridTileProps) {
           type="button"
           aria-label={t(asset.favorite ? "photos.unfavorite" : "photos.favorite")}
           aria-pressed={asset.favorite}
+          data-theme="dark"
           onClick={() => props.onToggleFavorite?.(asset.id)}
           className={cn(
             "absolute top-0 right-0 grid size-11 cursor-pointer place-items-center drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]",
@@ -136,15 +138,15 @@ export const GridTile = memo(function GridTile(props: GridTileProps) {
         </button>
       )}
       {!props.onToggleFavorite && asset.favorite && (
-        <Star className="pointer-events-none absolute top-2 right-2 size-4 text-brand" fill="currentColor" />
+        <Star data-theme="dark" className="pointer-events-none absolute top-2 right-2 size-4 text-brand" fill="currentColor" />
       )}
       {asset.guestName && !asset.hasLive && asset.kind === "image" && (
-        <span className="pointer-events-none absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-md bg-black/70 px-1.5 py-0.5 text-xs text-white">
+        <span data-theme="dark" className="pointer-events-none absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-md bg-black/70 px-1.5 py-0.5 text-xs text-white">
           {t("photos.fromGuest", { name: asset.guestName })}
         </span>
       )}
       {(asset.kind === "video" || asset.hasLive) && (
-        <span className="pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs text-white">
+        <span data-theme="dark" className="pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs text-white">
           {asset.kind === "video" ? (
             <>
               <Play className="size-3" fill="currentColor" />

@@ -42,7 +42,7 @@ function SearchField() {
         onChange={(event) => setQuery(event.target.value)}
         aria-label={t("photos.search")}
         placeholder={t("photos.searchPlaceholder")}
-        className="min-h-11 w-full min-w-0 bg-transparent text-base text-white outline-none"
+        className="min-h-11 w-full min-w-0 bg-transparent text-base text-white outline-none light:placeholder:text-zinc-400"
       />
     </form>
   );

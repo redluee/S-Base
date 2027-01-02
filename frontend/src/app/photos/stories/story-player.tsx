@@ -120,6 +120,7 @@ function Player({ stories, initialIndex = 0, onClose, onFavorite }: StoryPlayerP
       aria-modal="true"
       aria-label={`${story.title}, ${story.subtitle}`}
       tabIndex={-1}
+      data-theme="dark"
       className="fixed inset-0 z-[60] flex h-dvh w-full items-center justify-center gap-4 overflow-hidden bg-black text-white outline-none select-none"
     >
       <span

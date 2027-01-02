@@ -35,6 +35,7 @@ export function CoverCard({
     <button
       type="button"
       aria-label={label}
+      data-theme={children ? "dark" : undefined}
       onClick={onClick}
       className={cn(
         "relative block cursor-pointer overflow-hidden bg-zinc-900 text-left text-white focus-visible:outline-2 focus-visible:outline-brand",
