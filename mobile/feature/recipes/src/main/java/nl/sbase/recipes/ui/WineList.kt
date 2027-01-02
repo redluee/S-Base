@@ -2,22 +2,26 @@ package nl.sbase.recipes.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,35 +31,43 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.Wine as WineGlass
+import com.composables.icons.lucide.X
+import java.time.format.DateTimeFormatter
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
-import nl.sbase.core.ui.ChipRow
 import nl.sbase.core.ui.Dates
-import nl.sbase.core.ui.EmptyState
+import nl.sbase.core.ui.Fonts
+import nl.sbase.core.ui.ListSkeleton
 import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalNavigate
-import nl.sbase.core.ui.Pill
 import nl.sbase.core.ui.PullRefresh
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbChip
+import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbImage
+import nl.sbase.core.ui.SbScreen
 import nl.sbase.core.ui.SbSheet
-import nl.sbase.core.ui.SearchField
+import nl.sbase.core.ui.Tw
 import nl.sbase.core.ui.rememberActions
-import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberDoc
 import nl.sbase.core.ui.tap
 import nl.sbase.recipes.RecipesChanges
@@ -67,18 +79,18 @@ import nl.sbase.recipes.ratingText
 import nl.sbase.recipes.search
 import nl.sbase.recipes.sorted
 
-/** The colour of what is in the bottle, the same as on the web. */
-internal class WineLook(val top: Color, val bottom: Color, val edge: Color, val accent: Color)
+/** The colour of what is in the bottle: `wine-card.tsx`. */
+private class WineLook(val top: Color, val bottom: Color, val edge: Color, val badge: Color, val badgeInk: Color, val badgeEdge: Color, val accent: Color)
 
 private val LOOKS = mapOf(
-    "red" to WineLook(Color(0xFF2D0F16), Color(0xFF1A080D), Color(0xFF5E1927), Color(0xFFFB7185)),
-    "white" to WineLook(Color(0xFF202712), Color(0xFF13190A), Color(0xFF495723), Color(0xFFFACC15)),
-    "rose" to WineLook(Color(0xFF2E1320), Color(0xFF1C0A13), Color(0xFF662548), Color(0xFFF472B6)),
-    "sparkling" to WineLook(Color(0xFF2B220E), Color(0xFF181307), Color(0xFF5E4B1C), Color(0xFFFCD34D)),
-    "dessert" to WineLook(Color(0xFF24112C), Color(0xFF14091A), Color(0xFF532264), Color(0xFFD8B4FE)),
+    "red" to WineLook(Color(0xFF2D0F16), Color(0xFF1A080D), Color(0xFF5E1927), Color(0xFF5E1927), Color(0xFFFFCCD3), Color(0xFF852338), Tw.rose400),
+    "white" to WineLook(Color(0xFF202712), Color(0xFF13190A), Color(0xFF495723), Color(0xFF495723), Tw.amber200, Color(0xFF677A31), Tw.yellow400),
+    "rose" to WineLook(Color(0xFF2E1320), Color(0xFF1C0A13), Color(0xFF662548), Color(0xFF662548), Color(0xFFFCCEE8), Color(0xFF8A3262), Color(0xFFFB64B6)),
+    "sparkling" to WineLook(Color(0xFF2B220E), Color(0xFF181307), Color(0xFF5E4B1C), Color(0xFF5E4B1C), Tw.amber200, Color(0xFF856A27), Tw.amber300),
+    "dessert" to WineLook(Color(0xFF24112C), Color(0xFF14091A), Color(0xFF532264), Color(0xFF532264), Color(0xFFE9D4FF), Color(0xFF74308C), Tw.purple300),
 )
 
-internal fun lookOf(type: String): WineLook = LOOKS[type] ?: LOOKS.getValue("red")
+private fun lookOf(type: String): WineLook = LOOKS[type] ?: LOOKS.getValue("red")
 
 internal fun placeIcon(place: String): String = when (place) {
     "supermarket" -> "🛒"
@@ -91,139 +103,176 @@ internal fun placeIcon(place: String): String = when (place) {
 }
 
 @Composable
-internal fun WineList(room: PaddingValues, startQuery: String, startType: String?) {
+fun WinesScreen(startQuery: String = "", startType: String? = null) {
     val navigate = LocalNavigate.current
     val actions = rememberActions()
-    val confirm = rememberConfirm()
     val state by rememberDoc(RecipesDocs.wines)
     var query by rememberSaveable { mutableStateOf(startQuery) }
     var type by rememberSaveable { mutableStateOf(startType?.takeIf { it in WINE_TYPES }) }
     var sort by rememberSaveable { mutableStateOf(WineSort.Brand) }
     var descending by rememberSaveable { mutableStateOf(false) }
     var opened by rememberSaveable { mutableStateOf<Long?>(null) }
-
-    PullRefresh(state.refreshing, { actions.refresh(RecipesDocs.wines) }) {
-        Loaded(state, { actions.refresh(RecipesDocs.wines) }) { all ->
-            val found = remember(all, query) { all.search(query) }
-            val rows = remember(found, type, sort, descending) { found.filter { type == null || it.type == type }.sorted(sort, descending) }
-            LazyVerticalStaggeredGrid(
-                StaggeredGridCells.Adaptive(300.dp), Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = room.calculateBottomPadding()),
-                verticalItemSpacing = 10.dp, horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item("search", "search", StaggeredGridItemSpan.FullLine) { SearchField(query, { query = it }, t("recipes.searchWines")) }
-                item("filters", "chips", StaggeredGridItemSpan.FullLine) {
-                    ChipRow(padding = PaddingValues(0.dp)) {
-                        SbChip("${t("All")} ${found.size}", type == null, { type = null })
-                        for (option in WINE_TYPES) {
-                            val count = found.count { it.type == option }
-                            if (count > 0 || option == type) SbChip("${t(option)} $count", option == type, { type = option.takeIf { it != type } }, color = lookOf(option).accent)
+    SbScreen(t("Wines"), maxWidth = 1024.dp, actions = { SearchAction(query, { query = it }, t("recipes.searchWines")) }) { room ->
+        PullRefresh(state.refreshing, { actions.refresh(RecipesDocs.wines) }) {
+            Loaded(state, { actions.refresh(RecipesDocs.wines) }, skeleton = { ListSkeleton(4, 220.dp) }) { all ->
+                val found = remember(all, query) { all.search(query) }
+                val rows = remember(found, type, sort, descending) { found.filter { type == null || it.type == type }.sorted(sort, descending) }
+                LazyVerticalStaggeredGrid(
+                    StaggeredGridCells.Adaptive(280.dp), Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = room.calculateBottomPadding()),
+                    verticalItemSpacing = 16.dp, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    item("head", "head", StaggeredGridItemSpan.FullLine) {
+                        Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            SbButton(t("New Wine"), { navigate("/recipes/wines/new") }, kind = ButtonKind.Primary, icon = Glyphs.Plus, compact = true)
+                            CountText(if (rows.size == 1) t("recipes.wineCountOne") else t("recipes.wineCount", "count" to rows.size))
                         }
                     }
-                }
-                if (rows.isEmpty()) item("empty", "empty", StaggeredGridItemSpan.FullLine) {
-                    val text = when {
-                        query.isNotBlank() -> t("recipes.noWinesFound", "q" to query.trim())
-                        type != null -> t("recipes.noWinesOfType", "type" to t(type!!).lowercase())
-                        else -> t("No wines yet.")
+                    item("filters", "filters", StaggeredGridItemSpan.FullLine) {
+                        // To the edges of the screen, as on the web.
+                        Row(
+                            Modifier.bleed(16.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            FilterPill(t("All"), type == null) { type = null }
+                            for (option in WINE_TYPES) FilterPill(t(option), option == type, found.count { it.type == option }) { type = option }
+                        }
                     }
-                    EmptyState(text, icon = Lucide.WineGlass) {
-                        if (query.isNotBlank()) SbButton(t("Clear search"), { query = "" })
-                        else SbButton(t("Add your first wine").takeIf { all.isEmpty() } ?: t("New Wine"), { navigate("/recipes/wines/new") }, kind = ButtonKind.Primary, icon = Lucide.Plus)
+                    item("order", "order", StaggeredGridItemSpan.FullLine) {
+                        SortRow(WineSort.entries.map { it to t(it.label) }, sort, descending, Modifier.padding(bottom = 8.dp)) { by, down ->
+                            sort = by
+                            descending = down
+                        }
                     }
-                } else item("order", "order", StaggeredGridItemSpan.FullLine) {
-                    CountAndOrder(
-                        if (rows.size == 1) t("recipes.wineCountOne") else t("recipes.wineCount", "count" to rows.size),
-                        sort, descending, WineSort.entries.map { it to t(it.label) },
-                    ) { by, down ->
-                        descending = if (by != sort) by == WineSort.Rating else down
-                        sort = by
+                    if (query.isNotBlank()) item("query", "query", StaggeredGridItemSpan.FullLine) { SearchedFor(query, { query = "" }) }
+                    if (rows.isEmpty()) item("empty", "empty", StaggeredGridItemSpan.FullLine) { NoWines(query, type) { navigate("/recipes/wines/new") } }
+                    items(rows, { it.wineId }, { "wine" }) { wine ->
+                        WineCard(
+                            wine, Modifier.animateItem(), onEdit = { navigate("/recipes/wines/${wine.wineId}/edit") },
+                            onDelete = { actions.submit(RecipesChanges.deleteWine(wine.wineId)) },
+                        ) { opened = wine.wineId }
                     }
                 }
-                items(rows, { it.wineId }, { "wine" }) { wine -> WineCard(wine, Modifier.animateItem()) { opened = wine.wineId } }
-            }
-            val wine = all.firstOrNull { it.wineId == opened }
-            if (wine != null) WineSheet(wine, { opened = null }) {
-                confirm(t("recipes.deleteWineTitle"), t("recipes.deleteText", "name" to wine.brand)) {
-                    opened = null
-                    actions.submit(RecipesChanges.deleteWine(wine.wineId))
-                }
+                all.firstOrNull { it.wineId == opened }?.let { WineSheet(it) { opened = null } }
             }
         }
     }
 }
 
+private fun Modifier.bleed(edge: Dp) = layout { measurable, constraints ->
+    val extra = edge.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
 @Composable
-private fun WineCard(wine: Wine, modifier: Modifier, onClick: () -> Unit) {
+private fun NoWines(query: String, type: String?, onNew: () -> Unit) {
+    val edge = Sb.colors.line.copy(alpha = 0.06f)
+    val dash = with(LocalDensity.current) { PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())) }
+    Column(
+        Modifier.fillMaxWidth().background(Sb.colors.surface.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
+            .drawBehind { drawRoundRect(edge, cornerRadius = CornerRadius(18.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash)) }
+            .padding(horizontal = 16.dp, vertical = 64.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val shape = RoundedCornerShape(18.dp)
+        Box(
+            Modifier.size(56.dp).tap(shape = shape, scale = 0.95f, onTap = onNew).background(Tw.zinc800.copy(alpha = 0.8f)).border(1.dp, Sb.colors.line, shape)
+                .clearAndSetSemantics { contentDescription = t("New Wine") },
+            contentAlignment = Alignment.Center,
+        ) { Text("🍷", style = Sb.type.heading.copy(fontSize = 24.sp)) }
+        val text = when {
+            query.isNotBlank() -> t("recipes.noWinesFound", "q" to query.trim())
+            type != null -> t("recipes.noWinesOfType", "type" to t(type).lowercase())
+            else -> t("No wines yet.")
+        }
+        Text(text, style = Sb.type.text, color = Sb.colors.muted, textAlign = TextAlign.Center)
+        SbButton(t("Add your first wine"), onNew, kind = ButtonKind.Primary)
+    }
+}
+
+private val onCard = Color.White
+private val cardDate = DateTimeFormatter.ofPattern("d-M-yyyy")
+
+@Composable
+private fun WineCard(wine: Wine, modifier: Modifier, onEdit: () -> Unit, onDelete: () -> Unit, onOpen: () -> Unit) {
     val look = lookOf(wine.type)
     val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier.fillMaxWidth().tap(shape = shape, onTap = onClick)
-            .background(Brush.linearGradient(listOf(look.top, look.bottom)), shape)
-            .border(1.dp, look.edge.copy(alpha = 0.7f), shape).padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    val line = onCard.copy(alpha = 0.1f)
+    Column(
+        modifier.fillMaxWidth().tap(shape = shape, scale = 1f, label = t("recipes.rateAction"), onTap = onOpen)
+            .background(Brush.linearGradient(listOf(look.top, look.bottom)), shape).border(1.dp, look.edge.copy(alpha = 0.7f), shape).padding(16.dp),
     ) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Top) {
+            Badge(t(wine.type), look.badge, look.badgeInk, edge = look.badgeEdge)
+            Box(Modifier.weight(1f))
+            WineActions(wine, onEdit, onDelete)
+        }
         if (wine.imageUrl != null) SbImage(
-            wine.imageUrl, null, Modifier.width(76.dp).height(112.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x66000000)),
+            wine.imageUrl, wine.brand,
+            Modifier.padding(bottom = 12.dp).fillMaxWidth().height(176.dp).background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                .border(1.dp, line, RoundedCornerShape(14.dp)).padding(6.dp),
+            ContentScale.Fit,
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Pill(t(wine.type), color = look.accent)
-                Box(Modifier.weight(1f))
-                wine.rating?.let { RatingLabel(ratingText(it), look.accent) }
+        Text(wine.brand, Modifier.padding(bottom = 4.dp), style = Sb.type.title.copy(fontFamily = Fonts.display, fontWeight = FontWeight.SemiBold, lineHeight = 1.25.em), color = onCard)
+        Text(wine.variety, Modifier.padding(bottom = 8.dp), style = Sb.type.small.copy(fontWeight = FontWeight.Medium), color = onCard.copy(alpha = 0.8f))
+        FlowRow(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            wine.vintage?.let { Fact { Text("📅 $it", style = Sb.type.small.copy(fontWeight = FontWeight.Medium), color = onCard.copy(alpha = 0.7f)) } }
+            wine.countryRegion?.let { Fact { Text("📍 $it", style = Sb.type.small, color = onCard.copy(alpha = 0.7f)) } }
+            wine.purchaseLocation?.let { Fact { Text("${placeIcon(it)} ${t(it)}", style = Sb.type.small, color = onCard.copy(alpha = 0.7f)) } }
+            wine.rating?.let {
+                Fact(0.3f) {
+                    Icon(Glyphs.Star, null, Modifier.size(14.dp), tint = look.accent)
+                    Text(ratingText(it), style = Sb.type.small.copy(fontWeight = FontWeight.Bold), color = look.accent)
+                }
             }
-            Text(wine.brand, Modifier.padding(top = 2.dp), style = Sb.type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(wine.variety, wine.vintage?.toString()).joinToString(" · "),
-                style = Sb.type.small, color = Color(0xCCFFFFFF), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            wine.countryRegion?.let { Text(it, style = Sb.type.small, color = Color(0xA6FFFFFF), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            wine.notes?.let {
-                Text(
-                    "“$it”", Modifier.padding(top = 2.dp), style = Sb.type.small.copy(fontStyle = FontStyle.Italic),
-                    color = Color(0xA6FFFFFF), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
+        }
+        if (!wine.notes.isNullOrBlank()) Text(
+            "“${wine.notes}”",
+            Modifier.padding(top = 8.dp).fillMaxWidth().background(Color.Black.copy(alpha = 0.25f), RoundedCornerShape(14.dp)).border(1.dp, line, RoundedCornerShape(14.dp)).padding(10.dp),
+            style = Sb.type.small.copy(fontStyle = FontStyle.Italic, lineHeight = 1.625.em), color = onCard.copy(alpha = 0.8f),
+        )
+        Dates.day(wine.createdAt)?.let {
+            Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(1.dp).background(line))
+            Text(cardDate.format(it), Modifier.padding(top = 8.dp), style = Sb.type.tiny.copy(fontWeight = FontWeight.Normal, lineHeight = 1.5.em), color = onCard.copy(alpha = 0.5f))
         }
     }
 }
 
-/** Everything about one bottle, and its rating to change at once. */
 @Composable
-private fun WineSheet(wine: Wine, onClose: () -> Unit, onDelete: () -> Unit) {
+private fun Fact(shade: Float = 0.2f, content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        Modifier.background(Color.Black.copy(alpha = shade), shape).border(1.dp, onCard.copy(alpha = 0.1f), shape).padding(horizontal = 8.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = content,
+    )
+}
+
+/** The bin first asks in its own place. */
+@Composable
+private fun WineActions(wine: Wine, onEdit: () -> Unit, onDelete: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        SbIconButton(Glyphs.Edit, t("recipes.editWine", "name" to wine.brand), onEdit, tint = Tw.zinc300, size = 44.dp, iconSize = 16.dp)
+        if (asking) {
+            Box(
+                Modifier.tap(scale = 1f, onTap = onDelete).background(Color(0xFFC10007)).height(44.dp).padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(t("Delete"), style = Sb.type.small.copy(fontWeight = FontWeight.Medium), color = Color.White) }
+            SbIconButton(Lucide.X, t("Cancel"), { asking = false }, tint = Tw.zinc300, size = 44.dp, iconSize = 14.dp)
+        } else SbIconButton(Glyphs.Trash, t("recipes.deleteWine", "name" to wine.brand), { asking = true }, tint = Tw.zinc300, size = 44.dp, iconSize = 16.dp)
+    }
+}
+
+/** The label up close, and the rating to change at once. */
+@Composable
+private fun WineSheet(wine: Wine, onClose: () -> Unit) {
     val actions = rememberActions()
-    val navigate = LocalNavigate.current
-    val look = lookOf(wine.type)
-    SbSheet(onClose, title = wine.brand) { close ->
+    SbSheet(onClose, title = wine.brand, caption = listOfNotNull(wine.variety, wine.vintage?.toString()).joinToString(" · ")) {
         if (wine.imageUrl != null) SbImage(
             wine.imageUrl, t("Label photo"),
-            Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x66000000)), ContentScale.Fit,
+            Modifier.fillMaxWidth().height(320.dp).background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(8.dp), ContentScale.Fit,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill(t(wine.type), color = look.accent)
-            Pill(wine.variety, color = Sb.colors.text)
-            wine.vintage?.let { Pill("$it", color = Sb.colors.text) }
-        }
-        wine.countryRegion?.let { WineFact(t("Country / Region"), it) }
-        wine.purchaseLocation?.let { WineFact(t("Where bought"), "${placeIcon(it)} ${t(it)}") }
-        Dates.day(wine.createdAt)?.let { WineFact(t("recipes.addedOn"), Dates.medium(it)) }
-        wine.notes?.let { WineFact(t("recipes.notes"), it) }
-        FieldTitle(t("Rating"))
-        RatingBar(wine.rating?.let { Math.round(it).toInt() }, { actions.submit(RecipesChanges.rateWine(wine.wineId, it)) }, from = 0, color = look.accent)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SbButton(t("app.delete"), onDelete, Modifier.weight(1f), ButtonKind.Danger, Lucide.Trash2)
-            SbButton(t("app.edit"), {
-                close()
-                navigate("/recipes/wines/${wine.wineId}/edit")
-            }, Modifier.weight(1f), icon = Lucide.Pencil)
-        }
-    }
-}
-
-@Composable
-private fun WineFact(name: String, value: String) {
-    Column {
-        Text(name, style = Sb.type.small, color = Sb.colors.muted)
-        Text(value, style = Sb.type.text)
+        RatingSliderField(wine.rating?.let { Math.round(it).toInt() }, { actions.submit(RecipesChanges.rateWine(wine.wineId, it)) })
     }
 }

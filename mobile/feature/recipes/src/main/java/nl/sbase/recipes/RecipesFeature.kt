@@ -14,8 +14,8 @@ import nl.sbase.recipes.ui.EditWineScreen
 import nl.sbase.recipes.ui.NewRecipeScreen
 import nl.sbase.recipes.ui.NewWineScreen
 import nl.sbase.recipes.ui.RecipeScreen
-import nl.sbase.recipes.ui.TasteScreen
-import nl.sbase.recipes.ui.TasteTab
+import nl.sbase.recipes.ui.RecipesScreen
+import nl.sbase.recipes.ui.WinesScreen
 
 class RecipesFeature : Feature {
     override val id = "recipes"
@@ -34,10 +34,10 @@ class RecipesFeature : Feature {
             }
         }
         composable("/recipes?q={q}&status={status}", listOf(text("q"), text("status"))) { entry ->
-            TasteScreen(TasteTab.Recipes, entry.arguments?.getString("q").orEmpty(), entry.arguments?.getString("status"))
+            RecipesScreen(entry.arguments?.getString("q").orEmpty(), entry.arguments?.getString("status"))
         }
         composable("/recipes/wines?q={q}&type={type}", listOf(text("q"), text("type"))) { entry ->
-            TasteScreen(TasteTab.Wines, entry.arguments?.getString("q").orEmpty(), entry.arguments?.getString("type"))
+            WinesScreen(entry.arguments?.getString("q").orEmpty(), entry.arguments?.getString("type"))
         }
         composable("/recipes/new?text={text}", listOf(text("text"))) { entry ->
             NewRecipeScreen(entry.arguments?.getString("text").orEmpty())

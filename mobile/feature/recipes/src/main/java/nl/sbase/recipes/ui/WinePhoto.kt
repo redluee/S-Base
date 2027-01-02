@@ -1,16 +1,25 @@
 package nl.sbase.recipes.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,18 +32,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.Camera
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ScanLine
+import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.X
 import java.io.File
 import kotlinx.coroutines.Job
@@ -46,13 +67,14 @@ import nl.sbase.core.net.body
 import nl.sbase.core.net.userMessage
 import nl.sbase.core.store.LocalFile
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.ProgressBar
+import nl.sbase.core.ui.FilePicker
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbButton
 import nl.sbase.core.ui.SbIconButton
 import nl.sbase.core.ui.SbImage
 import nl.sbase.core.ui.rememberFilePicker
 import nl.sbase.core.ui.rememberHaptics
+import nl.sbase.core.ui.tap
 import nl.sbase.recipes.ScannedFields
 import nl.sbase.recipes.UploadedPhoto
 import nl.sbase.recipes.WineForm
@@ -120,48 +142,91 @@ internal fun WinePhoto(form: WineForm, onChange: (WineForm) -> Unit, isNew: Bool
         if (isNew && online) read(next)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (form.imageUrl == null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SbButton(t("Take photo"), picker.camera, Modifier.weight(1f).height(64.dp), icon = Lucide.Camera)
-                SbButton(t("Choose photo"), picker.photo, Modifier.weight(1f).height(64.dp), icon = Lucide.Image)
-            }
-            if (isNew) Text(if (online) t("The AI reads the label and fills in the form.") else t("recipes.scanOffline"), style = Sb.type.small, color = Sb.colors.muted)
-        } else {
-            Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(16.dp)).background(Sb.colors.surface)) {
-                SbImage(form.imageUrl, t("Label photo"), Modifier.fillMaxSize(), ContentScale.Fit)
-                SbIconButton(Lucide.X, t("Delete photo"), {
-                    job?.cancel()
-                    stage = ScanStage.Idle
-                    error = null
-                    change(now.copy(imageUrl = null, photo = null, uploaded = null))
-                }, Modifier.align(Alignment.TopEnd).padding(6.dp), fill = Color(0xB3000000))
-                if (stage == ScanStage.Uploading || stage == ScanStage.Reading) Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC000000)).padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(if (stage == ScanStage.Uploading) t("Uploading photo...") else t("Reading label…"), style = Sb.type.label)
-                    ProgressBar(if (stage == ScanStage.Uploading) progress * 0.6f else 0.8f, Modifier.fillMaxWidth().height(5.dp))
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val busy = stage == ScanStage.Uploading || stage == ScanStage.Reading
-                SbButton(
-                    if (stage == ScanStage.Done) t("Read again") else t("Fill in from photo"), { read(now) },
-                    Modifier.weight(1f), icon = Lucide.ScanLine, enabled = online, busy = busy,
-                )
-                SbIconButton(Lucide.Camera, t("Take photo"), picker.camera, Modifier.width(48.dp), fill = Sb.colors.raised)
-                SbIconButton(Lucide.Image, t("Choose photo"), picker.photo, Modifier.width(48.dp), fill = Sb.colors.raised)
-            }
-            val message = error ?: when {
+    val uploading = stage == ScanStage.Uploading
+    val busy = uploading || stage == ScanStage.Reading
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FormLabel(t("Label photo"), isOptional = true)
+        if (form.imageUrl == null) PhotoChoice(
+            picker, if (!isNew) null else if (online) t("The AI reads the label and fills in the form.") else t("recipes.scanOffline"),
+        ) else ShownPhoto(form.imageUrl, if (uploading) progress else null) {
+            job?.cancel()
+            stage = ScanStage.Idle
+            error = null
+            change(now.copy(imageUrl = null, photo = null, uploaded = null))
+        }
+        error?.let { InlineAlert(it) }
+        if (form.imageUrl != null && !uploading) FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            TintButton(
+                if (stage == ScanStage.Reading) t("Reading label…") else if (stage == ScanStage.Done) t("Read again") else t("Fill in from photo"),
+                Lucide.Sparkles, Sb.colors.accent, { read(now) }, enabled = online, busy = busy,
+            )
+            val message = when {
                 stage == ScanStage.Done -> t("Label read. Check the fields before saving.")
                 !online -> if (form.unsentPhoto != null) t("recipes.scanOffline") else t("recipes.scanNeedsConnection")
                 else -> null
             }
-            if (message != null) Text(
-                message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Sb.type.small,
-                color = if (error != null) Sb.colors.danger else Sb.colors.muted,
-            )
+            if (message != null) Row(
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (stage == ScanStage.Done) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Sb.colors.accent)
+                Text(message, style = Sb.type.small, color = Sb.colors.muted)
+            }
         }
+    }
+}
+
+@Composable
+private fun PhotoChoice(picker: FilePicker, hint: String?) {
+    val line = Sb.colors.line
+    val dash = with(LocalDensity.current) { PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) }
+    val radius = Sb.colors.cardRadius
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(radius)).background(Sb.colors.background.copy(alpha = 0.5f)).drawBehind {
+            val wide = 2.dp.toPx()
+            drawRoundRect(line, Offset(wide / 2, wide / 2), Size(size.width - wide, size.height - wide), CornerRadius(radius.toPx()), Stroke(wide, pathEffect = dash))
+        },
+    ) {
+        Row(
+            Modifier.drawBehind {
+                drawLine(line, Offset(size.width / 2, 2.dp.toPx()), Offset(size.width / 2, size.height), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
+            },
+        ) {
+            PhotoOption(t("Take photo"), Lucide.Camera, Modifier.weight(1f), picker.camera)
+            PhotoOption(t("Choose photo"), Lucide.Image, Modifier.weight(1f), picker.photo)
+        }
+        if (hint != null) Text(hint, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), style = Sb.type.small, color = Sb.colors.muted, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun PhotoOption(text: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.tap(scale = 1f, onTap = onClick).heightIn(min = 96.dp).padding(horizontal = 12.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        Icon(icon, null, Modifier.size(28.dp), tint = Sb.colors.muted)
+        Text(text, style = Sb.type.text, textAlign = TextAlign.Center)
+    }
+}
+
+/** The label, and how far it is on its way to the server. */
+@Composable
+private fun ShownPhoto(url: String, progress: Float?, onRemove: () -> Unit) {
+    val shape = RoundedCornerShape(Sb.colors.cardRadius)
+    Box(Modifier.fillMaxWidth().height(192.dp).clip(shape).background(Color.Black.copy(alpha = 0.4f)).border(1.dp, Sb.colors.line, shape)) {
+        SbImage(url, t("Label photo"), Modifier.fillMaxSize().padding(8.dp), ContentScale.Fit)
+        if (progress != null) Column(
+            Modifier.fillMaxSize().background(Sb.colors.background.copy(alpha = 0.8f)).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        ) {
+            val shown by animateFloatAsState(progress.coerceIn(0f, 1f), tween(200, easing = Motion.Out), label = "upload")
+            CircularProgressIndicator(Modifier.size(28.dp), color = Sb.colors.accent, strokeWidth = 2.5.dp)
+            Text("${t("Uploading photo...")} ${Math.round(progress * 100)}%", style = Sb.type.small.copy(fontWeight = FontWeight.SemiBold))
+            val accent = Sb.colors.accent
+            Box(Modifier.size(176.dp, 8.dp).clip(CircleShape).background(Sb.colors.muted).drawBehind { drawRect(accent, size = Size(size.width * shown, size.height)) })
+        }
+        SbIconButton(Lucide.X, t("Delete photo"), onRemove, Modifier.align(Alignment.TopEnd).padding(4.dp), tint = Color.White, fill = Color.Black.copy(alpha = 0.7f), size = 44.dp, iconSize = 16.dp)
     }
 }

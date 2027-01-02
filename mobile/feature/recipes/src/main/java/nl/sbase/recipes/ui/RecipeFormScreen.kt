@@ -2,68 +2,69 @@ package nl.sbase.recipes.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Sparkles
-import java.util.UUID
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
+import nl.sbase.core.app.LocalCore
 import nl.sbase.core.store.Ids
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
+import nl.sbase.core.ui.Entrance
 import nl.sbase.core.ui.Loaded
 import nl.sbase.core.ui.LocalBack
 import nl.sbase.core.ui.LocalNavigate
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbCard
 import nl.sbase.core.ui.SbField
 import nl.sbase.core.ui.SbScreen
+import nl.sbase.core.ui.enter
 import nl.sbase.core.ui.rememberActions
 import nl.sbase.core.ui.rememberConfirm
 import nl.sbase.core.ui.rememberHaptics
-import nl.sbase.core.ui.tap
-import nl.sbase.recipes.IngredientRow
+import nl.sbase.recipes.KITCHENS
+import nl.sbase.recipes.Kitchen
 import nl.sbase.recipes.RecipeForm
 import nl.sbase.recipes.RecipesChanges
 import nl.sbase.recipes.RecipesDocs
-import nl.sbase.recipes.StepRow
+import nl.sbase.recipes.fields
 import nl.sbase.recipes.flagOf
 import nl.sbase.recipes.jsonSaver
-import nl.sbase.recipes.moved
+import nl.sbase.recipes.mostUsed
+import nl.sbase.recipes.searchText
 import nl.sbase.recipes.toForm
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 fun NewRecipeScreen(sharedText: String = "") {
@@ -73,40 +74,26 @@ fun NewRecipeScreen(sharedText: String = "") {
     val confirm = rememberConfirm()
     var base by rememberSaveable(stateSaver = jsonSaver(RecipeForm.serializer())) { mutableStateOf(RecipeForm()) }
     var form by rememberSaveable(stateSaver = jsonSaver(RecipeForm.serializer())) { mutableStateOf(RecipeForm()) }
-    var importing by rememberSaveable { mutableStateOf(sharedText.isNotBlank()) }
     var imported by rememberSaveable { mutableStateOf(false) }
+    var version by rememberSaveable { mutableStateOf(0) }
     FormFrame(
-        t("New Recipe"), t("Create Recipe"), form, { form = it }, isChanged = form != base || imported,
+        t("New Recipe"), t("Create Recipe"), form, { form = it }, isChanged = form != base || imported, version = version,
         head = {
-            ImportCard(imported) { importing = true }
+            ImportCard(sharedText) { draft ->
+                val fill: () -> Unit = {
+                    base = draft.toForm()
+                    form = base
+                    imported = true
+                    version++
+                }
+                if (form != base) confirm(t("recipes.importReplaceTitle"), t("recipes.importReplaceText"), t("recipes.importReplaceConfirm"), action = fill) else fill()
+            }
         },
     ) {
         val id = Ids.next()
         actions.submit(RecipesChanges.createRecipe(id, form.fields()))
         back()
         navigate("/recipes/$id")
-    }
-    if (importing) ImportSheet(sharedText, { importing = false }) { draft, close ->
-        val fill = {
-            base = draft.toForm()
-            form = base
-            imported = true
-            close()
-        }
-        if (form != base) confirm(t("recipes.importReplaceTitle"), t("recipes.importReplaceText"), t("recipes.importReplaceConfirm"), action = fill) else fill()
-    }
-}
-
-@Composable
-private fun ImportCard(imported: Boolean, onOpen: () -> Unit) {
-    SbCard(onClick = onOpen) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Lucide.Sparkles, null, Modifier.size(20.dp), tint = Sb.colors.accent)
-            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                Text(if (imported) t("Recipe filled in. Check it and save.") else t("Import with AI"), style = Sb.type.title)
-                Text(if (imported) t("Import another") else t("recipes.importHint"), style = Sb.type.small, color = Sb.colors.muted)
-            }
-        }
     }
 }
 
@@ -146,6 +133,9 @@ internal fun rememberLeave(isChanged: Boolean): () -> Unit {
     return if (isChanged) leave else back
 }
 
+/** `animate-in fade-in slide-in-from-top-2 duration-300`. */
+private val FormEnter = Entrance(300, Motion.EaseOut, y = (-8).dp)
+
 @Composable
 private fun FormFrame(
     title: String,
@@ -153,20 +143,32 @@ private fun FormFrame(
     form: RecipeForm,
     onChange: (RecipeForm) -> Unit,
     isChanged: Boolean,
+    version: Int = 0,
     head: (@Composable () -> Unit)? = null,
     onSave: () -> Unit,
 ) {
     val haptics = rememberHaptics()
-    val scope = rememberCoroutineScope()
-    val list = rememberLazyListState()
+    val now by rememberUpdatedState(form)
+    val change by rememberUpdatedState(onChange)
     var checked by rememberSaveable { mutableStateOf(false) }
     val problems = if (checked) form.problems() else emptyMap()
-    // The card of the import sits above the first section.
-    val before = if (head == null) 0 else 1
-    SbScreen(
-        title, onBack = rememberLeave(isChanged),
-        bottom = {
-            SaveBar(button) {
+    val nameFocus = remember { FocusRequester() }
+    /** The row that has to be looked at: a new one, or the first one with a problem. */
+    var wanted by remember { mutableStateOf<String?>(null) }
+    SbScreen(title, maxWidth = 896.dp, onBack = rememberLeave(isChanged)) { room ->
+        Column(
+            Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).enter(FormEnter)
+                .padding(start = 16.dp, end = 16.dp, top = 24.dp).padding(room),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            head?.invoke()
+            key(version) {
+                Basics(form, onChange, problems["name"], nameFocus)
+                Details(form, onChange)
+                IngredientsCard(form.ingredients, problems, wanted, { wanted = it }) { edit -> change(now.copy(ingredients = edit(now.ingredients))) }
+                StepsCard(form.steps, wanted, { wanted = it }) { edit -> change(now.copy(steps = edit(now.steps))) }
+            }
+            SbButton(button, {
                 val found = form.problems()
                 checked = true
                 if (found.isEmpty()) {
@@ -174,152 +176,86 @@ private fun FormFrame(
                     onSave()
                 } else {
                     haptics.reject()
-                    val row = form.ingredients.indexOfFirst { it.id == found.keys.first() }
-                    scope.launch { list.animateScrollToItem(if (row < 0) 0 else before + INGREDIENTS_AT + row) }
+                    if ("name" in found) nameFocus.requestFocus() else wanted = found.keys.first()
                 }
-            }
-        },
-    ) { RecipeFields(form, onChange, problems, list, head) }
-}
-
-/** Items before the first ingredient: the basics, the details and the title of the ingredients. */
-private const val INGREDIENTS_AT = 3
-
-@Composable
-private fun RecipeFields(
-    form: RecipeForm,
-    onChange: (RecipeForm) -> Unit,
-    problems: Map<String, String>,
-    list: androidx.compose.foundation.lazy.LazyListState,
-    head: (@Composable () -> Unit)?,
-) {
-    val haptics = rememberHaptics()
-    val now by rememberUpdatedState(form)
-    val change by rememberUpdatedState(onChange)
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    var newStep by remember { mutableStateOf<String?>(null) }
-    val drag = rememberReorderableLazyListState(list) { from, to ->
-        val ingredients = now.ingredients.map { it.id }
-        val steps = now.steps.map { it.id }
-        when {
-            from.key in ingredients && to.key in ingredients ->
-                change(now.copy(ingredients = now.ingredients.moved(ingredients.indexOf(from.key), ingredients.indexOf(to.key))))
-            from.key in steps && to.key in steps -> change(now.copy(steps = now.steps.moved(steps.indexOf(from.key), steps.indexOf(to.key))))
-            else -> return@rememberReorderableLazyListState
-        }
-        haptics.tick()
-    }
-    fun addStep(after: Int) {
-        val step = StepRow(UUID.randomUUID().toString())
-        newStep = step.id
-        change(now.copy(steps = now.steps.toMutableList().apply { add((after + 1).coerceAtMost(size), step) }))
-    }
-    LazyColumn(
-        Modifier.fillMaxSize(), list,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (head != null) item("head") { head() }
-        item("basics") { Basics(form, onChange, problems["name"], problems["cookingTime"]) }
-        item("details") { Judgement(form, onChange) }
-        item("ingredientsTitle") { SectionHead(t("Ingredients"), form.ingredients.size) }
-        itemsIndexed(form.ingredients, { _, row -> row.id }, { _, _ -> "ingredient" }) { index, row ->
-            ReorderableItem(drag, row.id) { dragging ->
-                IngredientItem(
-                    row, problems[row.id], dragging,
-                    handle = Modifier.draggableHandle(onDragStarted = { haptics.lift() }),
-                    onMove = { by -> change(now.copy(ingredients = now.ingredients.moved(index, index + by))) },
-                    onRemove = { change(now.copy(ingredients = now.ingredients - row)) },
-                ) { editing = row.id }
-            }
-        }
-        item("addIngredient") { AddButton(t("Add ingredient")) { editing = NEW } }
-        item("stepsTitle") { SectionHead(t("Steps"), form.steps.size) }
-        itemsIndexed(form.steps, { _, row -> row.id }, { _, _ -> "step" }) { index, row ->
-            ReorderableItem(drag, row.id) { dragging ->
-                StepItem(
-                    index, row, dragging, takesFocus = newStep == row.id, onFocused = { newStep = null },
-                    handle = Modifier.draggableHandle(onDragStarted = { haptics.lift() }),
-                    onMove = { by -> change(now.copy(steps = now.steps.moved(index, index + by))) },
-                    onRemove = { change(now.copy(steps = now.steps.filter { it.id != row.id })) },
-                    onNext = { addStep(index) },
-                ) { text -> change(now.copy(steps = now.steps.map { if (it.id == row.id) it.copy(description = text) else it })) }
-            }
-        }
-        item("addStep") { AddButton(t("Add step")) { addStep(form.steps.lastIndex) } }
-    }
-    when (val id = editing) {
-        null -> Unit
-        else -> {
-            val row = form.ingredients.firstOrNull { it.id == id }
-            IngredientSheet(
-                row, form.ingredients.filter { it.id != id }.map { it.name.trim() }, { editing = null },
-                onRemove = row?.let { { change(now.copy(ingredients = now.ingredients.filter { it.id != id })) } },
-            ) { saved ->
-                change(
-                    now.copy(
-                        ingredients = if (row == null) now.ingredients + saved.copy(id = UUID.randomUUID().toString())
-                        else now.ingredients.map { if (it.id == id) saved.copy(id = id) else it },
-                    ),
-                )
-            }
+            }, Modifier.fillMaxWidth(), ButtonKind.Primary)
         }
     }
 }
 
-private const val NEW = "new"
-
 @Composable
-private fun SectionHead(text: String, count: Int) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = Sb.type.heading)
-        if (count > 0) Text("$count", style = Sb.type.small, color = Sb.colors.muted)
-    }
-}
-
-@Composable
-private fun AddButton(text: String, onClick: () -> Unit) =
-    SbButton(text, onClick, Modifier.fillMaxWidth(), ButtonKind.Outline, Lucide.Plus)
-
-@Composable
-private fun Basics(form: RecipeForm, onChange: (RecipeForm) -> Unit, nameError: String?, timeError: String?) {
-    val details = remember { FocusRequester() }
-    var picking by rememberSaveable { mutableStateOf(false) }
-    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SbField(
-            form.name, { onChange(form.copy(name = it)) }, t("Name"), placeholder = t("e.g. Grilled Chicken with Salsa"), error = nameError,
-            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-        )
-        SbField(
-            form.description, { onChange(form.copy(description = it)) }, t("Description"), Modifier.focusRequester(details),
-            placeholder = t("A brief description of the dish..."), singleLine = false, minLines = 2,
-            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun Basics(form: RecipeForm, onChange: (RecipeForm) -> Unit, nameError: String?, nameFocus: FocusRequester) {
+    FormCard(t("Basic Info")) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SbField(
-                form.cookingTime, { text -> onChange(form.copy(cookingTime = text.filter(Char::isDigit).take(4))) }, t("recipes.time"),
-                Modifier.weight(1f), placeholder = "30", suffix = "min", error = timeError,
-                keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                form.name, { onChange(form.copy(name = it)) }, t("Name"), Modifier.focusRequester(nameFocus), placeholder = t("e.g. Grilled Chicken with Salsa"),
+                error = nameError, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
             )
-            Box(Modifier.weight(1.3f)) {
-                SbField(
-                    form.kitchen, {}, t("Kitchen"), readOnly = true,
-                    leading = flagOf(form.kitchen)?.let { { Text(it, style = Sb.type.heading) } },
-                    trailing = { Icon(Lucide.ChevronDown, null, Modifier.size(18.dp), tint = Sb.colors.muted) },
-                )
-                Box(Modifier.matchParentSize().tap(label = t("Kitchen")) { picking = true })
-            }
+            SbField(
+                form.description, { onChange(form.copy(description = it)) }, t("Description"), placeholder = t("A brief description of the dish..."),
+                singleLine = false, minLines = 3, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
+            )
         }
     }
-    if (picking) KitchenSheet(form.kitchen, { picking = false }) { onChange(form.copy(kitchen = it)) }
 }
 
 @Composable
-private fun Judgement(form: RecipeForm, onChange: (RecipeForm) -> Unit) {
-    androidx.compose.foundation.layout.Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FieldTitle(t("Status"))
-        StatusChips(form.status, { onChange(form.copy(status = it)) })
-        FieldTitle(t("Rating"), Modifier.padding(top = 8.dp))
-        RatingBar(form.rating, { onChange(form.copy(rating = it)) })
+private fun Details(form: RecipeForm, onChange: (RecipeForm) -> Unit) {
+    FormCard(t("Details")) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SbField(
+                    form.cookingTime, { text -> onChange(form.copy(cookingTime = text.filter(Char::isDigit).take(4))) }, t("Cooking time (min)"),
+                    Modifier.weight(1f), placeholder = "30", keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                )
+                KitchenField(form.kitchen, { onChange(form.copy(kitchen = it)) }, Modifier.weight(1f))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FormLabel(t("Status"))
+                StatusChoices(form.status, { onChange(form.copy(status = it)) }, form = true)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FormLabel(t("Rating"))
+                RatingPicker(form.rating, { onChange(form.copy(rating = it)) })
+            }
+        }
+    }
+}
+
+/** Typing filters the list under the field; a kitchen that is not in it may be typed too: `kitchen-combobox.tsx`. */
+@Composable
+private fun KitchenField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val core = LocalCore.current
+    val keyboard = LocalFocusManager.current
+    var open by remember { mutableStateOf(false) }
+    // Kitchens of other recipes that are not in the fixed list.
+    val own by produceState(emptyList<String>()) {
+        this.value = core.store.peek(RecipesDocs.recipes).orEmpty().mapNotNull { it.kitchen }.mostUsed()
+            .filter { name -> KITCHENS.none { it.name.equals(name, ignoreCase = true) } }
+    }
+    fun pick(name: String) {
+        onChange(name)
+        open = false
+        keyboard.clearFocus()
+    }
+    BoxWithConstraints(modifier) {
+        val flag = flagOf(value).takeIf { !open }
+        SbField(
+            value, {
+                onChange(it)
+                open = true
+            },
+            t("Kitchen"), Modifier.onFocusChanged { open = it.isFocused }, placeholder = t("Search a kitchen…"),
+            leading = flag?.let { { Text(it, Modifier.clearAndSetSemantics { }, style = Sb.type.heading.copy(fontSize = 18.sp)) } },
+            keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            actions = KeyboardActions(onDone = { keyboard.clearFocus() }),
+        )
+        if (open) {
+            val query = searchText(value)
+            val items = (KITCHENS + own.map { Kitchen(it, "🍽️") }).filter { query in searchText(it.name) }
+                .map { Suggestion(it.name, flag = it.flag, selected = it.name == value) { pick(it.name) } }
+            val clear = if (value.isEmpty()) emptyList() else listOf(Suggestion(t("Clear"), quiet = true) { pick("") })
+            if (items.isNotEmpty()) SuggestList(clear + items, maxWidth)
+        }
     }
 }

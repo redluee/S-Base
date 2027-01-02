@@ -22,7 +22,10 @@ data class IngredientRow(
     val quantity: Double = 1.0,
     val unit: String = DEFAULT_RECIPE_UNIT,
     val isOptional: Boolean = false,
-)
+) {
+    /** A row without a name and without an amount is left out: `recipe-form-check.ts`. */
+    val isFilled get() = name.isNotBlank() || quantity != 0.0
+}
 
 @Serializable
 data class StepRow(val id: String, val description: String = "")
@@ -46,7 +49,7 @@ data class RecipeForm(
         "kitchen" to kitchen.trim().ifEmpty { null },
         "status" to status,
         "rating" to rating,
-        "ingredients" to ingredients.mapIndexed { index, row ->
+        "ingredients" to ingredients.filter { it.isFilled }.mapIndexed { index, row ->
             body(
                 "name" to row.name.trim(), "quantity" to row.quantity, "unit" to row.unit,
                 "sortOrder" to index, "isOptional" to row.isOptional,
@@ -64,7 +67,7 @@ data class RecipeForm(
     fun problems(): Map<String, String> = buildMap {
         if (name.isBlank()) put("name", t("Recipe name is required."))
         val names = HashSet<String>()
-        for (row in ingredients) {
+        for (row in ingredients.filter { it.isFilled }) {
             val ingredient = row.name.trim()
             when {
                 ingredient.isEmpty() -> put(row.id, t("Ingredient name is required."))

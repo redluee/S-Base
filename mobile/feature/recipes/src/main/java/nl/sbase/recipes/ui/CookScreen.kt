@@ -240,6 +240,6 @@ private fun LastPage(recipe: FullRecipe) {
     val actions = rememberActions()
     Text(t("recipes.enjoy"), Modifier.semantics { heading() }, style = Sb.type.display)
     Text(t("recipes.howWasIt"), style = Sb.type.text, color = Sb.colors.muted)
-    RatingBar(recipe.rating?.let { Math.round(it).toInt() }, { actions.submit(RecipesChanges.rating(recipe.recipeId, it)) })
-    StatusChips(recipe.status, { actions.submit(RecipesChanges.status(recipe.recipeId, it)) })
+    RatingPicker(recipe.rating?.let { Math.round(it).toInt() }, { actions.submit(RecipesChanges.rating(recipe.recipeId, it)) })
+    StatusChoices(recipe.status, { actions.submit(RecipesChanges.status(recipe.recipeId, it)) })
 }

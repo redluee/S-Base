@@ -1,5 +1,6 @@
 package nl.sbase.recipes
 
+import androidx.compose.foundation.layout.size
 import kotlinx.serialization.json.JsonNull
 import nl.sbase.core.store.LocalFile
 import org.junit.Assert.assertEquals
@@ -27,6 +28,12 @@ class FormsTest {
         assertEquals(listOf("name", "b", "c"), form.problems().keys.toList())
         assertEquals(setOf("brand", "variety", "vintage"), WineForm(vintage = "19").problems().keys)
         assertTrue(WineForm("A", variety = "B", vintage = "2019").problems().isEmpty())
+    }
+
+    @Test fun leavesEmptyRowsOut() {
+        val form = RecipeForm(name = "Soep", ingredients = listOf(IngredientRow("a", "Ui"), IngredientRow("b", " ", 0.0), IngredientRow("c", "", 2.0)))
+        assertEquals(listOf("c"), form.problems().keys.toList())
+        assertEquals(2, (form.fields()["ingredients"] as kotlinx.serialization.json.JsonArray).size)
     }
 
     @Test fun keepsAForm() {

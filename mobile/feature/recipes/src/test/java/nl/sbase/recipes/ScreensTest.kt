@@ -1,15 +1,18 @@
 package nl.sbase.recipes
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import kotlinx.coroutines.runBlocking
 import nl.sbase.core.app.Core
@@ -19,8 +22,8 @@ import nl.sbase.recipes.ui.EditWineScreen
 import nl.sbase.recipes.ui.NewRecipeScreen
 import nl.sbase.recipes.ui.NewWineScreen
 import nl.sbase.recipes.ui.RecipeScreen
-import nl.sbase.recipes.ui.TasteScreen
-import nl.sbase.recipes.ui.TasteTab
+import nl.sbase.recipes.ui.RecipesScreen
+import nl.sbase.recipes.ui.WinesScreen
 import nl.sbase.testkit.FakeServer
 import nl.sbase.testkit.json
 import nl.sbase.testkit.shot
@@ -91,11 +94,13 @@ class ScreensTest {
 
     @Test fun list() {
         val visited = mutableListOf<String>()
-        open({ visited += it }) { TasteScreen(TasteTab.Recipes) }
+        open({ visited += it }) { RecipesScreen() }
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Shakshuka").fetchSemanticsNodes().isNotEmpty() }
         rule.shot("list")
         rule.onNodeWithText("Shakshuka").performClick()
         assertEquals(listOf("/recipes/3"), visited)
+        rule.onNode(hasContentDescription("Zoeken")).performClick()
+        rule.mainClock.advanceTimeBy(500)
         rule.onNode(hasContentDescription("Zoek op naam, keuken of ingrediënt")).performTextInput("penn")
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Shakshuka").fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText("Klassieke pasta bolognese").assertExists()
@@ -103,23 +108,27 @@ class ScreensTest {
     }
 
     @Test fun quick() {
-        open { TasteScreen(TasteTab.Recipes) }
+        open { RecipesScreen() }
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Shakshuka").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Shakshuka").performTouchInput { longClick() }
         rule.mainClock.advanceTimeBy(1_000)
         rule.shot("quick")
         rule.onNode(hasTextExactly("mislukt")).performClick()
         rule.waitUntil(8_000) { core.store.pending.value.any { it.change.kind == "recipe.status" } }
-        rule.onNodeWithText("Verwijderen").performClick()
+        rule.onNodeWithText("Verwijder").performClick()
         rule.mainClock.advanceTimeBy(1_000)
         rule.shot("delete")
     }
 
     @Test fun kitchen() {
         open { EditRecipeScreen(2) }
-        rule.onNodeWithText("Italiaans").performClick()
+        rule.onNode(hasContentDescription("Keuken")).performTextReplacement("ma")
         rule.mainClock.advanceTimeBy(1_000)
         rule.shot("kitchen")
+        rule.onNodeWithText("Marokkaans").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Maleisisch").assertDoesNotExist()
+        rule.onNode(hasContentDescription("Keuken")).assertTextContains("Marokkaans")
     }
 
     @Test fun detail() {
@@ -142,19 +151,23 @@ class ScreensTest {
         rule.shot("cook-last")
     }
 
-    @Test fun newRecipe() {
+    @Test @Config(sdk = [35], qualifiers = "nl-rNL-w412dp-h1900dp-420dpi") fun newRecipe() {
         open { NewRecipeScreen() }
         rule.onNodeWithText("Recept Aanmaken").performClick()
+        rule.onNodeWithText("Receptnaam is verplicht.").assertExists()
         rule.shot("new")
         rule.onNodeWithText("Ingrediënt toevoegen").performClick()
         rule.mainClock.advanceTimeBy(1_000)
-        rule.onNode(hasText("Ingrediënt")).performTextInput("400 g penne")
-        rule.onNodeWithText("Volgende").performClick()
-        rule.mainClock.advanceTimeBy(1_000)
-        rule.shot("new-ingredient")
-        rule.onNodeWithText("Klaar").performClick()
+        rule.onNode(hasContentDescription("Ingrediënt")).performTextInput("400 g penne")
+        rule.onNode(hasContentDescription("Ingrediënt")).performImeAction()
         rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithText("Penne").assertExists()
+        rule.onNode(hasContentDescription("Hoeveelheid")).assertTextContains("400")
+        rule.onNode(hasContentDescription("Hoeveelheid")).performTextReplacement("0")
+        rule.onNodeWithText("Hoeveelheid moet groter zijn dan 0.").assertExists()
+        rule.onNode(hasContentDescription("Optioneel")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("new-ingredient")
     }
 
     @Test fun edit() {
@@ -173,7 +186,7 @@ class ScreensTest {
     }
 
     @Test fun wines() {
-        open { TasteScreen(TasteTab.Wines) }
+        open { WinesScreen() }
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Cloudy Bay").fetchSemanticsNodes().isNotEmpty() }
         rule.shot("wines")
         rule.onNodeWithText("Château Margaux").performClick()
@@ -181,7 +194,22 @@ class ScreensTest {
         rule.shot("wine-sheet")
     }
 
-    @Test @Config(sdk = [35], qualifiers = "nl-rNL-w412dp-h1300dp-420dpi") fun editWine() {
+    @Test fun deleteWine() {
+        open { WinesScreen() }
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Cloudy Bay").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasContentDescription("Château Margaux verwijderen")).performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.shot("wine-delete")
+        rule.onNodeWithText("Verwijder").performClick()
+        rule.waitUntil(8_000) { core.store.pending.value.any { it.change.kind == "wine.delete" } }
+    }
+
+    @Test fun empty() {
+        open { WinesScreen("bestaat niet") }
+        rule.shot("wines-empty")
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "nl-rNL-w412dp-h1400dp-420dpi") fun editWine() {
         open { EditWineScreen(1) }
         rule.shot("wine-edit")
     }
@@ -193,13 +221,13 @@ class ScreensTest {
     }
 
     @Test @Config(sdk = [35], qualifiers = "nl-rNL-w360dp-h740dp-420dpi") fun listSmallLargeText() {
-        open { LargeText { TasteScreen(TasteTab.Recipes) } }
+        open { LargeText { RecipesScreen() } }
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Shakshuka").fetchSemanticsNodes().isNotEmpty() }
         rule.shot("list-small-large")
     }
 
     @Test @Config(sdk = [35], qualifiers = "nl-rNL-w900dp-h700dp-240dpi") fun winesTablet() {
-        open { TasteScreen(TasteTab.Wines) }
+        open { WinesScreen() }
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Cloudy Bay").fetchSemanticsNodes().isNotEmpty() }
         rule.shot("wines-tablet")
     }
