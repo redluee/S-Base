@@ -4,7 +4,7 @@ export { RECIPE_STATUSES };
 
 export const STATUS_BADGE: Record<RecipeStatus, string> = {
   "to try": "bg-muted text-black",
-  success: "bg-brand/20 text-brand",
+  success: "bg-brand/20 light:bg-brand/10 text-brand",
   "needs tweak": "bg-amber-900/30 text-amber-400",
   failure: "bg-destructive/10 text-destructive",
   archived: "bg-zinc-800 text-zinc-400",
@@ -13,8 +13,8 @@ export const STATUS_BADGE: Record<RecipeStatus, string> = {
 export const STATUS_SELECTED: Record<RecipeStatus, string> = {
   "to try": "bg-muted text-black",
   success: "bg-brand text-zinc-900",
-  "needs tweak": "bg-amber-600 text-black",
-  failure: "bg-destructive text-white",
+  "needs tweak": "bg-amber-600 text-always-black",
+  failure: "bg-destructive text-always-white",
   archived: "bg-zinc-800 text-zinc-400",
 };
 

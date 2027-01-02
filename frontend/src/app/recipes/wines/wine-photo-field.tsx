@@ -93,7 +93,7 @@ export function WinePhotoField({ imageUrl, scanOnUpload, onImageUrl, onUploading
               type="button"
               onClick={remove}
               aria-label={t("Delete photo")}
-              className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black transition-colors focus-visible:outline-2 focus-visible:outline-brand"
+              className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full bg-always-black/70 text-always-white hover:bg-always-black transition-colors focus-visible:outline-2 focus-visible:outline-brand"
             >
               <X className="size-4" aria-hidden="true" />
             </button>

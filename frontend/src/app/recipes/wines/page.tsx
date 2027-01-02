@@ -96,7 +96,7 @@ export default async function WinesPage({
                 aria-current={isActive ? "true" : undefined}
                 className={`max-sm:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
                   isActive
-                    ? "bg-brand/15 text-brand ring-1 ring-brand/30"
+                    ? "bg-brand/15 light:bg-brand/5 text-brand ring-1 ring-brand/30"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >

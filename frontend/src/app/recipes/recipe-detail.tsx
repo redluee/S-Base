@@ -218,7 +218,7 @@ export function RecipeDetail({ recipe }: { recipe: FullRecipe }) {
 									<tr
 										key={i}
 										className={`border-b border-border/50 last:border-0 transition-colors ${
-											ing.isOptional ? "opacity-60" : ""
+											ing.isOptional ? "opacity-60 light:opacity-90" : ""
 										}`}
 									>
 										<td className="p-3 text-foreground">

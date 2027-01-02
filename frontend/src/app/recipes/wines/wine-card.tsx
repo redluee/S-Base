@@ -13,28 +13,28 @@ import { PURCHASE_LOCATIONS, WINE_TYPES, type PurchaseLocation, type WineType } 
 
 const wineTypeStyles: Record<WineType, { card: string; badge: string; accent: string }> = {
   red: {
-    card: "bg-gradient-to-br from-[#2d0f16] to-[#1a080d] border-[#5e1927]/70 hover:border-[#8e253c] text-rose-50 shadow-md hover:shadow-rose-950/40",
-    badge: "bg-[#5e1927] text-rose-200 border-[#852338]",
+    card: "bg-gradient-to-br from-[#2d0f16] to-[#1a080d] border-[#5e1927]/70 hover:border-[#8e253c] text-rose-50 shadow-md hover:shadow-rose-950/40 light:from-[#fdf1f3] light:to-[#f8e2e7] light:border-[#e4b4bf] light:hover:border-[#c9788a] light:text-zinc-900 light:shadow-(color:--sb-shadow)",
+    badge: "bg-[#5e1927] text-rose-200 border-[#852338] light:bg-[#f4d3da] light:text-[#7a1d33] light:border-[#d99aa8]",
     accent: "text-rose-400",
   },
   white: {
-    card: "bg-gradient-to-br from-[#202712] to-[#13190a] border-[#495723]/70 hover:border-[#6f8435] text-amber-50 shadow-md hover:shadow-amber-950/40",
-    badge: "bg-[#495723] text-amber-200 border-[#677a31]",
+    card: "bg-gradient-to-br from-[#202712] to-[#13190a] border-[#495723]/70 hover:border-[#6f8435] text-amber-50 shadow-md hover:shadow-amber-950/40 light:from-[#f7f8e8] light:to-[#eef1d3] light:border-[#ccd39a] light:hover:border-[#9dab52] light:text-zinc-900 light:shadow-(color:--sb-shadow)",
+    badge: "bg-[#495723] text-amber-200 border-[#677a31] light:bg-[#e5eabc] light:text-[#46541a] light:border-[#bcc67c]",
     accent: "text-yellow-400",
   },
   rose: {
-    card: "bg-gradient-to-br from-[#2e1320] to-[#1c0a13] border-[#662548]/70 hover:border-[#96376b] text-pink-50 shadow-md hover:shadow-pink-950/40",
-    badge: "bg-[#662548] text-pink-200 border-[#8a3262]",
+    card: "bg-gradient-to-br from-[#2e1320] to-[#1c0a13] border-[#662548]/70 hover:border-[#96376b] text-pink-50 shadow-md hover:shadow-pink-950/40 light:from-[#fdf0f6] light:to-[#f9e0ec] light:border-[#e8b4cd] light:hover:border-[#cf78a4] light:text-zinc-900 light:shadow-(color:--sb-shadow)",
+    badge: "bg-[#662548] text-pink-200 border-[#8a3262] light:bg-[#f5d2e3] light:text-[#7d2353] light:border-[#dc9bbd]",
     accent: "text-pink-400",
   },
   sparkling: {
-    card: "bg-gradient-to-br from-[#2b220e] to-[#181307] border-[#5e4b1c]/70 hover:border-[#8e722a] text-amber-50 shadow-md hover:shadow-amber-950/40",
-    badge: "bg-[#5e4b1c] text-amber-200 border-[#856a27]",
+    card: "bg-gradient-to-br from-[#2b220e] to-[#181307] border-[#5e4b1c]/70 hover:border-[#8e722a] text-amber-50 shadow-md hover:shadow-amber-950/40 light:from-[#fcf6e4] light:to-[#f7ecc9] light:border-[#e0cb8a] light:hover:border-[#bd9c3b] light:text-zinc-900 light:shadow-(color:--sb-shadow)",
+    badge: "bg-[#5e4b1c] text-amber-200 border-[#856a27] light:bg-[#f1e2af] light:text-[#5f4a0d] light:border-[#d3b965]",
     accent: "text-amber-300",
   },
   dessert: {
-    card: "bg-gradient-to-br from-[#24112c] to-[#14091a] border-[#532264]/70 hover:border-[#7d3396] text-purple-50 shadow-md hover:shadow-purple-950/40",
-    badge: "bg-[#532264] text-purple-200 border-[#74308c]",
+    card: "bg-gradient-to-br from-[#24112c] to-[#14091a] border-[#532264]/70 hover:border-[#7d3396] text-purple-50 shadow-md hover:shadow-purple-950/40 light:from-[#f7f0fb] light:to-[#eee0f6] light:border-[#cfaee0] light:hover:border-[#a26fbd] light:text-zinc-900 light:shadow-(color:--sb-shadow)",
+    badge: "bg-[#532264] text-purple-200 border-[#74308c] light:bg-[#e6d0f1] light:text-[#5b2170] light:border-[#c193d6]",
     accent: "text-purple-300",
   },
 };
@@ -105,7 +105,7 @@ export function WineCard({ wine }: { wine: Wine }) {
                   size="sm"
                   disabled={isDeleting}
                   onClick={handleDelete}
-                  className="h-11 px-3 text-xs text-white bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-800 sm:h-8"
+                  className="h-11 px-3 text-xs text-always-white bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-800 sm:h-8"
                 >
                   {isDeleting ? "..." : t("Delete")}
                 </Button>
@@ -143,7 +143,7 @@ export function WineCard({ wine }: { wine: Wine }) {
         <InlineAlert className="mb-3">{error}</InlineAlert>
 
         {wine.imageUrl && (
-          <div className="relative w-full h-44 mb-3 rounded-xl overflow-hidden bg-black/40 border border-white/10 group-hover:border-white/20 transition-all">
+          <div className="relative w-full h-44 mb-3 rounded-xl overflow-hidden bg-black/40 light:bg-always-white/70 border border-white/10 group-hover:border-white/20 transition-all">
             <Image
               src={wine.imageUrl}
               alt={wine.brand}
@@ -163,22 +163,22 @@ export function WineCard({ wine }: { wine: Wine }) {
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/70 mb-3">
           {wine.vintage && (
-            <span className="inline-flex items-center gap-1 font-medium bg-black/20 px-2 py-0.5 rounded-md border border-white/10">
+            <span className="inline-flex items-center gap-1 font-medium bg-black/20 light:bg-always-white/60 px-2 py-0.5 rounded-md border border-white/10">
               📅 {wine.vintage}
             </span>
           )}
           {wine.countryRegion && (
-            <span className="inline-flex items-center gap-1 bg-black/20 px-2 py-0.5 rounded-md border border-white/10">
+            <span className="inline-flex items-center gap-1 bg-black/20 light:bg-always-white/60 px-2 py-0.5 rounded-md border border-white/10">
               📍 {wine.countryRegion}
             </span>
           )}
           {wine.purchaseLocation && (
-            <span className="inline-flex items-center gap-1 bg-black/20 px-2 py-0.5 rounded-md border border-white/10">
+            <span className="inline-flex items-center gap-1 bg-black/20 light:bg-always-white/60 px-2 py-0.5 rounded-md border border-white/10">
               {purchaseLocationIcons[PURCHASE_LOCATIONS.find((loc) => loc === wine.purchaseLocation) ?? "other"]} {t(wine.purchaseLocation)}
             </span>
           )}
           {wine.rating != null && (
-            <span className={`inline-flex items-center gap-1 font-bold ${style.accent} bg-black/30 px-2 py-0.5 rounded-md border border-white/10`}>
+            <span className={`inline-flex items-center gap-1 font-bold ${style.accent} bg-black/30 light:bg-always-white/80 px-2 py-0.5 rounded-md border border-white/10`}>
               <svg className="size-3.5 fill-current" viewBox="0 0 24 24">
                 <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
               </svg>
@@ -188,13 +188,13 @@ export function WineCard({ wine }: { wine: Wine }) {
         </div>
 
         {wine.notes && (
-          <div className="mt-2 rounded-xl bg-black/25 p-2.5 border border-white/10 text-xs text-white/80 leading-relaxed italic">
+          <div className="mt-2 rounded-xl bg-black/25 light:bg-always-white/60 p-2.5 border border-white/10 text-xs text-white/80 leading-relaxed italic">
             &ldquo;{wine.notes}&rdquo;
           </div>
         )}
       </div>
 
-      <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-white/50">
+      <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-white/50 light:text-white/70">
         <span>{new Date(wine.createdAt).toLocaleDateString("nl-NL")}</span>
       </div>
     </div>
