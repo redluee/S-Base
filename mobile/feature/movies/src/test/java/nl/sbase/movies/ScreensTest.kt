@@ -4,10 +4,12 @@ import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -129,7 +131,8 @@ class ScreensTest {
         rule.mainClock.advanceTimeBy(2_000)
         rule.shot("movies-cold-start")
         rule.onNodeWithText("Beginnen").performClick()
-        assertEquals(listOf("/movies/onboarding"), went)
+        wait("Film 1 van")
+        rule.onNodeWithText("Niet gezien").assertExists()
     }
 
     @Test
@@ -145,11 +148,40 @@ class ScreensTest {
         rule.onNodeWithText("Winterslaap").assertDoesNotExist()
         assertTrue(core.store.pending.value.isEmpty())
         rule.shot("movies-watchlist-undo")
-        rule.onNodeWithText("Ongedaan maken", substring = true).performClick()
+        rule.onNodeWithText("Ongedaan maken").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Winterslaap").assertExists()
         rule.mainClock.advanceTimeBy(8_000)
         assertTrue(core.store.pending.value.isEmpty())
+    }
+
+    @Test
+    fun watchlistRemoval() {
+        seed()
+        open { MoviesHome("watchlist") }
+        wait("kijkplezier")
+        rule.onNodeWithContentDescription("Winterslaap van je watchlist halen").performClick()
+        rule.waitForIdle()
+        assertTrue(core.store.pending.value.isEmpty())
+        // Another tab ends the chance to undo.
+        rule.onNodeWithText("Gezien").performClick()
+        rule.waitUntil(5_000) { core.store.pending.value.isNotEmpty() }
+        assertEquals("""{"onWatchlist":false}""", core.store.pending.value.single().change.body.toString())
+    }
+
+    @Test
+    fun empty() {
+        seed(empty = true)
+        open { MoviesHome("watchlist") }
+        wait("watchlist is nog leeg")
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("movies-watchlist-empty")
+        rule.onNodeWithText("Favorieten").performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("movies-favorieten-empty")
+        rule.onNodeWithText("Gezien").performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("movies-gezien-empty")
     }
 
     @Test
@@ -161,6 +193,10 @@ class ScreensTest {
         rule.shot("movies-gezien")
         rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText("Blauw uur"))
         rule.shot("movies-gezien-list")
+        rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText("Recent gezien"))
+        rule.onNodeWithContentDescription("Filter", substring = true).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("movies-gezien-filter")
     }
 
     @Test
@@ -193,15 +229,19 @@ class ScreensTest {
         val film = films[0]
         put(Docs.detail(film.tconst), detail(film, Entry(4, favourite = true, watches = listOf(Watch(1, "2021-02-03", "Prachtig licht en een sterk einde."), Watch(2, "2024-10-12")))))
         open { DetailScreen(film.tconst) }
-        wait("Kijkgeschiedenis")
+        wait("KIJKGESCHIEDENIS")
         rule.mainClock.advanceTimeBy(2_000)
         rule.shot("movies-detail")
-        rule.onNodeWithText("Cast").performScrollTo()
+        rule.onNodeWithText("3 feb 2021").performScrollTo()
         rule.shot("movies-detail-end")
-        rule.onNodeWithText("3 feb 2021").performClick()
-        wait("Kijkmoment")
+        rule.onNodeWithText("3 feb 2021").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        wait("Kijkmoment bewerken")
         rule.mainClock.advanceTimeBy(1_000)
         rule.shot("movies-watch-edit")
+        rule.onNodeWithText("Verwijderen").performScrollTo().performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("movies-watch-delete")
+        assertTrue(core.store.pending.value.isEmpty())
     }
 
     @Test
@@ -210,7 +250,7 @@ class ScreensTest {
         val film = films[2]
         put(Docs.detail(film.tconst), detail(film, Entry(dismissed = true)))
         open { DetailScreen(film.tconst) }
-        wait("Verhaal")
+        wait("VERHAAL")
         rule.mainClock.advanceTimeBy(2_000)
         rule.shot("movies-detail-hidden")
     }
@@ -248,7 +288,8 @@ class ScreensTest {
             if ("search" in request.url.encodedPath) json("""{"items":[{"tconst":"tt0070001","title":"De avond","originalTitle":"De avond","year":1999,"directors":["Regisseur 40"],"genres":[],"watched":false,"onWatchlist":false,"favourite":false}],"hasMore":false}""")
             else json("{}", 500)
         }
-        open { SearchScreen(forLog = false) }
+        open { MoviesHome(null, Ask.Search) }
+        rule.mainClock.advanceTimeBy(1_000)
         rule.shot("movies-search-empty")
         rule.onNode(hasSetTextAction()).performTextInput("de v")
         wait("De avond")
@@ -257,12 +298,31 @@ class ScreensTest {
         rule.onNode(hasSetTextAction()).performTextInput("e")
         rule.waitForIdle()
         rule.onAllNodes(hasText("De verloren brief")).onFirst().assertExists()
+        rule.onAllNodes(hasContentDescription("De verloren brief (1999) als gezien loggen")).onFirst().assertExists()
+    }
+
+    @Test
+    fun logFromSearch() {
+        seed()
+        open { MoviesHome(null, Ask.Log) }
+        rule.onNode(hasSetTextAction()).performTextInput("de v")
+        wait("De verloren brief")
+        rule.onAllNodes(hasContentDescription("gezien", substring = true, ignoreCase = true) and hasContentDescription("De verloren brief", substring = true)).onLast().performClick()
+        wait("Terug naar resultaten")
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("movies-search-log")
+        rule.onNodeWithText("Opslaan bij gezien").performScrollTo().performClick()
+        wait("De verloren brief")
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.shot("movies-toast")
+        assertEquals(Changes.WATCH, core.store.pending.value.single().change.kind)
+        rule.onNodeWithText("Terug naar resultaten").assertDoesNotExist()
     }
 
     @Test
     fun onboarding() {
         seed(empty = true)
-        open { OnboardingScreen() }
+        open { MoviesHome(null, Ask.Round) }
         wait("Film 1 van")
         rule.shot("movies-onboarding")
         rule.onNodeWithContentDescription("5 van 5: Meesterwerk").performClick()
@@ -287,7 +347,7 @@ class ScreensTest {
         val film = films[1]
         put(Docs.detail(film.tconst), detail(film, Entry(4, onWatchlist = true, watches = listOf(Watch(1, "2021-02-03")))))
         open { DetailScreen(film.tconst) }
-        wait("Kijkgeschiedenis")
+        wait("KIJKGESCHIEDENIS")
         rule.mainClock.advanceTimeBy(2_000)
         rule.shot("movies-small-detail")
     }
@@ -297,7 +357,7 @@ class ScreensTest {
     fun smallLog() {
         seed()
         open { MovTheme { LogSheet(films[2], Mark(), {}) } }
-        wait("Wanneer")
+        wait("WANNEER")
         rule.mainClock.advanceTimeBy(1_000)
         rule.shot("movies-small-log")
     }

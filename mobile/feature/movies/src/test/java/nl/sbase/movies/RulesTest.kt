@@ -146,4 +146,16 @@ class RulesTest {
         assertEquals(emptyList<String>(), ids("acht"))
         assertEquals(emptyList<String>(), ids(" - "))
     }
+
+    @Test
+    fun aSwipeStopsWhereItShould() {
+        assertEquals(50f, swiped(50f, 100f, left = true, right = true))
+        assertEquals(110f, swiped(140f, 100f, left = true, right = true))
+        assertEquals(-110f, swiped(-140f, 100f, left = true, right = true))
+        assertEquals(0f, swiped(-50f, 100f, left = false, right = true))
+        assertEquals(0f, swiped(50f, 100f, left = true, right = false))
+    }
+
+    @Test
+    fun todayOnTheFirstTab() = assertEquals("za 2 jan", Rules.todayLabel(LocalDate.of(2027, 1, 2)))
 }

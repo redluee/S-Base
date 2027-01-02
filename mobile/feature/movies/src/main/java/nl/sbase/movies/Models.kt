@@ -1,11 +1,16 @@
 package nl.sbase.movies
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +28,6 @@ import nl.sbase.core.net.ApiException
 import nl.sbase.core.net.userMessage
 import nl.sbase.core.store.DocState
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.Notices
 
 private val whileVisible = SharingStarted.WhileSubscribed(5_000)
 
@@ -32,29 +36,35 @@ class LibraryModel(private val core: Core) : ViewModel() {
     val library: StateFlow<Library> = libraryFlow(core.store).stateIn(viewModelScope, whileVisible, Library())
 
     /** Off the watchlist on the screen; told to the server when the chance to undo is gone, so undo keeps the place. */
-    val leaving = mutableStateListOf<String>()
-    private val waiting = HashMap<String, Pair<Job, WatchlistItem>>()
+    var removed by mutableStateOf<WatchlistItem?>(null)
+        private set
 
-    fun remove(item: WatchlistItem, notices: Notices) {
-        if (item.tconst in leaving) return
+    /** Also those of which the server was just told, until the list follows. */
+    val leaving = mutableStateListOf<String>()
+    private var wait: Job? = null
+
+    fun remove(item: WatchlistItem) {
+        commit()
+        removed = item
         leaving += item.tconst
-        waiting[item.tconst] = viewModelScope.launch {
+        wait = viewModelScope.launch {
             delay(UNDO_MS)
-            commit(item)
-        } to item
-        notices.undo(t("movies.watchlist.removed", "title" to item.title)) {
-            val held = waiting.remove(item.tconst)
-            if (held != null) {
-                held.first.cancel()
-                leaving -= item.tconst
-            } else {
-                core.store.submit(Changes.watchlist(item, Mark(match = item.match), true))
-            }
+            wait = null
+            commit()
         }
     }
 
-    private fun commit(item: WatchlistItem) {
-        if (waiting.remove(item.tconst) == null) return
+    fun undo() {
+        wait?.cancel()
+        removed?.let { leaving -= it.tconst }
+        removed = null
+    }
+
+    /** The chance to undo is over: the time passed, another film goes too, or the screen goes away. */
+    fun commit() {
+        val item = removed ?: return
+        wait?.cancel()
+        removed = null
         core.scope.launch {
             core.store.submit(Changes.watchlist(item, Mark(onWatchlist = true, addedAt = item.addedAt, match = item.match), false))
             viewModelScope.launch {
@@ -64,18 +74,10 @@ class LibraryModel(private val core: Core) : ViewModel() {
         }
     }
 
-    /** The screen goes away. */
-    fun commitAll() {
-        for ((job, item) in waiting.values.toList()) {
-            job.cancel()
-            commit(item)
-        }
-    }
-
-    override fun onCleared() = commitAll()
+    override fun onCleared() = commit()
 
     private companion object {
-        const val UNDO_MS = 5_200L
+        const val UNDO_MS = 6_000L
     }
 }
 

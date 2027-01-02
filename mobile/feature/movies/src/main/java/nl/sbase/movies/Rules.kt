@@ -14,6 +14,7 @@ object Rules {
     val ratings = 1..5
     val firstDay: LocalDate = LocalDate.of(1888, 1, 1)
     private val tconst = Regex("^tt\\d{7,9}$")
+    private val todayFormat = DateTimeFormatter.ofPattern("EEE d MMM", Dates.dutch)
     private val monthFormat = DateTimeFormatter.ofPattern("MMM", Dates.dutch)
 
     fun today(): String = Dates.today().toString()
@@ -53,6 +54,9 @@ object Rules {
         val day = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
         return day.dayOfMonth.toString().padStart(2, '0') to monthFormat.format(day).replace(".", "")
     }
+
+    /** "za 2 jan" */
+    fun todayLabel(today: LocalDate = Dates.today()): String = todayFormat.format(today).replace(".", "")
 
     fun average(value: Double?): String = if (value == null) "–" else String.format(Dates.dutch, "%.1f", value)
 

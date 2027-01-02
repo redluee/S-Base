@@ -1,17 +1,32 @@
 package nl.sbase.movies
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,27 +34,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.composables.icons.lucide.Bookmark
 import com.composables.icons.lucide.BookmarkCheck
-import com.composables.icons.lucide.BookmarkPlus
-import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Ellipsis
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.X
 import java.net.URLEncoder
+import kotlin.Unit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -51,16 +88,14 @@ import kotlinx.coroutines.launch
 import nl.sbase.core.app.Core
 import nl.sbase.core.app.LocalCore
 import nl.sbase.core.net.ApiException
+import nl.sbase.core.net.encode
 import nl.sbase.core.net.userMessage
 import nl.sbase.core.text.t
-import nl.sbase.core.ui.EmptyState
-import nl.sbase.core.ui.ListSkeleton
-import nl.sbase.core.ui.Pill
 import nl.sbase.core.ui.Sb
-import nl.sbase.core.ui.SbIconButton
-import nl.sbase.core.ui.SbScreen
-import nl.sbase.core.ui.SearchField
+import nl.sbase.core.ui.SbButton
+import nl.sbase.core.ui.SbSheet
 import nl.sbase.core.ui.rememberHaptics
+import nl.sbase.core.ui.tap
 
 /** What the catalogue of the server found for [query]. */
 data class Found(
@@ -120,109 +155,178 @@ class SearchModel(private val core: Core) : ViewModel() {
     }
 }
 
-/** Finds films: at once on the phone, and a moment later in the whole catalogue. */
+/**
+ * Finds films, at once on the phone and a moment later in the whole catalogue, and logs them in the same sheet: "Gezien" shows the form, and
+ * saving goes back to the results where they were.
+ */
 @Composable
-fun SearchScreen(forLog: Boolean) = MovTheme {
+internal fun FindSheet(library: Library, forLog: Boolean, onClose: () -> Unit) {
     val core = LocalCore.current
+    val toasts = LocalToasts.current
+    val model = viewModel { SearchModel(core) }
+    var wantsFocus by rememberSaveable { mutableStateOf(true) }
+    var picked by remember { mutableStateOf<Pair<Film, Mark>?>(null) }
+    val draft = remember(picked) { LogDraft(picked?.second?.favourite == true) }
+    val scroll = rememberLazyListState()
+    val log = rememberLogger()
+    LaunchedEffect(Unit) { if (wantsFocus) model.text.value = "" }
+    DisposableEffect(toasts) {
+        toasts.inSheet = true
+        onDispose { toasts.inSheet = false }
+    }
+    SbSheet(
+        onClose, title = t(if (picked == null && !forLog) "movies.search.title" else "movies.log.title"),
+        unsaved = picked != null && draft.isTouched, scrolls = picked != null,
+    ) {
+        val now = picked
+        if (now == null) Results(model, library, scroll, wantsFocus, { wantsFocus = false }) { film, mark -> picked = film to mark }
+        else {
+            BackHandler { picked = null }
+            LogForm(now.first, draft, { picked = null }) {
+                log(now.first, now.second, draft)
+                picked = null
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Results(model: SearchModel, library: Library, scroll: LazyListState, wantsFocus: Boolean, onFocus: () -> Unit, onSeen: (Film, Mark) -> Unit) {
     val open = rememberOpenFilm()
     val actions = rememberMovieActions()
     val focus = LocalFocusManager.current
-    val model = viewModel { SearchModel(core) }
-    val library by libraryModel().library.collectAsStateWithLifecycle()
+    val field = remember { FocusRequester() }
     val text by model.text.collectAsStateWithLifecycle()
     val found by model.found.collectAsStateWithLifecycle()
     val query = Rules.query(text)
     // With a connection the catalogue has the rest of them, in its own order.
     val all = found.error != null
     val own = remember(query, library, all) { library.search(query).let { if (all) it else it.take(OWN_FIRST) } }
-    val rest = remember(found, own) { if (query.isEmpty()) emptyList() else own.mapTo(HashSet()) { it.tconst }.let { known -> found.items.filter { it.tconst !in known } } }
-    val scroll = rememberLazyListState()
-    val field = remember { FocusRequester() }
-    var wasFocused by rememberSaveable { mutableStateOf(false) }
-    var logging by remember { mutableStateOf<Pair<Film, Mark>?>(null) }
+    val films = remember(found, own, query) { if (query.isEmpty()) emptyList() else (own + found.items).distinctBy { it.tconst } }
+    var shownFor by rememberSaveable { mutableStateOf(query) }
     LaunchedEffect(Unit) {
-        if (!wasFocused) field.requestFocus()
-        wasFocused = true
+        if (wantsFocus) field.requestFocus()
+        onFocus()
     }
-    LaunchedEffect(query) { scroll.scrollToItem(0) }
+    LaunchedEffect(query) {
+        if (query != shownFor) scroll.scrollToItem(0)
+        shownFor = query
+    }
     LaunchedEffect(scroll) { snapshotFlow { scroll.isScrollInProgress }.filter { it }.collect { focus.clearFocus() } }
     LoadMoreAtEnd(scroll, found.hasMore && !found.loading && found.query == query, model::loadMore)
 
-    SbScreen(t(if (forLog) "movies.log.title" else "movies.search.title")) { padding ->
-        Column(Modifier.fillMaxSize().imePadding()) {
-            SearchField(text, { model.text.value = it.take(Rules.QUERY_MAX) }, t("movies.search.placeholder"), Modifier.padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(field))
-            if (query.isEmpty()) {
-                EmptyState(t("movies.search.nothingHere"), text = t("movies.search.nothingHereDetail"), icon = Lucide.Search)
-                return@Column
-            }
-            LazyColumn(
-                Modifier.fillMaxSize(), scroll, PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                fun results(films: List<Film>) = items(films, { it.tconst }, { "film" }) { film ->
-                    val mark = when {
-                        film is SearchResult && !library.isComplete -> Mark(
-                            watchCount = if (film.watched) 1 else 0, onWatchlist = film.onWatchlist, favourite = film.favourite,
-                        )
-                        else -> library.mark(film.tconst)
-                    }
-                    FoundRow(
-                        film, mark, { open(film) }, { actions.submit(Changes.watchlist(film, mark, !mark.onWatchlist)) },
-                        { logging = film to mark }, Modifier.animateItem(),
-                    )
-                }
-                if (own.isNotEmpty()) item("own") { Heading(t("movies.search.onPhone")) }
-                results(own)
-                if (rest.isNotEmpty() && own.isNotEmpty()) item("rest") { Heading(t("movies.search.catalogue")) }
-                results(rest)
-                val waits = found.loading || found.query != query
-                when {
-                    found.error != null && found.query == query -> item("error") { EndRow(found.error, model::retry) }
-                    waits && own.isEmpty() && rest.isEmpty() -> item("wait") { ListSkeleton(5, 94.dp) }
-                    waits && found.items.isNotEmpty() && found.query == query -> item("more") { EndRow() }
-                    !waits && own.isEmpty() && rest.isEmpty() -> item("none") {
-                        EmptyState(t("movies.search.empty", "q" to query), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, icon = Lucide.Search)
-                    }
-                }
+    Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box {
+            SearchBox(text, { model.text.value = it.take(Rules.QUERY_MAX) }, Modifier.focusRequester(field))
+            val room = with(LocalDensity.current) { TOAST_ROOM.roundToPx() }
+            Popup(remember(room) { AboveBottom(room) }) {
+                ToastPill(LocalToasts.current, Modifier.padding(horizontal = 16.dp))
             }
         }
+        val waits = found.loading || found.query != query
+        val status = when {
+            query.isEmpty() -> t("movies.search.hint")
+            found.error != null && found.query == query -> null
+            films.isNotEmpty() -> null
+            waits -> t("movies.search.loading")
+            else -> t("movies.search.empty", "q" to query)
+        }
+        if (status != null) Text(status, Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Sb.type.small, color = Sb.colors.muted)
+        if (query.isNotEmpty()) found.error?.takeIf { found.query == query }?.let { problem ->
+            Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Text(problem, Modifier.weight(1f), style = Sb.type.small, color = if (found.isOffline) Sb.colors.muted else Sb.colors.danger)
+                SbButton(t("movies.retry"), model::retry, compact = true)
+            }
+        }
+        if (films.isNotEmpty()) LazyColumn(Modifier.weight(1f, fill = false), scroll, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(films, { it.tconst }, { "film" }) { film ->
+                val mark = when {
+                    film is SearchResult && !library.isComplete ->
+                        Mark(watchCount = if (film.watched) 1 else 0, onWatchlist = film.onWatchlist, favourite = film.favourite)
+                    else -> library.mark(film.tconst)
+                }
+                FoundRow(film, mark, { open(film) }, { actions.submit(Changes.watchlist(film, mark, !mark.onWatchlist)) }) { onSeen(film, mark) }
+            }
+            if (waits && found.items.isNotEmpty() && found.query == query) item("more") { EndRow() }
+        }
     }
-    logging?.let { (film, mark) -> LogSheet(film, mark, { logging = null }) }
 }
 
 private const val OWN_FIRST = 5
 
-@Composable
-private fun Heading(text: String) = Text(text, Modifier.padding(start = 4.dp, top = 6.dp).semantics { heading() }, style = Sb.type.label, color = Sb.colors.muted)
+/** In the middle of the window, [room] from the bottom. */
+private class AboveBottom(private val room: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
+        IntOffset((windowSize.width - popupContentSize.width) / 2, windowSize.height - popupContentSize.height - room)
+}
 
 @Composable
-private fun FoundRow(film: Film, mark: Mark, onOpen: () -> Unit, onWatchlist: () -> Unit, onSeen: () -> Unit, modifier: Modifier) {
-    val haptics = rememberHaptics()
-    val named = film.title + (film.year?.let { " ($it)" } ?: "")
-    FilmRow(
-        film, onOpen, modifier, meta = listOfNotNull(film.year?.toString(), film.directors.firstOrNull()).joinToString(" · "),
-        detail = {
-            if (film.originalTitle.isNotEmpty() && film.originalTitle != film.title) Text(
-                film.originalTitle, style = Sb.type.small.copy(fontStyle = if (Rules.isLatin(film.originalTitle)) FontStyle.Italic else FontStyle.Normal),
-                color = Sb.colors.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (mark.isWatched || mark.onWatchlist) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (mark.isWatched) Pill(t("movies.badge.watched"), color = Sb.colors.accent)
-                if (mark.onWatchlist) Pill(t("movies.badge.watchlist"))
+private fun SearchBox(value: String, onChange: (String) -> Unit, modifier: Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val focus = LocalFocusManager.current
+    val accent = Sb.colors.accent
+    val name = t("movies.search.label")
+    BasicTextField(
+        value, onChange, modifier.fillMaxWidth().semantics { contentDescription = name }, singleLine = true, interactionSource = source,
+        textStyle = Say.name.copy(fontSize = 16.sp, color = Sb.colors.text), cursorBrush = SolidColor(accent),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        decorationBox = { field ->
+            Row(
+                Modifier.padding(horizontal = 0.dp).drawBehind {
+                    if (!focused) return@drawBehind
+                    val out = 3.dp.toPx()
+                    drawRoundRect(accent, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(17.dp.toPx()), Stroke(2.dp.toPx()))
+                }.fillMaxWidth().heightIn(min = 56.dp).background(Sb.colors.raised, RoundedCornerShape(14.dp)).padding(start = 16.dp, end = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Lucide.Search, null, Modifier.size(20.dp), tint = Sb.colors.muted)
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text(t("movies.search.placeholder"), style = Say.name.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), color = Sb.colors.muted, maxLines = 1)
+                    field()
+                }
+                if (value.isNotEmpty()) RoundButton(t("movies.search.clear"), { onChange("") }, fill = Color.Transparent) {
+                    Icon(Lucide.X, null, Modifier.size(20.dp), tint = Sb.colors.muted)
+                }
             }
         },
+    )
+}
+
+@Composable
+private fun FoundRow(film: Film, mark: Mark, onOpen: () -> Unit, onWatchlist: () -> Unit, onSeen: () -> Unit) {
+    val haptics = rememberHaptics()
+    val named = film.title + (film.year?.let { " ($it)" } ?: "")
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(start = 6.dp, top = 6.dp, end = 4.dp, bottom = 6.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (!mark.isWatched || mark.onWatchlist) SbIconButton(
-                if (mark.onWatchlist) Lucide.BookmarkCheck else Lucide.BookmarkPlus,
-                t(if (mark.onWatchlist) "movies.search.removeWatchlist" else "movies.search.addWatchlist", "title" to named),
-                {
-                    haptics.tick()
-                    onWatchlist()
-                },
-                tint = if (mark.onWatchlist) Sb.colors.onAccent else Sb.colors.text, fill = if (mark.onWatchlist) Sb.colors.accent else Sb.colors.raised,
-            )
-            SbIconButton(Lucide.Check, t("movies.search.logWatched", "title" to named), onSeen, tint = Sb.colors.accent, fill = Sb.colors.raised)
+        Row(
+            Modifier.weight(1f).tap(shape = RoundedCornerShape(16.dp), scale = 1f, onTap = onOpen), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+        ) {
+            FilmArt(film, Modifier.size(42.dp, 60.dp).clip(RoundedCornerShape(10.dp)))
+            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                Text(film.title, style = Say.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (film.originalTitle.isNotEmpty() && film.originalTitle != film.title) Text(
+                    film.originalTitle, style = Sb.type.small.copy(fontStyle = if (Rules.isLatin(film.originalTitle)) FontStyle.Italic else FontStyle.Normal),
+                    color = Sb.colors.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                val meta = listOfNotNull(film.year?.toString(), film.directors.firstOrNull()).joinToString(" · ")
+                if (meta.isNotEmpty()) Text(meta, style = Sb.type.small, color = Sb.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (mark.isWatched || mark.onWatchlist) Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(6.dp)) {
+                    if (mark.isWatched) Badge(t("movies.badge.watched"), true)
+                    if (mark.onWatchlist) Badge(t("movies.badge.watchlist"), false)
+                }
+            }
         }
+        RoundButton(
+            t(if (mark.isWatched && !mark.onWatchlist) "movies.search.alreadyWatched" else if (mark.onWatchlist) "movies.search.removeWatchlist" else "movies.search.addWatchlist", "title" to named),
+            {
+                haptics.tick()
+                onWatchlist()
+            },
+            enabled = !mark.isWatched || mark.onWatchlist,
+        ) { Icon(if (mark.onWatchlist) Lucide.BookmarkCheck else Lucide.Bookmark, null, Modifier.size(20.dp), tint = if (mark.onWatchlist) Sb.colors.accent else Sb.colors.subtle) }
+        RoundButton(t("movies.search.logWatched", "title" to named), onSeen) { Icon(Glyphs.tick, null, Modifier.size(20.dp), tint = Sb.colors.accent) }
     }
 }

@@ -18,8 +18,6 @@ import nl.sbase.core.ui.SbImage
 
 /** Tokens of `movies.css` that the Finance palette does not have. */
 object Mov {
-    val strong = Color(0xFFF1F5F4)
-    val soft = Color(0xFFC9D1CF)
     val amber = Color(0xFFFFB547)
     val pink = Color(0xFFFF6FB0)
     val chip = Color(0xBF0E1211)

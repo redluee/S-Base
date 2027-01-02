@@ -1,5 +1,10 @@
 package nl.sbase.movies
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
@@ -26,29 +34,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.Ellipsis
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
-import kotlin.math.roundToInt
+import kotlin.Unit
 import nl.sbase.core.text.t
 import nl.sbase.core.ui.ButtonKind
 import nl.sbase.core.ui.ChipRow
-import nl.sbase.core.ui.EmptyState
 import nl.sbase.core.ui.MenuItem
-import nl.sbase.core.ui.RollingNumber
+import nl.sbase.core.ui.Motion
 import nl.sbase.core.ui.Sb
 import nl.sbase.core.ui.SbButton
-import nl.sbase.core.ui.SbCard
 import nl.sbase.core.ui.SbChip
 import nl.sbase.core.ui.SbMenu
 import nl.sbase.core.ui.SbSheet
-import nl.sbase.core.ui.Segmented
+import nl.sbase.core.ui.tap
 
 /** What the list of watched films is narrowed down to. Rating 0 stands for none given, year 0 for day unknown. */
 internal data class SeenFilter(val genre: String? = null, val rating: Int? = null, val year: Int? = null) {
@@ -91,36 +109,78 @@ private fun <T : Any> FilterChip(name: String, value: T?, options: List<T>, labe
 @Composable
 internal fun Tiles(stats: Rules.Stats, year: Boolean) = Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
     @Composable
-    fun tile(value: String, unit: String, label: String) = SbCard(Modifier.weight(1f).fillMaxHeight()) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            RollingNumber(value, style = Sb.type.figure)
-            Text(unit, Modifier.padding(bottom = 4.dp), style = Sb.type.number, color = Sb.colors.muted)
-        }
-        Space(4.dp)
-        Text(label, style = Sb.type.small, color = Sb.colors.muted)
+    fun tile(value: String, unit: String, label: String) = Column(
+        Modifier.weight(1f).fillMaxHeight().background(Sb.colors.surface, RoundedCornerShape(24.dp)).padding(16.dp), Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            buildAnnotatedString {
+                append(value)
+                withStyle(SpanStyle(Sb.colors.muted, 18.sp, letterSpacing = 0.sp)) { append(unit) }
+            },
+            style = Say.figure, maxLines = 1,
+        )
+        Eyebrow(label)
     }
-    tile(stats.hours.toString(), t("movies.gezien.hoursUnit"), t(if (year) "movies.gezien.hoursYear" else "movies.gezien.hoursAll"))
-    tile(Rules.average(stats.average), "/5", t("movies.gezien.average"))
+    tile(stats.hours.toString(), " " + t("movies.gezien.hoursUnit"), t(if (year) "movies.gezien.hoursYear" else "movies.gezien.hoursAll"))
+    tile(Rules.average(stats.average), " /5", t("movies.gezien.average"))
 }
 
 @Composable
-internal fun GenreCard(stats: Rules.Stats, year: Boolean, onYear: (Boolean) -> Unit, chosen: String?, onPick: (String) -> Unit) = SbCard(padding = PaddingValues(18.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(t("movies.gezien.byGenre"), Modifier.weight(1f).semantics { heading() }, style = Sb.type.heading)
-        Box(Modifier.width(160.dp)) {
-            Segmented(listOf(true to t("movies.gezien.period.year"), false to t("movies.gezien.period.all")), year, onYear, Modifier.clip(RoundedCornerShape(24.dp)))
-        }
+internal fun GenreCard(stats: Rules.Stats, year: Boolean, onYear: (Boolean) -> Unit, chosen: String?, onPick: (String) -> Unit) = Column(
+    Modifier.fillMaxWidth().background(Sb.colors.surface, RoundedCornerShape(24.dp)).padding(20.dp), Arrangement.spacedBy(18.dp),
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(t("movies.gezien.byGenre"), Modifier.weight(1f).semantics { heading() }, style = Say.step)
+        Segments(listOf(true to t("movies.gezien.period.year"), false to t("movies.gezien.period.all")), year, onYear, Modifier.width(150.dp))
     }
-    Space(14.dp)
-    if (stats.genres.isEmpty()) Text(t("movies.gezien.noGenres"), Modifier.padding(vertical = 24.dp), style = Sb.type.text, color = Sb.colors.muted)
+    if (stats.genres.isEmpty()) Text(
+        t("movies.gezien.noGenres"), Modifier.fillMaxWidth().padding(vertical = 24.dp), style = Say.note, color = Sb.colors.muted, textAlign = TextAlign.Center,
+    )
     else GenreBars(stats.genres, chosen, onPick)
 }
 
-/** A height that is read while measuring, so its animation does not recompose. */
-internal fun Modifier.barHeight(share: () -> Float) = layout { measurable, limits ->
-    val height = (104.dp.toPx() * share()).roundToInt().coerceAtLeast(0)
-    val placed = measurable.measure(limits.copy(minHeight = height, maxHeight = height))
-    layout(placed.width, placed.height) { placed.place(0, 0) }
+/** A tap on a bar narrows the list below down to that genre. */
+@Composable
+private fun GenreBars(genres: List<Rules.GenreCount>, chosen: String?, onPick: (String) -> Unit) {
+    val most = genres.maxOfOrNull { it.count } ?: 1
+    val summary = t("movies.gezien.genreChart", "list" to genres.joinToString { "${Rules.genre(it.genre)} ${it.count}" })
+    Row(Modifier.fillMaxWidth().heightIn(min = 160.dp).semantics { contentDescription = summary }, Arrangement.spacedBy(10.dp), Alignment.Bottom) {
+        genres.forEachIndexed { index, bar ->
+            key(bar.genre) {
+                val share = animateFloatAsState(
+                    (bar.count.toFloat() / most).coerceAtLeast(0.08f), if (Sb.reducedMotion) snap() else tween(800, easing = Motion.Bounce), label = "bar",
+                )
+                val color by animateColorAsState(Mov.bars[index % 5].copy(alpha = if (chosen != null && chosen != bar.genre) 0.35f else 1f), tween(200), label = "barColor")
+                Column(
+                    Modifier.weight(1f).tap(shape = RoundedCornerShape(12.dp), label = t("movies.list.filter"), scale = 1f) { onPick(bar.genre) },
+                    Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
+                ) {
+                    Text(bar.count.toString(), style = Say.stat.copy(fontSize = 14.sp, lineHeight = 1.43.em, letterSpacing = 0.em))
+                    Box(Modifier.fillMaxWidth().height(104.dp).drawBehind {
+                        val height = (size.height * share.value).coerceAtLeast(0f)
+                        drawRoundRect(color, Offset(0f, size.height - height), Size(size.width, height), CornerRadius(12.dp.toPx()))
+                    })
+                    Micro(Rules.genre(bar.genre), Modifier.fillMaxWidth(), size = 9, spacing = 0.06f)
+                }
+            }
+        }
+        repeat(5 - genres.size) { Box(Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+internal fun HiddenRow(count: Int, onOpen: () -> Unit) = Row(
+    Modifier.fillMaxWidth().tap(shape = RoundedCornerShape(24.dp), scale = 1f, onTap = onOpen).background(Sb.colors.surface).heightIn(min = 64.dp)
+        .padding(horizontal = 16.dp, vertical = 12.dp),
+    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+) {
+    Box(Modifier.size(40.dp).background(Sb.colors.raised, CircleShape), contentAlignment = Alignment.Center) { Icon(Lucide.EyeOff, null, Modifier.size(18.dp), tint = Sb.colors.subtle) }
+    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+        Text(t("movies.gezien.hidden"), style = Say.name)
+        Text(t("movies.gezien.hiddenHint"), style = Say.tiny, color = Sb.colors.muted)
+    }
+    Text(count.toString(), style = Say.stat, color = Sb.colors.subtle)
+    Icon(Lucide.ChevronRight, null, Modifier.size(20.dp), tint = Sb.colors.muted)
 }
 
 /** Films that the user does not want as a tip. */
@@ -128,16 +188,18 @@ internal fun Modifier.barHeight(share: () -> Float) = layout { measurable, limit
 internal fun HiddenSheet(library: Library, onClose: () -> Unit) {
     val actions = rememberMovieActions()
     val films = library.hidden.orEmpty()
-    SbSheet(onClose, title = t("movies.verborgen.title"), scrolls = false) {
-        Text(t("movies.verborgen.caption"), style = Sb.type.text, color = Sb.colors.muted)
-        if (films.isEmpty()) EmptyState(t("movies.verborgen.empty"), icon = Lucide.EyeOff)
-        else LazyColumn(Modifier.heightIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    SbSheet(onClose, title = t("movies.verborgen.title"), caption = t("movies.verborgen.caption"), scrolls = false) {
+        if (films.isEmpty()) EmptyNote(t("movies.verborgen.empty"))
+        else LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(films, { it.tconst }) { film ->
-                Row(Modifier.animateItem().fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Row(
+                    Modifier.moves(this).fillMaxWidth().background(Sb.colors.raised, RoundedCornerShape(20.dp)).padding(start = 8.dp, top = 8.dp, end = 10.dp, bottom = 8.dp),
+                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+                ) {
                     FilmArt(film, Modifier.size(40.dp, 56.dp).clip(RoundedCornerShape(10.dp)))
-                    Column(Modifier.weight(1f)) {
-                        Text(film.title, style = Sb.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(Rules.meta(film), style = Sb.type.small, color = Sb.colors.muted)
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                        Text(film.title, style = Say.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(Rules.meta(film), style = Say.tiny, color = Sb.colors.muted)
                     }
                     SbButton(t("movies.verborgen.restore"), { actions.submit(Changes.undismiss(film, library.mark(film.tconst))) }, kind = ButtonKind.Ghost, compact = true)
                 }

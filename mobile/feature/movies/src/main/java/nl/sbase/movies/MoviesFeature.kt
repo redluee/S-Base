@@ -2,6 +2,8 @@ package nl.sbase.movies
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.composables.icons.lucide.Search
+import kotlinx.coroutines.flow.filter
 import nl.sbase.core.app.Core
 import nl.sbase.core.app.Feature
 import nl.sbase.core.store.Doc
@@ -13,8 +15,8 @@ class MoviesFeature : Feature {
     override fun NavGraphBuilder.screens(core: Core) {
         composable("/movies?tab={tab}") { entry -> MoviesHome(entry.arguments?.getString("tab")) }
         composable("/movies/movie/{tconst}") { entry -> DetailScreen(entry.arguments?.getString("tconst").orEmpty()) }
-        composable("/movies/search?log={log}") { entry -> SearchScreen(forLog = entry.arguments?.getString("log") == "1") }
-        composable("/movies/onboarding") { OnboardingScreen() }
+        composable("/movies/search?log={log}") { entry -> MoviesHome(null, if (entry.arguments?.getString("log") == "1") Ask.Log else Ask.Search) }
+        composable("/movies/onboarding") { MoviesHome(null, Ask.Round) }
     }
 
     override fun prefetch(): List<Doc<*>> = listOf(
