@@ -188,7 +188,7 @@ export function ResumeProfileClient({ initialProfile }: { initialProfile: Resume
                   onClick={() => set("photoShape", shape)}
                   className={`min-h-[44px] sm:min-h-[32px] px-3 rounded-lg text-xs font-semibold border cursor-pointer ${
                     p.photoShape === shape
-                      ? "bg-fuchsia-500/15 border-fuchsia-500/30 text-fuchsia-300"
+                      ? "bg-(--module-resume)/15 light:bg-(--module-resume)/[0.07] border-(--module-resume)/30 text-(--module-resume)"
                       : "border-border text-zinc-400 hover:text-zinc-200"
                   }`}
                 >

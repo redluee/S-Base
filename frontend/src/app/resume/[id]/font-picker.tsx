@@ -118,7 +118,7 @@ export function SliderField({
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         style={inverted ? { direction: "rtl" } : undefined}
-        className="w-full h-11 sm:h-7 accent-[#00e3a4]"
+        className="w-full h-11 sm:h-7 accent-brand"
       />
     </label>
   );

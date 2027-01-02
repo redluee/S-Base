@@ -69,9 +69,9 @@ export function ResumeListClient({ initialResumes, libraryCount }: { initialResu
       {libraryCount === 0 && (
         <div className="bg-zinc-900 border border-border rounded-2xl p-4 text-sm text-zinc-300 flex flex-wrap items-center gap-3">
           <span>{t("Begin met je profiel, ervaring en opleidingen invullen.")}</span>
-          <Link href="/resume/profile" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Profiel")}</Link>
-          <Link href="/resume/experience" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Ervaring")}</Link>
-          <Link href="/resume/education" className="text-fuchsia-300 font-semibold underline underline-offset-2 hover:text-fuchsia-200">{t("Opleidingen")}</Link>
+          <Link href="/resume/profile" className="text-(--module-resume) font-semibold underline underline-offset-2 hover:text-white">{t("Profiel")}</Link>
+          <Link href="/resume/experience" className="text-(--module-resume) font-semibold underline underline-offset-2 hover:text-white">{t("Ervaring")}</Link>
+          <Link href="/resume/education" className="text-(--module-resume) font-semibold underline underline-offset-2 hover:text-white">{t("Opleidingen")}</Link>
         </div>
       )}
 
@@ -82,7 +82,7 @@ export function ResumeListClient({ initialResumes, libraryCount }: { initialResu
           placeholder={t("Naam van het nieuwe CV")}
           aria-label={t("Naam van het nieuwe CV")}
           maxLength={100}
-          className="flex-1 min-h-[44px] rounded-xl bg-zinc-900 border border-border px-3 text-sm text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="flex-1 min-h-[44px] rounded-xl bg-zinc-900 border border-border px-3 text-sm text-zinc-100 light:placeholder:text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         />
         <button
           type="submit"
@@ -101,7 +101,7 @@ export function ResumeListClient({ initialResumes, libraryCount }: { initialResu
         <ul className="space-y-2">
           {resumes.map((r) => (
             <li key={r.id} className="flex items-center gap-2 bg-zinc-900 border border-border rounded-2xl p-2 pl-4">
-              <FileText className="size-4 text-fuchsia-300 shrink-0" />
+              <FileText className="size-4 text-(--module-resume) shrink-0" />
               <Link href={`/resume/${r.id}`} className="flex-1 min-w-0 py-2 group">
                 <div className="text-sm font-semibold text-zinc-100 truncate group-hover:text-white">{r.name}</div>
                 <div className="text-xs text-zinc-500">

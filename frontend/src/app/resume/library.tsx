@@ -237,7 +237,7 @@ export function ResumeLibraryClient({ kind, initialItems }: { kind: Kind; initia
               </fieldset>
 
               <label className="flex items-center gap-2 min-h-[44px] sm:min-h-0 text-zinc-300 cursor-pointer">
-                <input type="checkbox" checked={form.isCurrent} onChange={(e) => set("isCurrent", e.target.checked)} className="size-4 accent-[#00e3a4]" />
+                <input type="checkbox" checked={form.isCurrent} onChange={(e) => set("isCurrent", e.target.checked)} className="size-4 accent-brand" />
                 <span>{t("Loopt nog (toon HEDEN)")}</span>
               </label>
 

@@ -223,7 +223,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
                 checked={!!sel}
                 onChange={() => toggle(kind, src.id)}
                 aria-label={t("Opnemen in dit CV")}
-                className="size-4 accent-[#00e3a4] shrink-0"
+                className="size-4 accent-brand shrink-0"
               />
             </label>
             <button
@@ -245,7 +245,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
                   onClick={() => setOpenOverride(openOverride === key ? null : key)}
                   aria-label={t("Omschrijving aanpassen voor dit CV")}
                   title={t("Omschrijving aanpassen voor dit CV")}
-                  className={`size-11 sm:size-8 flex items-center justify-center rounded-lg hover:bg-zinc-800 cursor-pointer ${sel.override !== null ? "text-fuchsia-300" : "text-zinc-400"}`}
+                  className={`size-11 sm:size-8 flex items-center justify-center rounded-lg hover:bg-zinc-800 cursor-pointer ${sel.override !== null ? "text-(--module-resume)" : "text-zinc-400"}`}
                 >
                   <PencilLine className="size-4" />
                 </button>
@@ -315,7 +315,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
         {lib.length === 0 ? (
           <p className="text-xs text-zinc-500">
             {t("Nog niets in je bibliotheek.")}{" "}
-            <Link href={kind === "experience" ? "/resume/experience" : "/resume/education"} className="text-fuchsia-300 underline underline-offset-2 hover:text-fuchsia-200">
+            <Link href={kind === "experience" ? "/resume/experience" : "/resume/education"} className="text-(--module-resume) underline underline-offset-2 hover:text-white">
               {t("Toevoegen")}
             </Link>
           </p>
@@ -390,14 +390,14 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
               type="checkbox"
               checked={settings.swapColumns}
               onChange={(e) => changeSettings({ swapColumns: e.target.checked })}
-              className="size-5 sm:size-4 accent-[#00e3a4]"
+              className="size-5 sm:size-4 accent-brand"
             />
             {t("Kolommen omwisselen")}
           </label>
         </div>
         <p className="text-xs text-zinc-500">
           {t("Foto, persoonsgegevens, vaardigheden, talen en hobby's beheer je op de")}{" "}
-          <Link href="/resume/profile" className="text-fuchsia-300 underline underline-offset-2 hover:text-fuchsia-200">{t("profielpagina")}</Link>.
+          <Link href="/resume/profile" className="text-(--module-resume) underline underline-offset-2 hover:text-white">{t("profielpagina")}</Link>.
         </p>
       </section>
       {renderGroup("experience", t("Ervaring"), experiences)}
@@ -441,7 +441,7 @@ export function ResumeEditorClient({ initial, experiences, educations }: Props) 
             aria-selected={tab === k}
             onClick={() => setTab(k)}
             className={`flex-1 min-h-[44px] rounded-xl text-sm font-semibold border cursor-pointer ${
-              tab === k ? "bg-fuchsia-500/15 border-fuchsia-500/30 text-fuchsia-300" : "border-border text-zinc-400"
+              tab === k ? "bg-(--module-resume)/15 light:bg-(--module-resume)/[0.07] border-(--module-resume)/30 text-(--module-resume)" : "border-border text-zinc-400"
             }`}
           >
             {k === "edit" ? t("Bewerken") : t("Voorbeeld")}
